@@ -815,3 +815,107 @@ def cost(config: ConfigOpt = None) -> None:
         typer.echo(
             f"  TTS {provider}: {int(s['characters']):,} characters, {int(s['lessons'])} lesson(s)"
         )
+
+
+@app.command()
+def sync(
+    anki: Annotated[bool, typer.Option(help="Push decks to Anki (AnkiConnect).")] = True,
+    remarkable: Annotated[bool, typer.Option(help="Upload new PDFs to the reMarkable.")] = True,
+    config: ConfigOpt = None,
+) -> None:
+    """Pull decks and PDFs made elsewhere (e.g. on AWS) from storage, then push them to Anki
+    and the reMarkable. Without [storage], pushes what's in out_dir."""
+    from .cloud import pull_outputs
+    from .storage import make_storage
+
+    cfg = _cfg(config)
+    store = make_storage(cfg.storage)
+    if store:
+        pulled = pull_outputs(cfg, store)
+        typer.echo(f"Pulled {len(pulled)} file(s) from {cfg.storage.url} into {cfg.out_dir}.")
+    if anki:
+        from .ankiconnect import AnkiConnect, AnkiConnectError, push_decks
+
+        try:
+            decks = push_decks(cfg.out_dir, AnkiConnect(cfg.anki.url))
+        except AnkiConnectError as e:
+            typer.echo(str(e))
+            raise typer.Exit(1) from None
+        typer.echo(f"Pushed {len(decks)} deck(s) to Anki and synced.")
+    if remarkable:
+        _push_remarkable(cfg)
+
+
+cloud_app = typer.Typer(
+    no_args_is_help=True, help="Scheduled generation on AWS (see docs/MULTIUSER.md, infra/)."
+)
+app.add_typer(cloud_app, name="cloud")
+
+
+def _cloud_cfg(config: Path | None) -> Config:
+    cfg = _cfg(config)
+    if not cfg.course or not cfg.storage.url:
+        typer.echo("Pick a course with [storage] url set (--course NAME).")
+        raise typer.Exit(1)
+    return cfg
+
+
+@cloud_app.command("status")
+def cloud_status(config: ConfigOpt = None) -> None:
+    """The course's last scheduled run, unheard lessons, and whether one is due."""
+    from .cloud import due, read_status, remote_entries
+    from .storage import make_storage
+
+    cfg = _cloud_cfg(config)
+    store = make_storage(cfg.storage)
+    assert store is not None
+    status = read_status(cfg, store)
+    entries = remote_entries(cfg, store)
+    d = due(cfg, store)
+    typer.echo(f"Course: {cfg.course} (schedule {'on' if cfg.schedule.enabled else 'off'})")
+    typer.echo(f"Status: {status['status']}" + (f" at {status['at']}" if "at" in status else ""))
+    for key in ("lesson", "error"):
+        if status.get(key):
+            typer.echo(f"  {key}: {status[key]}")
+    for issue in status.get("issues", []):
+        typer.echo(f"  - {issue}")
+    typer.echo(f"Published: {len(entries)}" + (f" (last: {entries[-1]['id']})" if entries else ""))
+    typer.echo(f"Due now: {d.lessons} ({d.reason})")
+    try:
+        typer.echo(f"Feed: {cfg.feed.public_url()}/feed.xml")
+    except ConfigError:
+        pass
+
+
+@cloud_app.command("run")
+def cloud_run(
+    force: Annotated[bool, typer.Option(help="Make a lesson even if none is due.")] = False,
+    config: ConfigOpt = None,
+) -> None:
+    """Do one scheduled run here, exactly as the AWS worker would (uses your [llm] backend)."""
+    from .cloud import NEEDS_REVIEW, run_course
+
+    cfg = _cloud_cfg(config)
+    _warn_skipped_voices(cfg, None)
+    result = run_course(cfg, force=force)
+    typer.echo(f"{result.status}: {result.message}")
+    for issue in result.issues:
+        typer.echo(f"  - {issue}")
+    if result.feed_url:
+        typer.echo(f"Feed: {result.feed_url}")
+    if result.status == NEEDS_REVIEW:
+        raise typer.Exit(1)
+
+
+@cloud_app.command("clear")
+def cloud_clear(config: ConfigOpt = None) -> None:
+    """Resume a course paused because a lesson needed review (the next run plans afresh)."""
+    from .cloud import OK, read_status, write_status
+    from .storage import make_storage
+
+    cfg = _cloud_cfg(config)
+    store = make_storage(cfg.storage)
+    assert store is not None
+    before = read_status(cfg, store)
+    write_status(cfg, store, OK, cleared=before)
+    typer.echo(f"{cfg.course}: {before['status']} -> ok")

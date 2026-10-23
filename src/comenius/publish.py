@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import FeedConfig
-from .feed import build_feed
+from .feed import build_feed, feed_xml
 
 CONTENT_TYPES = {
     ".mp3": "audio/mpeg",
@@ -80,4 +80,47 @@ def publish(out_dir: Path, cfg: FeedConfig, client: Any | None = None) -> Publis
         # put_object (not multipart) keeps the ETag equal to the MD5 for change detection.
         s3.put_object(Bucket=cfg.bucket, Key=key, Body=path.read_bytes(), ContentType=content_type)
         result.uploaded.append(key)
+    return result
+
+
+SITE_FILES = (("lesson.mp3", "mp3"), ("lesson.pdf", "pdf"), ("lesson.apkg", "apkg"))
+
+
+def publish_lessons(
+    lesson_dirs: list[Path],
+    entries: list[dict[str, Any]],
+    cfg: FeedConfig,
+    client: Any | None = None,
+) -> PublishResult:
+    """Upload just these lessons' files, then feed.xml listing every manifest entry.
+
+    For runs where only the new lesson is on local disk (Lambda): the other
+    episodes' files are already in the bucket, and the feed needs only the
+    manifest. feed.xml goes last, as in `publish`.
+    """
+    if not cfg.bucket:
+        raise PublishError("Set [feed] bucket and prefix")
+    s3 = client or _client(cfg)
+    base = cfg.public_url()
+    prefix = cfg.prefix.strip("/")
+
+    def put(name: str, body: bytes) -> str:
+        key = f"{prefix}/{name}" if prefix else name
+        suffix = Path(name).suffix
+        s3.put_object(
+            Bucket=cfg.bucket,
+            Key=key,
+            Body=body,
+            ContentType=CONTENT_TYPES.get(suffix, "application/octet-stream"),
+        )
+        return key
+
+    result = PublishResult(feed_url=f"{base}/feed.xml")
+    for lesson_dir in lesson_dirs:
+        lid = lesson_dir.name
+        for name, ext in (*SITE_FILES, ("transcript.txt", "txt")):
+            if (lesson_dir / name).exists():
+                result.uploaded.append(put(f"{lid}.{ext}", (lesson_dir / name).read_bytes()))
+    with_audio = [e for e in entries if "lesson.mp3" in e.get("files", {})]
+    result.uploaded.append(put("feed.xml", feed_xml(with_audio, cfg, base).encode("utf-8")))
     return result

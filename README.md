@@ -181,6 +181,52 @@ afterward, uploads each rendered lesson and `out/manifest.json` (the list the fe
 built from), and shares synthesized clips through `tts/` in the bucket. Runs for one
 course must not overlap.
 
+### Scheduled lessons on AWS
+
+`infra/` is an AWS CDK app that makes lessons on a schedule, with nothing to run
+locally: EventBridge Scheduler (daily, 06:00 Pacific) → dispatcher Lambda → SQS FIFO
+queue (one message group per course, so runs for a course never overlap) → worker Lambda
+(container image from `infra/Dockerfile`), one lesson per message. The worker plans,
+generates with the Anthropic API, validates, renders with Polly, publishes the episode,
+rebuilds `feed.xml` from the course manifest, and records the lesson. It all lives in one
+bucket, `comenius-data-<account>-<region>`: courses under `data/` (private) and feeds
+under `feeds/<random prefix>/` (public, not listable).
+
+A course is scheduled when its `course.toml` has `[schedule] enabled = true` (this is
+never inherited from `comenius.toml`). Podcast apps don't report listening, so the worker
+assumes one lesson heard every `7 / lessons_per_week` days and makes a lesson only while
+fewer than `buffer` (default 2) are unheard. A lesson that fails its checks isn't
+published: its files go to `data/courses/<course>/review/<id>/`, an alert email goes out,
+and the course pauses until `comenius --course <course> cloud clear`. Crashes also email
+(and retry once, then go to a dead-letter queue).
+
+The image bundles `infra/comenius.cloud.toml` as `comenius.toml` and every
+`courses/*/course.toml`, so redeploy after editing a course. A scheduled course's
+`course.toml` sets `[storage] url = "s3://comenius-data-<account>-<region>/data"`,
+`[feed] bucket` and `region`, and `[feed] prefix = "feeds/<random>"`, so local commands
+(`--course learner-es state assume ...`, `queue add`, `cloud status`) work on the same data.
+
+```sh
+uv sync --group infra
+cd infra
+export AWS_PROFILE=<your profile>
+npx aws-cdk@2 bootstrap                 # once per account/region
+npx aws-cdk@2 deploy -c alert_email=you@example.com
+aws secretsmanager put-secret-value --secret-id comenius/api-keys \
+  --secret-string '{"ANTHROPIC_API_KEY": "sk-ant-..."}'
+cd ..
+uv run comenius --course learner-es cloud status    # feed URL, unheard lessons, last run
+aws lambda invoke --function-name <DispatcherName output> \
+  --payload '{"course": "learner-es", "force": true}' --cli-binary-format raw-in-base64-out /dev/stdout
+```
+
+`comenius --course NAME cloud run [--force]` does one worker run from your machine with
+your own `[llm]` backend, and `comenius cost` totals what the course has used.
+
+Lessons you make locally stay local. `comenius sync` pulls decks and PDFs of lessons made
+elsewhere from `[storage]`, then pushes them to Anki and the reMarkable
+(`--no-anki` / `--no-remarkable` to skip one).
+
 ### Publishing to your podcast app
 
 `comenius publish` builds the podcast site (feed, MP3s, PDFs, decks) and uploads

@@ -257,6 +257,16 @@ class StorageConfig(BaseModel):
     region: str | None = None
 
 
+class ScheduleConfig(BaseModel):
+    """Scheduled generation on AWS (see cloud.py). Off unless a course turns it on."""
+
+    enabled: bool = Field(False, description="Generate this course's lessons on a schedule.")
+    lessons_per_week: float = Field(
+        3.0, description="Assumed listening pace: one lesson heard every 7/N days."
+    )
+    buffer: int = Field(2, description="Generate only when fewer unheard lessons are waiting.")
+
+
 COURSE_FILE = "course.toml"
 COURSE_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 
@@ -266,6 +276,7 @@ PER_COURSE: dict[str | None, tuple[str, ...]] = {
     None: ("out_dir", "specs_dir", "lessons_dir", "cost_log", "lang"),
     "state": ("path",),
     "feed": ("site_dir", "prefix", "base_url", "guid_prefix"),
+    "schedule": ("enabled",),
 }
 
 
@@ -287,6 +298,7 @@ class Config(BaseModel):
     anki: AnkiConfig = Field(default_factory=AnkiConfig)
     remarkable: RemarkableConfig = Field(default_factory=RemarkableConfig)
     storage: StorageConfig = Field(default_factory=StorageConfig)
+    schedule: ScheduleConfig = Field(default_factory=ScheduleConfig)
 
     def storage_key(self, *parts: str) -> str:
         """Key of a course file in durable storage: courses/<course>/<parts...>."""

@@ -1,0 +1,20 @@
+# Shared settings for the AWS Lambdas, bundled into the image as comenius.toml.
+# Each course's courses/<name>/course.toml (also bundled) overrides these; the stack
+# fills in [storage] url and [feed] bucket from its environment when a course
+# doesn't set them.
+
+[llm]
+backend = "api"                # Anthropic API; the key comes from Secrets Manager
+model = "claude-sonnet-5-5"
+max_attempts = 3
+
+[tts]
+provider = "pool"
+polly_engine = "generative"
+polly_region = "us-east-1"     # generative voices; the Lambda's role may call any region
+narrators = ["polly:Ruth"]
+
+[state]
+review_items = 5
+new_grammar_points = 1
+queue_words_per_lesson = 3

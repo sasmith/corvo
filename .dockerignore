@@ -1,0 +1,10 @@
+# Docker build context for infra/Dockerfile: only what the Lambda image needs.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src/
+!infra/comenius.cloud.toml
+!infra/Dockerfile
+!courses/*/course.toml
+**/__pycache__

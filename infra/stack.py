@@ -1,0 +1,219 @@
+"""CDK stack for scheduled lessons (docs/MULTIUSER.md, "Lambda constraints").
+
+EventBridge Scheduler (daily) → dispatcher Lambda → SQS FIFO (group = course) →
+worker Lambda (container image), one lesson per message. State, outputs, and the
+TTS cache live under s3://<bucket>/data/; public feeds under s3://<bucket>/feeds/.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from aws_cdk import (
+    CfnOutput,
+    Duration,
+    IgnoreMode,
+    RemovalPolicy,
+    Size,
+    Stack,
+)
+from aws_cdk import aws_cloudwatch as cw
+from aws_cdk import aws_cloudwatch_actions as cw_actions
+from aws_cdk import aws_ecr_assets as ecr_assets
+from aws_cdk import aws_iam as iam
+from aws_cdk import aws_lambda as lambda_
+from aws_cdk import aws_lambda_event_sources as sources
+from aws_cdk import aws_logs as logs
+from aws_cdk import aws_s3 as s3
+from aws_cdk import aws_scheduler as scheduler
+from aws_cdk import aws_secretsmanager as sm
+from aws_cdk import aws_sns as sns
+from aws_cdk import aws_sns_subscriptions as subs
+from aws_cdk import aws_sqs as sqs
+from constructs import Construct
+
+REPO = Path(__file__).resolve().parent.parent
+WORKER_TIMEOUT = Duration.minutes(15)  # Lambda's maximum; a lesson takes ~3 min
+
+
+class ComeniusStack(Stack):
+    def __init__(
+        self,
+        scope: Construct,
+        construct_id: str,
+        *,
+        alert_email: str | None = None,
+        schedule: str = "cron(0 6 * * ? *)",
+        timezone: str = "America/Los_Angeles",
+        **kwargs,
+    ) -> None:
+        super().__init__(scope, construct_id, **kwargs)
+
+        # Bucket name is fixed so course.toml files can name it.
+        bucket = s3.Bucket(
+            self,
+            "Data",
+            bucket_name=f"comenius-data-{self.account}-{self.region}",
+            encryption=s3.BucketEncryption.S3_MANAGED,
+            enforce_ssl=True,
+            # Only feeds/* is public (bucket policy below); ACLs stay off.
+            block_public_access=s3.BlockPublicAccess(
+                block_public_acls=True,
+                ignore_public_acls=True,
+                block_public_policy=False,
+                restrict_public_buckets=False,
+            ),
+            removal_policy=RemovalPolicy.RETAIN,
+        )
+        # Podcast apps fetch feed.xml and episodes anonymously. The random per-course
+        # prefix is the only secret, and listing the bucket is not allowed.
+        bucket.add_to_resource_policy(
+            iam.PolicyStatement(
+                sid="PublicReadFeeds",
+                principals=[iam.AnyPrincipal()],
+                actions=["s3:GetObject"],
+                resources=[bucket.arn_for_objects("feeds/*")],
+            )
+        )
+
+        # A JSON object of environment variables for the worker, e.g.
+        # {"ANTHROPIC_API_KEY": "sk-ant-..."}. Set its value after deploying.
+        secret = sm.Secret(
+            self,
+            "ApiKeys",
+            secret_name="comenius/api-keys",
+            description='comenius worker env vars as JSON, e.g. {"ANTHROPIC_API_KEY": "..."}',
+            generate_secret_string=sm.SecretStringGenerator(
+                secret_string_template="{}", generate_string_key="UNUSED_PLACEHOLDER"
+            ),
+        )
+
+        alerts = sns.Topic(self, "Alerts", display_name="comenius alerts")
+        if alert_email:
+            alerts.add_subscription(subs.EmailSubscription(alert_email))
+
+        dlq = sqs.Queue(
+            self,
+            "LessonsDLQ",
+            fifo=True,
+            retention_period=Duration.days(14),
+            enforce_ssl=True,
+        )
+        queue = sqs.Queue(
+            self,
+            "Lessons",
+            fifo=True,
+            visibility_timeout=Duration.minutes(90),  # ≥ 6× the worker timeout (AWS advice)
+            retention_period=Duration.days(4),
+            dead_letter_queue=sqs.DeadLetterQueue(queue=dlq, max_receive_count=2),
+            enforce_ssl=True,
+        )
+
+        image = dict(
+            directory=str(REPO),
+            file="infra/Dockerfile",
+            platform=ecr_assets.Platform.LINUX_ARM64,
+            ignore_mode=IgnoreMode.DOCKER,  # honor .dockerignore when hashing the asset
+        )
+        env = {
+            "COMENIUS_STORAGE_URL": f"s3://{bucket.bucket_name}/data",
+            "COMENIUS_FEED_BUCKET": bucket.bucket_name,
+            "COMENIUS_REGION": self.region,
+            "COMENIUS_ALERT_TOPIC": alerts.topic_arn,
+        }
+
+        worker = lambda_.DockerImageFunction(
+            self,
+            "Worker",
+            code=lambda_.DockerImageCode.from_image_asset(
+                **image, cmd=["comenius.aws_lambda.work"]
+            ),
+            architecture=lambda_.Architecture.ARM_64,
+            memory_size=3008,
+            ephemeral_storage_size=Size.gibibytes(4),
+            timeout=WORKER_TIMEOUT,
+            environment={**env, "COMENIUS_SECRET_ARN": secret.secret_arn},
+            log_group=self._logs("Worker"),
+            description="comenius: make one lesson for one course",
+        )
+        worker.add_event_source(sources.SqsEventSource(queue, batch_size=1))
+        bucket.grant_read_write(worker)
+        secret.grant_read(worker)
+        alerts.grant_publish(worker)
+        worker.add_to_role_policy(
+            iam.PolicyStatement(actions=["polly:SynthesizeSpeech"], resources=["*"])
+        )
+
+        dispatcher = lambda_.DockerImageFunction(
+            self,
+            "Dispatcher",
+            code=lambda_.DockerImageCode.from_image_asset(
+                **image, cmd=["comenius.aws_lambda.dispatch"]
+            ),
+            architecture=lambda_.Architecture.ARM_64,
+            memory_size=512,
+            timeout=Duration.minutes(2),
+            environment={**env, "COMENIUS_QUEUE_URL": queue.queue_url},
+            log_group=self._logs("Dispatcher"),
+            description="comenius: queue lessons for courses that are due",
+        )
+        bucket.grant_read(dispatcher)
+        queue.grant_send_messages(dispatcher)
+        alerts.grant_publish(dispatcher)
+
+        invoke_role = iam.Role(
+            self,
+            "SchedulerRole",
+            assumed_by=iam.ServicePrincipal("scheduler.amazonaws.com"),
+        )
+        dispatcher.grant_invoke(invoke_role)
+        scheduler.CfnSchedule(
+            self,
+            "Daily",
+            description="comenius: check every scheduled course once a day",
+            schedule_expression=schedule,
+            schedule_expression_timezone=timezone,
+            flexible_time_window=scheduler.CfnSchedule.FlexibleTimeWindowProperty(mode="OFF"),
+            target=scheduler.CfnSchedule.TargetProperty(
+                arn=dispatcher.function_arn,
+                role_arn=invoke_role.role_arn,
+                input="{}",
+                retry_policy=scheduler.CfnSchedule.RetryPolicyProperty(maximum_retry_attempts=2),
+            ),
+        )
+
+        # Failures the handlers can't report themselves (crashes, timeouts, DLQ).
+        action = cw_actions.SnsAction(alerts)
+        for name, metric in (
+            ("DispatcherErrors", dispatcher.metric_errors(period=Duration.hours(1))),
+            ("WorkerErrors", worker.metric_errors(period=Duration.hours(1))),
+            (
+                "DeadLetters",
+                dlq.metric_approximate_number_of_messages_visible(period=Duration.hours(1)),
+            ),
+        ):
+            alarm = cw.Alarm(
+                self,
+                name,
+                metric=metric,
+                threshold=1,
+                evaluation_periods=1,
+                comparison_operator=cw.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+                treat_missing_data=cw.TreatMissingData.NOT_BREACHING,
+            )
+            alarm.add_alarm_action(action)
+
+        CfnOutput(self, "BucketName", value=bucket.bucket_name)
+        CfnOutput(self, "SecretName", value=secret.secret_name)
+        CfnOutput(self, "AlertTopic", value=alerts.topic_arn)
+        CfnOutput(self, "QueueUrl", value=queue.queue_url)
+        CfnOutput(self, "DispatcherName", value=dispatcher.function_name)
+        CfnOutput(self, "WorkerName", value=worker.function_name)
+
+    def _logs(self, name: str) -> logs.LogGroup:
+        return logs.LogGroup(
+            self,
+            f"{name}Logs",
+            retention=logs.RetentionDays.THREE_MONTHS,
+            removal_policy=RemovalPolicy.DESTROY,
+        )

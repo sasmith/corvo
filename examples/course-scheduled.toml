@@ -1,0 +1,63 @@
+# A scheduled beginner course (copy to courses/<name>/course.toml; see README,
+# "Scheduled lessons on AWS"). Fill in the account and a fresh random prefix.
+lang = "es"
+
+[feed]
+title = "Spanish for <learner>"
+description = "Short Spanish lessons for listening and repeating out loud."
+bucket = "comenius-data-<account>-us-east-2"   # the CDK stack's bucket (infra/)
+region = "us-east-2"
+prefix = "feeds/<random>"   # python -c "import secrets; print(secrets.token_urlsafe(16))"
+
+# State, rendered lessons, cost log, and the TTS cache live in S3, so the scheduled
+# worker and `comenius --course learner-es ...` here see the same course.
+[storage]
+url = "s3://comenius-data-<account>-us-east-2/data"
+region = "us-east-2"
+
+[schedule]
+enabled = true
+lessons_per_week = 3   # assumed listening pace
+buffer = 2             # make a lesson only while fewer than 2 are unheard
+
+# Beginner: English help throughout, and more time to answer.
+[lesson]
+pause_multiplier = 1.6
+line_translations = true
+introduce_new_words = true
+guideposts = true
+final_listen_syllables_per_s = 0   # final listen at the voices' own speed
+
+# Voices that work with only the Lambda's AWS role (no extra keys).
+[tts]
+provider = "pool"
+narrators = ["polly:Ruth"]
+extra_voices = []
+
+[[tts.pool]]
+provider = "polly"
+voice = "Mia"
+lang = "es"
+gender = "female"
+accent = "es-MX"
+
+[[tts.pool]]
+provider = "polly"
+voice = "Andres"
+lang = "es"
+gender = "male"
+accent = "es-MX"
+
+[[tts.pool]]
+provider = "polly"
+voice = "Lupe"
+lang = "es"
+gender = "female"
+accent = "es-US"
+
+[[tts.pool]]
+provider = "polly"
+voice = "Pedro"
+lang = "es"
+gender = "male"
+accent = "es-US"

@@ -1,0 +1,7 @@
+{
+  "app": "uv run --group infra python app.py",
+  "context": {
+    "region": "us-east-2",
+    "alert_email": ""
+  }
+}

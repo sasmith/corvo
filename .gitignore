@@ -11,3 +11,4 @@ __pycache__/
 comenius.toml
 comenius.local.toml
 .env
+cdk.out/

@@ -1,0 +1,223 @@
+"""Scheduled lesson generation: what the AWS dispatcher and worker Lambdas do.
+
+Nothing here is Lambda-specific (aws_lambda.py is the thin wrapper), so the same
+run can be tried locally with `comenius cloud run`.
+
+Pacing (docs/MULTIUSER.md, "Pacing"): podcast apps don't report playback, so the
+learner is assumed to finish one lesson every 7 / `lessons_per_week` days, each
+starting once it's published and the previous one is finished. A course gets a
+new lesson only while fewer than `schedule.buffer` lessons are still unheard by
+that estimate, and lessons are recorded as done when they're published.
+
+A lesson that fails its checks is not published: its spec, script, and report go
+to `courses/<course>/review/<id>/` in storage, and the course's status becomes
+"needs_review", which pauses it until `comenius cloud clear`.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+from . import manifest
+from .config import Config, ConfigError
+from .storage import Storage, make_storage
+
+STATUS = "status.json"
+OK, NEEDS_REVIEW, ERROR, SKIPPED = "ok", "needs_review", "error", "skipped"
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _store(cfg: Config) -> Storage:
+    store = make_storage(cfg.storage)
+    if store is None:
+        raise ConfigError("Scheduled runs need [storage] url (e.g. s3://bucket/prefix)")
+    return store
+
+
+# -- pacing ------------------------------------------------------------------------
+
+
+def unheard(entries: list[dict[str, Any]], lessons_per_week: float, now: datetime) -> int:
+    """Published lessons the learner probably hasn't finished yet (see module doc)."""
+    pace = timedelta(days=7 / lessons_per_week)
+    finished: datetime | None = None
+    waiting = 0
+    for e in sorted(entries, key=lambda e: (e.get("rendered_at", ""), e["id"])):
+        published = datetime.fromisoformat(e["rendered_at"]) if "rendered_at" in e else now
+        start = max(published, finished) if finished else published
+        finished = start + pace
+        if finished > now:
+            waiting += 1
+    return waiting
+
+
+def remote_entries(cfg: Config, store: Storage) -> list[dict[str, Any]]:
+    data = store.get(cfg.storage_key("out", manifest.MANIFEST))
+    return json.loads(data)["lessons"] if data else []
+
+
+# -- status --------------------------------------------------------------------------
+
+
+def read_status(cfg: Config, store: Storage) -> dict[str, Any]:
+    data = store.get(cfg.storage_key(STATUS))
+    return json.loads(data) if data else {"status": OK}
+
+
+def write_status(cfg: Config, store: Storage, status: str, **fields: Any) -> dict[str, Any]:
+    body = {"status": status, "at": _now().isoformat(timespec="seconds"), **fields}
+    store.put(cfg.storage_key(STATUS), json.dumps(body, indent=2, ensure_ascii=False).encode())
+    return body
+
+
+@dataclass
+class Due:
+    course: str
+    lessons: int  # how many to make now (0: none)
+    reason: str
+    unheard: int = 0
+
+
+def due(cfg: Config, store: Storage | None = None, now: datetime | None = None) -> Due:
+    """Whether a scheduled course needs lessons now, and how many."""
+    assert cfg.course
+    store = store or _store(cfg)
+    status = read_status(cfg, store)
+    if status["status"] == NEEDS_REVIEW:
+        return Due(cfg.course, 0, f"paused: {status.get('lesson')} needs review")
+    waiting = unheard(remote_entries(cfg, store), cfg.schedule.lessons_per_week, now or _now())
+    need = max(0, cfg.schedule.buffer - waiting)
+    reason = f"{waiting} unheard, buffer {cfg.schedule.buffer}"
+    return Due(cfg.course, need, reason, waiting)
+
+
+# -- local delivery ----------------------------------------------------------------
+
+# What `comenius sync` needs from each lesson: the deck, the PDF, and meta.json
+# (reMarkable titles). Audio stays in the feed.
+SYNCED = ("lesson.apkg", "lesson.pdf", "meta.json")
+
+
+def pull_outputs(cfg: Config, store: Storage) -> list[Path]:
+    """Download decks, PDFs, and metadata of lessons rendered elsewhere into out_dir.
+
+    Files already present locally are left alone (lessons don't change once made).
+    """
+    from .storage import download
+
+    prefix = cfg.storage_key("out") + "/"
+    pulled = []
+    for key in store.keys(prefix):
+        rel = key[len(prefix) :]
+        parts = rel.split("/")
+        if len(parts) != 2 or parts[1] not in SYNCED:
+            continue
+        path = cfg.out_dir / rel
+        if not path.exists() and download(store, key, path):
+            pulled.append(path)
+    download(store, prefix + manifest.MANIFEST, cfg.out_dir / manifest.MANIFEST)
+    return pulled
+
+
+# -- one run -------------------------------------------------------------------------
+
+
+@dataclass
+class RunResult:
+    course: str
+    status: str  # ok, needs_review, skipped
+    lesson: str | None = None
+    message: str = ""
+    feed_url: str | None = None
+    issues: list[str] = field(default_factory=list)
+
+
+def _put_file(store: Storage, path: Path, key: str) -> None:
+    if path.exists():
+        store.put(key, path.read_bytes())
+
+
+def run_course(
+    cfg: Config,
+    *,
+    force: bool = False,
+    store: Storage | None = None,
+    s3_client: Any | None = None,
+    backend: Any | None = None,
+    now: datetime | None = None,
+) -> RunResult:
+    """Make at most one lesson: plan → generate → validate → render → publish → record.
+
+    Re-checks `due` first (unless `force`), so a duplicate queue message is harmless.
+    """
+    from .cli import _write_spec
+    from .cost import log_llm
+    from .courses import course_state
+    from .generate import GenerationError, Generator
+    from .planner import NothingToPlan, plan_next
+    from .publish import publish_lessons
+    from .render import render_lesson
+
+    assert cfg.course, "scheduled runs are per course"
+    store = store or _store(cfg)
+    if not force:
+        d = due(cfg, store, now)
+        if d.lessons == 0:
+            return RunResult(cfg.course, SKIPPED, message=d.reason)
+
+    with course_state(cfg) as state:
+        try:
+            spec = plan_next(state, cfg.state, lang=cfg.lang)
+        except NothingToPlan as e:
+            return RunResult(cfg.course, SKIPPED, message=str(e))
+        spec_path = cfg.specs_dir / f"{spec.id}.yaml"
+        _write_spec(spec, spec_path)
+        _put_file(store, spec_path, cfg.storage_key("specs", spec_path.name))
+
+        generator = Generator(cfg.llm, backend)
+        try:
+            script, report = generator.generate(spec)
+        except GenerationError as e:
+            log_llm(cfg, spec.id, list(getattr(generator.backend, "usage", [])))
+            _put_file(store, spec_path, cfg.storage_key("review", spec.id, spec_path.name))
+            write_status(cfg, store, NEEDS_REVIEW, lesson=spec.id, issues=[str(e)])
+            return RunResult(cfg.course, NEEDS_REVIEW, spec.id, str(e), issues=[str(e)])
+        log_llm(cfg, spec.id, report.usage)
+
+        cfg.lessons_dir.mkdir(parents=True, exist_ok=True)
+        script_path = cfg.lessons_dir / f"{script.id}.json"
+        report_path = cfg.lessons_dir / f"{script.id}.report.json"
+        script_path.write_text(script.model_dump_json(indent=2), encoding="utf-8")
+        report_path.write_text(
+            json.dumps(report.to_dict(), indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        if not report.accepted:
+            for path in (spec_path, script_path, report_path):
+                _put_file(store, path, cfg.storage_key("review", spec.id, path.name))
+            write_status(cfg, store, NEEDS_REVIEW, lesson=spec.id, issues=report.issues)
+            return RunResult(
+                cfg.course,
+                NEEDS_REVIEW,
+                spec.id,
+                f"{spec.id} failed its checks after {report.attempts} attempt(s)",
+                issues=report.issues,
+            )
+        for path in (script_path, report_path):
+            _put_file(store, path, cfg.storage_key("lessons", path.name))
+
+        result = render_lesson(script, cfg)  # uploads out/<id>/ and the manifest
+        published = publish_lessons(
+            [result.lesson_dir], manifest.load(cfg.out_dir), cfg.feed, client=s3_client
+        )
+        state.record_lesson(script)
+    write_status(cfg, store, OK, lesson=script.id)
+    return RunResult(
+        cfg.course, OK, script.id, f"published {script.id}: {script.title}", published.feed_url
+    )

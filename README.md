@@ -205,6 +205,11 @@ The image bundles `infra/comenius.cloud.toml` as `comenius.toml` and every
 `course.toml` sets `[storage] url = "s3://comenius-data-<account>-<region>/data"`,
 `[feed] bucket` and `region`, and `[feed] prefix = "feeds/<random>"`, so local commands
 (`--course learner-es state assume ...`, `queue add`, `cloud status`) work on the same data.
+A course can keep publishing to a feed outside the stack's bucket (an existing
+subscription): set its `[feed] bucket` and `prefix`, and list `"bucket/prefix"` in the
+`extra_feeds` context so the worker may write there. IAM users in the `operators`
+context get the bucket, the secret, and Lambda invoke, so day-to-day commands don't need
+an admin role (deploying still does).
 
 ```sh
 uv sync --group infra

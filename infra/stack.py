@@ -43,6 +43,8 @@ class ComeniusStack(Stack):
         construct_id: str,
         *,
         alert_email: str | None = None,
+        extra_feeds: list[str] | None = None,
+        operators: list[str] | None = None,
         schedule: str = "cron(0 6 * * ? *)",
         timezone: str = "America/Los_Angeles",
         **kwargs,
@@ -143,6 +145,15 @@ class ComeniusStack(Stack):
         worker.add_to_role_policy(
             iam.PolicyStatement(actions=["polly:SynthesizeSpeech"], resources=["*"])
         )
+        # Feeds that live outside this stack's bucket (e.g. a feed people already
+        # subscribe to), as "bucket/prefix". The worker may write under the prefix only.
+        if extra_feeds:
+            worker.add_to_role_policy(
+                iam.PolicyStatement(
+                    actions=["s3:PutObject", "s3:GetObject"],
+                    resources=[f"arn:aws:s3:::{f.strip('/')}/*" for f in extra_feeds],
+                )
+            )
 
         dispatcher = lambda_.DockerImageFunction(
             self,
@@ -181,6 +192,16 @@ class ComeniusStack(Stack):
                 retry_policy=scheduler.CfnSchedule.RetryPolicyProperty(maximum_retry_attempts=2),
             ),
         )
+
+        # Day-to-day use without the admin role: IAM users who run `comenius` locally
+        # against S3 storage, set the API keys, and trigger runs.
+        for name in operators or []:
+            user = iam.User.from_user_name(self, f"Operator-{name}", name)
+            bucket.grant_read_write(user)
+            secret.grant_read(user)
+            secret.grant_write(user)
+            dispatcher.grant_invoke(user)
+            worker.grant_invoke(user)
 
         # Failures the handlers can't report themselves (crashes, timeouts, DLQ).
         action = cw_actions.SnsAction(alerts)

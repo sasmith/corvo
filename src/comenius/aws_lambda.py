@@ -137,6 +137,16 @@ def work(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         body = json.loads(record["body"]) if "body" in record else record
         name = body["course"]
         cfg = course_cfg(name)
+        if cfg.tts.provider == "pool":
+            from .voices import pool_providers
+
+            usable, skipped = pool_providers(cfg.tts)
+            log.info(
+                "%s: voice pool providers %s; skipping %s",
+                name,
+                ", ".join(sorted(usable)) or "none",
+                ", ".join(f"{p} ({why})" for p, why in skipped.items()) or "none",
+            )
         try:
             result = run_course(cfg, force=bool(body.get("force")))
         except Exception as e:

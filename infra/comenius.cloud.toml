@@ -1,18 +1,83 @@
 # Shared settings for the AWS Lambdas, bundled into the image as comenius.toml.
 # Each course's courses/<name>/course.toml (also bundled) overrides these; the stack
 # fills in [storage] url and [feed] bucket from its environment when a course
-# doesn't set them.
+# doesn't set them. Voices and tempo mirror the local comenius.toml, minus local
+# paths and the local-only providers (kokoro, espeak).
 
 [llm]
 backend = "api"                # Anthropic API; the key comes from Secrets Manager
 model = "claude-sonnet-5-5"
 max_attempts = 3
 
+[lesson]
+final_listen_syllables_per_s = 7.0   # speed "Listen again" toward native; 0 = voice speed
+max_tempo = 1.1
+tempo_method = "provider"            # ask the voice service to talk faster
+
+# Pool: the default Polly + Azure voices plus the ElevenLabs voices below. Azure and
+# ElevenLabs keys come from the comenius/api-keys secret; Polly uses the Lambda role.
 [tts]
 provider = "pool"
 polly_engine = "generative"
 polly_region = "us-east-1"     # generative voices; the Lambda's role may call any region
-narrators = ["polly:Ruth"]
+azure_region = "westus2"
+narrators = ["polly:Ruth", "azure:en-US-AndrewMultilingualNeural"]
+
+# Roger - Laid-Back, Casual, Resonant:  es-ES
+[[tts.extra_voices]]
+provider = "elevenlabs"
+voice = "CwhRBWXzGAHq8TQ4Fs17"
+lang = "es"
+gender = "male"
+accent = "es-ES"
+
+# Sarah - Mature, Reassuring, Confident:  es-ES
+[[tts.extra_voices]]
+provider = "elevenlabs"
+voice = "EXAVITQu4vr4xnSDxMaL"
+lang = "es"
+gender = "female"
+accent = "es-ES"
+
+# Charlie - Deep, Confident, Energetic:  es-ES
+[[tts.extra_voices]]
+provider = "elevenlabs"
+voice = "IKne3meq5aSn9XLyUdCD"
+lang = "es"
+gender = "male"
+accent = "es-ES"
+
+# George - Warm, Captivating Storyteller:  es-ES
+[[tts.extra_voices]]
+provider = "elevenlabs"
+voice = "JBFqnCBsd6RMkjVDRZzb"
+lang = "es"
+gender = "male"
+accent = "es-ES"
+
+# Matilda - Knowledgable, Professional:  es-ES
+[[tts.extra_voices]]
+provider = "elevenlabs"
+voice = "XrExE9yKIg1WjnnlVkGX"
+lang = "es"
+gender = "female"
+accent = "es-ES"
+
+# Will - Relaxed Optimist:  es-ES
+[[tts.extra_voices]]
+provider = "elevenlabs"
+voice = "bIHbv24MWmeRgasZH58o"
+lang = "es"
+gender = "male"
+accent = "es-ES"
+
+# Eric - Smooth, Trustworthy:  es-ES
+[[tts.extra_voices]]
+provider = "elevenlabs"
+voice = "cjVigY5qzO86Huf0OWal"
+lang = "es"
+gender = "male"
+accent = "es-ES"
 
 [state]
 review_items = 5

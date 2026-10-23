@@ -43,6 +43,10 @@ aws iam attach-role-policy --role-name comenius-deployer --policy-arn "$ARN/Come
 aws iam attach-user-policy --user-name alex --policy-arn "$ARN/ComeniusOperator"
 
 cd ..
+# CDK can't do the MFA prompt for a role profile ("no credentials have been configured"), so
+# hand it the session the AWS CLI already made (cached after the MFA prompt above).
+eval "$(aws configure export-credentials --format env)"
+unset AWS_PROFILE
 npx aws-cdk@2 bootstrap "aws://$ACCOUNT/$REGION" \
   --qualifier comenius --toolkit-stack-name CDKToolkit-comenius \
   --cloudformation-execution-policies "$ARN/ComeniusCfnExecution"

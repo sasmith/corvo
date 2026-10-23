@@ -2,22 +2,39 @@
 
 Lesson data goes in as JSON via sys.inputs, so lesson text is never parsed as
 Typst markup (no escaping issues with *, #, _, etc.).
+
+Chinese uses the bundled Noto Sans SC (data/fonts) and prints pinyin above each
+character of the dialog (ruby), from the lesson's pinyin where it lines up.
 """
 
 from __future__ import annotations
 
 import json
+from importlib import resources
 from pathlib import Path
 
 import typst
 
+from .langs import get_language
 from .schema import LessonScript, SubstitutionDrill, TranslationDrill
+
+FONTS = resources.files("comenius.data") / "fonts"
+# Latin text keeps Typst's default serif; characters it lacks come from Noto Sans SC.
+CJK_FONTS = ["Libertinus Serif", "Noto Sans SC"]
+# Chinese text itself (and its pinyin) is all Noto Sans SC, full-width punctuation included.
+TARGET_FONTS = ["Noto Sans SC"]
 
 TEMPLATE = r"""
 #let d = json(bytes(sys.inputs.data))
 #set page(paper: "us-letter", margin: (x: 0.9in, y: 0.8in),
   footer: context [#set text(8pt, fill: luma(120)); Comenius · #d.id #h(1fr) #counter(page).display()])
 #set text(size: 10.5pt, lang: "en")
+#show: body => if d.at("fonts", default: ()).len() > 0 { set text(font: d.fonts); body } else { body }
+#let tl(..args) = if "target_fonts" in d { text(lang: d.lang, font: d.target_fonts, ..args) } else { text(lang: d.lang, ..args) }
+#let ruby(pieces) = tl(pieces.map(p => box(inset: (x: 0.8pt), stack(dir: ttb, spacing: 2.5pt,
+  align(center, text(size: 7pt, fill: luma(80), if p.at(1) == "" { hide[ǎ] } else { p.at(1) })),
+  align(center, p.at(0))))).join())
+#let target(l) = if "ruby" in l { ruby(l.ruby) } else { tl(l.text) }
 #set par(justify: false, leading: 0.6em)
 #show heading.where(level: 1): set text(size: 20pt)
 #show heading.where(level: 2): it => { v(0.8em); text(size: 12.5pt, weight: "bold", it.body); v(0.2em) }
@@ -31,7 +48,7 @@ TEMPLATE = r"""
 #table(
   columns: (auto, 1fr, 1fr), stroke: none, inset: (x: 4pt, y: 5pt),
   fill: (_, row) => if calc.odd(row) { luma(245) } else { none },
-  ..d.dialog.map(l => (text(weight: "bold", l.name), text(lang: d.lang, l.text),
+  ..d.dialog.map(l => (text(weight: "bold", l.name), target(l),
     text(fill: luma(70), l.translation))).flatten()
 )
 
@@ -40,9 +57,9 @@ TEMPLATE = r"""
 #table(
   columns: (auto, auto, 1fr), stroke: (x, y) => if y == 0 { (bottom: 0.5pt) } else { none },
   inset: (x: 4pt, y: 4pt),
-  [*Word*], [*In the dialog*], [*Meaning*],
-  ..d.new_words.map(w => (text(lang: d.lang, weight: "bold", w.lemma),
-    text(lang: d.lang, w.form), [#w.gloss #text(size: 8pt, fill: luma(120), w.pos)])).flatten()
+  [*Word*], [*#d.at("word_note", default: "In the dialog")*], [*Meaning*],
+  ..d.new_words.map(w => (tl(weight: "bold", w.lemma),
+    tl(w.form), [#w.gloss #text(size: 8pt, fill: luma(120), w.pos)])).flatten()
 )
 ]
 
@@ -51,15 +68,15 @@ TEMPLATE = r"""
 #block(fill: luma(246), inset: 10pt, radius: 3pt, width: 100%, d.grammar_note)
 ]
 
-#let drill-label = (mode) => if mode == "gender" [Noun genders: give the article] else if mode == "progressive" [Swap a word: each cue changes the previous sentence] else [Swap a word]
+#let drill-label = (mode) => if mode == "gender" [Noun genders: give the article] else if mode == "measure_word" [Measure words: give the measure word] else if mode == "progressive" [Swap a word: each cue changes the previous sentence] else [Swap a word]
 
 #if d.substitution.len() > 0 [
 == Substitution drills
 #for (i, s) in d.substitution.enumerate() {
   block(breakable: false)[
-    *#(i + 1).* #text(lang: d.lang, s.model) #text(fill: luma(90))[— #s.model_translation] \
+    *#(i + 1).* #tl(s.model) #text(fill: luma(90))[— #s.model_translation] \
     #text(size: 8.5pt, fill: luma(110), drill-label(s.mode))
-    #enum(..s.items.map(it => text(lang: d.lang, it.cue)))
+    #enum(..s.items.map(it => tl(it.cue)))
   ]
 }
 ]
@@ -85,8 +102,8 @@ TEMPLATE = r"""
 == Substitution drills
 #for (i, s) in d.substitution.enumerate() {
   block(breakable: false)[
-    *#(i + 1).* #text(lang: d.lang, s.model)
-    #enum(..s.items.map(it => text(lang: d.lang, it.answer)))
+    *#(i + 1).* #tl(s.model)
+    #enum(..s.items.map(it => tl(it.answer)))
   ]
 }
 ]
@@ -95,21 +112,22 @@ TEMPLATE = r"""
 #for g in d.translation {
   block(breakable: false)[
     #if g.pattern != "" [*#g.pattern*]
-    #enum(..g.items.map(it => text(lang: d.lang, it.answers.join(" / "))))
+    #enum(..g.items.map(it => tl(it.answers.join(" / "))))
   ]
 }
 ]
 #if d.review.len() > 0 [
 == Review
-#enum(..d.review.map(it => text(lang: d.lang, it.answer)))
+#enum(..d.review.map(it => tl(it.answer)))
 ]
 """
 
 
 def _data(script: LessonScript) -> str:
+    lng = get_language(script.lang)
     names = {s.id: s.name for s in script.speakers}
     subs = [d.in_lesson_order(script.id) for d in script.drills if isinstance(d, SubstitutionDrill)]
-    subs.sort(key=lambda d: d.mode != "gender")  # same order as the audio
+    subs.sort(key=lambda d: d.mode != lng.noun_drill.mode)  # same order as the audio
     trans = [d for d in script.drills if isinstance(d, TranslationDrill)]
     payload = {
         "id": script.id,
@@ -131,11 +149,24 @@ def _data(script: LessonScript) -> str:
         "translation": [t.model_dump() for t in trans],
         "review": [r.model_dump() for r in script.review],
     }
+    if lng.has_pinyin:
+        from .langs.zh import ruby
+
+        payload["fonts"] = CJK_FONTS
+        payload["target_fonts"] = TARGET_FONTS
+        payload["word_note"] = "Pinyin"
+        for entry, line in zip(payload["dialog"], script.dialog, strict=True):
+            entry["ruby"] = ruby(line.text, line.pinyin or "")
+        for entry, word in zip(payload["new_words"], script.new_words, strict=True):
+            entry["form"] = word.pinyin or ""
     return json.dumps(payload, ensure_ascii=False)
 
 
 def render_pdf(script: LessonScript, out: Path) -> Path:
     out.parent.mkdir(parents=True, exist_ok=True)
-    pdf = typst.compile(TEMPLATE.encode(), sys_inputs={"data": _data(script)})
+    with resources.as_file(FONTS) as fonts:
+        pdf = typst.compile(
+            TEMPLATE.encode(), sys_inputs={"data": _data(script)}, font_paths=[str(fonts)]
+        )
     out.write_bytes(pdf)
     return out

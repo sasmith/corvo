@@ -24,6 +24,9 @@ class GrammarPoint(BaseModel):
     description: str
     examples: list[str] = Field(default_factory=list)
     requires: list[str] = Field(default_factory=list)
+    band: str = Field(
+        "", description="The language's own level scale, if it has one, e.g. HSK2 for Chinese."
+    )
 
 
 class Syllabus(BaseModel):
@@ -34,6 +37,7 @@ class Syllabus(BaseModel):
     @model_validator(mode="after")
     def _check(self) -> Syllabus:
         seen: set[str] = set()
+        seen_bands: set[str] = set()
         levels = ["A1", "A2", "B1", "B2", "C1", "C2"]
         last_level = 0
         for p in self.points:
@@ -45,6 +49,10 @@ class Syllabus(BaseModel):
             missing = [r for r in p.requires if r not in seen]
             if missing:
                 raise ValueError(f"{p.id!r} requires {missing}, which must appear earlier")
+            if p.band and p.band not in seen_bands and seen_bands and p.band < max(seen_bands):
+                raise ValueError(f"{p.id!r} ({p.band}) comes after a higher band")
+            if p.band:
+                seen_bands.add(p.band)
             level = levels.index(p.level)
             if level < last_level:
                 raise ValueError(f"{p.id!r} ({p.level}) comes after a higher-level point")
@@ -60,6 +68,17 @@ class Syllabus(BaseModel):
 
     def _by_id(self) -> dict[str, GrammarPoint]:
         return {p.id: p for p in self.points}
+
+    def through(self, target: str) -> list[str]:
+        """Ids of every point up to and including `target`: a point id, or a band
+        (e.g. HSK2: every point through the last one in that band)."""
+        order = [p.id for p in self.points]
+        if target in self:
+            return order[: order.index(target) + 1]
+        in_band = [i for i, p in enumerate(self.points) if p.band.lower() == target.lower()]
+        if not in_band:
+            raise KeyError(target)
+        return order[: in_band[-1] + 1]
 
     def next_points(self, known: set[str], n: int = 1) -> list[GrammarPoint]:
         """The first `n` points, in syllabus order, not yet known whose prerequisites are."""

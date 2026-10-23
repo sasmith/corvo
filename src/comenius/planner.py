@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 
 from .config import StateConfig
+from .langs import get_language
 from .schema import LessonSpec
 from .state import LearnerState
 from .syllabus import load_syllabus
@@ -45,7 +46,8 @@ def plan_next(
     syllabus = load_syllabus(lang)
     known = state.known_grammar(lang)
     grammar = [p.id for p in syllabus.next_points(known, n=cfg.new_grammar_points)]
-    level = syllabus.get(grammar[0]).level if grammar else syllabus.points[-1].level
+    point = syllabus.get(grammar[0]) if grammar else syllabus.points[-1]
+    level = point.level
     queue = [e for e in state.queue(lang) if not e.complete]
 
     if topic is None:
@@ -75,7 +77,8 @@ def plan_next(
         id=lesson_id or next_lesson_id(state, lang),
         lang=lang,
         dialect=syllabus.dialect,
-        level=level,
+        level=f"{level} ({point.band})" if point.band else level,
+        vocabulary_note=get_language(lang).vocabulary_note(point.band),
         topic=topic,
         situation=situation,
         grammar_points=grammar,

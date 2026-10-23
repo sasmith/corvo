@@ -78,7 +78,7 @@ def cast_for(
 ) -> dict[str, VoiceRef]:
     name = provider or cfg.provider
     if name != POOL:
-        voices = cfg.voice_map(name)
+        voices = cfg.voice_map(name, script.lang)
         missing = [r for r in _roles(script) if r not in voices]
         if missing:
             raise TTSError(f"No {name} voice for {missing}; set [tts.voices.{name}]")

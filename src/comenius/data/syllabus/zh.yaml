@@ -1,0 +1,709 @@
+# Mandarin Chinese grammar syllabus (simplified characters), in teaching order.
+#
+# Our own wording and ordering. The grammar list of the HSK 3.0 standard
+# (国际中文教育中文水平等级标准, 2021), levels 1-4, was used as a checklist of what
+# belongs at each level; nothing here is copied from it. `band` is the HSK 3.0 level;
+# `level` is a rough CEFR equivalent (HSK1 A1, HSK2-3 A2, HSK4 B1), used to pick topics.
+#
+# Placement: `comenius state assume --through HSK2` marks every HSK 1-2 point as known
+# (about a year of college Mandarin).
+#
+# Fields:
+#   id           stable identifier, never renamed once lessons reference it
+#   level        CEFR level
+#   band         HSK 3.0 level
+#   title        short name
+#   description  what the learner should be able to do, for the lesson generator
+#   examples     a few sentences showing the point
+#   requires     ids of points that must come first (must appear earlier in the list)
+
+language: zh
+dialect: zh-CN
+
+points:
+  # ------------------------------------------------------------------- HSK 1
+  - id: zh.a1.greetings
+    level: A1
+    band: HSK1
+    title: Greetings and courtesy
+    description: Greet, thank, apologize and take leave; 您 as the polite "you".
+    examples: ["你好！", "您好。", "谢谢！——不客气。", "对不起。——没关系。", "再见！"]
+
+  - id: zh.a1.pronouns
+    level: A1
+    band: HSK1
+    title: Personal pronouns and 们
+    description: 我, 你, 您, 他, 她, 它 and their plurals with 们. Pronouns don't change form.
+    examples: ["我们是朋友。", "他们在家。", "你们好！"]
+
+  - id: zh.a1.shi_sentences
+    level: A1
+    band: HSK1
+    title: 是 for identity
+    description: A 是 B to say who or what someone is; 不是 to deny it. 是 links nouns, not adjectives.
+    examples: ["我是老师。", "他不是中国人。", "这是我的手机。"]
+    requires: [zh.a1.pronouns]
+
+  - id: zh.a1.ma_questions
+    level: A1
+    band: HSK1
+    title: Yes/no questions with 吗
+    description: Add 吗 to the end of a statement to ask a yes/no question; answer by repeating the verb.
+    examples: ["你是学生吗？——是。", "你忙吗？——不忙。", "你喝茶吗？"]
+    requires: [zh.a1.shi_sentences]
+
+  - id: zh.a1.adjective_predicates
+    level: A1
+    band: HSK1
+    title: Adjectives as predicates
+    description: >
+      Adjectives work as verbs without 是; a plain statement usually takes 很 (often
+      unstressed). 太……了 for "too / so".
+    examples: ["我很好。", "今天很冷。", "这个太贵了！"]
+    requires: [zh.a1.ma_questions]
+
+  - id: zh.a1.question_words
+    level: A1
+    band: HSK1
+    title: Question words in place
+    description: >
+      什么, 谁, 哪, 哪儿/哪里 go where the answer would go; no change in word order and
+      no 吗.
+    examples: ["你叫什么名字？", "他是谁？", "你是哪国人？", "你去哪儿？"]
+    requires: [zh.a1.ma_questions]
+
+  - id: zh.a1.ne_questions
+    level: A1
+    band: HSK1
+    title: 呢 for "and you?" and "where is?"
+    description: Noun + 呢 asks the same question about someone else, or where something is.
+    examples: ["我很好，你呢？", "我的手机呢？"]
+    requires: [zh.a1.ma_questions]
+
+  - id: zh.a1.de_possession
+    level: A1
+    band: HSK1
+    title: Possession with 的
+    description: >
+      A 的 B for "A's B". 的 is usually dropped between a pronoun and family members or
+      close institutions (我妈妈, 我们学校).
+    examples: ["这是我的书。", "老师的电话", "我妈妈是医生。"]
+    requires: [zh.a1.shi_sentences]
+
+  - id: zh.a1.numbers
+    level: A1
+    band: HSK1
+    title: Numbers to 100
+    description: 一 to 一百; 二 in counting and numbers, 两 before measure words; 第 for ordinals.
+    examples: ["十八", "二十五", "一百", "两个人", "第一天"]
+
+  - id: zh.a1.measure_words
+    level: A1
+    band: HSK1
+    title: Measure words
+    description: >
+      A number or 这/那/哪/几 needs a measure word before the noun: 个 (general), 本
+      (books), 杯 (cups), 口 (family members), 块 (pieces, also money), 岁 (age).
+    examples: ["一个人", "三本书", "两杯咖啡", "这个", "那本书", "我家有四口人。"]
+    requires: [zh.a1.numbers]
+
+  - id: zh.a1.you_have
+    level: A1
+    band: HSK1
+    title: 有 and 没有 for having
+    description: 有 for "have"; the negative is always 没有, never 不有.
+    examples: ["我有一个哥哥。", "她没有车。", "你有时间吗？"]
+    requires: [zh.a1.measure_words]
+
+  - id: zh.a1.zai_location
+    level: A1
+    band: HSK1
+    title: 在 for location
+    description: 在 + place says where someone or something is; 在哪儿 asks where.
+    examples: ["我在家。", "你的书在桌子上。", "医院在哪儿？"]
+    requires: [zh.a1.question_words]
+
+  - id: zh.a1.you_existence
+    level: A1
+    band: HSK1
+    title: Place + 有 for "there is"
+    description: Place + 有 + thing for "there is / are"; place words with 上, 里, 下, 前面, 后面.
+    examples: ["桌子上有一本书。", "学校里有很多人。", "附近有银行吗？"]
+    requires: [zh.a1.you_have, zh.a1.zai_location]
+
+  - id: zh.a1.ji_duoshao
+    level: A1
+    band: HSK1
+    title: 几 and 多少 for "how many"
+    description: 几 (+ measure word) for small expected numbers; 多少 for larger ones and prices.
+    examples: ["你有几个孩子？", "你们学校有多少学生？", "这个多少钱？"]
+    requires: [zh.a1.measure_words]
+
+  - id: zh.a1.money
+    level: A1
+    band: HSK1
+    title: Prices
+    description: 块 and 毛 in speech (元 and 角 in writing); 多少钱 and 怎么卖.
+    examples: ["二十八块。", "苹果怎么卖？", "一共多少钱？"]
+    requires: [zh.a1.ji_duoshao]
+
+  - id: zh.a1.time_and_dates
+    level: A1
+    band: HSK1
+    title: Clock time, days and dates
+    description: >
+      点, 分, 半 for clock time; 星期一...星期天; 年, 月, 号 for dates, largest unit
+      first.
+    examples: ["现在三点半。", "今天星期几？", "我的生日是十月五号。"]
+    requires: [zh.a1.numbers]
+
+  - id: zh.a1.time_place_order
+    level: A1
+    band: HSK1
+    title: Time and place before the verb
+    description: >
+      Word order: subject, time, place, then verb and object. Time can also open the
+      sentence.
+    examples: ["我明天在家吃饭。", "他每天八点上班。", "周末我们在公园跑步。"]
+    requires: [zh.a1.time_and_dates, zh.a1.zai_location]
+
+  - id: zh.a1.bu_mei
+    level: A1
+    band: HSK1
+    title: Negation with 不 and 没
+    description: >
+      不 for habits, the present and the future, and with adjectives and 是; 没(有) for
+      "didn't" and "haven't" (and the negative of 有).
+    examples: ["我不喝咖啡。", "他今天不来。", "我昨天没去。", "她还没吃饭。"]
+    requires: [zh.a1.adjective_predicates]
+
+  - id: zh.a1.xiang_yao
+    level: A1
+    band: HSK1
+    title: 想 and 要 for wanting
+    description: >
+      想 + verb for "would like to"; 要 + noun or verb for "want", firmer. 不想 is the
+      usual negative of both.
+    examples: ["我想去中国。", "我要一杯咖啡。", "我不想吃。"]
+    requires: [zh.a1.bu_mei]
+
+  - id: zh.a1.modal_verbs
+    level: A1
+    band: HSK1
+    title: 会, 能, 可以
+    description: >
+      会 for learned skills ("can swim"); 能 for ability or circumstances; 可以 for
+      permission ("may I?"). Questions with 吗 or 可以吗.
+    examples: ["我会说一点儿中文。", "明天我不能来。", "我可以用手机付钱吗？"]
+    requires: [zh.a1.xiang_yao]
+
+  - id: zh.a1.haishi_or
+    level: A1
+    band: HSK1
+    title: Choice questions with 还是
+    description: A 还是 B asks "A or B?" in questions (no 吗); 或者 is "or" in statements.
+    examples: ["你要咖啡还是茶？", "你今天去还是明天去？", "我们坐公交车或者打车。"]
+    requires: [zh.a1.question_words]
+
+  - id: zh.a1.qing_bie
+    level: A1
+    band: HSK1
+    title: Requests with 请 and 别 / 不要
+    description: 请 + verb for polite requests; 别 or 不要 + verb for "don't".
+    examples: ["请坐。", "请再说一遍。", "别说话。", "不要担心。"]
+    requires: [zh.a1.bu_mei]
+
+  - id: zh.a1.ba_suggestion
+    level: A1
+    band: HSK1
+    title: Suggestions with 吧
+    description: 吧 at the end makes a suggestion ("let's") or asks for confirmation ("right?").
+    examples: ["我们走吧。", "你是王老师吧？", "大杯吧。"]
+    requires: [zh.a1.ma_questions]
+
+  - id: zh.a1.ye_dou
+    level: A1
+    band: HSK1
+    title: Adverbs 也 and 都
+    description: 也 ("also") and 都 ("all, both") go after the subject, before the verb; 也都 in that order.
+    examples: ["我也是学生。", "我们都喜欢喝茶。", "他们也都来了。"]
+    requires: [zh.a1.shi_sentences]
+
+  - id: zh.a1.he_and
+    level: A1
+    band: HSK1
+    title: 和 joins nouns
+    description: 和 links nouns and pronouns ("and"), not verbs or clauses.
+    examples: ["我和我朋友", "苹果和香蕉", "我和她都是老师。"]
+    requires: [zh.a1.pronouns]
+
+  - id: zh.a1.le_completed
+    level: A1
+    band: HSK1
+    title: Completed actions with 了
+    description: >
+      Verb + 了 for an action that has happened, especially with a quantified object
+      (买了两本书); negative 没 + verb with no 了; question …了吗 / …了没有.
+    examples: ["我买了一杯咖啡。", "你吃饭了吗？", "我没去。"]
+    requires: [zh.a1.bu_mei, zh.a1.measure_words]
+
+  - id: zh.a1.qu_lai
+    level: A1
+    band: HSK1
+    title: 去 and 来 with places and purposes
+    description: 去/来 + place, and 去/来 + place + verb for going somewhere to do something.
+    examples: ["你来我家吧。", "我去商店买水果。", "他去北京工作。"]
+    requires: [zh.a1.time_place_order]
+
+  # ------------------------------------------------------------------- HSK 2
+  - id: zh.a2.zai_progressive
+    level: A2
+    band: HSK2
+    title: Ongoing actions with (正)在 … 呢
+    description: (正)在 + verb, often with 呢 at the end, for an action in progress.
+    examples: ["我在吃饭呢。", "他正在开会。", "你在做什么？"]
+    requires: [zh.a1.zai_location]
+
+  - id: zh.a2.guo_experience
+    level: A2
+    band: HSK2
+    title: Experience with 过
+    description: Verb + 过 for "have ever done"; negative 没 + verb + 过.
+    examples: ["我去过上海。", "你吃过北京烤鸭吗？", "我没见过他。"]
+    requires: [zh.a1.le_completed]
+
+  - id: zh.a2.le_change
+    level: A2
+    band: HSK2
+    title: Change of state with sentence-final 了
+    description: 了 at the end of a sentence for a new situation ("now", "anymore", "already").
+    examples: ["下雨了。", "我饿了。", "他不是学生了。", "天冷了。"]
+    requires: [zh.a1.le_completed]
+
+  - id: zh.a2.yao_kuai_le
+    level: A2
+    band: HSK2
+    title: 要…了, 快…了 for "about to"
+    description: (就)要 / 快(要) + verb + 了 for something about to happen.
+    examples: ["火车要开了。", "快到了。", "电影就要开始了。"]
+    requires: [zh.a2.le_change]
+
+  - id: zh.a2.comparison_bi
+    level: A2
+    band: HSK2
+    title: Comparisons with 比
+    description: >
+      A 比 B + adjective (no 很), with 一点儿 / 多了 / 得多 for degree; A 没有 B (那么)
+      + adjective for "not as".
+    examples: ["今天比昨天冷。", "他比我高一点儿。", "这个没有那个贵。"]
+    requires: [zh.a1.adjective_predicates]
+
+  - id: zh.a2.de_degree
+    level: A2
+    band: HSK2
+    title: Describing how with 得
+    description: >
+      Verb + 得 + adjective comments on how something is done; with an object, repeat
+      the verb or put the object first.
+    examples: ["他跑得很快。", "你说中文说得很好。", "她汉字写得很漂亮。"]
+    requires: [zh.a1.adjective_predicates]
+
+  - id: zh.a2.duration
+    level: A2
+    band: HSK2
+    title: How long, after the verb
+    description: >
+      Duration comes after the verb (学了两年); with 了…了 the action is still going on.
+      多长时间 / 多久 ask how long.
+    examples: ["我等了二十分钟。", "他在北京住了三年了。", "你学中文学了多长时间？"]
+    requires: [zh.a1.le_completed]
+
+  - id: zh.a2.result_complements
+    level: A2
+    band: HSK2
+    title: Result complements
+    description: Verb + result (完, 好, 到, 见, 懂, 错, 对); negative with 没.
+    examples: ["我吃完了。", "你听懂了吗？", "我没找到我的钥匙。", "对不起，我写错了。"]
+    requires: [zh.a1.le_completed]
+
+  - id: zh.a2.direction_simple
+    level: A2
+    band: HSK2
+    title: Simple direction complements 来 / 去
+    description: Verb + 来 (toward the speaker) or 去 (away from the speaker), as in 进来, 出去, 回来, 上去.
+    examples: ["请进来。", "他出去了。", "你什么时候回来？"]
+    requires: [zh.a1.qu_lai]
+
+  - id: zh.a2.cong_dao_li
+    level: A2
+    band: HSK2
+    title: 从…到…, 离
+    description: 从 A 到 B for "from A to B" in place and time; A 离 B 远/近 for distance.
+    examples: ["从我家到公司要半个小时。", "我从九点到五点上班。", "医院离这儿不远。"]
+    requires: [zh.a1.time_place_order]
+
+  - id: zh.a2.yinwei_suoyi
+    level: A2
+    band: HSK2
+    title: 因为…所以…
+    description: 因为 gives the reason and 所以 the result; either half can stand alone.
+    examples: ["因为下雨，所以我们不去了。", "我今天很累，因为昨天睡得很晚。"]
+    requires: [zh.a2.le_change]
+
+  - id: zh.a2.suiran_danshi
+    level: A2
+    band: HSK2
+    title: 虽然…但是…
+    description: 虽然 "although" with 但是/可是 in the second half (both are used).
+    examples: ["虽然很贵，但是很好吃。", "他虽然很忙，可是每天都运动。"]
+    requires: [zh.a1.adjective_predicates]
+
+  - id: zh.a2.shi_de
+    level: A2
+    band: HSK2
+    title: 是…的 for details of the past
+    description: 是 … 的 around when, where, how or with whom a known past event happened.
+    examples: ["你是什么时候来的？", "我是坐飞机来的。", "她是跟朋友一起去的。"]
+    requires: [zh.a1.le_completed]
+
+  - id: zh.a2.verb_reduplication
+    level: A2
+    band: HSK2
+    title: Softening with 一下 and repeated verbs
+    description: Verb + 一下, or the verb said twice (看看, 试一试), for "have a quick go".
+    examples: ["我看一下。", "你试试这件衣服。", "我们休息休息吧。"]
+    requires: [zh.a1.qing_bie]
+
+  - id: zh.a2.gei_dui_gen
+    level: A2
+    band: HSK2
+    title: Prepositions 给, 对, 跟
+    description: 给 + person before the verb ("for, to"); 对 ("to, toward"); 跟 … 一起 ("with").
+    examples: ["我给你打电话。", "他对我很好。", "我跟朋友一起去。"]
+    requires: [zh.a1.time_place_order]
+
+  - id: zh.a2.yinggai_dei
+    level: A2
+    band: HSK2
+    title: 应该, 得, 要 for "should, must"
+    description: 应该 "should"; 得 (děi) "have to", spoken; 要 "need to"; negative 不用 "don't need to".
+    examples: ["你应该多休息。", "我得走了。", "明天不用上班。"]
+    requires: [zh.a1.modal_verbs]
+
+  - id: zh.a2.zenme
+    level: A2
+    band: HSK2
+    title: 怎么, 怎么样, 为什么
+    description: >
+      怎么 + verb asks how to do something (also "how come"); 怎么样 asks for an
+      opinion or makes a suggestion; 为什么 asks why.
+    examples: ["去火车站怎么走？", "这家饭馆怎么样？", "你为什么不去？"]
+    requires: [zh.a1.question_words]
+
+  - id: zh.a2.de_relative
+    level: A2
+    band: HSK2
+    title: 的 for describing nouns
+    description: >
+      A verb phrase or clause + 的 before a noun ("the book I bought"); the noun can be
+      left out when it's clear.
+    examples: ["我昨天买的书", "穿红衣服的那个人是谁？", "这是你的还是他的？"]
+    requires: [zh.a1.de_possession, zh.a1.le_completed]
+
+  - id: zh.a2.yidianr_youdianr
+    level: A2
+    band: HSK2
+    title: 一点儿 vs 有点儿
+    description: >
+      Adjective + 一点儿 for "a bit more" (and in comparisons); 有点儿 + adjective for "a
+      bit too", usually a complaint.
+    examples: ["便宜一点儿吧。", "今天有点儿冷。", "我有点儿累。"]
+    requires: [zh.a2.comparison_bi]
+
+  - id: zh.a2.xian_zai
+    level: A2
+    band: HSK2
+    title: Sequence with 先…然后/再…
+    description: 先 "first", then 然后 or 再 for the next step.
+    examples: ["我们先吃饭，然后去看电影。", "你先休息一下，再做吧。"]
+    requires: [zh.a1.qu_lai]
+
+  - id: zh.a2.jiu_cai
+    level: A2
+    band: HSK2
+    title: 就 and 才 with time
+    description: 就 for "as early / soon as" (often with 了); 才 for "only then, not until" (no 了).
+    examples: ["他七点就到了。", "她十点才起床。", "我马上就来。"]
+    requires: [zh.a2.le_change]
+
+  - id: zh.a2.yibian
+    level: A2
+    band: HSK2
+    title: 一边…一边…
+    description: Two actions at the same time by the same person.
+    examples: ["他一边吃饭一边看手机。", "我们一边走一边聊。"]
+    requires: [zh.a2.zai_progressive]
+
+  # ------------------------------------------------------------------- HSK 3
+  - id: zh.a2.potential_complements
+    level: A2
+    band: HSK3
+    title: Can and can't with 得 and 不 inside the verb
+    description: Verb + 得/不 + result or direction for whether something is possible (听得懂, 买不到).
+    examples: ["你听得懂吗？——听不懂。", "这么多菜，我吃不完。", "票买不到了。"]
+    requires: [zh.a2.result_complements]
+
+  - id: zh.a2.direction_compound
+    level: A2
+    band: HSK3
+    title: Compound direction complements
+    description: >
+      Verb + 上/下/进/出/回/过/起 + 来/去 (拿出来, 走进去, 站起来); a place object goes
+      before 来/去.
+    examples: ["他从包里拿出来一本书。", "请大家站起来。", "她跑回家去了。"]
+    requires: [zh.a2.direction_simple]
+
+  - id: zh.a2.ba
+    level: A2
+    band: HSK3
+    title: The 把 construction
+    description: >
+      Subject 把 object verb + something (a result, direction, 了, a place), saying what
+      is done to a definite thing.
+    examples: ["请把门关上。", "我把作业做完了。", "你把手机放在哪儿了？"]
+    requires: [zh.a2.result_complements]
+
+  - id: zh.a2.bei
+    level: A2
+    band: HSK3
+    title: Passive with 被
+    description: Thing 被 (doer) verb + result, often for something unwelcome.
+    examples: ["我的自行车被偷了。", "蛋糕被弟弟吃完了。"]
+    requires: [zh.a2.ba]
+
+  - id: zh.a2.zhe_durative
+    level: A2
+    band: HSK3
+    title: Ongoing states with 着
+    description: Verb + 着 for a lasting state (门开着) and for the manner of another action (站着说).
+    examples: ["门开着呢。", "他穿着一件红衣服。", "我们走着去吧。"]
+    requires: [zh.a2.zai_progressive]
+
+  - id: zh.a2.yue_yue
+    level: A2
+    band: HSK3
+    title: 越来越 and 越…越…
+    description: 越来越 + adjective for "more and more"; 越 A 越 B for "the more A, the more B".
+    examples: ["天气越来越热了。", "他的中文越来越好。", "雨越下越大。"]
+    requires: [zh.a2.le_change]
+
+  - id: zh.a2.ruguo_jiu
+    level: A2
+    band: HSK3
+    title: Conditions with 如果…就…
+    description: 如果 (or 要是) for "if", 就 in the result clause.
+    examples: ["如果明天下雨，我们就不去了。", "要是你累了，就休息一下。"]
+    requires: [zh.a2.yinwei_suoyi]
+
+  - id: zh.a2.yi_jiu
+    level: A2
+    band: HSK3
+    title: 一…就… for "as soon as"
+    description: One thing happens right after another, or whenever another does.
+    examples: ["我一到家就给你打电话。", "他一喝咖啡就睡不着。"]
+    requires: [zh.a2.jiu_cai]
+
+  - id: zh.a2.chule
+    level: A2
+    band: HSK3
+    title: 除了…以外
+    description: With 都 for "except"; with 还/也 for "besides".
+    examples: ["除了他以外，我们都去了。", "除了中文，我还学日语。"]
+    requires: [zh.a1.ye_dou]
+
+  - id: zh.a2.budan_erqie
+    level: A2
+    band: HSK3
+    title: 不但…而且…
+    description: 'For "not only … but also"; with one subject, 不但 goes after it.'
+    examples: ["这家饭馆不但便宜，而且好吃。", "他不但会说中文，而且说得很好。"]
+    requires: [zh.a2.suiran_danshi]
+
+  - id: zh.a2.gen_yiyang
+    level: A2
+    band: HSK3
+    title: A 跟 B 一样
+    description: A 跟/和 B 一样 (+ adjective) for "the same as, as … as"; 不一样 for "different".
+    examples: ["我的手机跟你的一样。", "他跟他哥哥一样高。", "这两个字不一样。"]
+    requires: [zh.a2.comparison_bi]
+
+  - id: zh.a2.de_adverbial
+    level: A2
+    band: HSK3
+    title: Manner with 地
+    description: Adjective + 地 before a verb describes how something is done (慢慢地走).
+    examples: ["他高兴地说：“太好了！”", "请慢慢地说。", "她认真地看了一遍。"]
+    requires: [zh.a2.de_degree]
+
+  - id: zh.a2.hai_yijing
+    level: A2
+    band: HSK3
+    title: 还 and 已经
+    description: 已经…了 for "already"; 还 for "still", 还没(有)…(呢) for "not yet".
+    examples: ["我已经吃饭了。", "他还在睡觉。", "电影还没开始呢。"]
+    requires: [zh.a2.le_change]
+
+  - id: zh.a2.lian_dou
+    level: A2
+    band: HSK3
+    title: Emphasis with 连…都/也…
+    description: 连 X 都/也 for "even X".
+    examples: ["他连一个字都没写。", "这个问题连孩子也知道。"]
+    requires: [zh.a1.ye_dou]
+
+  - id: zh.a2.dui_ganxingqu
+    level: A2
+    band: HSK3
+    title: Interests and attitudes with 对
+    description: 对 … 感兴趣 / 满意 / 熟悉; 对 … 来说 for "for someone, as far as … is concerned".
+    examples: ["我对中国历史很感兴趣。", "对我来说，这个太难了。"]
+    requires: [zh.a2.gei_dui_gen]
+
+  - id: zh.a2.bushi_ma
+    level: A2
+    band: HSK3
+    title: Rhetorical 不是…吗
+    description: 不是…吗 for "isn't it …?", pointing out something both people should know.
+    examples: ["你不是说今天不来吗？", "这不是你的书吗？"]
+    requires: [zh.a1.ma_questions]
+
+  # ------------------------------------------------------------------- HSK 4
+  - id: zh.b1.zhiyao_jiu
+    level: B1
+    band: HSK4
+    title: 只要…就… and 只有…才…
+    description: 只要 "as long as" with 就; 只有 "only if" with 才.
+    examples: ["只要你努力，就能学好。", "只有多练习，才能说得流利。"]
+    requires: [zh.a2.ruguo_jiu]
+
+  - id: zh.b1.buguan_dou
+    level: B1
+    band: HSK4
+    title: 不管…都…
+    description: 不管 / 无论 + question word or alternatives, with 都 or 也, for "no matter".
+    examples: ["不管多忙，他都去跑步。", "无论你去不去，我都去。"]
+    requires: [zh.a2.ruguo_jiu]
+
+  - id: zh.b1.jishi_ye
+    level: B1
+    band: HSK4
+    title: 即使…也…
+    description: 'For "even if", a hypothetical; 也 in the result clause.'
+    examples: ["即使下雨，比赛也不会取消。", "即使很累，她也要做完。"]
+    requires: [zh.a2.ruguo_jiu]
+
+  - id: zh.b1.bushi_ershi
+    level: B1
+    band: HSK4
+    title: 不是…而是… and 不是…就是…
+    description: 不是 A 而是 B "not A but B"; 不是 A 就是 B "either A or B".
+    examples: ["他不是不想来，而是太忙了。", "周末我不是在家看书，就是去爬山。"]
+    requires: [zh.a2.budan_erqie]
+
+  - id: zh.b1.ji_you
+    level: B1
+    band: HSK4
+    title: 既…又… and 又…又…
+    description: Two qualities at once with 又 A 又 B; 既 A 又 B is a little more formal.
+    examples: ["这个房间又大又干净。", "他既会唱歌又会跳舞。"]
+    requires: [zh.a2.budan_erqie]
+
+  - id: zh.b1.yushi_ranhou
+    level: B1
+    band: HSK4
+    title: Linking events with 于是, 后来, 结果
+    description: 于是 "so then", 后来 "later on", 结果 "in the end, as a result" for telling a story.
+    examples: ["天黑了，于是我们回家了。", "后来他去了上海。", "他没复习，结果考得不好。"]
+    requires: [zh.a2.yinwei_suoyi]
+
+  - id: zh.b1.nandao
+    level: B1
+    band: HSK4
+    title: Rhetorical 难道…吗
+    description: 难道 … 吗 for disbelief ("you don't mean …?").
+    examples: ["难道你不知道吗？", "难道他已经走了吗？"]
+    requires: [zh.a2.bushi_ma]
+
+  - id: zh.b1.rang_shi
+    level: B1
+    band: HSK4
+    title: Causatives 让, 叫, 使
+    description: 让/叫 + person + verb for making or letting someone do something; 使, more formal, for causing a state.
+    examples: ["妈妈让我早点儿回家。", "老板叫他去开会。", "这个消息使大家很高兴。"]
+    requires: [zh.a2.gei_dui_gen]
+
+  - id: zh.b1.rang_passive
+    level: B1
+    band: HSK4
+    title: Spoken passives with 让 and 叫
+    description: Thing 让/叫 doer verb + result, the everyday spoken 被, where the doer must be named.
+    examples: ["我的蛋糕让弟弟吃了。", "衣服叫雨淋湿了。"]
+    requires: [zh.a2.bei, zh.b1.rang_shi]
+
+  - id: zh.b1.qilai
+    level: B1
+    band: HSK4
+    title: 起来 and 下去 beyond direction
+    description: >
+      Verb + 起来 for "start to" and for impressions (看起来, 听起来); verb + 下去 for
+      "keep on".
+    examples: ["她笑了起来。", "这个菜看起来很好吃。", "你说下去。"]
+    requires: [zh.a2.direction_compound]
+
+  - id: zh.b1.duiyu_guanyu
+    level: B1
+    band: HSK4
+    title: 对于, 关于, 根据, 按照
+    description: Prepositions for "regarding", "about", "based on" and "according to".
+    examples: ["关于这个问题，我们明天再谈。", "根据天气预报，明天有雨。", "请按照说明书做。"]
+    requires: [zh.a2.dui_ganxingqu]
+
+  - id: zh.b1.bing_negation
+    level: B1
+    band: HSK4
+    title: Emphatic 并不 / 并没有
+    description: 并 before 不/没 for "actually not", correcting an assumption.
+    examples: ["这个问题并不难。", "我并没有说过这句话。"]
+    requires: [zh.a1.bu_mei]
+
+  - id: zh.b1.jingran
+    level: B1
+    band: HSK4
+    title: Surprise with 竟然 and 居然
+    description: 竟然 / 居然 for "unexpectedly, actually (to my surprise)".
+    examples: ["他竟然忘了我的生日。", "这么贵的东西，她居然买了。"]
+    requires: [zh.a2.hai_yijing]
+
+  - id: zh.b1.yiwei_renwei
+    level: B1
+    band: HSK4
+    title: 以为 vs 认为
+    description: 以为 for a belief that turned out wrong; 认为 for an opinion.
+    examples: ["我以为你今天不来。", "我认为这个办法很好。"]
+    requires: [zh.a2.bushi_ma]
+
+  - id: zh.b1.daodi
+    level: B1
+    band: HSK4
+    title: 到底 in questions
+    description: 到底 in a question for "after all, exactly", pressing for an answer.
+    examples: ["你到底去不去？", "这到底是怎么回事？"]
+    requires: [zh.a2.zenme]
+
+  - id: zh.b1.benlai_yuanlai
+    level: B1
+    band: HSK4
+    title: 本来 and 原来
+    description: 本来 "originally, it was supposed to"; 原来 "so that's why, it turns out".
+    examples: ["我本来想去，后来没时间。", "原来你是他哥哥！"]
+    requires: [zh.a2.hai_yijing]

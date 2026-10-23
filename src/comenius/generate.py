@@ -18,6 +18,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from .config import LLMConfig
+from .langs import get_language
 from .llm import Backend, Turn, make_backend
 from .schema import LessonScript, LessonSpec
 from .syllabus import load_syllabus
@@ -26,75 +27,66 @@ from .validate import Issue, validate_script
 LESSON_TOOL = "submit_lesson"
 REVIEW_TOOL = "submit_review"
 
-SYSTEM_PROMPT = """\
-You write short audio language lessons in the tradition of the FSI courses and \
-Pimsleur, for an adult learner who studies while running or driving. You produce \
-content only; separate code decides pacing, build-up, repetition, and recall.
+_INTRO = (
+    "You write short audio language lessons in the tradition of the FSI courses and "
+    "Pimsleur, for an adult learner who studies while running or driving. You produce "
+    "content only; separate code decides pacing, build-up, repetition, and recall.\n"
+    "\n"
+    "Write:\n"
+    "- A short, natural, everyday dialog between two speakers in the target dialect. "
+    "Spoken register; the kind of exchange a person really has. Prefer short lines.\n"
+    "- An English translation of each line (natural English, not word-for-word).\n"
+)
+_GRAMMAR_NOTE = (
+    "- A brief grammar note in English (3-5 sentences) on the lesson's grammar points.\n"
+)
+_TRANSLATION_GROUPS = (
+    "- Translation groups. Each group drills one structure (`pattern`, in English, e.g. "
+    '"need to + verb") with several English prompts that vary the subject, verb, '
+    "object, and polarity (affirmative, negative, question) while keeping the "
+    "structure. Start from dialog lines, then recombine. The first answer is the most "
+    "natural one; add alternates only if common.\n"
+    "\n"
+    "Rules:\n"
+)
+_RULES = (
+    "- Stay inside the vocabulary and grammar described in the request. Use the learner's "
+    "known words freely; introduce new words only within the budget.\n"
+    "- Give speakers voice_role values from: female_1, male_1, female_2, male_2. Never narrator.\n"
+)
 
-Write:
-- A short, natural, everyday dialog between two speakers in the target dialect. \
-Spoken register; the kind of exchange a person really has. Prefer short lines.
-- An English translation of each line (natural English, not word-for-word).
-- The new words: only words the learner is meeting for the first time. Give the \
-dictionary lemma, and `form` when the dialog uses an inflected form \
-(lemma "costar", form "cuesta").
-- A brief grammar note in English (3-5 sentences) on the lesson's grammar points.
-- Substitution drills. Each has a short model sentence taken from or close to the \
-dialog, and cues in the target language. Every answer is a full sentence with \
-everything adjusted to agree (gender, number, articles, adjectives, verb forms). \
-Use a different model sentence for each drill. Two kinds:
-  - mode "gender" (noun-gender practice): the model has one noun with an article or \
-determiner that shows gender. Each cue is a BARE singular noun with no article \
-("carro", never "el carro"); the answer puts it into the MODEL sentence with the \
-right article and agreement. Mix masculine and feminine about evenly and include a \
-few that are easy to get wrong (el problema, el mapa, el día, la mano, la foto) \
-when they fit the sentence naturally. Cue nouns may be any common, concrete nouns \
-at the learner's level; they don't count toward the new-word budget.
-  - mode "progressive": each cue changes ONE element of the PREVIOUS answer (the \
-first cue changes the model), so the sentence drifts step by step. Vary the part \
-of speech: a verb given as its infinitive (cue "querer" turns "Tengo una \
-bicicleta." into "Quiero una bicicleta."), a noun ("gato" -> "Quiero un gato."), a \
-determiner or quantifier ("algunos" -> "Quiero algunos gatos."), a subject \
-pronoun ("nosotros" -> "Queremos algunos gatos."), an adjective, a possessive, a \
-number. Every answer must be a natural sentence.
-  - Subject pronouns, in every substitution drill: follow the model sentence. If the \
-model leaves the subject implicit ("Somos maestros."), no answer states a subject \
-pronoun; a pronoun cue changes only the verb ("ustedes" -> "Son maestros."). If the \
-model states its subject ("El señor es maestro."), every answer states one ("yo" -> \
-"Yo soy maestro."). Never mix the two styles within a drill; use both styles across \
-the lesson's drills.
-- Translation groups. Each group drills one structure (`pattern`, in English, e.g. \
-"need to + verb") with several English prompts that vary the subject, verb, \
-object, and polarity (affirmative, negative, question) while keeping the \
-structure. Start from dialog lines, then recombine. The first answer is the most \
-natural one; add alternates only if common.
 
-Rules:
-- title, setting, translations, glosses, grammar_note and prompt_en are English \
-only: an English narrator voice reads them aloud. No ¿ ¡ ñ or target-language \
-words in them except unavoidable names.
-- Stay inside the vocabulary and grammar described in the request. Use the learner's \
-known words freely; introduce new words only within the budget.
-- Give speakers voice_role values from: female_1, male_1, female_2, male_2. Never narrator.
-- Speaker names in English text are pronounced natively automatically. If English \
-text uses any other target-language word (a place, a dish), list it in \
-`foreign_terms` exactly as written so it's pronounced natively too.
-"""
+def system_prompt(lang: str) -> str:
+    """The generator's instructions: shared structure, language-specific fragments."""
+    lng = get_language(lang)
+    return (
+        _INTRO
+        + lng.prompt_text_extra
+        + lng.prompt_new_words
+        + _GRAMMAR_NOTE
+        + lng.prompt_drills
+        + _TRANSLATION_GROUPS
+        + lng.prompt_english_only
+        + _RULES
+        + lng.prompt_names
+    )
 
-REVIEW_SYSTEM = """\
-You are a native-speaker editor and language teacher reviewing a short lesson \
-for learners. Check the target-language text for: naturalness in the stated \
-dialect (would a native speaker actually say this?), grammatical correctness, \
-agreement errors in drill answers, translation accuracy, register consistency \
-(tú vs usted), and level-appropriateness. In "progressive" substitution drills \
-each cue changes the PREVIOUS answer (the first changes the model); check every \
-step. In "gender" drills check every article. Within each substitution drill, answers \
-must handle subject pronouns the same way as the model sentence: all implicit if the \
-model's subject is implicit, all stated if it is stated; flag a drill that mixes them as \
-an error. Report only real problems. \
-Use severity "error" for anything wrong or clearly unnatural that should be \
-fixed before a learner memorizes it; "minor" for stylistic nitpicks.
-"""
+
+def review_system(lang: str) -> str:
+    return (
+        "You are a native-speaker editor and language teacher reviewing a short lesson "
+        "for learners. Check the target-language text for: naturalness in the stated "
+        "dialect (would a native speaker actually say this?), grammatical correctness, "
+        + get_language(lang).review_checks
+        + "Report only real problems. "
+        'Use severity "error" for anything wrong or clearly unnatural that should be '
+        'fixed before a learner memorizes it; "minor" for stylistic nitpicks.\n'
+    )
+
+
+# The Spanish prompts (the default before other languages existed).
+SYSTEM_PROMPT = system_prompt("es")
+REVIEW_SYSTEM = review_system("es")
 
 REVIEW_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -153,7 +145,10 @@ def _strip_discriminators(node: Any) -> Any:
     return node
 
 
-def lesson_tool_schema() -> dict[str, Any]:
+def lesson_tool_schema(lang: str = "es") -> dict[str, Any]:
+    """LessonScript's JSON schema, for one language: only its drill modes, and pinyin
+    (required) only for Chinese."""
+    lng = get_language(lang)
     schema = _strip_discriminators(LessonScript.model_json_schema())
     # The pipeline fills these in from the spec.
     for key in ("id", "review", "topic"):
@@ -161,6 +156,16 @@ def lesson_tool_schema() -> dict[str, Any]:
         if key in schema.get("required", []):
             schema["required"].remove(key)
     schema["$defs"].pop("ReviewItem", None)  # only used by `review`
+    defs = schema["$defs"]
+    for name in ("DialogLine", "NewWord"):
+        props = defs[name]["properties"]
+        if lng.has_pinyin:
+            props["pinyin"] = {"type": "string", "description": props["pinyin"]["description"]}
+            defs[name]["required"] = [*defs[name].get("required", []), "pinyin"]
+        else:
+            props.pop("pinyin")
+    mode = defs["SubstitutionDrill"]["properties"]["mode"]
+    mode["enum"] = [m for m in mode["enum"] if m in ("simple", lng.noun_drill.mode, "progressive")]
     return schema
 
 
@@ -188,12 +193,14 @@ def spec_prompt(spec: LessonSpec) -> str:
     parts.append(f"New words: between {lo} and {hi}.")
     if spec.required_words:
         parts.append(f"Must use these words: {', '.join(spec.required_words)}.")
+    if spec.vocabulary_note:
+        parts.append(spec.vocabulary_note)
     if spec.known_words:
         parts.append(
             "The learner already knows these words (use them; do not list them as new):\n"
             + ", ".join(spec.known_words)
         )
-    else:
+    elif not spec.vocabulary_note:
         parts.append(
             "Assume a beginner who knows only greetings and the most common function words."
         )
@@ -203,8 +210,10 @@ def spec_prompt(spec: LessonSpec) -> str:
     )
     s_lo, s_hi = spec.substitution_items
     t_lo, t_hi = spec.translation_items_per_pattern
+    noun = get_language(spec.lang).noun_drill
     parts.append(
-        f"Drills: {spec.gender_drills} gender drill(s) and {spec.progressive_drills} "
+        f"Drills: {getattr(spec, noun.spec_field)} {noun.prompt_label} drill(s) and "
+        f"{spec.progressive_drills} "
         f"progressive drill(s), each with {s_lo}-{s_hi} cues; then "
         f"{spec.translation_patterns} translation groups of {t_lo}-{t_hi} prompts each."
     )
@@ -212,14 +221,23 @@ def spec_prompt(spec: LessonSpec) -> str:
     return "\n\n".join(parts)
 
 
+# Spec fields added after lessons were cached; left out of the key while at their
+# default so those cached generations still hit.
+_LATER_SPEC_FIELDS = {"measure_word_drills": 0, "vocabulary_note": ""}
+
+
 def _spec_hash(spec: LessonSpec, cfg: LLMConfig) -> str:
     # The prompts are part of the key, so changing the instructions regenerates lessons.
     # The backend isn't: the same model gives an equally good lesson.
+    dumped = spec.model_dump(mode="json")
+    for key, default in _LATER_SPEC_FIELDS.items():
+        if dumped.get(key) == default:
+            dumped.pop(key)
     payload = json.dumps(
         {
-            "spec": spec.model_dump(mode="json"),
+            "spec": dumped,
             "model": cfg.model,
-            "prompts": [SYSTEM_PROMPT, REVIEW_SYSTEM],
+            "prompts": [system_prompt(spec.lang), review_system(spec.lang)],
         },
         sort_keys=True,
     )
@@ -240,7 +258,7 @@ class Generator:
         )
         data = self.backend.call(
             model=self.cfg.review_model or self.cfg.model,
-            system=REVIEW_SYSTEM,
+            system=review_system(spec.lang),
             name=REVIEW_TOOL,
             schema=REVIEW_SCHEMA,
             turns=[("user", prompt)],
@@ -268,9 +286,9 @@ class Generator:
             report.attempts = attempt
             raw = self.backend.call(
                 model=self.cfg.model,
-                system=SYSTEM_PROMPT,
+                system=system_prompt(spec.lang),
                 name=LESSON_TOOL,
-                schema=lesson_tool_schema(),
+                schema=lesson_tool_schema(spec.lang),
                 turns=list(turns),
                 max_tokens=self.cfg.max_tokens,
             )

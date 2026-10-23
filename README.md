@@ -232,6 +232,36 @@ Lessons you make locally stay local. `comenius sync` pulls decks and PDFs of les
 elsewhere from `[storage]`, then pushes them to Anki and the reMarkable
 (`--no-anki` / `--no-remarkable` to skip one).
 
+### Chinese (Mandarin, simplified)
+
+Languages are modules in `src/comenius/langs/` (`es.py`, `zh.py`), chosen by a course's
+`lang`. A Chinese course works like a Spanish one, with these differences:
+
+- Lines are split into words with jieba (punctuation stays on the word before it), so
+  build-up fragments are joined without spaces, and a fragment never starts right after
+  a word that leans on the next one (不, 很, 一, 这, measure words, prepositions).
+- Every dialog line and new word has `pinyin`. The PDF (bundled Noto Sans SC) prints it
+  above each character; where the generator's pinyin doesn't line up with the
+  characters, pypinyin fills in and validation warns (`pinyin_mismatch`).
+- Measure-word drills replace noun-gender drills: each cue is a bare noun and the learner
+  supplies its measure word (我要一杯咖啡 + 书 -> 我要一本书).
+- One syllable per character; the final listen aims at 4.7 syllables/s (native is about
+  5.2). `course add --lang zh` writes that into `course.toml`, since `comenius.toml`'s
+  value is usually Spanish's.
+- The pool adds Azure zh-CN neural voices (Xiaoxiao, Yunxi, Xiaoyi, Yunjian, Xiaochen,
+  Yunyang) and Polly Zhiyu (neural; Polly has no generative Mandarin voice). Speaker names
+  in English narration are pinyin, read by the English narrator. espeak-ng (`cmn`) works
+  offline for testing.
+- The syllabus (`data/syllabus/zh.yaml`) follows HSK 3.0 grammar, levels 1-4, and each
+  point has its HSK `band`. Place a learner by band; planned lessons then assume that
+  vocabulary:
+
+```sh
+uv run comenius course add friend-zh --lang zh
+uv run comenius --course friend-zh state assume --through HSK2   # ~1 year of college Mandarin
+uv run comenius --course friend-zh plan
+```
+
 ### Publishing to your podcast app
 
 `comenius publish` builds the podcast site (feed, MP3s, PDFs, decks) and uploads

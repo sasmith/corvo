@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .config import COURSE_FILE, Config, ConfigError, course_root
-from .schema import LANG_NAMES
+from .langs import get_language
 from .state import LearnerState
 from .storage import download, make_storage, upload
 
@@ -66,16 +66,23 @@ def _q(s: str) -> str:
     return json.dumps(s, ensure_ascii=False)
 
 
-def course_toml(lang: str, title: str, prefix: str) -> str:
+def course_toml(lang: str, title: str, prefix: str, description: str | None = None) -> str:
+    """A new course.toml. The [lesson] section starts with the language's own settings
+    (Chinese: a slower final-listen target), since comenius.toml's are usually Spanish's."""
+    lng = get_language(lang)
+    if description is None:
+        description = f"Generated audio {lng.name} lessons."
+    lesson = lng.course_toml_lesson()
     return (
         "# Settings for this course only; everything else comes from comenius.toml.\n"
         "# Any comenius.toml section can be overridden here ([lesson], [state], [tts], ...).\n"
         f"lang = {_q(lang)}\n"
         "\n[feed]\n"
         f"title = {_q(title)}\n"
+        f"description = {_q(description)}\n"
         f"prefix = {_q(prefix)}   # private: the feed URL is the only password\n"
-        "\n# [lesson]\n"
-        "# pause_multiplier = 1.5\n"
+        + ("\n[lesson]\n" + lesson if lesson else "\n# [lesson]\n")
+        + "# pause_multiplier = 1.5\n"
         "# line_translations = true\n"
         "# introduce_new_words = true\n"
         "# guideposts = true\n"
@@ -87,7 +94,7 @@ def add_course(courses_dir: Path, name: str, lang: str, title: str | None = None
     path = root / COURSE_FILE
     if path.exists():
         raise ConfigError(f"Course {name!r} already exists ({path})")
-    title = title or f"Comenius: {LANG_NAMES.get(lang, lang)} ({name})"
+    title = title or f"Comenius: {get_language(lang).name} ({name})"
     root.mkdir(parents=True, exist_ok=True)
     path.write_text(course_toml(lang, title, secrets.token_urlsafe(16)), encoding="utf-8")
     return path
@@ -151,10 +158,9 @@ def adopt(legacy: Config, courses_dir: Path, name: str, *, dry_run: bool = False
         shutil.move(src, dst)
     feed = legacy.feed
     keep = [f"guid_prefix = {_q(feed.guid_prefix)}   # the GUIDs subscribers already have"]
-    keep.append(f"description = {_q(feed.description)}")
     if feed.base_url:
         keep.append(f"base_url = {_q(feed.base_url)}")
-    text = course_toml(legacy.lang, feed.title, feed.prefix)
+    text = course_toml(legacy.lang, feed.title, feed.prefix, feed.description)
     text = text.replace("\n[feed]\n", "\n[feed]\n" + "\n".join(keep) + "\n", 1)
     assert plan.course_file is not None
     plan.course_file.write_text(text, encoding="utf-8")

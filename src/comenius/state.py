@@ -20,8 +20,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from .langs import fold_accents, get_language
 from .schema import LessonScript, ReviewItem
-from .sequence import fold_accents, strip_punct
 
 REVIEW_INTERVALS = [1, 2, 4, 8, 16]  # lessons until the next review, by stage
 
@@ -110,7 +110,7 @@ class QueueEntry(BaseModel):
 def item_id(lang: str, kind: ItemKind, key: str) -> str:
     """Stable id; phrases are keyed by normalized text so punctuation and case don't split them."""
     if kind == "phrase":
-        key = fold_accents(strip_punct(key).lower())
+        key = fold_accents(get_language(lang).strip_punct(key).lower())
     elif kind == "word":
         key = key.lower()
     return f"{lang}:{kind}:{key}"

@@ -48,7 +48,7 @@ class Backend(Protocol):
 
 
 class APIBackend:
-    """Anthropic Messages API; the schema is a tool the model is forced to call."""
+    """Anthropic Messages API; the schema is a tool the model is told to call."""
 
     def __init__(self, client: Any | None = None) -> None:
         if client is None:
@@ -83,18 +83,33 @@ class APIBackend:
                 messages.append({"role": "user", "content": [result]})
             else:
                 messages.append({"role": "user", "content": content})
-        response = self.client.messages.create(
-            model=model,
-            max_tokens=max_tokens,
-            system=system,
-            tools=[{"name": name, "description": "Submit the result.", "input_schema": schema}],
-            tool_choice={"type": "tool", "name": name},
-            messages=messages,
-        )
-        self.usage.append(_usage(model, getattr(response, "usage", None)))
-        for block in response.content:
-            if getattr(block, "type", None) == "tool_use" and block.name == name:
-                return dict(block.input)
+        # Current models reject forced tool use (tool_choice "tool"/"any" is a 400), so the
+        # tool is offered with tool_choice "auto" and the prompt says to answer through it.
+        # If the model replies in text anyway, ask once more.
+        system = f"{system}\n\nRespond only by calling the `{name}` tool; never answer in text."
+        tools = [{"name": name, "description": "Submit the result.", "input_schema": schema}]
+        for attempt in range(2):
+            response = self.client.messages.create(
+                model=model,
+                max_tokens=max_tokens,
+                system=system,
+                tools=tools,
+                tool_choice={"type": "auto"},
+                messages=messages,
+            )
+            self.usage.append(_usage(model, getattr(response, "usage", None)))
+            for block in response.content:
+                if getattr(block, "type", None) == "tool_use" and block.name == name:
+                    return dict(block.input)
+            if attempt == 0:
+                text = [b.model_dump() if hasattr(b, "model_dump") else b for b in response.content]
+                messages = messages + [
+                    {"role": "assistant", "content": text or [{"type": "text", "text": "(empty)"}]},
+                    {
+                        "role": "user",
+                        "content": f"Submit your answer by calling the `{name}` tool.",
+                    },
+                ]
         raise LLMError(f"Model did not call {name}")
 
 

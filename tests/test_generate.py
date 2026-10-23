@@ -28,7 +28,8 @@ class FakeMessages:
 
     def create(self, **kwargs):
         self.calls.append(kwargs)
-        tool = kwargs["tool_choice"]["name"]
+        assert kwargs["tool_choice"] == {"type": "auto"}
+        tool = kwargs["tools"][0]["name"]
         if tool == LESSON_TOOL:
             return tool_response(LESSON_TOOL, self.lesson_outputs.pop(0))
         return tool_response(REVIEW_TOOL, {"issues": self.review_outputs.pop(0)})
@@ -103,7 +104,7 @@ def test_regenerates_on_validation_and_review_errors(script, tmp_path):
     out, report = gen.generate(make_spec())
 
     assert report.accepted and report.attempts == 3
-    lesson_calls = [c for c in client.messages.calls if c["tool_choice"]["name"] == LESSON_TOOL]
+    lesson_calls = [c for c in client.messages.calls if c["tools"][0]["name"] == LESSON_TOOL]
     feedback = lesson_calls[1]["messages"][-1]["content"][0]
     assert feedback["type"] == "tool_result" and feedback["is_error"]
     assert "new_word_budget" in feedback["content"]
@@ -179,3 +180,27 @@ def test_changing_the_prompt_misses_the_cache(script, tmp_path, monkeypatch):
     monkeypatch.setattr(generate, "_RULES", generate._RULES + "- New rule.\n")
     gen.generate(make_spec())
     assert len(client.messages.calls) > calls
+
+
+def test_api_backend_asks_again_when_model_answers_in_text():
+    text = SimpleNamespace(type="text", text="Here is the lesson...")
+    calls = []
+
+    class Messages:
+        def create(self, **kwargs):
+            calls.append(kwargs)
+            if len(calls) == 1:
+                return SimpleNamespace(content=[text])
+            return tool_response(REVIEW_TOOL, {"issues": []})
+
+    backend = APIBackend(SimpleNamespace(messages=Messages()))
+    out = backend.call(
+        model="m",
+        system="s",
+        name=REVIEW_TOOL,
+        schema={"type": "object"},
+        turns=[("user", "hi")],
+        max_tokens=10,
+    )
+    assert out == {"issues": []}
+    assert len(calls) == 2 and "calling the" in calls[1]["messages"][-1]["content"]

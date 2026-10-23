@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Pins the CDK CLI for this stack; run it as `npx cdk ...` from infra/.",
+  "devDependencies": {
+    "aws-cdk": "2.1146.1"
+  }
+}

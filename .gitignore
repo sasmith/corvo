@@ -12,3 +12,4 @@ comenius.toml
 comenius.local.toml
 .env
 cdk.out/
+node_modules/

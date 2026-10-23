@@ -215,8 +215,8 @@ an admin role (deploying still does).
 uv sync --group infra
 cd infra
 export AWS_PROFILE=<your profile>
-npx aws-cdk@2 bootstrap                 # once per account/region
-npx aws-cdk@2 deploy -c alert_email=you@example.com
+npx cdk bootstrap                 # once per account/region
+npx cdk deploy -c alert_email=you@example.com
 aws secretsmanager put-secret-value --secret-id comenius/api-keys \
   --secret-string '{"ANTHROPIC_API_KEY": "sk-ant-..."}'
 cd ..

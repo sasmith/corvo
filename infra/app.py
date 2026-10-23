@@ -1,4 +1,4 @@
-"""CDK app: `cd infra && npx aws-cdk@2 deploy` (see README, "Scheduled lessons on AWS").
+"""CDK app: `cd infra && npx cdk deploy` (see README, "Scheduled lessons on AWS").
 
 Context (cdk.json or -c key=value):
   alert_email   address subscribed to failure / needs-review alerts (confirm the email)

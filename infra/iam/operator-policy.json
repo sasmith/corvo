@@ -1,0 +1,26 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CourseData",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:ListBucket", "s3:GetBucketLocation"],
+      "Resource": [
+        "arn:aws:s3:::comenius-data-111111111111-us-east-2",
+        "arn:aws:s3:::comenius-data-111111111111-us-east-2/*"
+      ]
+    },
+    {
+      "Sid": "Keys",
+      "Effect": "Allow",
+      "Action": ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret", "secretsmanager:PutSecretValue"],
+      "Resource": "arn:aws:secretsmanager:us-east-2:111111111111:secret:comenius/*"
+    },
+    {
+      "Sid": "TriggerRuns",
+      "Effect": "Allow",
+      "Action": "lambda:InvokeFunction",
+      "Resource": "arn:aws:lambda:us-east-2:111111111111:function:Comenius-*"
+    }
+  ]
+}

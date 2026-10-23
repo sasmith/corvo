@@ -1,9 +1,13 @@
 {
   "app": "uv run --group infra python app.py",
+  "toolkitStackName": "CDKToolkit-comenius",
   "context": {
+    "@aws-cdk/core:bootstrapQualifier": "comenius",
+    "account": "111111111111",
     "region": "us-east-2",
     "alert_email": "admin@example.com",
     "extra_feeds": ["comenius-111111111111-us-east-2-an/00000000-0000-0000-0000-000000000000"],
-    "operators": ["alex"]
+    "operators": [],
+    "permissions_boundary": "ComeniusBoundary"
   }
 }

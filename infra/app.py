@@ -21,7 +21,7 @@ from stack import ComeniusStack  # noqa: E402
 
 app = cdk.App()
 ctx = app.node.try_get_context
-ComeniusStack(
+stack = ComeniusStack(
     app,
     "Comenius",
     alert_email=ctx("alert_email") or None,
@@ -30,8 +30,14 @@ ComeniusStack(
     schedule=ctx("schedule") or "cron(0 6 * * ? *)",
     timezone=ctx("timezone") or "America/Los_Angeles",
     env=cdk.Environment(
-        account=os.environ.get("CDK_DEFAULT_ACCOUNT"),
+        account=ctx("account") or os.environ.get("CDK_DEFAULT_ACCOUNT"),
         region=ctx("region") or os.environ.get("CDK_DEFAULT_REGION"),
     ),
 )
+# Every role the stack creates carries this boundary (infra/iam/boundary-policy.json), and the
+# CloudFormation execution policy refuses to create roles without it.
+if boundary := ctx("permissions_boundary"):
+    cdk.aws_iam.PermissionsBoundary.of(stack).apply(
+        cdk.aws_iam.ManagedPolicy.from_managed_policy_name(stack, "Boundary", boundary)
+    )
 app.synth()

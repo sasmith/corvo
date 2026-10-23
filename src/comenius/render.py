@@ -1,4 +1,9 @@
-"""Render one LessonScript to all outputs in out/<lesson-id>/."""
+"""Render one LessonScript to all outputs in out/<lesson-id>/.
+
+The lesson is added to out/manifest.json (which the feed is built from), the TTS
+characters it cost go to the cost log, and with `[storage]` configured the lesson
+directory and manifest are uploaded and the clip cache is shared through it.
+"""
 
 from __future__ import annotations
 
@@ -7,10 +12,13 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
+from . import manifest
 from .config import Config
+from .cost import log_tts
 from .schema import LessonScript, Timeline
 from .sequence import build_timeline
 from .speechrate import dialog_rates
+from .storage import download, make_storage, upload, upload_tree
 from .tts import ClipCache
 from .voices import cast_for
 
@@ -22,6 +30,7 @@ class RenderResult:
     files: dict[str, Path] = field(default_factory=dict)
     # voice role -> ("provider:voice", syllables/s of normal dialog, of the final listen)
     speech_rates: dict[str, tuple[str, float, float]] = field(default_factory=dict)
+    tts_characters: dict[str, int] = field(default_factory=dict)  # newly synthesized
 
 
 def _mmss(seconds: float) -> str:
@@ -58,8 +67,9 @@ def render_lesson(
     lesson_dir = (out_dir or cfg.out_dir) / script.id
     lesson_dir.mkdir(parents=True, exist_ok=True)
 
+    store = make_storage(cfg.storage)
     cast = cast_for(script, cfg.tts, provider)
-    cache = ClipCache(cfg.tts, cast)
+    cache = ClipCache(cfg.tts, cast, remote=store)
 
     # Durations come from real (cached) TTS clips, so pauses fit the actual audio.
     timeline = build_timeline(script, cfg.lesson, cache.duration)
@@ -116,4 +126,15 @@ def render_lesson(
         "files": sorted(result.files),
     }
     write("meta.json", json.dumps(meta, indent=2, ensure_ascii=False))
+    result.tts_characters = dict(cache.characters)
+    log_tts(cfg, script.id, result.tts_characters)
+
+    out = out_dir or cfg.out_dir
+    if store:
+        # The durable manifest is the truth (local out/ may be scratch, as on Lambda).
+        download(store, cfg.storage_key("out", manifest.MANIFEST), out / manifest.MANIFEST)
+    manifest.upsert(out, manifest.entry(meta, lesson_dir))
+    if store:
+        upload_tree(store, lesson_dir, cfg.storage_key("out", script.id))
+        upload(store, out / manifest.MANIFEST, cfg.storage_key("out", manifest.MANIFEST))
     return result

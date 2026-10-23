@@ -128,6 +128,7 @@ class GenerationReport:
     issues: list[str] = field(default_factory=list)
     review_minor: list[str] = field(default_factory=list)
     history: list[list[str]] = field(default_factory=list)
+    usage: list[dict[str, Any]] = field(default_factory=list)  # per model call; empty if cached
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -137,6 +138,7 @@ class GenerationReport:
             "remaining_issues": self.issues,
             "review_minor": self.review_minor,
             "history": self.history,
+            "usage": self.usage,
         }
 
 
@@ -258,6 +260,7 @@ class Generator:
             return LessonScript.model_validate(cached["script"]), report
 
         report = GenerationReport()
+        calls_before = len(getattr(self.backend, "usage", []))
         turns: list[Turn] = [("user", spec_prompt(spec))]
         best: LessonScript | None = None
 
@@ -321,6 +324,7 @@ class Generator:
                 ),
             ]
 
+        report.usage = list(getattr(self.backend, "usage", [])[calls_before:])
         if best is None:
             raise GenerationError(
                 f"No schema-valid lesson after {report.attempts} attempts: {report.history[-1]}"

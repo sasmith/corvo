@@ -1,6 +1,15 @@
 # Copy to comenius.toml and adjust. Every key is optional.
 
 out_dir = "out"
+# specs_dir = "specs"           # where `plan` and `next` write lesson specs
+# lessons_dir = "lessons"       # where generated lesson scripts go
+# cost_log = "cost.jsonl"       # LLM tokens and TTS characters (on by default in courses)
+
+# Courses (one learner × one language) live in courses/<name>/ with their own
+# course.toml, state.db, specs/, lessons/, out/, site/, and cost.jsonl; select one with
+# --course or COMENIUS_COURSE. These two keys must come before the first [section].
+# courses_dir = "courses"
+# default_course = "alex-es"    # used when neither --course nor COMENIUS_COURSE is set
 
 [lesson]
 pause_multiplier = 1.0        # raise for running (e.g. 1.3), lower for review listening
@@ -96,3 +105,12 @@ prefix = ""                   # long random string; the feed URL is the only "pa
 # S3-compatible stores such as Cloudflare R2 (base_url required):
 # endpoint_url = "https://<account-id>.r2.cloudflarestorage.com"
 # base_url = "https://pub-xxxx.r2.dev/<prefix>"
+# guid_prefix = "comenius"      # episode GUIDs are <guid_prefix>-<lesson id>; courses default
+                                # to comenius-<course>. Changing it re-lists every episode.
+
+# Durable storage for state.db, rendered lessons, the lesson manifest, cost logs, and the
+# shared TTS cache, e.g. for running on AWS Lambda. Unset: everything stays local.
+# [storage]
+# url = "s3://<bucket>/<prefix>"  # or a local directory
+# region = "us-east-2"
+# endpoint_url = "https://<account-id>.r2.cloudflarestorage.com"

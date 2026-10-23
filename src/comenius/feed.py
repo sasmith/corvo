@@ -3,17 +3,21 @@
 Upload the resulting directory to any static host under a hard-to-guess path
 (e.g. `aws s3 sync site/ s3://bucket/<random>/` or `rclone sync`), then
 subscribe to <public url>/feed.xml in a podcast app.
+
+Episodes come from the course's lesson manifest (manifest.py), so the feed XML
+itself needs only the manifest, not the lesson files.
 """
 
 from __future__ import annotations
 
-import json
 import shutil
 from datetime import UTC, datetime
 from email.utils import format_datetime
 from pathlib import Path
+from typing import Any
 from xml.sax.saxutils import escape
 
+from . import manifest
 from .config import FeedConfig
 
 
@@ -22,33 +26,21 @@ def _hms(seconds: float) -> str:
     return f"{s // 3600:d}:{s % 3600 // 60:02d}:{s % 60:02d}"
 
 
-def _lessons(out_dir: Path) -> list[tuple[dict, Path]]:
-    found = []
-    for meta_path in sorted(out_dir.glob("*/meta.json")):
-        meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        if (meta_path.parent / "lesson.mp3").exists():
-            found.append((meta, meta_path.parent))
-    return found
+def episodes(out_dir: Path) -> list[dict[str, Any]]:
+    """Manifest entries that have audio, in lesson-id order."""
+    return [e for e in manifest.load(out_dir) if "lesson.mp3" in e.get("files", {})]
 
 
-def build_feed(out_dir: Path, site_dir: Path, cfg: FeedConfig, base: str) -> Path:
-    """`base` is the public URL the site is served from (see FeedConfig.public_url)."""
-    site_dir.mkdir(parents=True, exist_ok=True)
+def feed_xml(entries: list[dict[str, Any]], cfg: FeedConfig, base: str) -> str:
     items: list[str] = []
-    for meta, lesson_dir in _lessons(out_dir):
+    for meta in entries:
         lid = meta["id"]
-        mp3 = site_dir / f"{lid}.mp3"
-        shutil.copy2(lesson_dir / "lesson.mp3", mp3)
+        files = meta.get("files", {})
         links = []
         for ext in ("pdf", "apkg"):
-            src = lesson_dir / f"lesson.{ext}"
-            if src.exists():
-                shutil.copy2(src, site_dir / f"{lid}.{ext}")
+            if f"lesson.{ext}" in files:
                 label = "PDF companion" if ext == "pdf" else "Anki deck"
                 links.append(f'<a href="{base}/{lid}.{ext}">{label}</a>')
-        transcript = lesson_dir / "transcript.txt"
-        if transcript.exists():
-            shutil.copy2(transcript, site_dir / f"{lid}.txt")
         chapters = "".join(
             f"<li>{_hms(c['start_s'])} {escape(c['title'])}</li>" for c in meta.get("chapters", [])
         )
@@ -59,17 +51,17 @@ def build_feed(out_dir: Path, site_dir: Path, cfg: FeedConfig, base: str) -> Pat
         items.append(
             "    <item>\n"
             f"      <title>{escape(lid)}: {escape(meta['title'])}</title>\n"
-            f'      <guid isPermaLink="false">comenius-{escape(lid)}</guid>\n'
+            f'      <guid isPermaLink="false">{escape(cfg.guid_prefix)}-{escape(lid)}</guid>\n'
             f"      <pubDate>{format_datetime(pub)}</pubDate>\n"
             f"      <description><![CDATA[{desc}]]></description>\n"
-            f'      <enclosure url="{base}/{lid}.mp3" length="{mp3.stat().st_size}" '
+            f'      <enclosure url="{base}/{lid}.mp3" length="{files["lesson.mp3"]}" '
             'type="audio/mpeg"/>\n'
             f"      <itunes:duration>{_hms(meta['duration_s'])}</itunes:duration>\n"
             f"      <itunes:episode>{len(items) + 1}</itunes:episode>\n"
             "    </item>"
         )
     now = format_datetime(datetime.now(UTC))
-    xml = (
+    return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">\n'
         "  <channel>\n"
@@ -82,6 +74,19 @@ def build_feed(out_dir: Path, site_dir: Path, cfg: FeedConfig, base: str) -> Pat
         "    <itunes:block>Yes</itunes:block>\n"
         "    <itunes:type>serial</itunes:type>\n" + "\n".join(items) + "\n  </channel>\n</rss>\n"
     )
+
+
+def build_feed(out_dir: Path, site_dir: Path, cfg: FeedConfig, base: str) -> Path:
+    """`base` is the public URL the site is served from (see FeedConfig.public_url)."""
+    site_dir.mkdir(parents=True, exist_ok=True)
+    entries = [e for e in episodes(out_dir) if (out_dir / e["id"] / "lesson.mp3").exists()]
+    for meta in entries:
+        lid, lesson_dir = meta["id"], out_dir / meta["id"]
+        for name, ext in (("lesson.mp3", "mp3"), ("lesson.pdf", "pdf"), ("lesson.apkg", "apkg")):
+            if name in meta["files"] and (lesson_dir / name).exists():
+                shutil.copy2(lesson_dir / name, site_dir / f"{lid}.{ext}")
+        if (lesson_dir / "transcript.txt").exists():
+            shutil.copy2(lesson_dir / "transcript.txt", site_dir / f"{lid}.txt")
     feed = site_dir / "feed.xml"
-    feed.write_text(xml, encoding="utf-8")
+    feed.write_text(feed_xml(entries, cfg, base), encoding="utf-8")
     return feed

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
 
@@ -21,10 +22,56 @@ app = typer.Typer(no_args_is_help=True, add_completion=False, help=__doc__)
 ConfigOpt = Annotated[
     Path | None, typer.Option("--config", "-c", help="Path to comenius.toml.", show_default=False)
 ]
+LangOpt = Annotated[
+    str | None,
+    typer.Option(help="Language code (default: the course's, else es).", show_default=False),
+]
+
+_course: str | None = None
+
+
+@app.callback()
+def main(
+    course: Annotated[
+        str | None,
+        typer.Option(
+            "--course",
+            envvar="COMENIUS_COURSE",
+            help="Course (learner × language) to work on; see `comenius course list`.",
+            show_default=False,
+        ),
+    ] = None,
+) -> None:
+    """Generated, audio-first language lessons."""
+    global _course
+    _course = course
 
 
 def _cfg(path: Path | None) -> Config:
-    return load_config(path)
+    try:
+        return load_config(path, _course)
+    except ConfigError as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(1) from None
+
+
+def _lang(cfg: Config, lang: str | None) -> str:
+    """--lang if given, else the configured (course) language. A course has one language."""
+    if lang and cfg.course and lang != cfg.lang:
+        raise typer.BadParameter(f"course {cfg.course} is {cfg.lang!r}, not {lang!r}")
+    return lang or cfg.lang
+
+
+def _state(cfg: Config) -> AbstractContextManager[LearnerState]:
+    from .courses import course_state
+
+    return course_state(cfg)
+
+
+def _files(cfg: Config) -> AbstractContextManager[None]:
+    from .courses import course_files
+
+    return course_files(cfg)
 
 
 def _warn_skipped_voices(cfg: Config, provider: str | None) -> None:
@@ -67,25 +114,35 @@ def render(
     config: ConfigOpt = None,
 ) -> None:
     """Render lesson scripts to MP3, PDF, and Anki deck."""
-    from .render import render_lesson
-
     cfg = _cfg(config)
     _warn_skipped_voices(cfg, provider)
-    for path in lessons:
-        script = _load_script(path)
-        typer.echo(f"Rendering {script.id}: {script.title} ...")
-        result = render_lesson(
-            script, cfg, provider=provider, mp3=mp3, pdf=pdf, anki=anki, out_dir=out
-        )
-        t = result.timeline
-        typer.echo(
-            f"  {_mmss(t.duration_s)} total, "
-            f"{round(100 * t.learner_pause_s() / t.duration_s)}% learner pauses, "
-            f"{len(t.segments)} segments"
-        )
-        _echo_rates(result)
-        for name in sorted(result.files):
-            typer.echo(f"  {result.files[name]}")
+    with _files(cfg):
+        for path in lessons:
+            _render_one(_load_script(path), cfg, provider, mp3, pdf, anki, out)
+
+
+def _render_one(
+    script: LessonScript,
+    cfg: Config,
+    provider: str | None,
+    mp3: bool,
+    pdf: bool,
+    anki: bool,
+    out: Path | None,
+) -> None:
+    from .render import render_lesson
+
+    typer.echo(f"Rendering {script.id}: {script.title} ...")
+    result = render_lesson(script, cfg, provider=provider, mp3=mp3, pdf=pdf, anki=anki, out_dir=out)
+    t = result.timeline
+    typer.echo(
+        f"  {_mmss(t.duration_s)} total, "
+        f"{round(100 * t.learner_pause_s() / t.duration_s)}% learner pauses, "
+        f"{len(t.segments)} segments"
+    )
+    _echo_rates(result)
+    for name in sorted(result.files):
+        typer.echo(f"  {result.files[name]}")
 
 
 @app.command()
@@ -128,7 +185,12 @@ def validate(
 @app.command()
 def generate(
     spec: Annotated[Path, typer.Argument(help="Lesson spec (YAML or JSON).")],
-    out: Annotated[Path, typer.Option(help="Directory for generated scripts.")] = Path("lessons"),
+    out: Annotated[
+        Path | None,
+        typer.Option(
+            help="Directory for generated scripts (default: lessons_dir).", show_default=False
+        ),
+    ] = None,
     then_render: Annotated[bool, typer.Option("--render", help="Render after generating.")] = False,
     provider: Annotated[str | None, typer.Option(help="TTS provider for --render.")] = None,
     cache: Annotated[bool, typer.Option(help="Reuse a cached generation for this spec.")] = True,
@@ -143,7 +205,26 @@ def generate(
 ) -> None:
     """Generate a lesson script with Claude ([llm] backend: API key or Claude Code)."""
     cfg = _cfg(config)
-    script, report = _generate_and_save(_load_spec(spec), cfg, out, cache=cache, review=review)
+    with _files(cfg):
+        _generate_cmd(
+            cfg, _load_spec(spec), out, then_render, provider, cache, review, record, then_publish
+        )
+
+
+def _generate_cmd(
+    cfg: Config,
+    spec: LessonSpec,
+    out: Path | None,
+    then_render: bool,
+    provider: str | None,
+    cache: bool,
+    review: bool,
+    record: bool,
+    then_publish: bool,
+) -> None:
+    script, report = _generate_and_save(
+        spec, cfg, out or cfg.lessons_dir, cache=cache, review=review
+    )
     if then_render:
         from .render import render_lesson
 
@@ -169,10 +250,12 @@ def _generate_and_save(
     spec: LessonSpec, cfg: Config, out: Path, *, cache: bool = True, review: bool = True
 ) -> tuple[LessonScript, GenerationReport]:
     """Generate a lesson, write <out>/<id>.json and its .report.json, and print the outcome."""
+    from .cost import log_llm
     from .generate import Generator
 
     typer.echo(f"Generating {spec.id} ({spec.topic}) with {cfg.llm.model} ...")
     script, report = Generator(cfg.llm).generate(spec, use_cache=cache, review=review)
+    log_llm(cfg, spec.id, report.usage)
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"{script.id}.json"
     path.write_text(script.model_dump_json(indent=2), encoding="utf-8")
@@ -225,6 +308,9 @@ def _echo_rates(result: RenderResult) -> None:
 def _publish(cfg: Config, out: Path | None = None) -> None:
     from .publish import PublishError, publish
 
+    if cfg.course and not cfg.feed.prefix.strip("/"):
+        typer.echo(f"Set [feed] prefix in {cfg.courses_dir / cfg.course / 'course.toml'}")
+        raise typer.Exit(1)
     try:
         result = publish(out or cfg.out_dir, cfg.feed)
     except (PublishError, ConfigError) as e:
@@ -254,11 +340,13 @@ def state_add(
 ) -> None:
     """Record lessons as done: their grammar, words, and lines become review items."""
     cfg = _cfg(config)
-    st = LearnerState(cfg.state.path)
-    for path in lessons:
-        script = _load_script(path)
-        seq = st.record_lesson(script)
-        typer.echo(f"Recorded {script.id} ({script.title}) as lesson #{seq}")
+    with _state(cfg) as st:
+        for path in lessons:
+            script = _load_script(path)
+            if cfg.course and script.lang != cfg.lang:
+                raise typer.BadParameter(f"{path} is {script.lang!r}; {cfg.course} is {cfg.lang!r}")
+            seq = st.record_lesson(script)
+            typer.echo(f"Recorded {script.id} ({script.title}) as lesson #{seq}")
 
 
 @state_app.command("assume")
@@ -267,12 +355,14 @@ def state_assume(
         str | None, typer.Option(help="Mark every syllabus point up to and including this id.")
     ] = None,
     ids: Annotated[str | None, typer.Option(help="Comma-separated syllabus ids.")] = None,
-    lang: Annotated[str, typer.Option(help="Language code.")] = "es",
+    lang: LangOpt = None,
     config: ConfigOpt = None,
 ) -> None:
     """Mark grammar you already know, so planning starts at the right place."""
     from .syllabus import load_syllabus
 
+    cfg = _cfg(config)
+    lang = _lang(cfg, lang)
     syl = load_syllabus(lang)
     chosen: list[str] = []
     if through:
@@ -282,31 +372,36 @@ def state_assume(
         chosen += [syl.get(i.strip()).id for i in ids.split(",") if i.strip()]
     if not chosen:
         raise typer.BadParameter("give --through or --ids")
-    added = LearnerState(_cfg(config).state.path).assume_grammar(lang, chosen)
+    with _state(cfg) as st:
+        added = st.assume_grammar(lang, chosen)
     typer.echo(f"Marked {added} new point(s) as known ({len(chosen)} given).")
 
 
 @state_app.command("show")
 def state_show(
-    lang: Annotated[str, typer.Option(help="Language code.")] = "es",
+    lang: LangOpt = None,
     config: ConfigOpt = None,
 ) -> None:
     """Summarize what's been learned and what's due."""
     from .syllabus import load_syllabus
 
     cfg = _cfg(config)
-    st = LearnerState(cfg.state.path)
-    lessons = st.lessons(lang)
+    lang = _lang(cfg, lang)
+    with _state(cfg) as st:
+        lessons = st.lessons(lang)
+        known = st.known_grammar(lang)
+        words = st.known_words(lang)
+        due = st.due(lang, limit=100)
     syl = load_syllabus(lang)
-    known = st.known_grammar(lang)
+    if cfg.course:
+        typer.echo(f"Course: {cfg.course} ({lang})")
     typer.echo(f"State: {st.path}")
     typer.echo(f"Lessons: {len(lessons)}" + (f" (last: {lessons[-1].id})" if lessons else ""))
     typer.echo(f"Grammar: {len(known & {p.id for p in syl.points})}/{len(syl.points)} points")
     nxt = syl.next_points(known, n=1)
     if nxt:
         typer.echo(f"  next: {nxt[0].id} ({nxt[0].title})")
-    typer.echo(f"Words: {len(st.known_words(lang))}")
-    due = st.due(lang, limit=100)
+    typer.echo(f"Words: {len(words)}")
     typer.echo(f"Due for review in the next lesson: {len(due)}")
     for item in due[: cfg.state.review_items]:
         typer.echo(f"  {item.prompt_en} -> {item.answer}")
@@ -321,7 +416,7 @@ def plan(
         ),
     ] = None,
     situation: Annotated[str, typer.Option(help="Optional scene for the dialog.")] = "",
-    lang: Annotated[str, typer.Option(help="Language code.")] = "es",
+    lang: LangOpt = None,
     out: Annotated[Path | None, typer.Option("-o", "--out", help="Write the spec here.")] = None,
     config: ConfigOpt = None,
 ) -> None:
@@ -329,14 +424,14 @@ def plan(
     from .planner import NothingToPlan, plan_next
 
     cfg = _cfg(config)
+    lang = _lang(cfg, lang)
     try:
-        spec = plan_next(
-            LearnerState(cfg.state.path), cfg.state, lang=lang, topic=topic, situation=situation
-        )
+        with _state(cfg) as st:
+            spec = plan_next(st, cfg.state, lang=lang, topic=topic, situation=situation)
     except NothingToPlan as e:
         typer.echo(str(e))
         raise typer.Exit(1) from None
-    path = out or Path("specs") / f"{spec.id}.yaml"
+    path = out or cfg.specs_dir / f"{spec.id}.yaml"
     _write_spec(spec, path)
     typer.echo(f"Topic: {spec.topic}")
     if spec.required_words:
@@ -345,7 +440,8 @@ def plan(
         f"Wrote {path}: grammar {spec.grammar_points or '(syllabus complete)'}, "
         f"{len(spec.known_words)} known words, {len(spec.review)} review items"
     )
-    typer.echo(f"Next: uv run comenius generate {path} --render --record")
+    course = f"--course {cfg.course} " if cfg.course else ""
+    typer.echo(f"Next: uv run comenius {course}generate {path} --render --record")
 
 
 @app.command("next")
@@ -361,7 +457,7 @@ def next_lessons(
     remarkable: Annotated[
         bool, typer.Option("--remarkable", help="Upload new PDFs to the reMarkable at the end.")
     ] = False,
-    lang: Annotated[str, typer.Option(help="Language code.")] = "es",
+    lang: LangOpt = None,
     config: ConfigOpt = None,
 ) -> None:
     """Plan, generate, render, and record the next lessons, each planned after the last.
@@ -369,31 +465,11 @@ def next_lessons(
     Stops at the first lesson that fails its checks: it isn't recorded, so planning
     again would only repeat it. Fix it and `comenius state add` it, then run again.
     """
-    from .planner import NothingToPlan, plan_next
-    from .render import render_lesson
-
     cfg = _cfg(config)
+    lang = _lang(cfg, lang)
     _warn_skipped_voices(cfg, provider)
-    state = LearnerState(cfg.state.path)
-    made = 0
-    for n in range(1, count + 1):
-        try:
-            spec = plan_next(state, cfg.state, lang=lang)
-        except NothingToPlan as e:
-            typer.echo(str(e))
-            break
-        typer.echo(f"[{n}/{count}] {spec.id}: {spec.topic}")
-        _write_spec(spec, Path("specs") / f"{spec.id}.yaml")
-        script, report = _generate_and_save(spec, cfg, Path("lessons"))
-        if not report.accepted:
-            typer.echo(f"  stopped: {spec.id} needs review (see lessons/{spec.id}.report.json)")
-            break
-        result = render_lesson(script, cfg, provider=provider)
-        typer.echo(f"  rendered to {result.lesson_dir}")
-        _echo_rates(result)
-        seq = state.record_lesson(script)
-        typer.echo(f"  recorded as lesson #{seq}")
-        made += 1
+    with _state(cfg) as state:
+        made = _make_lessons(cfg, state, lang, count, provider)
     typer.echo(f"Made {made} lesson(s).")
     if made and then_publish:
         _publish(cfg)
@@ -412,6 +488,35 @@ def next_lessons(
         raise typer.Exit(1)
 
 
+def _make_lessons(
+    cfg: Config, state: LearnerState, lang: str, count: int, provider: str | None
+) -> int:
+    from .planner import NothingToPlan, plan_next
+    from .render import render_lesson
+
+    made = 0
+    for n in range(1, count + 1):
+        try:
+            spec = plan_next(state, cfg.state, lang=lang)
+        except NothingToPlan as e:
+            typer.echo(str(e))
+            break
+        typer.echo(f"[{n}/{count}] {spec.id}: {spec.topic}")
+        _write_spec(spec, cfg.specs_dir / f"{spec.id}.yaml")
+        script, report = _generate_and_save(spec, cfg, cfg.lessons_dir)
+        if not report.accepted:
+            report_path = cfg.lessons_dir / f"{spec.id}.report.json"
+            typer.echo(f"  stopped: {spec.id} needs review (see {report_path})")
+            break
+        result = render_lesson(script, cfg, provider=provider)
+        typer.echo(f"  rendered to {result.lesson_dir}")
+        _echo_rates(result)
+        seq = state.record_lesson(script)
+        typer.echo(f"  recorded as lesson #{seq}")
+        made += 1
+    return made
+
+
 queue_app = typer.Typer(no_args_is_help=True, help="Things you want to learn, used by plan.")
 app.add_typer(queue_app, name="queue")
 
@@ -425,29 +530,33 @@ def queue_add(
     words: Annotated[
         str | None, typer.Option(help="Comma-separated words to work into lessons.")
     ] = None,
-    lang: Annotated[str, typer.Option(help="Language code.")] = "es",
+    lang: LangOpt = None,
     config: ConfigOpt = None,
 ) -> None:
     """Add a situation (a short series of lessons) or words to the queue."""
     if (situation is None) == (words is None):
         raise typer.BadParameter("give a situation or --words, not both")
-    st = LearnerState(_cfg(config).state.path)
-    if situation is not None:
-        entry = st.queue_add(lang, "situation", situation, lessons)
-    else:
-        assert words is not None
-        entry = st.queue_add(lang, "words", words, 1)
+    cfg = _cfg(config)
+    lang = _lang(cfg, lang)
+    with _state(cfg) as st:
+        if situation is not None:
+            entry = st.queue_add(lang, "situation", situation, lessons)
+        else:
+            assert words is not None
+            entry = st.queue_add(lang, "words", words, 1)
     typer.echo(f"Added #{entry}")
 
 
 @queue_app.command("list")
 def queue_list(
-    lang: Annotated[str, typer.Option(help="Language code.")] = "es",
+    lang: LangOpt = None,
     all_: Annotated[bool, typer.Option("--all", help="Include finished entries.")] = False,
     config: ConfigOpt = None,
 ) -> None:
     """Show the queue with progress."""
-    entries = LearnerState(_cfg(config).state.path).queue(lang)
+    cfg = _cfg(config)
+    with _state(cfg) as st:
+        entries = st.queue(_lang(cfg, lang))
     shown = [e for e in entries if all_ or not e.complete]
     if not shown:
         typer.echo("Queue is empty.")
@@ -463,7 +572,8 @@ def queue_remove(
     config: ConfigOpt = None,
 ) -> None:
     """Remove an entry from the queue."""
-    LearnerState(_cfg(config).state.path).queue_remove(entry_id)
+    with _state(_cfg(config)) as st:
+        st.queue_remove(entry_id)
     typer.echo(f"Removed #{entry_id}")
 
 
@@ -597,3 +707,111 @@ def remarkable_push(
 ) -> None:
     """Upload every rendered lesson PDF that isn't on the reMarkable yet."""
     _push_remarkable(_cfg(config), out)
+
+
+course_app = typer.Typer(no_args_is_help=True, help="Courses: one learner learning one language.")
+app.add_typer(course_app, name="course")
+
+
+def _shared(config: Path | None) -> dict:
+    from .config import shared_settings
+
+    return shared_settings(config)
+
+
+@course_app.command("add")
+def course_add(
+    name: Annotated[str, typer.Argument(help="Course name, e.g. learner-es.")],
+    lang: Annotated[str, typer.Option(help="Language code.")] = "es",
+    title: Annotated[str | None, typer.Option(help="Podcast title.")] = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Create a course: courses/NAME/course.toml with its language and a private feed prefix."""
+    from .courses import add_course
+
+    courses_dir = Config.model_validate(_shared(config)).courses_dir
+    try:
+        path = add_course(courses_dir, name, lang, title)
+    except ConfigError as e:
+        typer.echo(str(e))
+        raise typer.Exit(1) from None
+    typer.echo(f"Created {path}. Edit it to override settings for this course.")
+    typer.echo(f"Use it with --course {name} or COMENIUS_COURSE={name}.")
+
+
+@course_app.command("list")
+def course_list(config: ConfigOpt = None) -> None:
+    """List courses with their language and lesson count."""
+    from .courses import list_courses
+
+    shared = _shared(config)
+    courses = list_courses(Config.model_validate(shared).courses_dir, shared)
+    if not courses:
+        typer.echo("No courses yet (comenius course add NAME --lang es).")
+    for c in courses:
+        mark = " (default)" if shared.get("default_course") == c.name else ""
+        typer.echo(f"{c.name:<16} {c.lang:<4} {c.lessons:>3} lesson(s)  {c.feed_title}{mark}")
+
+
+@course_app.command("adopt")
+def course_adopt(
+    name: Annotated[str, typer.Argument(help="Course to move today's files into.")] = "alex-es",
+    lang: LangOpt = None,
+    dry_run: Annotated[bool, typer.Option(help="Only show what would move.")] = False,
+    config: ConfigOpt = None,
+) -> None:
+    """Move the single-course layout (state.db, specs/, lessons/, out/, site/) into a course.
+
+    The course keeps the feed's bucket prefix and episode GUIDs, so podcast
+    subscribers see no change. Afterward, pass --course NAME (or set
+    COMENIUS_COURSE, or default_course in comenius.toml).
+    """
+    from .courses import adopt
+
+    shared = _shared(config)
+    legacy = Config.model_validate(shared)  # the layout without a course, whatever the default
+    if lang:
+        legacy = legacy.model_copy(update={"lang": lang})
+    try:
+        plan = adopt(legacy, legacy.courses_dir, name, dry_run=dry_run)
+    except ConfigError as e:
+        typer.echo(str(e))
+        raise typer.Exit(1) from None
+    verb = "Would move" if dry_run else "Moved"
+    for src, dst in plan.moves:
+        typer.echo(f"{verb} {src} -> {dst}")
+    if not plan.moves:
+        typer.echo("Nothing to move.")
+    if dry_run:
+        return
+    typer.echo(f"Wrote {plan.course_file}")
+    typer.echo(
+        f'Use --course {name}, export COMENIUS_COURSE={name}, or put default_course = "{name}" '
+        "at the top of comenius.toml."
+    )
+
+
+@app.command()
+def cost(config: ConfigOpt = None) -> None:
+    """Total the course's cost log: LLM tokens per model and TTS characters per provider."""
+    from . import cost as cost_log
+
+    cfg = _cfg(config)
+    if cfg.cost_log is None:
+        typer.echo("No cost log configured (set cost_log, or use a course).")
+        raise typer.Exit(1)
+    with _files(cfg):
+        entries = cost_log.read(cfg.cost_log)
+    sums = cost_log.totals(entries)
+    typer.echo(f"Cost log: {cfg.cost_log} ({len(entries)} entries)")
+    for model, s in sorted(sums["llm"].items()):
+        usd = f", ${s['cost_usd']:.2f} reported" if "cost_usd" in s else ""
+        typer.echo(
+            f"  LLM {model}: {int(s.get('input_tokens', 0)):,} in / "
+            f"{int(s.get('output_tokens', 0)):,} out tokens, {int(s['calls'])} call(s), "
+            f"{int(s['lessons'])} lesson(s){usd}"
+        )
+    for provider, s in sorted(sums["tts"].items()):
+        typer.echo(
+            f"  TTS {provider}: {int(s['characters']):,} characters, {int(s['lessons'])} lesson(s)"
+        )

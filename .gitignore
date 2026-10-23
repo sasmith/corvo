@@ -5,6 +5,7 @@ __pycache__/
 .ruff_cache/
 /out/
 /site/
+/courses/
 /.cache/
 *.apkg
 comenius.toml

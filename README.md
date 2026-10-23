@@ -134,6 +134,53 @@ to one language). Up to three queued words are worked in.
 `comenius queue list` shows progress. Items come back for review
 after 1, 2, 4, 8, then 16 more lessons; each review moves an item to the next interval.
 
+### Courses: several learners and languages
+
+A course is one learner learning one language. Each has its own learner state, lesson
+numbering, review schedule, specs, lessons, rendered output, podcast feed, and cost log,
+under `courses/<name>/`. Voices, API keys, the LLM backend, and the TTS cache stay shared.
+
+```sh
+uv run comenius course add learner-es --lang es      # -> courses/learner-es/course.toml
+uv run comenius course list
+uv run comenius --course learner-es state assume --through es.a1.questions
+uv run comenius --course learner-es next --count 2 --provider pool --publish
+export COMENIUS_COURSE=learner-es                     # same as --course on every command
+```
+
+`course.toml` overrides `comenius.toml` for that course only, so a beginner can have
+`line_translations`, `guideposts`, and `introduce_new_words` on and a higher
+`pause_multiplier`. `course add` gives each course its own random `[feed] prefix`, so
+every course is a separate private podcast in the shared bucket; episode GUIDs include
+the course name. Paths a course doesn't set (`state.db`, `specs/`, `lessons/`, `out/`,
+`site/`, `cost.jsonl`) are inside its directory and never taken from `comenius.toml`.
+
+Without a course, everything works as before, from the paths in `comenius.toml`. To move
+that setup into a course:
+
+```sh
+uv run comenius course adopt alex-es --dry-run   # shows what would move
+uv run comenius course adopt alex-es
+```
+
+This moves the state database, `specs/`, `lessons/`, `out/`, and `site/` into
+`courses/alex-es/` and keeps the feed's prefix and episode GUIDs, so the podcast
+subscription carries on unchanged. Then use `--course alex-es`, or put
+`default_course = "alex-es"` at the top of `comenius.toml`.
+
+Each lesson number counts only lessons in the same language, so even a single state
+database with two languages keeps their review schedules apart. Older databases are
+renumbered automatically; a single-language one is unchanged.
+
+`comenius cost` totals the course's `cost.jsonl`: LLM tokens per model (as the API, or
+Claude Code, reports them) and characters sent to each TTS provider (cache hits are free).
+
+For running without a local disk (AWS Lambda), set `[storage] url = "s3://<bucket>/<prefix>"`.
+Each run then downloads the course's `state.db` and cost log first and uploads them
+afterward, uploads each rendered lesson and `out/manifest.json` (the list the feed is
+built from), and shares synthesized clips through `tts/` in the bucket. Runs for one
+course must not overlap.
+
 ### Publishing to your podcast app
 
 `comenius publish` builds the podcast site (feed, MP3s, PDFs, decks) and uploads

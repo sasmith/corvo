@@ -28,6 +28,7 @@ from pydantic import BaseModel
 
 from .config import TTSConfig
 from .schema import NO_CONTEXT, SpeechContext
+from .storage import Storage, download, upload
 
 SAMPLE_RATE = 24_000
 
@@ -404,12 +405,36 @@ class ClipCache:
     one lesson can mix providers. Providers are created on first use.
     """
 
-    def __init__(self, cfg: TTSConfig, cast: dict[str, VoiceRef]) -> None:
+    def __init__(
+        self, cfg: TTSConfig, cast: dict[str, VoiceRef], remote: Storage | None = None
+    ) -> None:
         self.cfg = cfg
         self.cast = cast
+        self.remote = remote  # shared durable copy (e.g. S3), under tts/<provider>/<file>
         self._providers: dict[str, TTSProvider] = {}
         self.synthesized = 0
         self.hits = 0
+        self.characters: dict[str, int] = {}  # sent to each provider, for the cost log
+
+    def _bill(self, provider: TTSProvider, text: str) -> None:
+        self.characters[provider.name] = self.characters.get(provider.name, 0) + len(text)
+
+    def _remote_key(self, path: Path) -> str:
+        return "tts/" + path.relative_to(Path(self.cfg.cache_dir)).as_posix()
+
+    def _fetch(self, *paths: Path) -> bool:
+        """Fill missing local cache files from the remote store; True if all are present."""
+        for path in paths:
+            if not path.exists() and not (
+                self.remote and download(self.remote, self._remote_key(path), path)
+            ):
+                return False
+        return True
+
+    def _store(self, *paths: Path) -> None:
+        if self.remote:
+            for path in paths:
+                upload(self.remote, path, self._remote_key(path))
 
     def voice_ref(self, role: str) -> VoiceRef:
         try:
@@ -478,7 +503,7 @@ class ClipCache:
         if tempo != 1.0:
             base = self.clip(role, lang, text, rate, terms, term_lang, context=context)
             fast = base.with_name(f"{base.stem}-x{tempo:.2f}.wav")
-            if not fast.exists():
+            if not self._fetch(fast):
                 tmp = fast.with_suffix(".tmp.wav")
                 subprocess.run(
                     [ffmpeg_exe(), "-y", "-loglevel", "error", "-i", str(base),
@@ -486,6 +511,7 @@ class ClipCache:
                     check=True,
                 )  # fmt: skip
                 tmp.replace(fast)
+                self._store(fast)
             return fast
         provider = self.provider_for(role)
         runs = language_runs(text, lang, terms, term_lang)
@@ -496,7 +522,7 @@ class ClipCache:
         folder = Path(self.cfg.cache_dir) / provider.name
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / f"{self.key(role, lang, text, rate, terms, term_lang, context)}.wav"
-        if path.exists():
+        if self._fetch(path):
             self.hits += 1
             return path
         tmp = path.with_suffix(".tmp.wav")
@@ -504,10 +530,13 @@ class ClipCache:
             normalize_audio(self._cut_from_line(role, lang, rate, context, folder), tmp)
         elif _uses_context(provider):
             voice = self.voice_for(role)
+            self._bill(provider, text)
             normalize_audio(provider.synthesize(text, voice, lang, rate, context), tmp)
         elif not terms:
+            self._bill(provider, text)
             normalize_audio(provider.synthesize(text, self.voice_for(role), lang, rate), tmp)
         elif hasattr(provider, "synthesize_runs"):
+            self._bill(provider, text)
             normalize_audio(provider.synthesize_runs(runs, self.voice_for(role), rate, lang), tmp)
         else:
             # Each run is synthesized on its own (and cached); a comma or period at
@@ -530,6 +559,7 @@ class ClipCache:
                         out.writeframes(w.readframes(w.getnframes()))
         tmp.replace(path)
         self.synthesized += 1
+        self._store(path)
         return path
 
     def _cut_from_line(
@@ -541,11 +571,13 @@ class ClipCache:
         line = context.slice_of
         full = folder / f"{self.key(role, lang, line, rate, (), '')}-timed.wav"
         times = full.with_suffix(".json")
-        if not full.exists():
+        if not self._fetch(full, times):
+            self._bill(provider, line)
             wav, starts = provider.synthesize_aligned(line, self.voice_for(role), lang, rate)
             times.write_text(json.dumps(starts), encoding="utf-8")
             full.write_bytes(wav)
             self.synthesized += 1
+            self._store(full, times)
         starts = json.loads(times.read_text(encoding="utf-8"))
         offset = [m.start() for m in re.finditer(r"\S+", line)][context.slice_from]
         at = max(0.0, starts[offset] - 0.03)  # a little lead-in so the onset isn't clipped

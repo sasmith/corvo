@@ -32,6 +32,9 @@ class LLMError(RuntimeError):
 
 
 class Backend(Protocol):
+    # One entry per call: {"model", "input_tokens", "output_tokens", ...} as reported.
+    usage: list[dict[str, Any]]
+
     def call(
         self,
         *,
@@ -53,6 +56,7 @@ class APIBackend:
 
             client = anthropic.Anthropic()
         self.client = client
+        self.usage: list[dict[str, Any]] = []
 
     def call(
         self,
@@ -87,6 +91,7 @@ class APIBackend:
             tool_choice={"type": "tool", "name": name},
             messages=messages,
         )
+        self.usage.append(_usage(model, getattr(response, "usage", None)))
         for block in response.content:
             if getattr(block, "type", None) == "tool_use" and block.name == name:
                 return dict(block.input)
@@ -103,6 +108,7 @@ class ClaudeCodeBackend:
                 f"{binary!r} not found. Install Claude Code and sign in once by running `claude`."
             )
         self.binary = found
+        self.usage: list[dict[str, Any]] = []
 
     def call(
         self,
@@ -145,9 +151,31 @@ class ClaudeCodeBackend:
         if not result.stdout.strip():
             raise LLMError(f"claude exited {result.returncode}: {result.stderr.strip()[:500]}")
         out = json.loads(result.stdout)
+        call = _usage(model, out.get("usage"))
+        if isinstance(out.get("total_cost_usd"), int | float):
+            call["cost_usd"] = out["total_cost_usd"]  # API-equivalent; a subscription isn't billed
+        self.usage.append(call)
         if out.get("is_error") or result.returncode != 0 or "structured_output" not in out:
             raise LLMError(f"claude failed ({out.get('subtype')}): {str(out.get('result'))[:500]}")
         return dict(out["structured_output"])
+
+
+USAGE_FIELDS = (
+    "input_tokens",
+    "output_tokens",
+    "cache_creation_input_tokens",
+    "cache_read_input_tokens",
+)
+
+
+def _usage(model: str, usage: Any) -> dict[str, Any]:
+    """Token counts from an API response's `usage` (object or dict); absent ones skipped."""
+    call: dict[str, Any] = {"model": model}
+    for f in USAGE_FIELDS:
+        value = usage.get(f) if isinstance(usage, dict) else getattr(usage, f, None)
+        if isinstance(value, int):
+            call[f] = value
+    return call
 
 
 def make_backend(cfg: LLMConfig) -> Backend:

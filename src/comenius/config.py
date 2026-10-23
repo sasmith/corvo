@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import re
 import tomllib
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -219,6 +220,12 @@ class FeedConfig(BaseModel):
         "custom domain.",
     )
     site_dir: Path = Path("site")
+    guid_prefix: str = Field(
+        "comenius",
+        description="Episode GUIDs are '<guid_prefix>-<lesson id>'. A course defaults to "
+        "'comenius-<course>' so two courses' es-0001 never collide; changing it makes podcast "
+        "apps see every episode as new.",
+    )
     # Upload target (S3, or S3-compatible such as Cloudflare R2). Credentials come from
     # the usual AWS environment variables or profile.
     bucket: str = ""
@@ -239,8 +246,39 @@ class FeedConfig(BaseModel):
         return f"https://{self.bucket}.s3.{region}.amazonaws.com" + (f"/{prefix}" if prefix else "")
 
 
+class StorageConfig(BaseModel):
+    """Durable copy of state, rendered lessons, and the TTS cache (see storage.py)."""
+
+    url: str | None = Field(
+        None,
+        description="'s3://bucket/prefix' or a directory. Unset: everything stays local, as is.",
+    )
+    endpoint_url: str | None = Field(None, description="For R2/MinIO; omit for AWS S3.")
+    region: str | None = None
+
+
+COURSE_FILE = "course.toml"
+COURSE_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
+
+# Settings that belong to one course and are never inherited from the shared
+# comenius.toml: where its files live and where its feed is published.
+PER_COURSE: dict[str | None, tuple[str, ...]] = {
+    None: ("out_dir", "specs_dir", "lessons_dir", "cost_log", "lang"),
+    "state": ("path",),
+    "feed": ("site_dir", "prefix", "base_url", "guid_prefix"),
+}
+
+
 class Config(BaseModel):
+    course: str | None = Field(None, description="Set by --course; not a config-file key.")
+    courses_dir: Path = Field(Path("courses"), description="Where course directories live.")
+    lang: str = Field("es", description="Target language; a course fixes it.")
     out_dir: Path = Path("out")
+    specs_dir: Path = Field(Path("specs"), description="Where plan and next write specs.")
+    lessons_dir: Path = Field(Path("lessons"), description="Where generated scripts go.")
+    cost_log: Path | None = Field(
+        None, description="JSON-lines log of LLM tokens and TTS characters (courses: cost.jsonl)."
+    )
     lesson: LessonConfig = Field(default_factory=LessonConfig)
     tts: TTSConfig = Field(default_factory=TTSConfig)
     llm: LLMConfig = Field(default_factory=LLMConfig)
@@ -248,14 +286,95 @@ class Config(BaseModel):
     feed: FeedConfig = Field(default_factory=FeedConfig)
     anki: AnkiConfig = Field(default_factory=AnkiConfig)
     remarkable: RemarkableConfig = Field(default_factory=RemarkableConfig)
+    storage: StorageConfig = Field(default_factory=StorageConfig)
+
+    def storage_key(self, *parts: str) -> str:
+        """Key of a course file in durable storage: courses/<course>/<parts...>."""
+        return "/".join(["courses", self.course or "default", *parts])
 
 
-def load_config(path: Path | None = None) -> Config:
-    """Load config from `path`, else ./comenius.toml if present, else defaults."""
+def _merge(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
+    out = dict(base)
+    for key, value in over.items():
+        if isinstance(value, dict) and isinstance(out.get(key), dict):
+            out[key] = _merge(out[key], value)
+        else:
+            out[key] = value
+    return out
+
+
+def _read_toml(path: Path) -> dict[str, Any]:
+    with path.open("rb") as f:
+        return tomllib.load(f)
+
+
+def course_root(courses_dir: Path, name: str) -> Path:
+    if not COURSE_NAME.fullmatch(name):
+        raise ConfigError(f"Course names are lowercase letters, digits, and '-': {name!r}")
+    return courses_dir / name
+
+
+def course_config(shared: dict[str, Any], name: str) -> Config:
+    """Shared settings, minus per-course ones, overlaid with <courses_dir>/<name>/course.toml.
+
+    A course's files default to its own directory: state.db, specs/, lessons/, out/,
+    site/, cost.jsonl. Relative paths in course.toml are relative to that directory.
+    """
+    courses_dir = Path(shared.get("courses_dir", "courses"))
+    root = course_root(courses_dir, name)
+    path = root / COURSE_FILE
+    if not path.exists():
+        raise ConfigError(f"No course {name!r} ({path} is missing). Run: comenius course add")
+    own = _read_toml(path)
+
+    base = {k: v for k, v in shared.items() if k not in PER_COURSE[None]}
+    for section, keys in PER_COURSE.items():
+        if section and isinstance(base.get(section), dict):
+            base[section] = {k: v for k, v in base[section].items() if k not in keys}
+    defaults: dict[str, Any] = {
+        "out_dir": "out",
+        "specs_dir": "specs",
+        "lessons_dir": "lessons",
+        "cost_log": "cost.jsonl",
+        "state": {"path": "state.db"},
+        "feed": {"site_dir": "site", "guid_prefix": f"comenius-{name}"},
+    }
+    data = _merge(_merge(base, defaults), own)
+
+    def rooted(value: Any) -> Any:
+        p = Path(value).expanduser()
+        return p if p.is_absolute() else root / p
+
+    for key in ("out_dir", "specs_dir", "lessons_dir", "cost_log"):
+        if data.get(key) is not None:
+            data[key] = rooted(data[key])
+    data["state"]["path"] = rooted(data["state"]["path"])
+    data["feed"]["site_dir"] = rooted(data["feed"]["site_dir"])
+    data["course"] = name
+    return Config.model_validate(data)
+
+
+def shared_settings(path: Path | None = None) -> dict[str, Any]:
+    """The raw comenius.toml (`path`, else ./comenius.toml if present, else empty)."""
     candidate = path or Path("comenius.toml")
     if candidate.exists():
-        with candidate.open("rb") as f:
-            return Config.model_validate(tomllib.load(f))
+        return _read_toml(candidate)
     if path is not None:
         raise FileNotFoundError(path)
-    return Config()
+    return {}
+
+
+def load_config(path: Path | None = None, course: str | None = None) -> Config:
+    """Load config from `path`, else ./comenius.toml if present, else defaults.
+
+    With `course` (else comenius.toml's `default_course`), that course's settings (see
+    course_config). Without one, the single-course layout: paths straight from
+    comenius.toml, as before courses existed.
+    """
+    shared = shared_settings(path)
+    course = course or shared.get("default_course")
+    if course:
+        return course_config(shared, course)
+    if "course" in shared:
+        raise ConfigError("'course' isn't a comenius.toml key; use --course or COMENIUS_COURSE")
+    return Config.model_validate(shared)

@@ -1,8 +1,9 @@
 """Learner state: which lessons you've done, what they taught, and what's due for review.
 
-SQLite, one database per learner. Lessons are numbered in the order they're
-recorded (`seq`), and review is scheduled in lessons rather than days: an item
-comes back after REVIEW_INTERVALS[stage] more lessons, and each review moves it
+SQLite, one database per course (learner × language). Lessons are numbered in the
+order they're recorded, separately for each language (`lang_seq`), and review is
+scheduled in lessons rather than days: an item comes back after
+REVIEW_INTERVALS[stage] more lessons in its language, and each review moves it
 to the next stage. Past the last stage an item is considered known and stops
 being scheduled. This is the exposure-only signal from the roadmap; Anki results
 and explicit feedback can later move items between stages.
@@ -33,7 +34,8 @@ CREATE TABLE IF NOT EXISTS lessons (
     lang        TEXT NOT NULL,
     title       TEXT NOT NULL,
     recorded_at TEXT NOT NULL,
-    script_json TEXT NOT NULL
+    script_json TEXT NOT NULL,
+    lang_seq    INTEGER
 );
 CREATE TABLE IF NOT EXISTS items (
     id          TEXT PRIMARY KEY,
@@ -118,12 +120,64 @@ def _due(seq: int, stage: int) -> int | None:
     return seq + REVIEW_INTERVALS[stage] if stage < len(REVIEW_INTERVALS) else None
 
 
+def _next_seq(db: sqlite3.Connection, lang: str) -> int:
+    (last,) = db.execute(
+        "SELECT COALESCE(MAX(lang_seq), 0) FROM lessons WHERE lang = ?", (lang,)
+    ).fetchone()
+    return last + 1
+
+
+def _number_lessons_per_language(db: sqlite3.Connection) -> None:
+    """Migrate a database from one lesson counter across languages to one per language.
+
+    Before courses, `seq` counted every lesson, so in a database with two languages
+    one language's lessons brought the other's reviews due early. Lessons get a
+    `lang_seq`, and items and exposures are renumbered onto it. Each item's due
+    lesson keeps its distance from the lesson that last scheduled it (its newest
+    "new" or "review" exposure). A single-language database is unchanged apart from
+    the new column, since its two counters agree.
+    """
+    if "lang_seq" not in {r[1] for r in db.execute("PRAGMA table_info(lessons)")}:
+        db.execute("ALTER TABLE lessons ADD COLUMN lang_seq INTEGER")
+    pending = db.execute("SELECT seq, lang FROM lessons WHERE lang_seq IS NULL ORDER BY seq")
+    renumber: dict[tuple[str, int], int] = {}
+    for seq, lang in pending.fetchall():
+        n = _next_seq(db, lang)
+        db.execute("UPDATE lessons SET lang_seq = ? WHERE seq = ?", (n, seq))
+        renumber[(lang, seq)] = n
+    if all(seq == n for (_, seq), n in renumber.items()):
+        return
+
+    item_lang = dict(db.execute("SELECT id, lang FROM items").fetchall())
+    exposures = db.execute("SELECT item_id, lesson_seq, role FROM exposures").fetchall()
+    anchor: dict[str, int] = {}  # item -> global seq of the lesson that last scheduled it
+    for iid, seq, role in exposures:
+        if role in ("new", "review"):
+            anchor[iid] = max(anchor.get(iid, 0), seq)
+
+    def new(iid: str, seq: int) -> int:
+        return renumber.get((item_lang.get(iid, ""), seq), seq)
+
+    db.execute("DELETE FROM exposures")
+    db.executemany(
+        "INSERT OR IGNORE INTO exposures VALUES (?,?,?)",
+        [(iid, new(iid, seq), role) for iid, seq, role in exposures],
+    )
+    for iid, first, due in db.execute("SELECT id, first_seq, due_seq FROM items").fetchall():
+        if due is not None and iid in anchor:
+            due = due - anchor[iid] + new(iid, anchor[iid])
+        db.execute(
+            "UPDATE items SET first_seq = ?, due_seq = ? WHERE id = ?", (new(iid, first), due, iid)
+        )
+
+
 class LearnerState:
     def __init__(self, path: Path) -> None:
         self.path = Path(path).expanduser()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._db() as db:
             db.executescript(SCHEMA)
+            _number_lessons_per_language(db)
 
     @contextmanager
     def _db(self) -> Iterator[sqlite3.Connection]:
@@ -138,22 +192,24 @@ class LearnerState:
     # -- recording ---------------------------------------------------------------
 
     def record_lesson(self, script: LessonScript) -> int:
-        """Record a lesson as done. Returns its sequence number. Errors if already recorded."""
+        """Record a lesson as done. Returns its number among this language's lessons.
+        Errors if already recorded."""
         with self._db() as db:
             if db.execute("SELECT 1 FROM lessons WHERE id = ?", (script.id,)).fetchone():
                 raise ValueError(f"lesson {script.id} is already recorded")
-            seq = db.execute(
-                "INSERT INTO lessons (id, lang, title, recorded_at, script_json) "
-                "VALUES (?,?,?,?,?)",
+            seq = _next_seq(db, script.lang)
+            db.execute(
+                "INSERT INTO lessons (id, lang, title, recorded_at, script_json, lang_seq) "
+                "VALUES (?,?,?,?,?,?)",
                 (
                     script.id,
                     script.lang,
                     script.title,
                     datetime.now(UTC).isoformat(timespec="seconds"),
                     script.model_dump_json(),
+                    seq,
                 ),
-            ).lastrowid
-            assert seq is not None
+            )
 
             def introduce(kind: ItemKind, key: str, answer: str, prompt_en: str) -> None:
                 iid = item_id(script.lang, kind, key)
@@ -210,13 +266,13 @@ class LearnerState:
     def lessons(self, lang: str) -> list[LessonRecord]:
         with self._db() as db:
             rows = db.execute(
-                "SELECT seq, id, title, recorded_at, script_json FROM lessons "
-                "WHERE lang = ? ORDER BY seq",
+                "SELECT lang_seq, id, title, recorded_at, script_json FROM lessons "
+                "WHERE lang = ? ORDER BY lang_seq",
                 (lang,),
             ).fetchall()
         return [
             LessonRecord(
-                seq=r["seq"],
+                seq=r["lang_seq"],
                 id=r["id"],
                 title=r["title"],
                 topic=LessonScript.model_validate_json(r["script_json"]).topic,
@@ -262,10 +318,11 @@ class LearnerState:
             entries.append(e)
         return entries
 
-    def next_seq(self) -> int:
+    def next_seq(self, lang: str) -> int:
+        """Number the next `lang` lesson will get. Review intervals count lessons in the
+        same language, so another language's lessons never bring these items due."""
         with self._db() as db:
-            (last,) = db.execute("SELECT COALESCE(MAX(seq), 0) FROM lessons").fetchone()
-        return last + 1
+            return _next_seq(db, lang)
 
     def items(self, lang: str, kind: ItemKind) -> list[Item]:
         with self._db() as db:
@@ -288,7 +345,7 @@ class LearnerState:
                 "SELECT * FROM items WHERE lang = ? AND kind IN ('phrase', 'word') "
                 "AND due_seq IS NOT NULL AND due_seq <= ? "
                 "ORDER BY due_seq, kind, first_seq LIMIT ?",  # phrases before words
-                (lang, self.next_seq(), limit),
+                (lang, self.next_seq(lang), limit),
             ).fetchall()
         return [Item(**dict(r)) for r in rows]
 

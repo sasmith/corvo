@@ -1,0 +1,169 @@
+{
+  "id": "zh-0001",
+  "lang": "zh",
+  "dialect": "zh-CN",
+  "title": "At the café",
+  "topic": "Ordering coffee and something to eat at a café",
+  "setting": "Wang Li stops at a café near her office. Chen Ming is working at the counter.",
+  "speakers": [
+    {"id": "C", "name": "Chen Ming", "voice_role": "male_1"},
+    {"id": "W", "name": "Wang Li", "voice_role": "female_1"}
+  ],
+  "grammar_points": ["zh.a1.measure_words", "zh.a1.haishi_or", "zh.a1.modal_verbs"],
+  "new_words": [
+    {"lemma": "咖啡", "pinyin": "kāfēi", "pos": "NOUN", "gloss": "coffee"},
+    {"lemma": "糖", "pinyin": "táng", "pos": "NOUN", "gloss": "sugar"},
+    {"lemma": "杯", "pinyin": "bēi", "pos": "MW", "gloss": "cup (measure word)"},
+    {"lemma": "还是", "pinyin": "háishi", "pos": "CONJ", "gloss": "or (in questions)"},
+    {"lemma": "蛋糕", "pinyin": "dàngāo", "pos": "NOUN", "gloss": "cake"},
+    {"lemma": "手机", "pinyin": "shǒujī", "pos": "NOUN", "gloss": "cell phone"},
+    {"lemma": "付钱", "pinyin": "fù qián", "pos": "VERB", "gloss": "to pay"},
+    {"lemma": "一共", "pinyin": "yígòng", "pos": "ADV", "gloss": "altogether, in total"}
+  ],
+  "dialog": [
+    {
+      "speaker": "C",
+      "text": "你好！请问，你想喝点儿什么？",
+      "pinyin": "Nǐ hǎo! Qǐngwèn, nǐ xiǎng hē diǎnr shénme?",
+      "translation": "Hi! What would you like to drink?",
+      "grammar_tags": ["zh.a1.modal_verbs"]
+    },
+    {
+      "speaker": "W",
+      "text": "我要一杯咖啡，不要糖。",
+      "pinyin": "Wǒ yào yì bēi kāfēi, bú yào táng.",
+      "translation": "I'll have a coffee, no sugar.",
+      "grammar_tags": ["zh.a1.measure_words"]
+    },
+    {
+      "speaker": "C",
+      "text": "好的。你要大杯还是小杯？",
+      "pinyin": "Hǎo de. Nǐ yào dà bēi háishi xiǎo bēi?",
+      "translation": "Sure. Large or small?",
+      "grammar_tags": ["zh.a1.haishi_or"]
+    },
+    {
+      "speaker": "W",
+      "text": "大杯吧。多少钱？",
+      "pinyin": "Dà bēi ba. Duōshao qián?",
+      "translation": "Large, I guess. How much is it?",
+      "grammar_tags": []
+    },
+    {
+      "speaker": "C",
+      "text": "二十八块。你还要别的吗？",
+      "pinyin": "Èrshíbā kuài. Nǐ hái yào biéde ma?",
+      "translation": "Twenty-eight yuan. Anything else?",
+      "grammar_tags": []
+    },
+    {
+      "speaker": "W",
+      "text": "再来一块蛋糕。我可以用手机付钱吗？",
+      "pinyin": "Zài lái yí kuài dàngāo. Wǒ kěyǐ yòng shǒujī fù qián ma?",
+      "translation": "A piece of cake too. Can I pay with my phone?",
+      "grammar_tags": ["zh.a1.measure_words", "zh.a1.modal_verbs"]
+    },
+    {
+      "speaker": "C",
+      "text": "可以。一共四十五块。",
+      "pinyin": "Kěyǐ. Yígòng sìshíwǔ kuài.",
+      "translation": "Sure. That's forty-five altogether.",
+      "grammar_tags": ["zh.a1.modal_verbs"]
+    },
+    {
+      "speaker": "W",
+      "text": "好，谢谢！",
+      "pinyin": "Hǎo, xièxie!",
+      "translation": "OK, thanks!",
+      "grammar_tags": []
+    }
+  ],
+  "grammar_note": "A number before a noun needs a measure word: 一杯咖啡 (a cup of coffee), 一块蛋糕 (a piece of cake). 还是 asks \"A or B?\" in a question, with no 吗: 大杯还是小杯？ 可以 asks for permission: 我可以用手机付钱吗？",
+  "drills": [
+    {
+      "type": "substitution",
+      "mode": "measure_word",
+      "model": "我要一杯咖啡。",
+      "model_translation": "I'd like a cup of coffee.",
+      "items": [
+        {"cue": "书", "answer": "我要一本书。"},
+        {"cue": "茶", "answer": "我要一杯茶。"},
+        {"cue": "椅子", "answer": "我要一把椅子。"},
+        {"cue": "票", "answer": "我要一张票。"},
+        {"cue": "苹果", "answer": "我要一个苹果。"},
+        {"cue": "裤子", "answer": "我要一条裤子。"},
+        {"cue": "鞋", "answer": "我要一双鞋。"},
+        {"cue": "衣服", "answer": "我要一件衣服。"},
+        {"cue": "蛋糕", "answer": "我要一块蛋糕。"},
+        {"cue": "车", "answer": "我要一辆车。"}
+      ]
+    },
+    {
+      "type": "substitution",
+      "mode": "progressive",
+      "model": "我想喝咖啡。",
+      "model_translation": "I'd like to drink coffee.",
+      "items": [
+        {"cue": "茶", "answer": "我想喝茶。"},
+        {"cue": "他", "answer": "他想喝茶。"},
+        {"cue": "要", "answer": "他要喝茶。"},
+        {"cue": "明天", "answer": "他明天要喝茶。"},
+        {"cue": "买", "answer": "他明天要买茶。"},
+        {"cue": "我们", "answer": "我们明天要买茶。"},
+        {"cue": "水果", "answer": "我们明天要买水果。"},
+        {"cue": "今天", "answer": "我们今天要买水果。"}
+      ]
+    },
+    {
+      "type": "substitution",
+      "mode": "progressive",
+      "model": "这杯咖啡多少钱？",
+      "model_translation": "How much is this coffee?",
+      "items": [
+        {"cue": "茶", "answer": "这杯茶多少钱？"},
+        {"cue": "那", "answer": "那杯茶多少钱？"},
+        {"cue": "蛋糕", "answer": "那块蛋糕多少钱？"},
+        {"cue": "两", "answer": "两块蛋糕多少钱？"},
+        {"cue": "书", "answer": "两本书多少钱？"},
+        {"cue": "这", "answer": "这两本书多少钱？"},
+        {"cue": "手机", "answer": "这两部手机多少钱？"},
+        {"cue": "一共", "answer": "这两部手机一共多少钱？"}
+      ]
+    },
+    {
+      "type": "translation",
+      "pattern": "A or B? (choice questions)",
+      "items": [
+        {"prompt_en": "Do you want a large or a small?", "answers": ["你要大杯还是小杯？"]},
+        {"prompt_en": "Do you want coffee or tea?", "answers": ["你要咖啡还是茶？"]},
+        {"prompt_en": "Is he a teacher or a student?", "answers": ["他是老师还是学生？"]},
+        {"prompt_en": "Are you going today or tomorrow?", "answers": ["你今天去还是明天去？"]}
+      ]
+    },
+    {
+      "type": "translation",
+      "pattern": "number + measure word + noun",
+      "items": [
+        {"prompt_en": "I'd like a cup of coffee.", "answers": ["我要一杯咖啡。"]},
+        {"prompt_en": "She wants two pieces of cake.", "answers": ["她要两块蛋糕。"]},
+        {"prompt_en": "I'd like three cups of tea.", "answers": ["我要三杯茶。"]},
+        {"prompt_en": "Do you want a piece of cake?", "answers": ["你要一块蛋糕吗？"]}
+      ]
+    },
+    {
+      "type": "translation",
+      "pattern": "may I ...? (permission)",
+      "items": [
+        {"prompt_en": "Can I pay with my phone?", "answers": ["我可以用手机付钱吗？"]},
+        {"prompt_en": "You can pay with your phone.", "answers": ["你可以用手机付钱。"]},
+        {"prompt_en": "Can we sit here?", "answers": ["我们可以坐这儿吗？"]},
+        {"prompt_en": "You can't drink coffee here.", "answers": ["你不可以在这儿喝咖啡。"]}
+      ]
+    }
+  ],
+  "review": [
+    {"prompt_en": "Hello.", "answer": "你好。"},
+    {"prompt_en": "Thank you.", "answer": "谢谢。"}
+  ],
+  "foreign_terms": []
+}

@@ -298,9 +298,13 @@ def feed(
 
 
 def _echo_rates(result: RenderResult) -> None:
+    from .langs import get_language
+
+    lng = get_language(result.lang)
     for role, (voice, rate, final) in sorted(result.speech_rates.items()):
         typer.echo(
-            f"  {role} ({voice}): {rate:.1f} syllables/s (native Spanish ~7.8); "
+            f"  {role} ({voice}): {rate:.1f} syllables/s "
+            f"(native {lng.name} ~{lng.native_syllables_per_s}); "
             f"final listen {final:.1f} (×{final / rate:.2f})"
         )
 
@@ -352,7 +356,11 @@ def state_add(
 @state_app.command("assume")
 def state_assume(
     through: Annotated[
-        str | None, typer.Option(help="Mark every syllabus point up to and including this id.")
+        str | None,
+        typer.Option(
+            help="Mark every syllabus point up to and including this id, or through the end "
+            "of a band (e.g. HSK2)."
+        ),
     ] = None,
     ids: Annotated[str | None, typer.Option(help="Comma-separated syllabus ids.")] = None,
     lang: LangOpt = None,
@@ -366,8 +374,10 @@ def state_assume(
     syl = load_syllabus(lang)
     chosen: list[str] = []
     if through:
-        order = [p.id for p in syl.points]
-        chosen += order[: order.index(syl.get(through).id) + 1]
+        try:
+            chosen += syl.through(through)
+        except KeyError:
+            raise typer.BadParameter(f"{through!r} is not a {lang} syllabus id or band") from None
     if ids:
         chosen += [syl.get(i.strip()).id for i in ids.split(",") if i.strip()]
     if not chosen:

@@ -12,7 +12,8 @@ from pathlib import Path
 import genanki
 
 from .audio import clip_to_mp3
-from .schema import LANG_NAMES, NO_CONTEXT, LessonScript, SpeechContext, VoiceRole
+from .langs import get_language
+from .schema import NO_CONTEXT, LessonScript, SpeechContext, VoiceRole
 from .tts import ClipCache
 
 CSS = """
@@ -20,6 +21,7 @@ CSS = """
         text-align: center; color: #1d1d1f; background: #fff; }
 .target { font-size: 30px; font-weight: 600; }
 .meaning { color: #444; }
+.pinyin { color: #555; font-size: 20px; }
 .meta { font-size: 13px; color: #888; margin-top: 12px; }
 .nightMode .card, .card.nightMode { color: #eee; background: #1e1e1e; }
 .nightMode .meaning { color: #bbb; }
@@ -67,16 +69,63 @@ SENTENCE_MODEL = genanki.Model(
 )
 
 
+# Chinese note types add a Pinyin field. They're separate models (new ids) so the
+# Spanish note types, already in people's collections, never change shape.
+VOCAB_PINYIN_MODEL = genanki.Model(
+    1_607_392_013,
+    "Comenius Vocab (pinyin)",
+    fields=[{"name": n} for n in ("Word", "Pinyin", "Meaning", "POS", "Audio", "Lesson")],
+    templates=[
+        {
+            "name": "Recognition",
+            "qfmt": '<div class="target">{{Word}}</div>{{Audio}}',
+            "afmt": '{{FrontSide}}<hr id="answer"><div class="pinyin">{{Pinyin}}</div>'
+            '<div class="meaning">{{Meaning}}</div><div class="meta">{{POS}}</div>',
+        },
+        {
+            "name": "Production",
+            "qfmt": '<div class="meaning">{{Meaning}}</div>',
+            "afmt": '{{FrontSide}}<hr id="answer"><div class="target">{{Word}}</div>'
+            '<div class="pinyin">{{Pinyin}}</div>{{Audio}}<div class="meta">{{POS}}</div>',
+        },
+    ],
+    css=CSS,
+)
+
+SENTENCE_PINYIN_MODEL = genanki.Model(
+    1_607_392_014,
+    "Comenius Sentence (pinyin)",
+    fields=[{"name": n} for n in ("Text", "Pinyin", "Translation", "Audio", "Lesson")],
+    templates=[
+        {
+            "name": "Listening",
+            "qfmt": '{{Audio}}<div class="meta">Listen. What does it mean?</div>',
+            "afmt": '{{FrontSide}}<hr id="answer"><div class="target">{{Text}}</div>'
+            '<div class="pinyin">{{Pinyin}}</div><div class="meaning">{{Translation}}</div>',
+        },
+        {
+            "name": "Production",
+            "qfmt": '<div class="meaning">{{Translation}}</div>',
+            "afmt": '{{FrontSide}}<hr id="answer"><div class="target">{{Text}}</div>'
+            '<div class="pinyin">{{Pinyin}}</div>{{Audio}}',
+        },
+    ],
+    css=CSS,
+)
+
+
 def _stable_id(*parts: str) -> int:
     return int(hashlib.sha1("|".join(parts).encode()).hexdigest()[:8], 16)
 
 
 def deck_name(lang: str) -> str:
-    return f"Comenius::{LANG_NAMES.get(lang, lang)}"
+    return f"Comenius::{get_language(lang).name}"
 
 
 def render_anki(script: LessonScript, cache: ClipCache, out: Path, media_dir: Path) -> Path:
     deck = genanki.Deck(_stable_id("deck", script.lang), deck_name(script.lang))
+    lng = get_language(script.lang)
+    pinyin = lng.has_pinyin
     media: list[str] = []
     tags = [f"comenius::{script.id}", script.dialect.replace(" ", "_")]
 
@@ -93,21 +142,18 @@ def render_anki(script: LessonScript, cache: ClipCache, out: Path, media_dir: Pa
     )
     lines = [line.text for line in script.dialog]
     for word in script.new_words:
-        # A lone word is voiced after a line that uses it, so it sounds like Spanish.
-        forms = {f.lower() for f in (word.lemma, word.form) if f}
-        example = next(
-            (t for t in lines if forms & {w.strip("¿?¡!.,;:").lower() for w in t.split()}),
-            lines[0],
-        )
+        # A lone word is voiced after a line that uses it, so it sounds like the language.
+        example = next((t for t in lines if lng.mentions([word.lemma, word.form], t)), lines[0])
+        sound = audio(default_voice, word.lemma, SpeechContext(previous=example))
         deck.add_note(
             genanki.Note(
-                model=VOCAB_MODEL,
+                model=VOCAB_PINYIN_MODEL if pinyin else VOCAB_MODEL,
                 fields=[
                     word.lemma,
-                    word.form or "",
+                    (word.pinyin or "") if pinyin else (word.form or ""),
                     word.gloss,
                     word.pos,
-                    audio(default_voice, word.lemma, SpeechContext(previous=example)),
+                    sound,
                     script.id,
                 ],
                 guid=genanki.guid_for("comenius", script.lang, "vocab", word.lemma.lower()),
@@ -120,10 +166,14 @@ def render_anki(script: LessonScript, cache: ClipCache, out: Path, media_dir: Pa
         around = SpeechContext(
             previous=lines[i - 1] if i else "", next=lines[i + 1] if i + 1 < len(lines) else ""
         )
+        sound = audio(voice, line.text, around)
+        fields = [line.text, line.translation, sound, script.id]
+        if pinyin:
+            fields.insert(1, line.pinyin or "")
         deck.add_note(
             genanki.Note(
-                model=SENTENCE_MODEL,
-                fields=[line.text, line.translation, audio(voice, line.text, around), script.id],
+                model=SENTENCE_PINYIN_MODEL if pinyin else SENTENCE_MODEL,
+                fields=fields,
                 guid=genanki.guid_for("comenius", script.lang, "sentence", line.text),
                 tags=tags,
             )

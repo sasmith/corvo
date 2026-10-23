@@ -175,6 +175,7 @@ def test_changing_the_prompt_misses_the_cache(script, tmp_path, monkeypatch):
     gen = Generator(LLMConfig(cache_dir=tmp_path), backend=APIBackend(client))
     gen.generate(make_spec())
     calls = len(client.messages.calls)
-    monkeypatch.setattr(generate, "SYSTEM_PROMPT", generate.SYSTEM_PROMPT + "\nNew rule.")
+    # The prompt is assembled per language from shared parts and language fragments.
+    monkeypatch.setattr(generate, "_RULES", generate._RULES + "- New rule.\n")
     gen.generate(make_spec())
     assert len(client.messages.calls) > calls

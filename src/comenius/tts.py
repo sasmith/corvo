@@ -27,6 +27,7 @@ import imageio_ffmpeg
 from pydantic import BaseModel
 
 from .config import TTSConfig
+from .langs import get_language
 from .schema import NO_CONTEXT, SpeechContext
 from .storage import Storage, download, upload
 
@@ -94,6 +95,11 @@ def _require_env(var: str) -> str:
     return value
 
 
+# espeak-ng's voice for a language code, where they differ ("zh" is a different,
+# MBROLA-based voice that usually isn't installed).
+ESPEAK_LANGS = {"zh": "cmn"}
+
+
 class EspeakProvider:
     """Offline and free, robotic. Good for testing pipeline and pacing."""
 
@@ -108,6 +114,7 @@ class EspeakProvider:
     def synthesize(self, text: str, voice: str, lang: str, rate: float) -> bytes:
         wpm = str(int(165 * rate))
         base = lang.split("-")[0]
+        base = ESPEAK_LANGS.get(base, base)
         if not voice.startswith(base):
             voice = base  # e.g. the English narrator voice reading a Spanish name
         result = subprocess.run(
@@ -315,15 +322,22 @@ class PollyProvider:
         if rate != 1.0:
             body = f'<prosody rate="{round(rate * 100)}%">{body}</prosody>'
             ssml = True
-        r = self.client.synthesize_speech(
+        request = dict(
             Text=f"<speak>{body}</speak>" if ssml else body,
             TextType="ssml" if ssml else "text",
             VoiceId=voice,
-            Engine=self.engine,
             # Polly's PCM tops out at 16 kHz; MP3 goes to 24 kHz. normalize_audio decodes it.
             OutputFormat="mp3",
             SampleRate=str(SAMPLE_RATE),
         )
+        try:
+            r = self.client.synthesize_speech(Engine=self.engine, **request)
+        except self.client.exceptions.EngineNotSupportedException:
+            # Not every voice has every engine (Zhiyu, the Mandarin voice, has no
+            # generative one); neural is the next best.
+            if self.engine == "neural":
+                raise
+            r = self.client.synthesize_speech(Engine="neural", **request)
         return r["AudioStream"].read()
 
     def synthesize(self, text: str, voice: str, lang: str, rate: float) -> bytes:
@@ -579,7 +593,7 @@ class ClipCache:
             self.synthesized += 1
             self._store(full, times)
         starts = json.loads(times.read_text(encoding="utf-8"))
-        offset = [m.start() for m in re.finditer(r"\S+", line)][context.slice_from]
+        offset = get_language(lang).word_offsets(line)[context.slice_from]
         at = max(0.0, starts[offset] - 0.03)  # a little lead-in so the onset isn't clipped
         result = subprocess.run(
             [ffmpeg_exe(), "-loglevel", "error", "-ss", f"{at:.3f}", "-i", str(full),

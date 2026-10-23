@@ -31,6 +31,7 @@ class RenderResult:
     # voice role -> ("provider:voice", syllables/s of normal dialog, of the final listen)
     speech_rates: dict[str, tuple[str, float, float]] = field(default_factory=dict)
     tts_characters: dict[str, int] = field(default_factory=dict)  # newly synthesized
+    lang: str = ""
 
 
 def _mmss(seconds: float) -> str:
@@ -80,6 +81,7 @@ def render_lesson(
     result = RenderResult(
         lesson_dir=lesson_dir,
         timeline=timeline,
+        lang=script.lang,
         speech_rates={role: (str(cast[role]), r, final_rates[role]) for role, r in rates.items()},
     )
 

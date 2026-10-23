@@ -14,6 +14,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from .langs import get_language
 from .yamlio import load_yaml
 
 # Voice roles are abstract; config maps them to concrete provider voices.
@@ -33,12 +34,22 @@ class NewWord(BaseModel):
     )
     pos: str = Field(default="", description="Part of speech, e.g. NOUN, VERB.")
     gloss: str = Field(description="Short English meaning.")
+    pinyin: str | None = Field(
+        default=None,
+        exclude_if=lambda v: v is None,
+        description="Chinese only: pinyin with tone marks, e.g. 'kāfēi'.",
+    )
 
 
 class DialogLine(BaseModel):
     speaker: str
     text: str = Field(description="Target-language text of the line.")
     translation: str = Field(description="Natural English translation.")
+    pinyin: str | None = Field(
+        default=None,
+        exclude_if=lambda v: v is None,
+        description="Chinese only: the line in pinyin with tone marks.",
+    )
     grammar_tags: list[str] = Field(default_factory=list)
 
 
@@ -47,7 +58,7 @@ class SubstitutionItem(BaseModel):
     answer: str = Field(description="The full new sentence.")
 
 
-SubstitutionMode = Literal["simple", "gender", "progressive"]
+SubstitutionMode = Literal["simple", "gender", "measure_word", "progressive"]
 
 
 class SubstitutionDrill(BaseModel):
@@ -56,6 +67,8 @@ class SubstitutionDrill(BaseModel):
     simple:      each cue is swapped into the model sentence.
     gender:      each cue is a bare noun (no article) swapped into the model sentence;
                  the learner supplies the article and agreement (noun-gender practice).
+    measure_word: (Chinese) each cue is a bare noun swapped into the model sentence;
+                 the learner supplies its measure word.
     progressive: each cue changes one element of the previous answer (verb as an
                  infinitive, noun, determiner, subject, adjective, ...); the first cue
                  changes the model.
@@ -70,7 +83,7 @@ class SubstitutionDrill(BaseModel):
     def in_lesson_order(self, lesson_id: str) -> SubstitutionDrill:
         """This drill with its cues in the order the lesson presents them.
 
-        Gender and simple cues are independent of each other, so they're shuffled
+        Gender, measure-word and simple cues are independent of each other, so they're shuffled
         (seeded by lesson and model sentence, so every output agrees): the writer
         tends to alternate masculine and feminine, which gives the answer away.
         Progressive cues build on each other and keep their order.
@@ -114,7 +127,22 @@ class ReviewItem(BaseModel):
     source_lesson: str | None = None
 
 
+def _language_defaults(data: object, keys: tuple[str, ...]) -> object:
+    """Fill in the language's defaults (e.g. zh-CN for zh) for fields not given."""
+    if isinstance(data, dict) and isinstance(data.get("lang"), str):
+        defaults = get_language(data["lang"]).spec_defaults
+        missing = {k: defaults[k] for k in keys if k in defaults and k not in data}
+        if missing:
+            return {**data, **missing}
+    return data
+
+
 class LessonScript(BaseModel):
+    @model_validator(mode="before")
+    @classmethod
+    def _defaults(cls, data: object) -> object:
+        return _language_defaults(data, ("dialect",))
+
     id: str
     lang: str = "es"
     dialect: str = "es-MX"
@@ -153,6 +181,11 @@ class LessonScript(BaseModel):
 class LessonSpec(BaseModel):
     """What the planner asks the generator to write."""
 
+    @model_validator(mode="before")
+    @classmethod
+    def _defaults(cls, data: object) -> object:
+        return _language_defaults(data, ("dialect", "gender_drills", "measure_word_drills"))
+
     @classmethod
     def from_file(cls, path: Path) -> LessonSpec:
         text = path.read_text(encoding="utf-8")
@@ -170,17 +203,18 @@ class LessonSpec(BaseModel):
     new_word_budget: tuple[int, int] = (6, 10)
     required_words: list[str] = Field(default_factory=list)
     known_words: list[str] = Field(default_factory=list)
+    vocabulary_note: str = Field(
+        "", description="What else the learner knows, e.g. 'the HSK 1-2 vocabulary'."
+    )
     review: list[ReviewItem] = Field(default_factory=list)
     dialog_lines: tuple[int, int] = (6, 10)
     max_words_per_line: int = 14
     gender_drills: int = 1
+    measure_word_drills: int = Field(0, description="Chinese; replaces gender drills.")
     progressive_drills: int = 2
     substitution_items: tuple[int, int] = (8, 12)
     translation_patterns: int = 3
     translation_items_per_pattern: tuple[int, int] = (4, 6)
-
-
-LANG_NAMES = {"es": "Spanish", "fr": "French", "de": "German", "it": "Italian", "pt": "Portuguese"}
 
 
 # ---------------------------------------------------------------------------

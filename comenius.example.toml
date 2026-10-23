@@ -18,7 +18,8 @@ pause_base_s = 1.0
 step_gap_s = 1.5             # silence after a drill answer, before the next cue
 buildup_rate = 0.9            # speaking rate for build-up fragments
 max_buildup_steps = 4
-final_listen_syllables_per_s = 7.0   # speed "Listen again" toward native (~7.8); 0 = voice speed
+final_listen_syllables_per_s = 7.0   # speed "Listen again" toward native (Spanish ~7.8; unset = the
+                                     # language default, Spanish 7.0, Chinese 4.7); 0 = voice speed
 max_tempo = 1.1               # cap on that speed-up (1.2+ sounded rushed)
 tempo_method = "provider"     # "provider": ask the voice service to talk faster (new audio);
                               # "stretch": speed the clip up afterward (free, uniform)

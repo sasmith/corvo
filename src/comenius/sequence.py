@@ -6,14 +6,13 @@ learner pauses, and chapter structure. The generator only supplies content.
 
 from __future__ import annotations
 
-import re
-import unicodedata
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from .config import LessonConfig
+from .langs import Language, get_language
+from .langs.es import BOUND_WORDS as _ES_BOUND_WORDS
 from .schema import (
-    LANG_NAMES,
     NO_CONTEXT,
     Chapter,
     LessonScript,
@@ -34,9 +33,6 @@ DurationFn = Callable[[str, str, str, float, Sequence[str], str, float, SpeechCo
 NARRATOR: VoiceRole = "narrator"
 NARRATOR_LANG = "en"
 
-_SENTENCE_RE = re.compile(r"[^.?!…]+[.?!…]+|[^.?!…]+$")
-_STRIP_RE = re.compile(r"[¿¡?!.,;:…\"“”«»()]")
-
 
 def estimate_duration(
     voice: str,
@@ -53,50 +49,38 @@ def estimate_duration(
 
 
 # ---------------------------------------------------------------------------
-# Text helpers
+# Text helpers. Language-specific ones live in langs/; these are the space-separated
+# defaults, kept for callers that have no lesson language at hand.
+
+_DEFAULT = Language()
 
 
-def split_sentences(text: str) -> list[str]:
-    parts = [m.group(0).strip() for m in _SENTENCE_RE.finditer(text)]
-    return [p for p in parts if p]
+def split_sentences(text: str, lang: str = "") -> list[str]:
+    return (get_language(lang) if lang else _DEFAULT).split_sentences(text)
 
 
 def strip_punct(text: str) -> str:
-    return " ".join(_STRIP_RE.sub("", text).split())
+    return _DEFAULT.strip_punct(text)
 
 
 def normalize_token(token: str) -> str:
-    return strip_punct(token).lower()
+    return _DEFAULT.normalize_token(token)
 
 
 def tokens(text: str) -> list[str]:
-    return [t for t in (normalize_token(w) for w in text.split()) if t]
+    return _DEFAULT.tokens(text)
 
 
-def fold_accents(text: str) -> str:
-    return "".join(c for c in unicodedata.normalize("NFD", text) if unicodedata.category(c) != "Mn")
-
-
-def _sentence_starts(words: list[str]) -> list[int]:
+def _sentence_starts(words: list[str], lng: Language) -> list[int]:
     starts = [0]
     for i, w in enumerate(words[:-1]):
-        if w.rstrip('"”»)').endswith((".", "?", "!", "…")):
+        if lng.ends_sentence(w):
             starts.append(i + 1)
     return starts
 
 
-# Words that lean on the word after them and can't end a fragment's left edge: starting
-# a fragment right after one cuts it off ("me llamo Laura" -> "llamo Laura", "no sé" ->
-# "sé"). Object pronouns, articles and contractions, possessives, and "no".
-BOUND_WORDS: dict[str, set[str]] = {
-    "es": {
-        "me", "te", "se", "lo", "la", "le", "nos", "os", "los", "las", "les",
-        "el", "un", "una", "unos", "unas", "al", "del",
-        "mi", "mis", "tu", "tus", "su", "sus",
-        "nuestro", "nuestra", "nuestros", "nuestras", "vuestro", "vuestra", "vuestros", "vuestras",
-        "no",
-    },
-}  # fmt: skip
+# Words that lean on the word after them, by language (see langs/).
+BOUND_WORDS: dict[str, frozenset[str]] = {"es": _ES_BOUND_WORDS}
 
 
 def buildup_fragments(line: str, max_steps: int = 4, lang: str = "es") -> list[str]:
@@ -112,20 +96,21 @@ def buildup_fragments(line: str, max_steps: int = 4, lang: str = "es") -> list[s
     ['qué le puedo ayudar', '¿En qué le puedo ayudar?', \
 'Buenas tardes. ¿En qué le puedo ayudar?']
     """
-    words = line.split()
+    lng = get_language(lang)
+    words = lng.words(line)
     n = len(words)
     if n <= 3 or max_steps <= 1:
         return [line]
-    sentence_starts = _sentence_starts(words)
+    sentence_starts = _sentence_starts(words, lng)
     last = sentence_starts[-1]
-    after_comma = [i + 1 for i, w in enumerate(words[:last]) if w.endswith(",")]
+    after_comma = [i + 1 for i, w in enumerate(words[:last]) if lng.ends_phrase(w)]
     # Allowed start positions: anywhere in the final sentence, or a phrase
     # boundary in an earlier one; never right after a word bound to the next one.
-    bound = BOUND_WORDS.get(lang.split("-")[0], set())
+    bound = lng.bound_words
     allowed = sorted(
         c
         for c in set(range(last, n)) | set(sentence_starts) | set(after_comma)
-        if c in sentence_starts or normalize_token(words[c - 1]) not in bound
+        if c in sentence_starts or lng.normalize_token(words[c - 1]) not in bound
     )
 
     steps = min(max_steps, n - 1)
@@ -145,9 +130,9 @@ def buildup_fragments(line: str, max_steps: int = 4, lang: str = "es") -> list[s
         if start == 0:
             continue
         if start > last:
-            frags.append(strip_punct(" ".join(words[start:])))
+            frags.append(lng.strip_punct(lng.join(words[start:])))
         else:
-            frags.append(" ".join(words[start:]))
+            frags.append(lng.join(words[start:]))
     return [*frags, line]
 
 
@@ -182,6 +167,10 @@ class _Builder:
     def lang(self) -> str:
         return self.script.lang
 
+    @property
+    def language(self) -> Language:
+        return get_language(self.script.lang)
+
     def chapter(self, title: str) -> None:
         self.current_chapter = title
         self.chapters.append(Chapter(title=title, start_s=round(self.clock, 3)))
@@ -190,7 +179,8 @@ class _Builder:
         """Names and terms in English narration to pronounce in the lesson's language."""
         if lang != NARRATOR_LANG:
             return []
-        return terms_in(text, self.script.native_terms())
+        native = [t for t in self.script.native_terms() if self.language.native_term(t)]
+        return terms_in(text, native)
 
     def dur(
         self,
@@ -377,11 +367,6 @@ def _practice_voices(script: LessonScript) -> list[VoiceRole]:
     return voices or ["female_1"]
 
 
-def _word_in_line(word_forms: list[str], line_text: str) -> bool:
-    toks = {fold_accents(t) for t in tokens(line_text)}
-    return any(fold_accents(normalize_token(f)) in toks for f in word_forms if f)
-
-
 def build_timeline(
     script: LessonScript,
     cfg: LessonConfig | None = None,
@@ -391,6 +376,7 @@ def build_timeline(
     b = _Builder(script=script, cfg=cfg, duration_of=duration_of)
     voices = _practice_voices(script)
     lang = script.lang
+    lng = get_language(lang)
 
     def line_voice(i: int) -> VoiceRole:
         return script.speaker(script.dialog[i].speaker).voice_role
@@ -428,7 +414,7 @@ def build_timeline(
             if w_i in introduced or not cfg.introduce_new_words:
                 continue
             forms = [word.form or "", word.lemma]
-            if _word_in_line(forms, line.text):
+            if lng.has_word(forms, line.text):
                 introduced.add(w_i)
                 b.narrate(f"The word for '{word.gloss}' is")
                 b.repeat_after_me(voice, word.form or word.lemma, cfg.buildup_rate)
@@ -439,12 +425,12 @@ def build_timeline(
             # Hear the whole line once, with a pause to try it, before building it up.
             pause = b.learner_pause_for(voice, line.text, context=around)
             b.say("preview", voice, lang, line.text, pause_after=pause, context=around)
-        words = line.text.split()
+        words = lng.words(line.text)
         for frag in frags[:-1]:
             start = next(
                 k
                 for k in range(len(words))
-                if strip_punct(" ".join(words[k:])) == strip_punct(frag)
+                if lng.strip_punct(lng.join(words[k:])) == lng.strip_punct(frag)
             )
             cut = SpeechContext(slice_of=line.text, slice_from=start)
             b.repeat_after_me(voice, frag, cfg.buildup_rate, cut)
@@ -474,20 +460,17 @@ def build_timeline(
     b.maybe_recall(limit=2)
     b.clock += cfg.section_gap_s
 
-    # 5. Substitution drills: noun genders, then swap-a-word (simple and progressive)
+    # 5. Substitution drills: noun drills (genders, measure words), then swap-a-word
+    # (simple and progressive)
     subs = [d.in_lesson_order(script.id) for d in script.drills if isinstance(d, SubstitutionDrill)]
+    noun = lng.noun_drill
     sections = [
-        (
-            "Noun genders",
-            "Now swap in a new noun. Say the new sentence, with the right article, "
-            "before you hear it.",
-            [d for d in subs if d.mode == "gender"],
-        ),
+        (noun.chapter, noun.signpost, [d for d in subs if d.mode == noun.mode]),
         (
             "Swap a word",
             "Now swap in a new word. Each word changes the sentence you just said. "
             "Say the new sentence before you hear it.",
-            [d for d in subs if d.mode != "gender"],
+            [d for d in subs if d.mode != noun.mode],
         ),
     ]
     d_i = 0
@@ -501,7 +484,8 @@ def build_timeline(
             b.guide("Practice this sentence.")
             b.repeat_after_me(voice, drill.model)
             for item in drill.items:
-                # A bare cue word, heard after the model sentence, is voiced as Spanish.
+                # A bare cue word, heard after the model sentence, is voiced in the
+                # lesson's language.
                 b.prompt_then_answer(
                     "drill_cue", voice, lang, item.cue, voice, item.answer,
                     prompt_context=SpeechContext(previous=drill.model),
@@ -513,7 +497,7 @@ def build_timeline(
     # 6. Translation drills: groups of prompts sharing one structure
     trans = [d for d in script.drills if isinstance(d, TranslationDrill)]
     if trans:
-        lang_name = LANG_NAMES.get(lang, lang)
+        lang_name = lng.name
         b.section(f"Say it in {lang_name}", f"Now say these in {lang_name}.")
         n = 0
         for drill in trans:
@@ -547,12 +531,16 @@ def build_timeline(
 
     # 8. Final listening
     # Faster than the voices' own speed, toward native rate: each voice is sped up by
-    # target / its measured syllable rate (Spanish only; capped at max_tempo), either by
-    # stretching the normal clip or by asking the provider for a faster rate.
+    # target / its measured syllable rate (languages with a syllable counter; capped at
+    # max_tempo), either by stretching the normal clip or by asking the provider for a
+    # faster rate. The target defaults to the language's (Spanish 7.0, Chinese 4.7).
     tempo: dict[str, float] = {}
-    if cfg.final_listen_syllables_per_s:
+    target = cfg.final_listen_syllables_per_s
+    if target is None:
+        target = lng.final_listen_syllables_per_s
+    if target:
         for voice, rate in dialog_rates(b.segments, lang).items():
-            ratio = cfg.final_listen_syllables_per_s / rate
+            ratio = target / rate
             tempo[voice] = round(min(cfg.max_tempo, max(1.0, ratio)), 2)
     b.section("Listen again", "One last listen. Notice how much more you catch now.")
     for i, line in enumerate(script.dialog):

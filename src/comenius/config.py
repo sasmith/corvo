@@ -9,6 +9,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+# Spanish, and the fallback for other languages; a language can supply its own
+# (langs/zh.py has Chinese ones).
 DEFAULT_VOICES: dict[str, dict[str, str]] = {
     # Offline, robotic, free. For pipeline testing and pacing experiments.
     "espeak": {
@@ -63,8 +65,8 @@ class PoolVoice(BaseModel):
     accent: str = ""  # informational, e.g. es-MX
 
 
-# Native Latin American Spanish voices from the paid providers. Kokoro and OpenAI are
-# left out by default: their Spanish can carry a non-native accent.
+# Native voices from the paid providers: Latin American Spanish and Mainland Mandarin.
+# Kokoro and OpenAI are left out by default: they can carry a non-native accent.
 DEFAULT_POOL = [
     PoolVoice(provider="polly", voice="Mia", lang="es", gender="female", accent="es-MX"),
     PoolVoice(provider="polly", voice="Andres", lang="es", gender="male", accent="es-MX"),
@@ -87,6 +89,22 @@ DEFAULT_POOL = [
     ),
     PoolVoice(
         provider="azure", voice="es-US-AlonsoNeural", lang="es", gender="male", accent="es-US"
+    ),
+    # Mandarin. Polly's only Mandarin voice, Zhiyu, has no generative engine; the
+    # provider falls back to neural for it.
+    PoolVoice(provider="polly", voice="Zhiyu", lang="zh", gender="female", accent="zh-CN"),
+    *(
+        PoolVoice(
+            provider="azure", voice=f"zh-CN-{name}Neural", lang="zh", gender=g, accent="zh-CN"
+        )
+        for name, g in (
+            ("Xiaoxiao", "female"),
+            ("Yunxi", "male"),
+            ("Xiaoyi", "female"),
+            ("Yunjian", "male"),
+            ("Xiaochen", "female"),
+            ("Yunyang", "male"),
+        )
     ),
 ]
 
@@ -114,10 +132,11 @@ class LessonConfig(BaseModel):
         description="Weave English-cued recall of earlier lines into the lesson (Pimsleur-style).",
     )
     recall_intervals_s: list[float] = Field(default_factory=lambda: [5.0, 25.0, 120.0, 600.0])
-    final_listen_syllables_per_s: float = Field(
-        7.0,
-        description="Speed the final 'Listen again' up to this rate per voice (native Spanish "
-        "is ~7.8). 0 plays it at the voices' own speed.",
+    final_listen_syllables_per_s: float | None = Field(
+        None,
+        description="Speed the final 'Listen again' up to this rate per voice. Unset: the "
+        "language's default (Spanish 7.0, native ~7.8; Chinese 4.7, native ~5.2). 0 plays it "
+        "at the voices' own speed.",
     )
     max_tempo: float = Field(1.1, description="Cap on the final-listen speed-up.")
     tempo_method: Literal["stretch", "provider"] = Field(
@@ -172,9 +191,14 @@ class TTSConfig(BaseModel):
     elevenlabs_model: str = "eleven_multilingual_v2"
     kokoro_dir: Path = Path("~/.cache/comenius/kokoro")
 
-    def voice_map(self, provider: str | None = None) -> dict[str, str]:
+    def voice_map(self, provider: str | None = None, lang: str = "") -> dict[str, str]:
+        """Role -> voice for one provider: the language's defaults (else DEFAULT_VOICES),
+        overridden by [tts.voices.<provider>]."""
+        from .langs import get_language
+
         name = provider or self.provider
-        merged = dict(DEFAULT_VOICES.get(name, {}))
+        own = get_language(lang).default_voices.get(name) if lang else None
+        merged = dict(DEFAULT_VOICES.get(name, {}) if own is None else own)
         merged.update(self.voices.get(name, {}))
         return merged
 

@@ -118,8 +118,10 @@ def test_scheduled_run_publishes_records_and_logs_cost(aws, tmp_path, fake_gener
     third = cloud.run_course(_cfg(tmp_path, "run3"), s3_client=aws, now=NOW)
     assert third.status == cloud.SKIPPED and len(calls) == 2
     assert cloud.due(_cfg(tmp_path), store, NOW).lessons == 0
-    # Some days later the learner has (probably) heard one.
-    assert cloud.due(_cfg(tmp_path), store, NOW + timedelta(days=3)).lessons == 1
+    # Some days later the learner has (probably) heard one. (rendered_at is the real
+    # clock, not NOW, so count from whichever is later.)
+    later = max(NOW, datetime.now(UTC)) + timedelta(days=3)
+    assert cloud.due(_cfg(tmp_path), store, later).lessons == 1
 
 
 def test_failed_checks_pause_the_course_without_publishing(aws, tmp_path, fake_generate):

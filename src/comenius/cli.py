@@ -890,6 +890,10 @@ def cloud_status(config: ConfigOpt = None) -> None:
     for issue in status.get("issues", []):
         typer.echo(f"  - {issue}")
     typer.echo(f"Published: {len(entries)}" + (f" (last: {entries[-1]['id']})" if entries else ""))
+    if cfg.schedule.pacing == "heard":
+        from .listened import read_listened
+
+        typer.echo(f"Pacing: heard ({len(read_listened(cfg, store))} marked Listened)")
     typer.echo(f"Due now: {d.lessons} ({d.reason})")
     try:
         typer.echo(f"Feed: {cfg.feed.public_url()}/feed.xml")
@@ -929,3 +933,90 @@ def cloud_clear(config: ConfigOpt = None) -> None:
     before = read_status(cfg, store)
     write_status(cfg, store, OK, cleared=before)
     typer.echo(f"{cfg.course}: {before['status']} -> ok")
+
+
+def _web_url(store, url: str | None, region: str | None = None) -> str | None:
+    """The page's base URL: --url, else the stack's WebUrl output (cached in storage)."""
+    from .listened import WEB_URL_KEY
+
+    if url:
+        store.put(WEB_URL_KEY, url.rstrip("/").encode())
+        return url.rstrip("/")
+    try:
+        import boto3
+
+        cfn = boto3.client("cloudformation", region_name=region)
+        stack = cfn.describe_stacks(StackName="Comenius")["Stacks"][0]
+        outputs = {o["OutputKey"]: o["OutputValue"] for o in stack.get("Outputs", [])}
+        if found := outputs.get("WebUrl"):
+            store.put(WEB_URL_KEY, found.rstrip("/").encode())
+            return found.rstrip("/")
+    except Exception:
+        pass
+    cached = store.get(WEB_URL_KEY)
+    return cached.decode() if cached else None
+
+
+@cloud_app.command("link")
+def cloud_link(
+    rotate: Annotated[
+        bool, typer.Option(help="Make a new token; the old link stops working.")
+    ] = False,
+    url: Annotated[
+        str | None, typer.Option(help="The stack's WebUrl, if it can't be looked up.")
+    ] = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Print the course's private page link (made on first use), or --rotate it."""
+    from .listened import ensure_token, page_url
+    from .storage import make_storage
+
+    cfg = _cloud_cfg(config)
+    store = make_storage(cfg.storage)
+    assert store is not None
+    token = ensure_token(cfg, store, rotate=rotate)
+    base = _web_url(store, url, cfg.storage.region)
+    if not base:
+        typer.echo("Couldn't find the page URL (stack output WebUrl); pass --url.")
+        raise typer.Exit(1)
+    if rotate:
+        typer.echo("New token; the old link no longer works.")
+    typer.echo(page_url(base, cfg.course or "", token))
+
+
+@cloud_app.command("heard")
+def cloud_heard(
+    lessons: Annotated[list[str] | None, typer.Argument(help="Lesson ids.")] = None,
+    through: Annotated[
+        str | None, typer.Option(help="Every published lesson up to and including this id.")
+    ] = None,
+    undo: Annotated[bool, typer.Option("--not", help="Mark them not Listened.")] = False,
+    config: ConfigOpt = None,
+) -> None:
+    """Mark lessons Listened, as the page does (without queueing a run)."""
+    from .cloud import remote_entries
+    from .listened import published_ids, set_heard
+    from .storage import make_storage
+
+    cfg = _cloud_cfg(config)
+    store = make_storage(cfg.storage)
+    assert store is not None
+    published = published_ids(remote_entries(cfg, store))
+    chosen = list(lessons or [])
+    if through:
+        if through not in published:
+            typer.echo(f"{through} isn't published.")
+            raise typer.Exit(1)
+        chosen += [lid for lid in published if lid <= through]
+    unknown = [lid for lid in chosen if lid not in published]
+    if unknown or not chosen:
+        typer.echo(
+            f"Not published: {', '.join(unknown)}" if unknown else "Name lessons or --through."
+        )
+        raise typer.Exit(1)
+    chosen = sorted(set(chosen))
+    listened = set_heard(cfg, store, chosen, not undo)
+    verb = "Unmarked" if undo else "Marked"
+    typer.echo(f"{verb} {len(chosen)}: {', '.join(chosen)}")
+    waiting = [lid for lid in published if lid not in listened]
+    typer.echo(f"Unheard now: {len(waiting)}" + (f" ({', '.join(waiting)})" if waiting else ""))

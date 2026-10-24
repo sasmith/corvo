@@ -172,6 +172,23 @@ class ComeniusStack(Stack):
         queue.grant_send_messages(dispatcher)
         alerts.grant_publish(dispatcher)
 
+        # The learner's page and its small API (aws_lambda.api), on a function URL:
+        # /c/<course>#t=<token>. The token in storage is the only access check.
+        web = lambda_.DockerImageFunction(
+            self,
+            "Web",
+            code=lambda_.DockerImageCode.from_image_asset(**image, cmd=["comenius.aws_lambda.api"]),
+            architecture=lambda_.Architecture.ARM_64,
+            memory_size=512,
+            timeout=Duration.seconds(20),
+            environment={**env, "COMENIUS_QUEUE_URL": queue.queue_url},
+            log_group=self._logs("Web"),
+            description="comenius: lesson page and Listened marks",
+        )
+        bucket.grant_read_write(web)
+        queue.grant_send_messages(web)
+        web_url = web.add_function_url(auth_type=lambda_.FunctionUrlAuthType.NONE)
+
         invoke_role = iam.Role(
             self,
             "SchedulerRole",
@@ -208,6 +225,7 @@ class ComeniusStack(Stack):
         for name, metric in (
             ("DispatcherErrors", dispatcher.metric_errors(period=Duration.hours(1))),
             ("WorkerErrors", worker.metric_errors(period=Duration.hours(1))),
+            ("WebErrors", web.metric_errors(period=Duration.hours(1))),
             (
                 "DeadLetters",
                 dlq.metric_approximate_number_of_messages_visible(period=Duration.hours(1)),
@@ -230,6 +248,7 @@ class ComeniusStack(Stack):
         CfnOutput(self, "QueueUrl", value=queue.queue_url)
         CfnOutput(self, "DispatcherName", value=dispatcher.function_name)
         CfnOutput(self, "WorkerName", value=worker.function_name)
+        CfnOutput(self, "WebUrl", value=web_url.url)
 
     def _logs(self, name: str) -> logs.LogGroup:
         return logs.LogGroup(

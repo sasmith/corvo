@@ -9,6 +9,9 @@ starting once it's published and the previous one is finished. A course gets a
 new lesson only while fewer than `schedule.buffer` lessons are still unheard by
 that estimate, and lessons are recorded as done when they're published.
 
+With `schedule.pacing = "heard"`, unheard means published but not marked Listened
+on the course's page (listened.py) instead, and each Listened mark queues a run.
+
 A lesson that fails its checks is not published: its spec, script, and report go
 to `courses/<course>/review/<id>/` in storage, and the course's status becomes
 "needs_review", which pauses it until `comenius cloud clear`.
@@ -92,9 +95,18 @@ def due(cfg: Config, store: Storage | None = None, now: datetime | None = None) 
     status = read_status(cfg, store)
     if status["status"] == NEEDS_REVIEW:
         return Due(cfg.course, 0, f"paused: {status.get('lesson')} needs review")
-    waiting = unheard(remote_entries(cfg, store), cfg.schedule.lessons_per_week, now or _now())
+    entries = remote_entries(cfg, store)
+    if cfg.schedule.pacing == "heard":
+        from .listened import published_ids, read_listened
+
+        heard = read_listened(cfg, store)
+        waiting = sum(1 for lid in published_ids(entries) if lid not in heard)
+        how = "not marked Listened"
+    else:
+        waiting = unheard(entries, cfg.schedule.lessons_per_week, now or _now())
+        how = f"by the {cfg.schedule.lessons_per_week:g}/week estimate"
     need = max(0, cfg.schedule.buffer - waiting)
-    reason = f"{waiting} unheard, buffer {cfg.schedule.buffer}"
+    reason = f"{waiting} unheard ({how}), buffer {cfg.schedule.buffer}"
     return Due(cfg.course, need, reason, waiting)
 
 

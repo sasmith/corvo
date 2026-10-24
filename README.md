@@ -232,6 +232,26 @@ Lessons you make locally stay local. `comenius sync` pulls decks and PDFs of les
 elsewhere from `[storage]`, then pushes them to Anki and the reMarkable
 (`--no-anki` / `--no-remarkable` to skip one).
 
+#### The lesson page and "heard" pacing
+
+Each course has a private page, `<WebUrl>/c/<course>#t=<token>`, served by the stack's
+`Web` Lambda (a function URL). It lists published lessons, newest first, with the PDF, an
+in-page audio player as a fallback to the podcast app, and a **Listened** toggle. Open it
+in Safari and use Share → Add to Home Screen; the token stays in the link, so there's no
+login. The token lives in storage (`data/courses/<course>/web/token`), never in git.
+
+```sh
+uv run comenius --course alex-es cloud link            # print the link (made on first use)
+uv run comenius --course alex-es cloud link --rotate   # new token; the old link stops working
+uv run comenius --course alex-es cloud heard --through es-0010   # mark lessons by hand
+```
+
+With `[schedule] pacing = "heard"` in `course.toml`, a lesson counts as unheard until
+it's marked Listened, instead of the `lessons_per_week` estimate, and each Listened mark
+queues a run, so the buffer refills within minutes. The daily schedule still runs as a
+backstop. Marks are kept in `data/courses/<course>/listened.json`, and every toggle is
+logged under `events/`.
+
 ### Chinese (Mandarin, simplified)
 
 Languages are modules in `src/comenius/langs/` (`es.py`, `zh.py`), chosen by a course's

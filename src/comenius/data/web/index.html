@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Lessons">
+<meta name="theme-color" content="#f6f4ef">
+<title>Lessons</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f6f4ef; --card: #fff; --ink: #1d1d1f; --muted: #6e6e73;
+          --accent: #2f7d4f; --line: #e3e0d8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111; --card: #1c1c1e; --ink: #f2f2f7; --muted: #98989d; --accent: #4cc27a;
+            --line: #2c2c2e; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 17px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+         padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  header { padding: 18px 16px 6px; display: flex; align-items: baseline; gap: 12px; }
+  h1 { font-size: 26px; margin: 0; flex: 1; }
+  #refresh { background: none; border: 0; color: var(--accent); font-size: 16px; padding: 6px; }
+  #note { margin: 0 16px; color: var(--muted); font-size: 15px; min-height: 1.4em; }
+  ul { list-style: none; margin: 8px 0 24px; padding: 0 12px; }
+  li { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+       padding: 12px 14px; margin: 10px 0; }
+  li.heard { opacity: .62; }
+  .top { display: flex; gap: 12px; align-items: flex-start; }
+  .info { flex: 1; min-width: 0; }
+  .title { font-weight: 600; }
+  .meta { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .meta a { color: var(--accent); text-decoration: none; margin-left: 10px; }
+  .toggle { flex: none; border: 1.5px solid var(--accent); color: var(--accent); background: none;
+            border-radius: 999px; padding: 7px 12px; font-size: 15px; font-weight: 600; }
+  .toggle.on { background: var(--accent); color: #fff; }
+  .toggle:disabled { opacity: .5; }
+  audio { width: 100%; margin-top: 10px; height: 36px; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 16px; }
+</style>
+</head>
+<body>
+<header><h1 id="title">Lessons</h1><button id="refresh" type="button">Refresh</button></header>
+<p id="note"></p>
+<ul id="list"></ul>
+<script>
+"use strict";
+// The private link is /c/<course>#t=<token>. The fragment is never sent to the
+// server; it stays in the address so "Add to Home Screen" keeps it, and a copy is
+// kept in localStorage in case the page is opened without it.
+const course = location.pathname.split("/").filter(Boolean)[1] || "";
+const key = "comenius-token:" + course;
+const fromHash = new URLSearchParams(location.hash.slice(1)).get("t");
+if (fromHash) { try { localStorage.setItem(key, fromHash); } catch (e) {} }
+let token = fromHash;
+if (!token) { try { token = localStorage.getItem(key); } catch (e) {} }
+
+const $ = (id) => document.getElementById(id);
+const note = (text) => { $("note").textContent = text || ""; };
+
+async function call(path, options) {
+  const res = await fetch("/courses/" + course + path, {
+    ...options,
+    headers: { "authorization": "Bearer " + token, "content-type": "application/json" },
+    cache: "no-store",
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || ("HTTP " + res.status));
+  return body;
+}
+
+function minutes(s) { return s ? Math.round(s / 60) + " min" : ""; }
+
+function render(data) {
+  document.title = data.title;
+  $("title").textContent = data.title;
+  const list = $("list");
+  list.replaceChildren();
+  if (!data.lessons.length) {
+    list.innerHTML = '<li class="empty">No lessons yet.</li>';
+    return;
+  }
+  for (const l of data.lessons) {
+    const li = document.createElement("li");
+    li.className = l.heard ? "heard" : "";
+    li.innerHTML =
+      '<div class="top"><div class="info"><div class="title"></div><div class="meta"></div></div>' +
+      '<button class="toggle" type="button"></button></div>';
+    li.querySelector(".title").textContent = l.title;
+    const meta = li.querySelector(".meta");
+    meta.textContent = [l.date, minutes(l.duration_s)].filter(Boolean).join(" · ");
+    if (l.pdf) {
+      const a = document.createElement("a");
+      a.href = l.pdf; a.textContent = "PDF"; a.target = "_blank"; a.rel = "noreferrer";
+      meta.append(a);
+    }
+    if (l.audio) {
+      const a = document.createElement("a");
+      a.href = "#"; a.textContent = "Play here";
+      a.onclick = (ev) => {
+        ev.preventDefault();
+        if (!li.querySelector("audio")) {
+          const audio = document.createElement("audio");
+          audio.controls = true; audio.preload = "none"; audio.src = l.audio;
+          li.append(audio); audio.play().catch(() => {});
+        }
+        a.remove();
+      };
+      meta.append(a);
+    }
+    const button = li.querySelector(".toggle");
+    const show = (heard) => {
+      button.textContent = heard ? "✓ Listened" : "Listened?";
+      button.classList.toggle("on", heard);
+      li.classList.toggle("heard", heard);
+    };
+    show(l.heard);
+    button.onclick = async () => {
+      const heard = !l.heard;
+      button.disabled = true;
+      show(heard);
+      try {
+        const r = await call("/heard", { method: "POST", body: JSON.stringify({ lesson: l.id, heard }) });
+        l.heard = heard;
+        note(r.queued ? "Thanks! A new lesson will be ready in a few minutes." : "");
+      } catch (e) {
+        show(l.heard);
+        note("Couldn't save that: " + e.message);
+      } finally {
+        button.disabled = false;
+      }
+    };
+    list.append(li);
+  }
+}
+
+async function load() {
+  if (!course || !token) { note("This page needs its private link (…#t=…)."); return; }
+  try {
+    render(await call("/lessons"));
+  } catch (e) {
+    note("Couldn't load lessons: " + e.message);
+  }
+}
+
+$("refresh").onclick = () => { note(""); load(); };
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+load();
+</script>
+</body>
+</html>

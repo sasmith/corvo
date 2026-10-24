@@ -22,6 +22,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import shutil
 from datetime import UTC, datetime
 from pathlib import Path
@@ -170,3 +171,102 @@ def work(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
             "message": result.message,
         }
     return results
+
+
+# -- the learner's page and its API (Lambda function URL) ---------------------------
+
+PAGE = Path(__file__).resolve().parent / "data" / "web" / "index.html"
+_PATH = re.compile(r"^/(?:c|courses)/([a-z0-9][a-z0-9-]{0,62})(/[a-z]+)?/?$")
+
+
+def _reply(status: int, body: Any, content_type: str = "application/json") -> dict[str, Any]:
+    text = body if isinstance(body, str) else json.dumps(body, ensure_ascii=False)
+    return {
+        "statusCode": status,
+        "headers": {
+            "content-type": content_type,
+            "cache-control": "no-store",
+            "referrer-policy": "no-referrer",
+            "x-content-type-options": "nosniff",
+        },
+        "body": text,
+    }
+
+
+def queue_run(name: str, reason: str) -> None:
+    """Ask the worker for a run of one course now (it re-checks whether one is due)."""
+    import time
+
+    import boto3
+
+    boto3.client("sqs").send_message(
+        QueueUrl=os.environ["COMENIUS_QUEUE_URL"],
+        MessageBody=json.dumps({"course": name, "reason": reason}),
+        MessageGroupId=name,
+        MessageDeduplicationId=f"{name}-{reason}-{time.time_ns()}"[:128],
+    )
+
+
+def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
+    """The course page and its API, behind a Lambda function URL (payload format 2.0).
+
+    GET  /c/<course>                    the page (token in the URL fragment, never sent)
+    GET  /courses/<course>/lessons      published lessons, newest first, with heard flags
+    POST /courses/<course>/heard        {"lesson": "es-0012", "heard": true}
+
+    The API calls carry `Authorization: Bearer <token>`.
+    """
+    import base64
+
+    from .cloud import _store
+    from .config import ConfigError
+    from .listened import lessons_view, read_listened, read_token, set_heard, token_ok
+
+    _setup()
+    http = event.get("requestContext", {}).get("http", {})
+    method = http.get("method", "GET")
+    match = _PATH.match(event.get("rawPath") or http.get("path") or "/")
+    if not match:
+        return _reply(404, {"error": "not found"})
+    name, action = match.group(1), (match.group(2) or "").lstrip("/")
+    is_page = (event.get("rawPath") or "").startswith("/c/")
+    if is_page and method == "GET" and not action:
+        return _reply(200, PAGE.read_text(encoding="utf-8"), "text/html; charset=utf-8")
+    try:
+        cfg = course_cfg(name)
+    except ConfigError:
+        return _reply(404, {"error": "not found"})
+    store = _store(cfg)
+    headers = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
+    given = headers.get("authorization", "").removeprefix("Bearer ").strip()
+    if not token_ok(read_token(cfg, store), given):
+        return _reply(401, {"error": "bad or missing token"})
+
+    if method == "GET" and action == "lessons":
+        from .cloud import remote_entries
+
+        lessons = lessons_view(cfg, remote_entries(cfg, store), read_listened(cfg, store))
+        title = cfg.feed.title or name
+        return _reply(200, {"course": name, "title": title, "lessons": lessons})
+    if method == "POST" and action == "heard":
+        raw = event.get("body") or "{}"
+        if event.get("isBase64Encoded"):
+            raw = base64.b64decode(raw).decode()
+        try:
+            body = json.loads(raw)
+            lesson, heard = str(body["lesson"]), bool(body.get("heard", True))
+        except (ValueError, KeyError, TypeError):
+            return _reply(400, {"error": 'body must be {"lesson": "<id>", "heard": true}'})
+        from .cloud import remote_entries
+        from .listened import published_ids
+
+        if lesson not in published_ids(remote_entries(cfg, store)):
+            return _reply(404, {"error": f"no published lesson {lesson}"})
+        set_heard(cfg, store, [lesson], heard)
+        queued = False
+        if heard and cfg.schedule.enabled and cfg.schedule.pacing == "heard":
+            queue_run(name, f"heard-{lesson}")
+            queued = True
+        log.info("%s: %s heard=%s (queued run: %s)", name, lesson, heard, queued)
+        return _reply(200, {"lesson": lesson, "heard": heard, "queued": queued})
+    return _reply(405, {"error": "method not allowed"})

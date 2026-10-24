@@ -285,6 +285,12 @@ class ScheduleConfig(BaseModel):
     """Scheduled generation on AWS (see cloud.py). Off unless a course turns it on."""
 
     enabled: bool = Field(False, description="Generate this course's lessons on a schedule.")
+    pacing: Literal["time", "heard"] = Field(
+        "time",
+        description="How unheard lessons are counted: 'time' assumes lessons_per_week; 'heard' "
+        "counts lessons not marked Listened on the course's page (and a Listened mark queues "
+        "a run).",
+    )
     lessons_per_week: float = Field(
         3.0, description="Assumed listening pace: one lesson heard every 7/N days."
     )
@@ -300,7 +306,7 @@ PER_COURSE: dict[str | None, tuple[str, ...]] = {
     None: ("out_dir", "specs_dir", "lessons_dir", "cost_log", "lang"),
     "state": ("path",),
     "feed": ("site_dir", "prefix", "base_url", "guid_prefix"),
-    "schedule": ("enabled",),
+    "schedule": ("enabled", "pacing"),
 }
 
 

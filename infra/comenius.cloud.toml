@@ -6,7 +6,7 @@
 
 [llm]
 backend = "api"                # Anthropic API; the key comes from Secrets Manager
-model = "claude-sonnet-5-5"
+model = "claude-opus-5-5"
 max_attempts = 3
 
 [lesson]

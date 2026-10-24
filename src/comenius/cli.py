@@ -435,9 +435,14 @@ def plan(
 
     cfg = _cfg(config)
     lang = _lang(cfg, lang)
+    from .recall import load_recall
+
+    recall = load_recall(cfg)
     try:
         with _state(cfg) as st:
-            spec = plan_next(st, cfg.state, lang=lang, topic=topic, situation=situation)
+            spec = plan_next(
+                st, cfg.state, lang=lang, topic=topic, situation=situation, recall=recall
+            )
     except NothingToPlan as e:
         typer.echo(str(e))
         raise typer.Exit(1) from None
@@ -502,12 +507,13 @@ def _make_lessons(
     cfg: Config, state: LearnerState, lang: str, count: int, provider: str | None
 ) -> int:
     from .planner import NothingToPlan, plan_next
+    from .recall import load_recall
     from .render import render_lesson
 
     made = 0
     for n in range(1, count + 1):
         try:
-            spec = plan_next(state, cfg.state, lang=lang)
+            spec = plan_next(state, cfg.state, lang=lang, recall=load_recall(cfg))
         except NothingToPlan as e:
             typer.echo(str(e))
             break
@@ -648,6 +654,49 @@ def anki_push(
     typer.echo(
         f"Imported {len(decks)} lesson deck(s)" + (" and synced to AnkiWeb." if sync else ".")
     )
+
+
+@anki_app.command("import-history")
+def anki_import_history(
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Show what would be imported; change nothing.")
+    ] = False,
+    config: ConfigOpt = None,
+) -> None:
+    """Copy your Anki review history for this course's cards into its review log, so the
+    lesson page's FSRS starts from it. Reads the revlog through AnkiConnect (Anki must be
+    open); re-running adds only reviews not imported yet."""
+    from .ankiconnect import AnkiConnect, AnkiConnectError, history_entries
+    from .reviews import sync
+
+    cfg = _cloud_cfg(config)
+    try:
+        entries, cards = history_entries(AnkiConnect(cfg.anki.url), cfg.lang)
+    except AnkiConnectError as e:
+        typer.echo(str(e))
+        raise typer.Exit(1) from None
+    if not entries:
+        typer.echo("No Comenius reviews found in Anki for this course's language.")
+        return
+    first, last = (_iso_day(entries[0]["at"]), _iso_day(entries[-1]["at"]))
+    typer.echo(f"Anki: {len(entries)} review(s) of {cards} card(s), {first} to {last}.")
+    if dry_run:
+        return
+    from .storage import make_storage
+
+    store = make_storage(cfg.storage)
+    assert store is not None
+    result = sync(cfg, store, entries)
+    typer.echo(
+        f"Added {len(result.accepted)} to {cfg.course}'s review log "
+        f"({len(result.duplicates)} were already there)."
+    )
+
+
+def _iso_day(ms: int) -> str:
+    from datetime import UTC, datetime
+
+    return datetime.fromtimestamp(ms / 1000, UTC).strftime("%Y-%m-%d")
 
 
 voices_app = typer.Typer(no_args_is_help=True, help="Find voices to add to the pool.")
@@ -895,6 +944,7 @@ def cloud_status(config: ConfigOpt = None) -> None:
 
         typer.echo(f"Pacing: heard ({len(read_listened(cfg, store))} marked Listened)")
     typer.echo(f"Due now: {d.lessons} ({d.reason})")
+    _echo_review_stats(cfg, store, entries)
     from .health import describe, read_health
     from .voices import POOL
 
@@ -913,6 +963,71 @@ def cloud_status(config: ConfigOpt = None) -> None:
         typer.echo(f"Feed: {cfg.feed.public_url()}/feed.xml")
     except ConfigError:
         pass
+
+
+def _echo_review_stats(cfg: Config, store, entries: list) -> None:
+    from .listened import published_ids, read_listened
+    from .reviews import stats
+
+    st = stats(cfg, store, published_ids(entries), set(read_listened(cfg, store)))
+    if not st.reviewed_cards and not st.new_waiting:
+        typer.echo("Flashcards: none yet (cards come from lessons marked Listened)")
+        return
+    retention = (
+        f"{st.retention:.0%} of {st.retention_reviews} in {30} days"
+        if st.retention is not None
+        else "no reviews of learned cards yet"
+    )
+    typer.echo(
+        f"Flashcards: {st.due} due, {st.reviews_today} reviewed today, "
+        f"{st.new_today}/{cfg.review.new_per_day} new today ({st.new_waiting} waiting), "
+        f"retention {retention}; {st.reviewed_cards} cards started"
+    )
+
+
+@cloud_app.command("cards")
+def cloud_cards(
+    force: Annotated[bool, typer.Option(help="Rewrite cards.json that already exist.")] = False,
+    config: ConfigOpt = None,
+) -> None:
+    """Write the review cards (cards.json) of published lessons that don't have them yet,
+    from their decks in storage, and publish their clip audio with the feed."""
+    from .cards import backfill_lesson
+    from .cloud import remote_entries
+    from .listened import published_ids
+    from .storage import make_storage
+
+    cfg = _cloud_cfg(config)
+    store = make_storage(cfg.storage)
+    assert store is not None
+    for lid in published_ids(remote_entries(cfg, store)):
+        b = backfill_lesson(cfg, store, lid, force=force)
+        if b.skipped:
+            typer.echo(f"{lid}: skipped ({b.skipped})")
+        else:
+            typer.echo(f"{lid}: {b.notes} notes, {b.media_uploaded} clips published")
+
+
+@cloud_app.command("reviews")
+def cloud_reviews(
+    rebuild: Annotated[
+        bool, typer.Option(help="Recompute every card's state from the review log.")
+    ] = False,
+    config: ConfigOpt = None,
+) -> None:
+    """Flashcard review totals; --rebuild replays the log into the card state."""
+    from .reviews import read_log
+    from .reviews import rebuild as rebuild_state
+    from .storage import make_storage
+
+    cfg = _cloud_cfg(config)
+    store = make_storage(cfg.storage)
+    assert store is not None
+    log = read_log(cfg, store)
+    typer.echo(f"Review log: {len(log)} review(s)")
+    if rebuild:
+        result = rebuild_state(cfg, store)
+        typer.echo(f"Rebuilt the state of {len(result.cards)} card(s) from the log.")
 
 
 @cloud_app.command("run")

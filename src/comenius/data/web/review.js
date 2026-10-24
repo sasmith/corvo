@@ -1,0 +1,149 @@
+// Flashcard scheduling for the lesson page: ts-fsrs plus the day and queue rules.
+// Loaded by index.html after ts-fsrs.js (global FSRS), and by tests/test_srs.py in Node.
+// The server (srs.py, reviews.py) applies the same rules to the review log, so a card's
+// state here and there agree; see srs.py for why that needs care.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) {
+    module.exports = factory(require("./ts-fsrs.js"));
+  } else {
+    root.Review = factory(root.FSRS);
+  }
+})(typeof self !== "undefined" ? self : this, function (FSRS) {
+  "use strict";
+  const NEW = 0, LEARNING = 1, REVIEW = 2, RELEARNING = 3;
+  const MINUTE = 60000, DAY = 86400000;
+  const LEARN_AHEAD = 20 * MINUTE;  // as in Anki: finish learning steps due soon
+
+  function scheduler(settings) {
+    return FSRS.fsrs(FSRS.generatorParameters(settings.fsrs));
+  }
+
+  // Card state is plain JSON with epoch-ms times (srs.py documents the shape).
+  function toTs(card, now) {
+    if (!card) return FSRS.createEmptyCard(new Date(now));
+    return {
+      due: new Date(card.due),
+      stability: card.stability,
+      difficulty: card.difficulty,
+      elapsed_days: card.elapsed_days || 0,
+      scheduled_days: card.scheduled_days || 0,
+      learning_steps: card.step || 0,
+      reps: card.reps,
+      lapses: card.lapses,
+      state: card.state,
+      last_review: card.last_review == null ? undefined : new Date(card.last_review),
+    };
+  }
+
+  function fromTs(c, firstReview) {
+    const out = {
+      state: c.state,
+      step: c.learning_steps || 0,
+      stability: c.stability,
+      difficulty: c.difficulty,
+      due: c.due.getTime(),
+      last_review: c.last_review ? c.last_review.getTime() : null,
+      reps: c.reps,
+      lapses: c.lapses,
+      scheduled_days: c.scheduled_days,
+      elapsed_days: c.elapsed_days,
+    };
+    if (firstReview != null) out.first_review = firstReview;
+    return out;
+  }
+
+  // The card after grading it 1 (Again) .. 4 (Easy) at `now` (ms).
+  function review(f, card, grade, now) {
+    const next = f.next(toTs(card, now), new Date(now), grade).card;
+    return fromTs(next, card && card.first_review != null ? card.first_review : now);
+  }
+
+  // What each grade would do, for the buttons' interval labels: {1: ms until due, ...}.
+  function preview(f, card, now) {
+    const all = f.repeat(toTs(card, now), new Date(now));
+    const out = {};
+    for (const g of [1, 2, 3, 4]) out[g] = all[g].card.due.getTime() - now;
+    return out;
+  }
+
+  function label(ms) {
+    const m = ms / MINUTE;
+    if (m < 60) return Math.max(1, Math.round(m)) + "m";
+    if (m < 1440) return Math.round(m / 60) + "h";
+    const d = ms / DAY;
+    if (d < 30) return Math.round(d) + "d";
+    if (d < 365) return Math.round(d / 30) + "mo";
+    return (d / 365).toFixed(1).replace(/\.0$/, "") + "y";
+  }
+
+  // [start, end) of the review day containing `now`, in this device's local time;
+  // days begin at `startsAt` o'clock, as in Anki.
+  function dayBounds(now, startsAt) {
+    const start = new Date(now);
+    start.setHours(startsAt, 0, 0, 0);
+    if (start.getTime() > now) start.setDate(start.getDate() - 1);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 1);
+    end.setHours(startsAt, 0, 0, 0);
+    return [start.getTime(), end.getTime()];
+  }
+
+  // Review cards are due all day on their day; learning steps when their minute comes.
+  function isDue(state, now, dayEnd) {
+    if (!state || state.state === NEW) return false;
+    if (state.state === REVIEW) return state.due < dayEnd;
+    return state.due <= now;
+  }
+
+  // Counts for "Review (N due)" and the session header.
+  function counts(deck, now) {
+    const [start, end] = dayBounds(now, deck.settings.day_starts_at);
+    let due = 0, learning = 0, newToday = 0, waiting = 0;
+    for (const c of deck.cards) {
+      const s = c.state;
+      if (!s) { waiting++; continue; }
+      if (s.first_review >= start) newToday++;
+      if (isDue(s, now, end)) {
+        if (s.state === REVIEW) due++; else learning++;
+      }
+    }
+    const fresh = Math.max(0, Math.min(waiting, deck.settings.new_per_day - newToday));
+    return { due, learning, fresh, total: due + learning + fresh };
+  }
+
+  // The next card to show, or null when the session is done. Order: learning steps that
+  // are due, then review cards due today (oldest first), then new cards in lesson order
+  // (a new card waits a day if its sibling was already reviewed today), then learning
+  // steps due within 20 minutes.
+  function next(deck, now, skip) {
+    const [start, end] = dayBounds(now, deck.settings.day_starts_at);
+    let learning = null, review = null, ahead = null, newToday = 0;
+    const touched = new Set();
+    for (const c of deck.cards) {
+      const s = c.state;
+      if (!s) continue;
+      if (s.first_review >= start) newToday++;
+      if (s.last_review >= start) touched.add(c.note);
+      if (c.id === skip) continue;
+      if (s.state === LEARNING || s.state === RELEARNING) {
+        if (s.due <= now) { if (!learning || s.due < learning.state.due) learning = c; }
+        else if (s.due <= now + LEARN_AHEAD) { if (!ahead || s.due < ahead.state.due) ahead = c; }
+      } else if (s.state === REVIEW && s.due < end) {
+        if (!review || s.due < review.state.due) review = c;
+      }
+    }
+    if (learning) return learning;
+    if (review) return review;
+    if (newToday < deck.settings.new_per_day) {
+      for (const c of deck.cards) {
+        if (!c.state && c.id !== skip && !touched.has(c.note)) return c;
+      }
+    }
+    return ahead;
+  }
+
+  return {
+    NEW, LEARNING, REVIEW, RELEARNING,
+    scheduler, review, preview, label, dayBounds, isDue, counts, next, toTs, fromTs,
+  };
+});

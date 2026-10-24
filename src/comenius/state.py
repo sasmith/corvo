@@ -5,8 +5,9 @@ order they're recorded, separately for each language (`lang_seq`), and review is
 scheduled in lessons rather than days: an item comes back after
 REVIEW_INTERVALS[stage] more lessons in its language, and each review moves it
 to the next stage. Past the last stage an item is considered known and stops
-being scheduled. This is the exposure-only signal from the roadmap; Anki results
-and explicit feedback can later move items between stages.
+being scheduled. That's the exposure signal; flashcard reviews on the lesson page
+(recall.py) adjust it when planning: items you keep forgetting come back sooner,
+items you know well less often.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
@@ -338,22 +339,45 @@ class LearnerState:
     def known_words(self, lang: str) -> list[str]:
         return [i.answer for i in self.items(lang, "word")]
 
-    def due(self, lang: str, limit: int) -> list[Item]:
-        """Phrases and words due by the next lesson, most overdue first."""
+    def due(self, lang: str, limit: int, recall: dict[str, Any] | None = None) -> list[Item]:
+        """Phrases and words due by the next lesson, most overdue first.
+
+        `recall` (item id → recall.ItemRecall, from flashcard reviews) adjusts the
+        exposure schedule: struggling items are due now and come first, even past the
+        last stage; well-known items come up one interval later. Items without reviews
+        keep the exposure schedule.
+        """
+        recall = recall or {}
+        upcoming = self.next_seq(lang)
         with self._db() as db:
             rows = db.execute(
-                "SELECT * FROM items WHERE lang = ? AND kind IN ('phrase', 'word') "
-                "AND due_seq IS NOT NULL AND due_seq <= ? "
-                "ORDER BY due_seq, kind, first_seq LIMIT ?",  # phrases before words
-                (lang, self.next_seq(lang), limit),
+                "SELECT * FROM items WHERE lang = ? AND kind IN ('phrase', 'word')",
+                (lang,),
             ).fetchall()
-        return [Item(**dict(r)) for r in rows]
+        picked: list[tuple[int, int, str, int, Item]] = []
+        for row in rows:
+            item = Item(**dict(row))
+            r = recall.get(item.id)
+            due = item.due_seq
+            if r is not None and r.struggling:
+                picked.append((0, min(due or upcoming, upcoming), item.kind, item.first_seq, item))
+                continue
+            if due is None:
+                continue
+            if r is not None and r.known:
+                due += REVIEW_INTERVALS[min(item.stage, len(REVIEW_INTERVALS) - 1)]
+            if due <= upcoming:
+                picked.append((1, due, item.kind, item.first_seq, item))  # phrases before words
+        picked.sort(key=lambda p: (p[0], p[1], p[2], p[3], p[4].id))
+        return [p[4] for p in picked[:limit]]
 
-    def due_review_items(self, lang: str, limit: int) -> list[ReviewItem]:
+    def due_review_items(
+        self, lang: str, limit: int, recall: dict[str, Any] | None = None
+    ) -> list[ReviewItem]:
         lessons_by_seq = {lesson.seq: lesson.id for lesson in self.lessons(lang)}
         return [
             ReviewItem(
                 prompt_en=i.prompt_en, answer=i.answer, source_lesson=lessons_by_seq[i.first_seq]
             )
-            for i in self.due(lang, limit)
+            for i in self.due(lang, limit, recall)
         ]

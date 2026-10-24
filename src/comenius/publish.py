@@ -22,6 +22,7 @@ CONTENT_TYPES = {
     ".pdf": "application/pdf",
     ".apkg": "application/octet-stream",
     ".txt": "text/plain; charset=utf-8",
+    ".json": "application/json",
 }
 
 
@@ -121,6 +122,24 @@ def publish_lessons(
         for name, ext in (*SITE_FILES, ("transcript.txt", "txt")):
             if (lesson_dir / name).exists():
                 result.uploaded.append(put(f"{lid}.{ext}", (lesson_dir / name).read_bytes()))
+        clips = sorted((lesson_dir / "media").glob("*.mp3"))
+        put_media(cfg, {p.name: p.read_bytes() for p in clips}, client=s3)
     with_audio = [e for e in entries if "lesson.mp3" in e.get("files", {})]
     result.uploaded.append(put("feed.xml", feed_xml(with_audio, cfg, base).encode("utf-8")))
     return result
+
+
+def put_media(cfg: FeedConfig, files: dict[str, bytes], client: Any | None = None) -> int:
+    """Publish review-card clips under `<prefix>/media/` (cards.py). Clip names are
+    content hashes, so re-uploading one is harmless; the worker may only put and get in
+    an extra feed's bucket (no listing), so nothing is checked first. Returns the count."""
+    if not files:
+        return 0
+    if not cfg.bucket:
+        raise PublishError("Set [feed] bucket and prefix")
+    s3 = client or _client(cfg)
+    prefix = cfg.prefix.strip("/")
+    media = f"{prefix}/media/" if prefix else "media/"
+    for name, body in sorted(files.items()):
+        s3.put_object(Bucket=cfg.bucket, Key=media + name, Body=body, ContentType="audio/mpeg")
+    return len(files)

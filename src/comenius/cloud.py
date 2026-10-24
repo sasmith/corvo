@@ -187,9 +187,16 @@ def run_course(
         if d.lessons == 0:
             return RunResult(cfg.course, SKIPPED, message=d.reason)
 
+    from .recall import load_recall
+
+    try:
+        recall = load_recall(cfg, store, int((now or _now()).timestamp() * 1000))
+    except Exception:  # planning without it beats not planning
+        logging.getLogger("comenius").exception("reading review results failed")
+        recall = {}
     with course_state(cfg) as state:
         try:
-            spec = plan_next(state, cfg.state, lang=cfg.lang)
+            spec = plan_next(state, cfg.state, lang=cfg.lang, recall=recall)
         except NothingToPlan as e:
             return RunResult(cfg.course, SKIPPED, message=str(e))
         spec_path = cfg.specs_dir / f"{spec.id}.yaml"

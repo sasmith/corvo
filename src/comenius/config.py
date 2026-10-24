@@ -302,6 +302,27 @@ class ScheduleConfig(BaseModel):
     buffer: int = Field(2, description="Generate only when fewer unheard lessons are waiting.")
 
 
+class ReviewConfig(BaseModel):
+    """Flashcard review on the lesson page (cards.py, srs.py, reviews.py)."""
+
+    new_per_day: int = Field(10, description="New cards introduced per day, in lesson order.")
+    desired_retention: float = Field(0.9, description="FSRS target probability of recall.")
+    day_starts_at: int = Field(4, description="Hour a new review day begins (as in Anki).")
+    timezone: str = Field(
+        "America/Los_Angeles", description="The learner's timezone, for 'today' in cloud status."
+    )
+    lapses_to_review: int = Field(
+        2,
+        description="Lapses (Again on a learned card) in the last 30 days that bring an "
+        "item back into the next lesson's review.",
+    )
+    known_after_days: float = Field(
+        21,
+        description="FSRS stability (days) past which an item counts as well known, and "
+        "comes up in lesson review half as often.",
+    )
+
+
 COURSE_FILE = "course.toml"
 COURSE_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 
@@ -334,6 +355,7 @@ class Config(BaseModel):
     remarkable: RemarkableConfig = Field(default_factory=RemarkableConfig)
     storage: StorageConfig = Field(default_factory=StorageConfig)
     schedule: ScheduleConfig = Field(default_factory=ScheduleConfig)
+    review: ReviewConfig = Field(default_factory=ReviewConfig)
 
     def storage_key(self, *parts: str) -> str:
         """Key of a course file in durable storage: courses/<course>/<parts...>."""

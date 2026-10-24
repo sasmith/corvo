@@ -200,7 +200,9 @@ def work(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
 
 # -- the learner's page and its API (Lambda function URL) ---------------------------
 
-PAGE = Path(__file__).resolve().parent / "data" / "web" / "index.html"
+WEB = Path(__file__).resolve().parent / "data" / "web"
+PAGE = WEB / "index.html"
+SCRIPTS = ("/ts-fsrs.js", "/review.js")  # served from data/web for the page
 _PATH = re.compile(r"^/(?:c|courses)/([a-z0-9][a-z0-9-]{0,62})(/[a-z]+)?/?$")
 _AUTH_SLOT = "/*AUTH*/null"  # in index.html: replaced with the sign-in settings
 
@@ -270,6 +272,23 @@ def _page() -> dict[str, Any]:
     return _reply(200, html.replace(_AUTH_SLOT, settings), "text/html; charset=utf-8")
 
 
+def _script(path: str) -> dict[str, Any]:
+    reply = _reply(
+        200, (WEB / path.lstrip("/")).read_text(encoding="utf-8"), "text/javascript; charset=utf-8"
+    )
+    reply["headers"]["cache-control"] = "public, max-age=300"
+    return reply
+
+
+def _json_body(event: dict[str, Any]) -> Any:
+    import base64
+
+    raw = event.get("body") or "{}"
+    if event.get("isBase64Encoded"):
+        raw = base64.b64decode(raw).decode()
+    return json.loads(raw)
+
+
 def _signed_in(given: str) -> tuple[dict[str, Any] | None, str | None]:
     """(user record, None) for a valid sign-in token, else (None, why not)."""
     from .auth import AuthError, user_for
@@ -297,6 +316,11 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     GET  /me                            {"email", "courses": [{"course", "title"}]}
     GET  /courses/<course>/lessons      published lessons, newest first, with heard flags
     POST /courses/<course>/heard        {"lesson": "es-0012", "heard": true}
+    GET  /courses/<course>/review       flashcards and their FSRS state (reviews.review_view)
+    POST /courses/<course>/reviews      {"reviews": [{"id", "card", "grade", "at",
+                                         "elapsed_ms", "client"}]}: adds them to the log
+                                         (each id once), returns the cards' new state
+    GET  /ts-fsrs.js, /review.js        the page's scheduler (data/web)
 
     API calls carry `Authorization: Bearer <credential>`: a Cognito ID token (auth.py),
     or the course's own token from a private link (listened.py).
@@ -317,6 +341,8 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
 
     if path == "/" and method == "GET":
         return _page()
+    if path in SCRIPTS and method == "GET":
+        return _script(path)
     if path.rstrip("/") == "/me" and method == "GET":
         if not looks_like_jwt(given):
             return _reply(401, {"error": "sign in first"})
@@ -379,4 +405,36 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
             queued = True
         log.info("%s: %s heard=%s (queued run: %s)", name, lesson, heard, queued)
         return _reply(200, {"lesson": lesson, "heard": heard, "queued": queued})
+    if method == "GET" and action == "review":
+        from .cloud import remote_entries
+        from .listened import published_ids
+        from .reviews import review_view
+
+        published = published_ids(remote_entries(cfg, store))
+        view = review_view(cfg, store, published, set(read_listened(cfg, store)))
+        return _reply(200, {"course": name, **view})
+    if method == "POST" and action == "reviews":
+        from .reviews import sync
+
+        try:
+            reviews = _json_body(event)["reviews"]
+            if not isinstance(reviews, list) or len(reviews) > 1000:
+                raise ValueError("reviews must be a list of at most 1000")
+            result = sync(cfg, store, reviews)
+        except (ValueError, KeyError, TypeError) as e:
+            return _reply(400, {"error": f"bad reviews: {e}"})
+        log.info(
+            "%s: %d review(s) synced, %d duplicate(s)",
+            name,
+            len(result.accepted),
+            len(result.duplicates),
+        )
+        return _reply(
+            200,
+            {
+                "accepted": result.accepted,
+                "duplicates": result.duplicates,
+                "states": result.states,
+            },
+        )
     return _reply(405, {"error": "method not allowed"})

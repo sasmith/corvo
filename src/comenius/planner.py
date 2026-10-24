@@ -7,6 +7,7 @@ generation, validation, and rendering don't change.
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from .config import StateConfig
 from .langs import get_language
@@ -37,11 +38,13 @@ def plan_next(
     topic: str | None = None,
     situation: str = "",
     lesson_id: str | None = None,
+    recall: dict[str, Any] | None = None,
 ) -> LessonSpec:
     """Next lesson spec.
 
     The topic is `topic` if given, else the first unfinished situation in the queue,
     else the next default topic (data/topics.yaml) not yet used, at or below the level.
+    `recall` (recall.load_recall) lets flashcard results move items in or out of review.
     """
     syllabus = load_syllabus(lang)
     known = state.known_grammar(lang)
@@ -84,5 +87,5 @@ def plan_next(
         grammar_points=grammar,
         required_words=list(dict.fromkeys(wanted))[: cfg.queue_words_per_lesson],
         known_words=state.known_words(lang),
-        review=state.due_review_items(lang, cfg.review_items),
+        review=state.due_review_items(lang, cfg.review_items, recall),
     )

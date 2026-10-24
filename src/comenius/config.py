@@ -189,6 +189,11 @@ class TTSConfig(BaseModel):
     openai_model: str = "gpt-4o-mini-tts"
     azure_region: str = "westus2"
     elevenlabs_model: str = "eleven_multilingual_v2"
+    elevenlabs_low_credits: float = Field(
+        default=0.2,
+        description="The daily cloud check alerts once when less than this fraction of the "
+        "ElevenLabs character quota is left (0 turns it off).",
+    )
     kokoro_dir: Path = Path("~/.cache/comenius/kokoro")
 
     def voice_map(self, provider: str | None = None, lang: str = "") -> dict[str, str]:

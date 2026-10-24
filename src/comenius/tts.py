@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import wave
 from collections.abc import Sequence
 from functools import cache
@@ -42,6 +43,34 @@ def ffmpeg_exe() -> str:
 
 class TTSError(RuntimeError):
     pass
+
+
+class ProviderUnavailable(TTSError):
+    """The provider is out of credits or quota: drop it for this run (the voice pool
+    recasts from the rest). Other errors still fail the lesson."""
+
+    def __init__(self, provider: str, reason: str) -> None:
+        super().__init__(f"{provider} unavailable: {reason}")
+        self.provider = provider
+        self.reason = reason
+
+
+# ElevenLabs puts the cause in detail.status (docs: help center, "API - Error Code 400
+# or 401"); quota_exceeded comes with a 401: "insufficient quota to complete the request".
+ELEVENLABS_QUOTA = {"quota_exceeded"}
+_sleep = time.sleep  # tests replace it
+
+
+def elevenlabs_detail(r: httpx.Response) -> tuple[str, str]:
+    """(detail.status, detail.message) of an ElevenLabs error response, or ("", text)."""
+    try:
+        detail = r.json().get("detail")
+    except (ValueError, AttributeError):
+        detail = None
+    if isinstance(detail, dict):
+        status = detail.get("status") or detail.get("code") or ""
+        return str(status), str(detail.get("message", ""))
+    return "", (detail if isinstance(detail, str) else r.text)[:300]
 
 
 # A run of text and the language to pronounce it in, e.g. ("Ana", "es-MX").
@@ -189,18 +218,40 @@ class AzureProvider:
         )
         return self._post(ssml)
 
+    TRIES = 3
+
     def _post(self, ssml: str) -> bytes:
-        r = httpx.post(
-            f"https://{self.region}.tts.speech.microsoft.com/cognitiveservices/v1",
-            content=ssml.encode(),
-            headers={
-                "Ocp-Apim-Subscription-Key": self.key,
-                "Content-Type": "application/ssml+xml",
-                "X-Microsoft-OutputFormat": "riff-24khz-16bit-mono-pcm",
-                "User-Agent": "comenius",
-            },
-            timeout=60,
-        )
+        # 429: "You exceeded the quota or rate of requests allowed for your resource"
+        # (REST API docs). Rate limits and autoscaling clear in seconds, so retry a
+        # little; still 429 means the quota (e.g. F0's monthly characters) is used up.
+        attempt = 1
+        while True:
+            r = httpx.post(
+                f"https://{self.region}.tts.speech.microsoft.com/cognitiveservices/v1",
+                content=ssml.encode(),
+                headers={
+                    "Ocp-Apim-Subscription-Key": self.key,
+                    "Content-Type": "application/ssml+xml",
+                    "X-Microsoft-OutputFormat": "riff-24khz-16bit-mono-pcm",
+                    "User-Agent": "comenius",
+                },
+                timeout=60,
+            )
+            if r.status_code != 429 or attempt >= self.TRIES:
+                break
+            try:
+                wait = float(r.headers.get("Retry-After", ""))
+            except ValueError:
+                wait = 2.0 * attempt
+            _sleep(min(max(wait, 0.5), 10.0))
+            attempt += 1
+        if r.status_code == 429:
+            raise ProviderUnavailable(
+                self.name, f"Azure TTS 429 after {self.TRIES} tries (quota): {r.text[:200]}"
+            )
+        if r.status_code == 403 and "quota" in r.text.lower():
+            # Azure API Management's "Out of call volume quota" form.
+            raise ProviderUnavailable(self.name, f"Azure TTS 403: {r.text[:200]}")
         if r.status_code != 200:
             raise TTSError(f"Azure TTS {r.status_code}: {r.text[:300]}")
         return r.content
@@ -246,6 +297,12 @@ class ElevenLabsProvider:
             timeout=60,
         )
         if r.status_code != 200:
+            status, message = elevenlabs_detail(r)
+            if status in ELEVENLABS_QUOTA or r.status_code == 402:
+                raise ProviderUnavailable(
+                    self.name,
+                    f"ElevenLabs {r.status_code} {status or 'payment required'}: {message[:200]}",
+                )
             raise TTSError(f"ElevenLabs TTS {r.status_code}: {r.text[:300]}")
         return r
 

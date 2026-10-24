@@ -895,6 +895,20 @@ def cloud_status(config: ConfigOpt = None) -> None:
 
         typer.echo(f"Pacing: heard ({len(read_listened(cfg, store))} marked Listened)")
     typer.echo(f"Due now: {d.lessons} ({d.reason})")
+    from .health import describe, read_health
+    from .voices import POOL
+
+    if status.get("voices_dropped"):
+        dropped = ", ".join(sorted(status["voices_dropped"]))
+        typer.echo(f"  last lesson made without: {dropped} (out of credits)")
+    health = read_health(store)
+    # Credits are per account, so this is what the cloud saw for every course.
+    named = set(health.get("providers", {}))
+    if cfg.tts.provider == POOL:
+        named |= {v.provider for v in cfg.tts.pool_voices()}
+        named |= {n.split(":")[0] for n in cfg.tts.narrators}
+    for line in describe(health, sorted(named)):
+        typer.echo(line)
     try:
         typer.echo(f"Feed: {cfg.feed.public_url()}/feed.xml")
     except ConfigError:
@@ -913,6 +927,8 @@ def cloud_run(
     _warn_skipped_voices(cfg, None)
     result = run_course(cfg, force=force)
     typer.echo(f"{result.status}: {result.message}")
+    for a in result.alerts:
+        typer.echo(f"Alert: {a.subject}", err=True)
     for issue in result.issues:
         typer.echo(f"  - {issue}")
     if result.feed_url:

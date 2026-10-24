@@ -8,6 +8,8 @@ directory and manifest are uploaded and the clip cache is shared through it.
 from __future__ import annotations
 
 import json
+import logging
+import shutil
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -19,8 +21,10 @@ from .schema import LessonScript, Timeline
 from .sequence import build_timeline
 from .speechrate import dialog_rates
 from .storage import download, make_storage, upload, upload_tree
-from .tts import ClipCache
-from .voices import cast_for
+from .tts import ClipCache, ProviderUnavailable, TTSError, VoiceRef
+from .voices import POOL, cast_for, pool_providers
+
+log = logging.getLogger("comenius")
 
 
 @dataclass
@@ -32,6 +36,10 @@ class RenderResult:
     speech_rates: dict[str, tuple[str, float, float]] = field(default_factory=dict)
     tts_characters: dict[str, int] = field(default_factory=dict)  # newly synthesized
     lang: str = ""
+    # Pool providers dropped for this lesson (out of credits): provider -> reason.
+    unavailable: dict[str, str] = field(default_factory=dict)
+    # Providers that synthesized new audio for the final cast (so they work).
+    synthesized_by: set[str] = field(default_factory=set)
 
 
 def _mmss(seconds: float) -> str:
@@ -55,6 +63,34 @@ def transcript(timeline: Timeline, script: LessonScript) -> str:
     return "\n".join(out) + "\n"
 
 
+def _synthesize(
+    script: LessonScript,
+    cfg: Config,
+    cache: ClipCache,
+    lesson_dir: Path,
+    *,
+    mp3: bool,
+    anki: bool,
+) -> tuple[Timeline, dict[str, Path]]:
+    """Everything that needs TTS: the timeline, the MP3, and the Anki deck."""
+    # Durations come from real (cached) TTS clips, so pauses fit the actual audio.
+    timeline = build_timeline(script, cfg.lesson, cache.duration)
+    files: dict[str, Path] = {}
+    if mp3:
+        from .audio import render_mp3
+
+        path = lesson_dir / "lesson.mp3"
+        render_mp3(timeline, cache, path, title=f"{script.id}: {script.title}", artist="Comenius")
+        files["lesson.mp3"] = path
+    if anki:
+        from .anki import render_anki
+
+        files["lesson.apkg"] = render_anki(
+            script, cache, lesson_dir / "lesson.apkg", lesson_dir / "media"
+        )
+    return timeline, files
+
+
 def render_lesson(
     script: LessonScript,
     cfg: Config,
@@ -69,11 +105,36 @@ def render_lesson(
     lesson_dir.mkdir(parents=True, exist_ok=True)
 
     store = make_storage(cfg.storage)
-    cast = cast_for(script, cfg.tts, provider)
-    cache = ClipCache(cfg.tts, cast, remote=store)
+    # In pool mode a provider that's out of credits (ProviderUnavailable) is dropped
+    # and the lesson recast from the rest; clips already made by the others are cached.
+    pool = (provider or cfg.tts.provider) == POOL
+    usable = pool_providers(cfg.tts)[0] if pool else None
+    dropped: dict[str, str] = {}
+    first_cast: dict[str, VoiceRef] | None = None
+    billed: dict[str, int] = {}  # characters sent, over every attempt
+    while True:
+        try:
+            cast = cast_for(script, cfg.tts, provider, available=usable)
+        except TTSError as e:
+            if not dropped:
+                raise
+            raise TTSError(f"{e} (dropped for this run: {dropped})") from e
+        first_cast = first_cast or cast
+        cache = ClipCache(cfg.tts, cast, remote=store)
+        try:
+            timeline, media = _synthesize(script, cfg, cache, lesson_dir, mp3=mp3, anki=anki)
+            break
+        except ProviderUnavailable as e:
+            if usable is None or e.provider not in usable:
+                raise
+            log.warning("%s: %s; recasting without it", script.id, e)
+            dropped[e.provider] = e.reason
+            usable = usable - {e.provider}
+            shutil.rmtree(lesson_dir / "media", ignore_errors=True)  # partial deck audio
+        finally:
+            for name, n in cache.characters.items():
+                billed[name] = billed.get(name, 0) + n
 
-    # Durations come from real (cached) TTS clips, so pauses fit the actual audio.
-    timeline = build_timeline(script, cfg.lesson, cache.duration)
     final = [s for s in timeline.segments if s.chapter == "Listen again"]
     rest = [s for s in timeline.segments if s.chapter != "Listen again"]
     rates = dialog_rates(rest, script.lang)
@@ -83,7 +144,10 @@ def render_lesson(
         timeline=timeline,
         lang=script.lang,
         speech_rates={role: (str(cast[role]), r, final_rates[role]) for role, r in rates.items()},
+        unavailable=dropped,
+        synthesized_by={p for p, n in cache.characters.items() if n},
     )
+    result.files.update(media)
 
     def write(name: str, text: str) -> None:
         path = lesson_dir / name
@@ -94,22 +158,10 @@ def render_lesson(
     write("timeline.json", timeline.model_dump_json(indent=2))
     write("transcript.txt", transcript(timeline, script))
 
-    if mp3:
-        from .audio import render_mp3
-
-        path = lesson_dir / "lesson.mp3"
-        render_mp3(timeline, cache, path, title=f"{script.id}: {script.title}", artist="Comenius")
-        result.files["lesson.mp3"] = path
     if pdf:
         from .pdf import render_pdf
 
         result.files["lesson.pdf"] = render_pdf(script, lesson_dir / "lesson.pdf")
-    if anki:
-        from .anki import render_anki
-
-        result.files["lesson.apkg"] = render_anki(
-            script, cache, lesson_dir / "lesson.apkg", lesson_dir / "media"
-        )
 
     meta = {
         "id": script.id,
@@ -127,8 +179,15 @@ def render_lesson(
         "rendered_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "files": sorted(result.files),
     }
+    if dropped and first_cast is not None:
+        # Recast because a provider was out of credits: what was dropped, and the cast
+        # the lesson would have had.
+        meta["recast"] = {
+            "dropped": dropped,
+            "planned_voices": {role: str(ref) for role, ref in first_cast.items()},
+        }
     write("meta.json", json.dumps(meta, indent=2, ensure_ascii=False))
-    result.tts_characters = dict(cache.characters)
+    result.tts_characters = billed
     log_tts(cfg, script.id, result.tts_characters)
 
     out = out_dir or cfg.out_dir

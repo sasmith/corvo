@@ -13,7 +13,8 @@ Environment (set by the CDK stack):
 - COMENIUS_REGION        region of both
 - COMENIUS_QUEUE_URL     SQS FIFO queue the dispatcher sends to (dispatcher only)
 - COMENIUS_SECRET_ARN    Secrets Manager secret: a JSON object of environment
-                         variables, e.g. {"ANTHROPIC_API_KEY": "..."} (worker only)
+                         variables, e.g. {"ANTHROPIC_API_KEY": "..."} (worker, and the
+                         dispatcher for the ElevenLabs credit check)
 - COMENIUS_ALERT_TOPIC   SNS topic for failures and lessons that need review
 """
 
@@ -125,7 +126,27 @@ def dispatch(event: dict[str, Any] | None = None, context: Any = None) -> dict[s
                 MessageDeduplicationId=f"{name}-{today}-{n}" + ("-force" if force else ""),
             )
         sent[name] = {"queued": count, "reason": d.reason}
+    if not event.get("course"):
+        _check_credits()
     return sent
+
+
+def _check_credits() -> None:
+    """The daily ElevenLabs balance check (health.py); never fails the dispatcher."""
+    from .config import StorageConfig, TTSConfig
+    from .health import check_elevenlabs
+    from .storage import make_storage
+
+    try:
+        data = shared()
+        store = make_storage(StorageConfig.model_validate(data.get("storage", {})))
+        if store is None:
+            return
+        threshold = TTSConfig.model_validate(data.get("tts", {})).elevenlabs_low_credits
+        for a in check_elevenlabs(store, threshold):
+            alert(a.subject, a.message)
+    except Exception:
+        log.exception("ElevenLabs credit check failed")
 
 
 def work(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
@@ -158,6 +179,8 @@ def work(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
                 alert(f"comenius: {name} run failed", f"{type(e).__name__}: {e}")
             raise  # SQS retries, then the dead-letter queue
         log.info("%s: %s %s", name, result.status, result.message)
+        for a in result.alerts:
+            alert(a.subject, a.message)
         if result.status == NEEDS_REVIEW:
             alert(
                 f"comenius: {name} {result.lesson} needs review",

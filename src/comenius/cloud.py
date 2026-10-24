@@ -20,6 +20,7 @@ to `courses/<course>/review/<id>/` in storage, and the course's status becomes
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -27,6 +28,7 @@ from typing import Any
 
 from . import manifest
 from .config import Config, ConfigError
+from .health import Alert, note_run
 from .storage import Storage, make_storage
 
 STATUS = "status.json"
@@ -149,6 +151,7 @@ class RunResult:
     message: str = ""
     feed_url: str | None = None
     issues: list[str] = field(default_factory=list)
+    alerts: list[Alert] = field(default_factory=list)  # provider outages/recoveries to send
 
 
 def _put_file(store: Storage, path: Path, key: str) -> None:
@@ -229,7 +232,20 @@ def run_course(
             [result.lesson_dir], manifest.load(cfg.out_dir), cfg.feed, client=s3_client
         )
         state.record_lesson(script)
-    write_status(cfg, store, OK, lesson=script.id)
-    return RunResult(
-        cfg.course, OK, script.id, f"published {script.id}: {script.title}", published.feed_url
-    )
+    try:
+        alerts = note_run(
+            store,
+            course=cfg.course,
+            lesson=script.id,
+            unavailable=result.unavailable,
+            working=result.synthesized_by,
+        )
+    except Exception:  # the lesson is out; don't fail the run over bookkeeping
+        logging.getLogger("comenius").exception("recording provider health failed")
+        alerts = []
+    extra = {"voices_dropped": result.unavailable} if result.unavailable else {}
+    write_status(cfg, store, OK, lesson=script.id, **extra)
+    message = f"published {script.id}: {script.title}"
+    if result.unavailable:
+        message += f" (without {', '.join(sorted(result.unavailable))}: out of credits)"
+    return RunResult(cfg.course, OK, script.id, message, published.feed_url, alerts=alerts)

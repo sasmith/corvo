@@ -252,6 +252,25 @@ queues a run, so the buffer refills within minutes. The daily schedule still run
 backstop. Marks are kept in `data/courses/<course>/listened.json`, and every toggle is
 logged under `events/`.
 
+#### When a voice service runs out of credits
+
+In pool mode, a provider that refuses a request for lack of credits (ElevenLabs
+`quota_exceeded`, Azure 429 that persists after retries, or Azure's "out of call volume
+quota") is dropped for that lesson, and the lesson is recast from the other voices (the
+narrator is still the first available of `tts.narrators`). The lesson ships; its
+`meta.json` gets a `recast` entry with what was dropped and the voices it would have had,
+and the course status records `voices_dropped`. One alert goes out per provider per
+outage ("ElevenLabs out of credits; lessons continuing without it"), and one more when a
+later lesson gets audio from it again. The outage state is shared by all courses, in
+`data/providers.json`. Other TTS errors, and Anthropic errors, still fail the run.
+
+The daily dispatcher also checks ElevenLabs' remaining characters
+(`GET /v1/user/subscription`) and alerts once when less than `tts.elevenlabs_low_credits`
+(default 0.2) of the quota is left; it alerts again only after the balance recovers and
+drops again. The check needs the key's **User: Read** (`user_read`) permission. Without
+it, the check is skipped and `cloud status` says so. `comenius --course NAME cloud status`
+shows each provider's health, the credits left, and the last quota alert.
+
 ### Chinese (Mandarin, simplified)
 
 Languages are modules in `src/comenius/langs/` (`es.py`, `zh.py`), chosen by a course's

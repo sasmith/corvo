@@ -235,6 +235,52 @@ def test_worker_marks_errors_and_reraises(lambda_env, monkeypatch, fake_generate
     assert sent == ["comenius: learner-es run failed"]
 
 
+def test_worker_alerts_once_when_a_provider_runs_out(lambda_env, monkeypatch, fake_generate):
+    """Lessons still ship without the provider; the outage is alerted once (via S3)."""
+    from comenius import render
+
+    aws_lambda, _, _ = lambda_env
+    sent = []
+    monkeypatch.setattr(aws_lambda, "alert", lambda subject, msg: sent.append(subject))
+    real = render.render_lesson
+
+    def without_elevenlabs(script, cfg, **kw):
+        result = real(script, cfg, **kw)
+        result.unavailable = {"elevenlabs": "ElevenLabs 401 quota_exceeded: ..."}
+        return result
+
+    monkeypatch.setattr(render, "render_lesson", without_elevenlabs)
+    body = json.dumps({"course": "learner-es", "force": True})
+    for _ in range(2):
+        out = aws_lambda.work({"Records": [{"body": body}]})
+        assert out["learner-es"]["status"] == "ok" and "without elevenlabs" in out["learner-es"]["message"]
+    assert sent == ["comenius: ElevenLabs out of credits; lessons continuing without it"]
+    cfg = aws_lambda.course_cfg("learner-es")
+    status = cloud.read_status(cfg, cloud._store(cfg))
+    assert status["voices_dropped"] == {"elevenlabs": "ElevenLabs 401 quota_exceeded: ..."}
+
+
+def test_dispatcher_warns_once_on_low_elevenlabs_credits(lambda_env, monkeypatch, fake_generate):
+    import httpx
+
+    from comenius import health
+
+    aws_lambda, _, _ = lambda_env
+    sent = []
+    monkeypatch.setattr(aws_lambda, "alert", lambda subject, msg: sent.append(subject))
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "xi-test")
+    request = httpx.Request("GET", "https://api.elevenlabs.io/v1/user/subscription")
+    low = {"character_count": 9_500, "character_limit": 10_000}
+    monkeypatch.setattr(health, "_get", lambda *a: httpx.Response(200, json=low, request=request))
+    aws_lambda.dispatch({})
+    aws_lambda.dispatch({})
+    assert sent == ["comenius: ElevenLabs credits low (5% left)"]
+
+    # A broken check never stops the dispatcher.
+    monkeypatch.setattr(health, "_get", lambda *a: 1 / 0)
+    assert aws_lambda.dispatch({})["learner-es"]["queued"] == 2
+
+
 def test_schedule_enabled_is_never_inherited(tmp_path, monkeypatch):
     (tmp_path / "comenius.toml").write_text("[schedule]\nenabled = true\nbuffer = 3\n")
     (tmp_path / "courses" / "c1").mkdir(parents=True)

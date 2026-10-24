@@ -164,11 +164,17 @@ class ComeniusStack(Stack):
             architecture=lambda_.Architecture.ARM_64,
             memory_size=512,
             timeout=Duration.minutes(2),
-            environment={**env, "COMENIUS_QUEUE_URL": queue.queue_url},
+            environment={
+                **env,
+                "COMENIUS_QUEUE_URL": queue.queue_url,
+                # ELEVENLABS_API_KEY for the daily credit check (health.py)
+                "COMENIUS_SECRET_ARN": secret.secret_arn,
+            },
             log_group=self._logs("Dispatcher"),
             description="comenius: queue lessons for courses that are due",
         )
-        bucket.grant_read(dispatcher)
+        bucket.grant_read_write(dispatcher)  # writes providers.json (credit check)
+        secret.grant_read(dispatcher)
         queue.grant_send_messages(dispatcher)
         alerts.grant_publish(dispatcher)
 

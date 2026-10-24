@@ -266,6 +266,10 @@ uv run comenius cloud user list
 uv run comenius cloud user remove admin@example.com --course alex-zh   # or no --course: all
 ```
 
+Run these as an operator (an IAM user with ComeniusOperator, e.g. `AWS_PROFILE=old-account`),
+not the deploy role: `comenius-deployer` can't read the data bucket. A course in someone's map
+that isn't deployed yet (no `[storage] url`) is left off their list until it is.
+
 It's a Cognito user pool (Lite tier, free under 10,000 monthly users) with Cognito's own
 email sender: no SES, no domain, about 50 emails a day. Cognito's passwordless email
 codes (EMAIL_OTP) need SES, so the page uses the code Cognito sends for "forgot

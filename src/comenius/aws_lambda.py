@@ -16,6 +16,8 @@ Environment (set by the CDK stack):
                          variables, e.g. {"ANTHROPIC_API_KEY": "..."} (worker, and the
                          dispatcher for the ElevenLabs credit check)
 - COMENIUS_ALERT_TOPIC   SNS topic for failures and lessons that need review
+- COMENIUS_USER_POOL_ID  Cognito user pool for the page's email sign-in (web only)
+- COMENIUS_CLIENT_ID     its public app client (web only)
 """
 
 from __future__ import annotations
@@ -200,6 +202,7 @@ def work(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
 
 PAGE = Path(__file__).resolve().parent / "data" / "web" / "index.html"
 _PATH = re.compile(r"^/(?:c|courses)/([a-z0-9][a-z0-9-]{0,62})(/[a-z]+)?/?$")
+_AUTH_SLOT = "/*AUTH*/null"  # in index.html: replaced with the sign-in settings
 
 
 def _reply(status: int, body: Any, content_type: str = "application/json") -> dict[str, Any]:
@@ -230,17 +233,77 @@ def queue_run(name: str, reason: str) -> None:
     )
 
 
+def _auth_settings() -> dict[str, str] | None:
+    """What the page needs to sign in: the user pool's region and public client id."""
+    pool, client = os.environ.get("COMENIUS_USER_POOL_ID"), os.environ.get("COMENIUS_CLIENT_ID")
+    if not pool or not client:
+        return None
+    return {"region": pool.split("_")[0], "poolId": pool, "clientId": client}
+
+
+_verifier: Any = None
+
+
+def verifier() -> Any:
+    """The Cognito token checker for this deployment (keys cached per container)."""
+    global _verifier
+    settings = _auth_settings()
+    if settings is None:
+        return None
+    if _verifier is None or _verifier.pool_id != settings["poolId"]:
+        from .auth import CognitoVerifier
+
+        _verifier = CognitoVerifier(settings["region"], settings["poolId"], settings["clientId"])
+    return _verifier
+
+
+def _shared_store() -> Any:
+    from .config import StorageConfig
+    from .storage import make_storage
+
+    return make_storage(StorageConfig.model_validate(shared().get("storage", {})))
+
+
+def _page() -> dict[str, Any]:
+    html = PAGE.read_text(encoding="utf-8")
+    settings = json.dumps(_auth_settings()).replace("<", "\\u003c")
+    return _reply(200, html.replace(_AUTH_SLOT, settings), "text/html; charset=utf-8")
+
+
+def _signed_in(given: str) -> tuple[dict[str, Any] | None, str | None]:
+    """(user record, None) for a valid sign-in token, else (None, why not)."""
+    from .auth import AuthError, user_for
+
+    check = verifier()
+    if check is None:
+        return None, "sign-in isn't set up"
+    try:
+        claims = check.verify(given)
+    except AuthError as e:
+        log.info("rejected sign-in token: %s", e)
+        return None, "signed out"
+    user = user_for(_shared_store(), claims)
+    if user is None:
+        log.info("no courses for %s (%s)", claims.get("email"), claims.get("sub"))
+        return None, "no courses for this sign-in"
+    return user, None
+
+
 def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     """The course page and its API, behind a Lambda function URL (payload format 2.0).
 
-    GET  /c/<course>                    the page (token in the URL fragment, never sent)
+    GET  /                              the page: sign in, then the list of your courses
+    GET  /c/<course>                    the page for one course (sign-in or #t=<token>)
+    GET  /me                            {"email", "courses": [{"course", "title"}]}
     GET  /courses/<course>/lessons      published lessons, newest first, with heard flags
     POST /courses/<course>/heard        {"lesson": "es-0012", "heard": true}
 
-    The API calls carry `Authorization: Bearer <token>`.
+    API calls carry `Authorization: Bearer <credential>`: a Cognito ID token (auth.py),
+    or the course's own token from a private link (listened.py).
     """
     import base64
 
+    from .auth import looks_like_jwt
     from .cloud import _store
     from .config import ConfigError
     from .listened import lessons_view, read_listened, read_token, set_heard, token_ok
@@ -248,21 +311,45 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     _setup()
     http = event.get("requestContext", {}).get("http", {})
     method = http.get("method", "GET")
-    match = _PATH.match(event.get("rawPath") or http.get("path") or "/")
+    path = event.get("rawPath") or http.get("path") or "/"
+    headers = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
+    given = headers.get("authorization", "").removeprefix("Bearer ").strip()
+
+    if path == "/" and method == "GET":
+        return _page()
+    if path.rstrip("/") == "/me" and method == "GET":
+        if not looks_like_jwt(given):
+            return _reply(401, {"error": "sign in first"})
+        user, why = _signed_in(given)
+        if user is None:
+            return _reply(401 if why == "signed out" else 403, {"error": why})
+        courses = []
+        for name in user["courses"]:
+            try:
+                title = course_cfg(name).feed.title or name
+            except ConfigError:
+                continue  # in the map but not deployed (yet)
+            courses.append({"course": name, "title": title})
+        return _reply(200, {"email": user["email"], "courses": courses})
+
+    match = _PATH.match(path)
     if not match:
         return _reply(404, {"error": "not found"})
     name, action = match.group(1), (match.group(2) or "").lstrip("/")
-    is_page = (event.get("rawPath") or "").startswith("/c/")
-    if is_page and method == "GET" and not action:
-        return _reply(200, PAGE.read_text(encoding="utf-8"), "text/html; charset=utf-8")
+    if path.startswith("/c/") and method == "GET" and not action:
+        return _page()
     try:
         cfg = course_cfg(name)
     except ConfigError:
         return _reply(404, {"error": "not found"})
     store = _store(cfg)
-    headers = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
-    given = headers.get("authorization", "").removeprefix("Bearer ").strip()
-    if not token_ok(read_token(cfg, store), given):
+    if looks_like_jwt(given):
+        user, why = _signed_in(given)
+        if user is None:
+            return _reply(401 if why == "signed out" else 403, {"error": why})
+        if name not in user["courses"]:
+            return _reply(403, {"error": f"{user['email']} can't open {name}"})
+    elif not token_ok(read_token(cfg, store), given):
         return _reply(401, {"error": "bad or missing token"})
 
     if method == "GET" and action == "lessons":

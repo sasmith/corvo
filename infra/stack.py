@@ -19,6 +19,7 @@ from aws_cdk import (
 )
 from aws_cdk import aws_cloudwatch as cw
 from aws_cdk import aws_cloudwatch_actions as cw_actions
+from aws_cdk import aws_cognito as cognito
 from aws_cdk import aws_ecr_assets as ecr_assets
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
@@ -34,6 +35,19 @@ from constructs import Construct
 
 REPO = Path(__file__).resolve().parent.parent
 WORKER_TIMEOUT = Duration.minutes(15)  # Lambda's maximum; a lesson takes ~3 min
+
+# Cognito "custom message" trigger: the forgot-password code is the page's sign-in code.
+SIGN_IN_EMAIL = """
+def handler(event, context):
+    if event["triggerSource"] == "CustomMessage_ForgotPassword":
+        code = event["request"]["codeParameter"]
+        event["response"]["emailSubject"] = "Your Comenius sign-in code"
+        event["response"]["emailMessage"] = (
+            f"Your sign-in code for your Comenius lessons is <b>{code}</b>.<br><br>"
+            "It works for one hour. If you didn't ask for it, you can ignore this email."
+        )
+    return event
+"""
 
 
 class ComeniusStack(Stack):
@@ -178,8 +192,11 @@ class ComeniusStack(Stack):
         queue.grant_send_messages(dispatcher)
         alerts.grant_publish(dispatcher)
 
-        # The learner's page and its small API (aws_lambda.api), on a function URL:
-        # /c/<course>#t=<token>. The token in storage is the only access check.
+        pool, client = self._sign_in()
+
+        # The learner's page and its small API (aws_lambda.api), on a function URL. Two
+        # ways in: email sign-in (Cognito ID token + users/<email>.json, auth.py), or a
+        # course's private link /c/<course>#t=<token> (the token in storage).
         web = lambda_.DockerImageFunction(
             self,
             "Web",
@@ -187,7 +204,12 @@ class ComeniusStack(Stack):
             architecture=lambda_.Architecture.ARM_64,
             memory_size=512,
             timeout=Duration.seconds(20),
-            environment={**env, "COMENIUS_QUEUE_URL": queue.queue_url},
+            environment={
+                **env,
+                "COMENIUS_QUEUE_URL": queue.queue_url,
+                "COMENIUS_USER_POOL_ID": pool.user_pool_id,
+                "COMENIUS_CLIENT_ID": client.user_pool_client_id,
+            },
             log_group=self._logs("Web"),
             description="comenius: lesson page and Listened marks",
         )
@@ -255,6 +277,63 @@ class ComeniusStack(Stack):
         CfnOutput(self, "DispatcherName", value=dispatcher.function_name)
         CfnOutput(self, "WorkerName", value=worker.function_name)
         CfnOutput(self, "WebUrl", value=web_url.url)
+        CfnOutput(self, "UserPoolId", value=pool.user_pool_id)
+        CfnOutput(self, "UserPoolClientId", value=client.user_pool_client_id)
+
+    def _sign_in(self) -> tuple[cognito.UserPool, cognito.UserPoolClient]:
+        """Email sign-in for the page, with Cognito's own email sender (no SES, no domain).
+
+        Cognito only sends passwordless EMAIL_OTP codes through SES, so the page uses the
+        code Cognito *can* email with its default sender: the forgot-password code. The
+        page confirms it with a fresh random password and signs in with that password
+        once; nobody ever knows or types a password. Lite tier (free for <10k monthly
+        users); the default sender allows about 50 emails a day. Users are added only by
+        `comenius cloud user add` (AdminCreateUser + a random password, so the account
+        is confirmed and can receive codes).
+        """
+        # Word the emailed code as a sign-in code rather than a password reset.
+        message = lambda_.Function(
+            self,
+            "SignInEmail",
+            runtime=lambda_.Runtime.PYTHON_3_12,
+            architecture=lambda_.Architecture.ARM_64,
+            handler="index.handler",
+            code=lambda_.Code.from_inline(SIGN_IN_EMAIL),
+            memory_size=128,
+            timeout=Duration.seconds(5),
+            log_group=self._logs("SignInEmail"),
+            description="comenius: wording of the emailed sign-in code",
+        )
+        pool = cognito.UserPool(
+            self,
+            "Learners",
+            feature_plan=cognito.FeaturePlan.LITE,
+            self_sign_up_enabled=False,
+            sign_in_aliases=cognito.SignInAliases(email=True),
+            sign_in_case_sensitive=False,
+            auto_verify=cognito.AutoVerifiedAttrs(email=True),
+            standard_attributes=cognito.StandardAttributes(
+                email=cognito.StandardAttribute(required=True, mutable=True)
+            ),
+            account_recovery=cognito.AccountRecovery.EMAIL_ONLY,
+            mfa=cognito.Mfa.OFF,
+            email=cognito.UserPoolEmail.with_cognito(),
+            lambda_triggers=cognito.UserPoolTriggers(custom_message=message),
+            deletion_protection=False,
+            removal_policy=RemovalPolicy.DESTROY,  # users are re-made with the CLI
+        )
+        client = pool.add_client(
+            "Page",
+            generate_secret=False,  # a public client: the page runs in the browser
+            auth_flows=cognito.AuthFlow(user_password=True),
+            disable_o_auth=True,  # no hosted UI
+            prevent_user_existence_errors=True,
+            enable_token_revocation=True,
+            id_token_validity=Duration.hours(1),
+            access_token_validity=Duration.hours(1),
+            refresh_token_validity=Duration.days(30),
+        )
+        return pool, client
 
     def _logs(self, name: str) -> logs.LogGroup:
         return logs.LogGroup(

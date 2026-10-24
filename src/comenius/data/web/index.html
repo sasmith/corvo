@@ -19,17 +19,21 @@
             --line: #2c2c2e; }
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--ink);
          font: 17px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
          padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
   header { padding: 18px 16px 6px; display: flex; align-items: baseline; gap: 12px; }
   h1 { font-size: 26px; margin: 0; flex: 1; }
-  #refresh { background: none; border: 0; color: var(--accent); font-size: 16px; padding: 6px; }
+  header button, header a { background: none; border: 0; color: var(--accent); font-size: 16px;
+                            padding: 6px; text-decoration: none; }
   #note { margin: 0 16px; color: var(--muted); font-size: 15px; min-height: 1.4em; }
   ul { list-style: none; margin: 8px 0 24px; padding: 0 12px; }
   li { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
        padding: 12px 14px; margin: 10px 0; }
   li.heard { opacity: .62; }
+  li.course a { display: block; color: var(--ink); text-decoration: none; font-weight: 600;
+                font-size: 19px; padding: 6px 0; }
   .top { display: flex; gap: 12px; align-items: flex-start; }
   .info { flex: 1; min-width: 0; }
   .title { font-weight: 600; }
@@ -41,41 +45,266 @@
   .toggle:disabled { opacity: .5; }
   audio { width: 100%; margin-top: 10px; height: 36px; }
   .empty { text-align: center; color: var(--muted); padding: 40px 16px; }
+  form { margin: 12px 16px; background: var(--card); border: 1px solid var(--line);
+         border-radius: 14px; padding: 16px; }
+  form label { display: block; font-weight: 600; margin-bottom: 8px; }
+  form input { width: 100%; font-size: 20px; padding: 10px 12px; border-radius: 10px;
+               border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  form input.code { letter-spacing: .3em; text-align: center; }
+  form button { margin-top: 12px; width: 100%; font-size: 17px; font-weight: 600; padding: 11px;
+                border: 0; border-radius: 10px; background: var(--accent); color: #fff; }
+  form button:disabled { opacity: .5; }
+  form .hint { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  form button.link { background: none; color: var(--accent); width: auto; padding: 4px 0;
+                     font-weight: 400; font-size: 15px; }
 </style>
 </head>
 <body>
-<header><h1 id="title">Lessons</h1><button id="refresh" type="button">Refresh</button></header>
+<header>
+  <a id="back" href="/" hidden>‹ Courses</a>
+  <h1 id="title">Lessons</h1>
+  <button id="refresh" type="button" hidden>Refresh</button>
+  <button id="signout" type="button" hidden>Sign out</button>
+</header>
 <p id="note"></p>
+<form id="email-form" hidden>
+  <label for="email">Your email</label>
+  <input id="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" required>
+  <button type="submit">Email me a code</button>
+  <p class="hint">You'll get a 6-digit code from no-reply@verificationemail.com.</p>
+</form>
+<form id="code-form" hidden>
+  <label for="code">Code from the email</label>
+  <input id="code" class="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6"
+         autocomplete="one-time-code" required>
+  <button type="submit">Sign in</button>
+  <p class="hint" id="sent-to"></p>
+  <button class="link" type="button" id="other-email">Use another email, or send a new code</button>
+</form>
 <ul id="list"></ul>
 <script>
 "use strict";
-// The private link is /c/<course>#t=<token>. The fragment is never sent to the
-// server; it stays in the address so "Add to Home Screen" keeps it, and a copy is
-// kept in localStorage in case the page is opened without it.
-const course = location.pathname.split("/").filter(Boolean)[1] || "";
-const key = "comenius-token:" + course;
-const fromHash = new URLSearchParams(location.hash.slice(1)).get("t");
-if (fromHash) { try { localStorage.setItem(key, fromHash); } catch (e) {} }
-let token = fromHash;
-if (!token) { try { token = localStorage.getItem(key); } catch (e) {} }
+// Two ways in (aws_lambda.api):
+// - Sign in with an emailed code (Cognito). Works at / (your courses) and /c/<course>.
+//   The refresh token is kept in localStorage, so a home-screen app stays signed in.
+// - A course's private link, /c/<course>#t=<token>. The fragment is never sent to the
+//   server; it stays in the address so "Add to Home Screen" keeps it, and a copy is
+//   kept in localStorage in case the page is opened without it.
+const AUTH = /*AUTH*/null;  // {region, poolId, clientId}, filled in by the server
+const parts = location.pathname.split("/").filter(Boolean);
+const course = parts[0] === "c" ? (parts[1] || "") : "";
+const tokenKey = "comenius-token:" + course;
+const sessionKey = "comenius-session";
 
 const $ = (id) => document.getElementById(id);
 const note = (text) => { $("note").textContent = text || ""; };
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+};
+
+const fromHash = new URLSearchParams(location.hash.slice(1)).get("t");
+if (course && fromHash) store.set(tokenKey, fromHash);
+const linkToken = course ? (fromHash || store.get(tokenKey)) : null;
+
+// -- Cognito (public API calls; the app client has no secret) ----------------------
+
+async function cognito(action, body) {
+  const res = await fetch("https://cognito-idp." + AUTH.region + ".amazonaws.com/", {
+    method: "POST",
+    headers: {
+      "content-type": "application/x-amz-json-1.1",
+      "x-amz-target": "AWSCognitoIdentityProviderService." + action,
+    },
+    body: JSON.stringify({ ClientId: AUTH.clientId, ...body }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.message || ("HTTP " + res.status));
+    err.code = (data.__type || "").split("#").pop();
+    throw err;
+  }
+  return data;
+}
+
+function session() {
+  try { return JSON.parse(store.get(sessionKey) || "null"); } catch (e) { return null; }
+}
+
+function keep(result, email, refresh) {
+  const s = {
+    email,
+    id: result.IdToken,
+    refresh: result.RefreshToken || refresh,
+    expires: Date.now() + (result.ExpiresIn || 3600) * 1000,
+  };
+  store.set(sessionKey, JSON.stringify(s));
+  return s;
+}
+
+// A valid ID token, refreshed if it's about to expire; null when signed out.
+async function idToken() {
+  const s = session();
+  if (!s || !AUTH) return null;
+  if (s.id && s.expires - Date.now() > 60000) return s.id;
+  try {
+    const r = await cognito("InitiateAuth", {
+      AuthFlow: "REFRESH_TOKEN_AUTH",
+      AuthParameters: { REFRESH_TOKEN: s.refresh },
+    });
+    return keep(r.AuthenticationResult, s.email, s.refresh).id;
+  } catch (e) {
+    if (e.code === "NotAuthorizedException") { store.del(sessionKey); return null; }
+    throw e;  // offline etc.: keep the session for later
+  }
+}
+
+// The emailed code is a Cognito password-reset code: confirming it sets a fresh random
+// password that is used once, right away, and never stored (see infra/stack.py).
+function throwawayPassword() {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes)).replace(/[+/=]/g, "") + "aA1!";
+}
+
+let pendingEmail = null;
+
+$("email-form").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const button = ev.target.querySelector("button");
+  pendingEmail = $("email").value.trim().toLowerCase();
+  button.disabled = true;
+  note("");
+  try {
+    await cognito("ForgotPassword", { Username: pendingEmail });
+    $("sent-to").textContent = "Sent to " + pendingEmail + ". It can take a minute; check spam too.";
+    show("code");
+    $("code").value = "";
+    $("code").focus();
+  } catch (e) {
+    note(e.code === "LimitExceededException"
+      ? "Too many codes asked for. Try again in a while."
+      : "Couldn't send a code: " + e.message);
+  } finally {
+    button.disabled = false;
+  }
+};
+
+$("code-form").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const button = ev.target.querySelector("button");
+  const code = $("code").value.replace(/\D/g, "");
+  button.disabled = true;
+  note("Signing in…");
+  try {
+    const password = throwawayPassword();
+    await cognito("ConfirmForgotPassword", {
+      Username: pendingEmail, ConfirmationCode: code, Password: password,
+    });
+    const r = await cognito("InitiateAuth", {
+      AuthFlow: "USER_PASSWORD_AUTH",
+      AuthParameters: { USERNAME: pendingEmail, PASSWORD: password },
+    });
+    keep(r.AuthenticationResult, pendingEmail);
+    note("");
+    start();
+  } catch (e) {
+    const why = {
+      CodeMismatchException: "That code didn't work. Check it, or send a new one.",
+      ExpiredCodeException: "That code has expired. Send a new one.",
+      LimitExceededException: "Too many tries. Wait a while, then send a new code.",
+    }[e.code];
+    note(why || ("Couldn't sign in: " + e.message));
+  } finally {
+    button.disabled = false;
+  }
+};
+
+$("other-email").onclick = () => { note(""); show("email"); };
+
+$("signout").onclick = () => {
+  const s = session();
+  store.del(sessionKey);
+  if (s && s.refresh && AUTH) cognito("RevokeToken", { Token: s.refresh }).catch(() => {});
+  location.href = "/";
+};
+
+// -- views ----------------------------------------------------------------------
+
+function show(view) {
+  $("email-form").hidden = view !== "email";
+  $("code-form").hidden = view !== "code";
+  $("list").hidden = view !== "list";
+  $("refresh").hidden = view !== "list" || !course;
+  $("signout").hidden = !session();
+  $("back").hidden = !(course && session());
+}
+
+function signInView(message) {
+  $("title").textContent = "Sign in";
+  document.title = "Lessons";
+  if (!AUTH) { show("none"); note("This page needs its private link (…#t=…)."); return; }
+  const s = session();
+  if (s && s.email) $("email").value = s.email;
+  show("email");
+  note(message || "");
+}
+
+// The credentials to try for this request, best first: a link token in the address,
+// then the signed-in session, then a link token remembered from an earlier visit.
+async function credentials() {
+  const out = [];
+  if (course && fromHash) out.push(fromHash);
+  const id = await idToken().catch(() => null);
+  if (id) out.push(id);
+  if (linkToken && linkToken !== fromHash) out.push(linkToken);
+  return out;
+}
 
 async function call(path, options) {
-  const res = await fetch("/courses/" + course + path, {
-    ...options,
-    headers: { "authorization": "Bearer " + token, "content-type": "application/json" },
-    cache: "no-store",
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error || ("HTTP " + res.status));
-  return body;
+  const tries = await credentials();
+  if (!tries.length) { const e = new Error("signed out"); e.status = 401; throw e; }
+  let last;
+  for (const cred of tries) {
+    const res = await fetch(path, {
+      ...options,
+      headers: { "authorization": "Bearer " + cred, "content-type": "application/json" },
+      cache: "no-store",
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.ok) return body;
+    last = new Error(body.error || ("HTTP " + res.status));
+    last.status = res.status;
+    if (res.status !== 401 && res.status !== 403) break;
+  }
+  throw last;
 }
 
 function minutes(s) { return s ? Math.round(s / 60) + " min" : ""; }
 
-function render(data) {
+function renderCourses(data) {
+  $("title").textContent = "Your courses";
+  document.title = "Lessons";
+  const list = $("list");
+  list.replaceChildren();
+  if (!data.courses.length) {
+    list.innerHTML = '<li class="empty">No courses for this email yet.</li>';
+    return;
+  }
+  for (const c of data.courses) {
+    const li = document.createElement("li");
+    li.className = "course";
+    const a = document.createElement("a");
+    a.href = "/c/" + encodeURIComponent(c.course);
+    a.textContent = c.title;
+    li.append(a);
+    list.append(li);
+  }
+  note("Signed in as " + data.email + ".");
+}
+
+function renderLessons(data) {
   document.title = data.title;
   $("title").textContent = data.title;
   const list = $("list");
@@ -113,22 +342,23 @@ function render(data) {
       meta.append(a);
     }
     const button = li.querySelector(".toggle");
-    const show = (heard) => {
+    const showHeard = (heard) => {
       button.textContent = heard ? "✓ Listened" : "Listened?";
       button.classList.toggle("on", heard);
       li.classList.toggle("heard", heard);
     };
-    show(l.heard);
+    showHeard(l.heard);
     button.onclick = async () => {
       const heard = !l.heard;
       button.disabled = true;
-      show(heard);
+      showHeard(heard);
       try {
-        const r = await call("/heard", { method: "POST", body: JSON.stringify({ lesson: l.id, heard }) });
+        const r = await call("/courses/" + course + "/heard",
+          { method: "POST", body: JSON.stringify({ lesson: l.id, heard }) });
         l.heard = heard;
         note(r.queued ? "Thanks! A new lesson will be ready in a few minutes." : "");
       } catch (e) {
-        show(l.heard);
+        showHeard(l.heard);
         note("Couldn't save that: " + e.message);
       } finally {
         button.disabled = false;
@@ -138,18 +368,23 @@ function render(data) {
   }
 }
 
-async function load() {
-  if (!course || !token) { note("This page needs its private link (…#t=…)."); return; }
+async function start() {
   try {
-    render(await call("/lessons"));
+    const data = await call(course ? "/courses/" + course + "/lessons" : "/me");
+    show("list");
+    if (course) renderLessons(data); else renderCourses(data);
   } catch (e) {
-    note("Couldn't load lessons: " + e.message);
+    if (e.status === 401) signInView();
+    else if (e.status === 403) signInView(e.message + ". Sign in with another email?");
+    else { show("list"); note("Couldn't load: " + e.message); }
   }
 }
 
-$("refresh").onclick = () => { note(""); load(); };
-document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
-load();
+$("refresh").onclick = () => { note(""); start(); };
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && !$("list").hidden) start();
+});
+start();
 </script>
 </body>
 </html>

@@ -252,6 +252,28 @@ queues a run, so the buffer refills within minutes. The daily schedule still run
 backstop. Marks are kept in `data/courses/<course>/listened.json`, and every toggle is
 logged under `events/`.
 
+#### Email sign-in
+
+The page also has an email sign-in, so one home-screen app covers all of someone's
+courses. Open `<WebUrl>/` (no course, no token), enter your email, then the 6-digit code
+that arrives from `no-reply@verificationemail.com`. The page keeps you signed in (refresh
+tokens last 30 days) and lists the courses your email opens. Course links keep working
+alongside.
+
+```sh
+uv run comenius cloud user add admin@example.com --course alex-es --course alex-zh
+uv run comenius cloud user list
+uv run comenius cloud user remove admin@example.com --course alex-zh   # or no --course: all
+```
+
+It's a Cognito user pool (Lite tier, free under 10,000 monthly users) with Cognito's own
+email sender: no SES, no domain, about 50 emails a day. Cognito's passwordless email
+codes (EMAIL_OTP) need SES, so the page uses the code Cognito sends for "forgot
+password": it confirms the code with a random password made on the phone and signs in
+with it once. Nobody ever sets or types a password, and there's no sign-up. Who sees
+which course is `data/users/<email>.json`; the `Web` Lambda checks each ID token against
+the pool's signing keys, issuer, client id, and expiry (`src/comenius/auth.py`).
+
 #### When a voice service runs out of credits
 
 In pool mode, a provider that refuses a request for lack of credits (ElevenLabs

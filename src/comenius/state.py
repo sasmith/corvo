@@ -223,6 +223,12 @@ class LearnerState:
                     role = "new"
                 else:
                     role = "used"  # seen again in new material; doesn't advance its stage
+                    # An assumed word (intake) gets its English from the first lesson using it.
+                    db.execute(
+                        "UPDATE items SET prompt_en = ? WHERE id = ? AND first_seq = 0 "
+                        "AND prompt_en = answer",
+                        (prompt_en, iid),
+                    )
                 db.execute("INSERT OR IGNORE INTO exposures VALUES (?,?,?)", (iid, seq, role))
 
             for g in script.grammar_points:
@@ -258,6 +264,20 @@ class LearnerState:
                 cur = db.execute(
                     "INSERT OR IGNORE INTO items VALUES (?,?,?,?,?,?,?,?)",
                     (item_id(lang, "grammar", g), lang, "grammar", g, g, 0, done, None),
+                )
+                added += cur.rowcount
+        return added
+
+    def assume_words(self, lang: str, words: list[str]) -> int:
+        """Mark words (dictionary forms) as already known, e.g. from an intake. Like
+        assumed grammar they're never scheduled; lessons count them as known."""
+        done = len(REVIEW_INTERVALS)
+        added = 0
+        with self._db() as db:
+            for w in dict.fromkeys(w.strip() for w in words if w.strip()):
+                cur = db.execute(
+                    "INSERT OR IGNORE INTO items VALUES (?,?,?,?,?,?,?,?)",
+                    (item_id(lang, "word", w), lang, "word", w, w, 0, done, None),
                 )
                 added += cur.rowcount
         return added
@@ -375,9 +395,12 @@ class LearnerState:
         self, lang: str, limit: int, recall: dict[str, Any] | None = None
     ) -> list[ReviewItem]:
         lessons_by_seq = {lesson.seq: lesson.id for lesson in self.lessons(lang)}
+        # first_seq 0: assumed at placement, not taught in a lesson.
         return [
             ReviewItem(
-                prompt_en=i.prompt_en, answer=i.answer, source_lesson=lessons_by_seq[i.first_seq]
+                prompt_en=i.prompt_en,
+                answer=i.answer,
+                source_lesson=lessons_by_seq.get(i.first_seq),
             )
             for i in self.due(lang, limit, recall)
         ]

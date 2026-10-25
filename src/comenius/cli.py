@@ -363,10 +363,14 @@ def state_assume(
         ),
     ] = None,
     ids: Annotated[str | None, typer.Option(help="Comma-separated syllabus ids.")] = None,
+    words: Annotated[
+        str | None,
+        typer.Option(help="Comma-separated words (dictionary forms) the learner already knows."),
+    ] = None,
     lang: LangOpt = None,
     config: ConfigOpt = None,
 ) -> None:
-    """Mark grammar you already know, so planning starts at the right place."""
+    """Mark grammar (and words) you already know, so planning starts at the right place."""
     from .syllabus import load_syllabus
 
     cfg = _cfg(config)
@@ -379,12 +383,20 @@ def state_assume(
         except KeyError:
             raise typer.BadParameter(f"{through!r} is not a {lang} syllabus id or band") from None
     if ids:
-        chosen += [syl.get(i.strip()).id for i in ids.split(",") if i.strip()]
-    if not chosen:
-        raise typer.BadParameter("give --through or --ids")
+        try:
+            chosen += [syl.get(i.strip()).id for i in ids.split(",") if i.strip()]
+        except KeyError as e:
+            raise typer.BadParameter(f"{e.args[0]!r} is not a {lang} syllabus id") from None
+    known_words = [w.strip() for w in (words or "").split(",") if w.strip()]
+    if not chosen and not known_words:
+        raise typer.BadParameter("give --through, --ids, or --words")
     with _state(cfg) as st:
-        added = st.assume_grammar(lang, chosen)
-    typer.echo(f"Marked {added} new point(s) as known ({len(chosen)} given).")
+        added = st.assume_grammar(lang, chosen) if chosen else 0
+        added_words = st.assume_words(lang, known_words) if known_words else 0
+    if chosen:
+        typer.echo(f"Marked {added} new point(s) as known ({len(chosen)} given).")
+    if known_words:
+        typer.echo(f"Marked {added_words} new word(s) as known ({len(known_words)} given).")
 
 
 @state_app.command("show")
@@ -847,6 +859,104 @@ def course_adopt(
     typer.echo(
         f'Use --course {name}, export COMENIUS_COURSE={name}, or put default_course = "{name}" '
         "at the top of comenius.toml."
+    )
+
+
+@app.command()
+def intake(
+    course: Annotated[
+        str | None,
+        typer.Option("--course", help="Course to set up (created on accept if it's new)."),
+    ] = None,
+    lang: Annotated[
+        str | None, typer.Option(help="Language (es, zh); required for a new course.")
+    ] = None,
+    learner_name: Annotated[
+        str | None, typer.Option("--learner-name", help="What to call the learner.")
+    ] = None,
+    no_audio: Annotated[
+        bool, typer.Option("--no-audio", help="Show probe sentences instead of playing them.")
+    ] = False,
+    provider: Annotated[
+        str | None, typer.Option(help="TTS provider for probe audio (default: [tts] provider).")
+    ] = None,
+    model: Annotated[str | None, typer.Option(help="Model (default: [llm] model).")] = None,
+    max_turns: Annotated[int, typer.Option(help="Learner replies before a proposal.")] = 20,
+    max_probes: Annotated[int, typer.Option(help="Target-language probes at most.")] = 10,
+    config: ConfigOpt = None,
+) -> None:
+    """Interview a learner, probe their level, and propose a course setup to review.
+
+    A short chat (English, then a few probes in the target language) ends in a
+    proposal: known grammar and words, queue topics, and [lesson], [schedule] and
+    [review] settings. You see it with the exact course.toml diff and the commands it
+    would run, then accept, edit it in $EDITOR, re-probe, or quit. Nothing is written
+    before you accept.
+    """
+    from .config import course_config, course_root
+    from .intake import IntakeSession, Limits
+    from .intake.setup import existing_state
+    from .intake.terminal import TerminalIntake
+    from .llm import make_backend
+    from .tts import TTSError
+
+    name = course or _course
+    if not name:
+        raise typer.BadParameter("give --course NAME")
+    shared = _shared(config)
+    base = Config.model_validate(shared)
+    try:
+        exists = (course_root(base.courses_dir, name) / "course.toml").exists()
+        cfg = course_config(shared, name) if exists else None
+    except ConfigError as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(1) from None
+    if cfg is None:
+        if not lang:
+            raise typer.BadParameter(f"course {name} is new: give --lang")
+        cfg = base.model_copy(update={"lang": lang, "course": name})
+        background = "a new course: nothing recorded yet."
+    else:
+        lang = _lang(cfg, lang)
+        grammar, words, queued, lessons = existing_state(cfg)
+        background = (
+            f"{lessons} lesson(s) recorded, {len(grammar)} grammar point(s) and {len(words)} "
+            f"word(s) already known, queue: {', '.join(sorted(queued)) or 'empty'}."
+        )
+    audio = None
+    if not no_audio:
+        from .intake.audio import ProbeAudio
+
+        try:
+            audio = ProbeAudio(cfg, provider)
+        except TTSError as e:
+            typer.echo(f"No probe audio ({e}); showing text instead.", err=True)
+    backend = make_backend(cfg.llm)
+    session = IntakeSession(
+        lang=lang,
+        backend=backend,
+        model=model or cfg.llm.model,
+        learner=learner_name or "the learner",
+        limits=Limits(max_turns=max_turns, max_probes=max_probes),
+        background=background,
+    )
+    ui = TerminalIntake(session, shared=shared, course=name, audio=audio, say=typer.echo)
+    try:
+        ui.run()
+    finally:
+        typer.echo(_usage_line(backend.usage))
+
+
+def _usage_line(usage: list[dict]) -> str:
+    fields = ("input_tokens", "output_tokens", "cache_creation_input_tokens")
+    total = {k: sum(c.get(k, 0) for c in usage) for k in (*fields, "cache_read_input_tokens")}
+    cost = sum(c.get("cost_usd", 0) for c in usage)
+    return (
+        f"LLM: {len(usage)} call(s), {total['input_tokens']:,} input "
+        f"(+{total['cache_creation_input_tokens']:,} cache write, "
+        f"{total['cache_read_input_tokens']:,} cache read), "
+        f"{total['output_tokens']:,} output tokens"
+        + (f", ~${cost:.2f} API-equivalent" if cost else "")
     )
 
 

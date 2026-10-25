@@ -172,6 +172,45 @@ Each lesson number counts only lessons in the same language, so even a single st
 database with two languages keeps their review schedules apart. Older databases are
 renumbered automatically; a single-language one is unchanged.
 
+#### Intake: placement and settings from a short conversation
+
+```sh
+uv run comenius intake --course learner-es --learner-name Sam          # existing course
+uv run comenius intake --course pat-es --lang es --provider polly  # new course, Polly audio
+```
+
+The intake asks the learner a few things in English: goals, past study, the situations
+they care about, how they'll listen, and how much English help they want. Then it runs
+up to 10 probes in the target language. Each probe tests one syllabus point, built from
+that point's examples. The kinds are **listen** (the sentence is played and the learner
+says what it means), **say it** (translate an English sentence, typed or dictated) and
+**respond** (answer a question). The probes run a binary search over the syllabus
+order, then check for gaps below the level it finds. Translations are graded without
+the model, up to accents, case, punctuation and a small typo (for Chinese, typed pinyin
+also counts). The model grades only English meanings and free replies. After at most 20
+replies the intake must make its proposal.
+
+The proposal covers known grammar (gaps allowed), likely-known words, queue situations,
+dialect and voice notes, `[lesson]`, `[schedule]` and `[review]` settings, and a
+rationale that cites the probes. It is shown with the exact `course.toml` diff and the
+commands it stands for (`state assume --ids/--through/--words`, `queue add`). From there
+you can **accept**, **edit** (opens the proposal YAML in `$EDITOR`, then validates it
+again), **re-probe** (go back to the conversation with a little more budget), or
+**quit**. Nothing is written until you accept. Then it writes `course.toml`, updates the
+state (through `[storage]` if the course has it), and saves the transcript, probes,
+proposal and edits to `courses/<name>/intake/<timestamp>.json` (also in storage). It
+leaves `[schedule] enabled` alone. On AWS the `course.toml` change takes effect at the
+next deploy.
+
+Probe audio uses the course's TTS settings (`--provider` overrides them; `pool` picks a
+native voice) and plays with `afplay`, `ffplay` or `aplay`. Use `--no-audio` to show the
+text instead. While a probe is open, `/replay` plays it again, `/show` shows its text
+(this is logged), `/propose` ends the conversation now, and `/quit` exits. A full intake
+on `claude-code` with Opus took about 17 model calls and 2 minutes. That was about 89k
+input tokens (almost all of it cached) and 7k output tokens, about $0.44 at API prices.
+The conversation engine (`comenius.intake.engine`) doesn't do any terminal I/O, so a
+web chat can reuse it.
+
 `comenius cost` totals the course's `cost.jsonl`: LLM tokens per model (as the API, or
 Claude Code, reports them) and characters sent to each TTS provider (cache hits are free).
 

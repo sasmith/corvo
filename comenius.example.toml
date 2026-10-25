@@ -86,6 +86,12 @@ review_items = 5              # due items reviewed per lesson
 new_grammar_points = 1        # syllabus points introduced per planned lesson
 queue_words_per_lesson = 3    # queued words required per planned lesson
 
+[review]                      # flashcards on the lesson page (FSRS)
+new_per_day = 20              # new cards a day, in lesson order; 0 = no limit
+new_cards_from = "listened"   # "listened": only lessons marked Listened; "published": any
+                              # generated lesson, so cards can come before the audio
+desired_retention = 0.9
+
 [anki]
 url = "http://127.0.0.1:8765"  # AnkiConnect, for `comenius anki push`
 

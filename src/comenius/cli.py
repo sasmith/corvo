@@ -980,7 +980,8 @@ def _echo_review_stats(cfg: Config, store, entries: list) -> None:
     )
     typer.echo(
         f"Flashcards: {st.due} due, {st.reviews_today} reviewed today, "
-        f"{st.new_today}/{cfg.review.new_per_day} new today ({st.new_waiting} waiting), "
+        f"{st.new_today}/{cfg.review.new_per_day or 'unlimited'} new today "
+        f"({st.new_waiting} waiting), "
         f"retention {retention}; {st.reviewed_cards} cards started"
     )
 

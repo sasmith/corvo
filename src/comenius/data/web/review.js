@@ -107,8 +107,14 @@
         if (s.state === REVIEW) due++; else learning++;
       }
     }
-    const fresh = Math.max(0, Math.min(waiting, deck.settings.new_per_day - newToday));
+    const fresh = Math.max(0, Math.min(waiting, newLimit(deck) - newToday));
     return { due, learning, fresh, total: due + learning + fresh };
+  }
+
+  // new_per_day <= 0 means no daily limit on new cards.
+  function newLimit(deck) {
+    const n = deck.settings.new_per_day;
+    return n > 0 ? n : Infinity;
   }
 
   // The next card to show, or null when the session is done. Order: learning steps that
@@ -134,7 +140,7 @@
     }
     if (learning) return learning;
     if (review) return review;
-    if (newToday < deck.settings.new_per_day) {
+    if (newToday < newLimit(deck)) {
       for (const c of deck.cards) {
         if (!c.state && c.id !== skip && !touched.has(c.note)) return c;
       }

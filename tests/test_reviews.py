@@ -106,12 +106,21 @@ def _deck(script, tmp_path, store, cfg):
     return notes
 
 
+def test_view_can_introduce_cards_before_listening(script, tmp_path, store):
+    cfg = _cfg()
+    cfg.review.new_cards_from = "published"
+    notes = _deck(script, tmp_path, store, cfg)
+    view = reviews.review_view(cfg, store, [script.id], set())
+    ids = [c["id"] for c in view["cards"]]
+    assert ids == [n.card_ids()[0] for n in notes] + [n.card_ids()[1] for n in notes]
+
+
 def test_view_introduces_cards_from_listened_lessons_in_order(script, tmp_path, store):
     cfg = _cfg()
     notes = _deck(script, tmp_path, store, cfg)
     view = reviews.review_view(cfg, store, [script.id], set())
     assert view["cards"] == []  # not marked Listened: nothing to learn yet
-    assert view["settings"]["new_per_day"] == 10
+    assert view["settings"]["new_per_day"] == 20
     assert view["settings"]["fsrs"]["request_retention"] == 0.9
 
     view = reviews.review_view(cfg, store, [script.id], {script.id})
@@ -259,6 +268,27 @@ def test_page_queue_limits_new_cards_and_buries_siblings():
     # because its sibling was introduced today.
     assert out["shown"] == ["n0/0", "n1/0", "n2/0"]
     assert out["after"]["total"] == 0
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+def test_page_queue_without_a_daily_new_card_limit():
+    deck = {
+        "settings": {"fsrs": srs.Settings().to_json(), "new_per_day": 0, "day_starts_at": 4},
+        "cards": [{"id": f"n{i}/0", "note": f"n{i}", "ord": 0, "state": None} for i in range(30)],
+    }
+    js = """
+    const R = require(process.argv[1] + "/review.js");
+    const deck = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    process.stdout.write(JSON.stringify(R.counts(deck, Number(process.argv[2]))));
+    """
+    proc = subprocess.run(
+        ["node", "-e", js, str(WEB), str(T0)],
+        input=json.dumps(deck),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert json.loads(proc.stdout)["fresh"] == 30
 
 
 # -- the API ----------------------------------------------------------------------

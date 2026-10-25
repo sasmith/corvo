@@ -216,7 +216,8 @@ def review_view(
 ) -> dict[str, Any]:
     """GET .../review: settings, and the cards the page may show, in introduction order.
 
-    New cards come only from lessons marked Listened, lesson by lesson, each lesson's
+    New cards come from lessons marked Listened (or from every published lesson when
+    `review.new_cards_from = "published"`), lesson by lesson, each lesson's
     recognition/listening cards before its production cards. Cards already reviewed come
     whatever lesson they're from.
     """
@@ -250,11 +251,12 @@ def review_view(
     by_lesson: dict[str, list[Any]] = {}
     for lesson, note in deck.notes:
         by_lesson.setdefault(lesson, []).append(note)
+    from_all = cfg.review.new_cards_from == "published"
     for lesson in published:
         notes = by_lesson.get(lesson, [])
         for ord_ in (0, 1):
             for note in notes:
-                if lesson in listened or f"{note.guid}/{ord_}" in states:
+                if from_all or lesson in listened or f"{note.guid}/{ord_}" in states:
                     add(lesson, note, ord_)
     return {
         "settings": {

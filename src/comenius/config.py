@@ -305,7 +305,14 @@ class ScheduleConfig(BaseModel):
 class ReviewConfig(BaseModel):
     """Flashcard review on the lesson page (cards.py, srs.py, reviews.py)."""
 
-    new_per_day: int = Field(10, description="New cards introduced per day, in lesson order.")
+    new_per_day: int = Field(
+        20, description="New cards introduced per day, in lesson order. 0 means no limit."
+    )
+    new_cards_from: Literal["listened", "published"] = Field(
+        "listened",
+        description="Which lessons new cards come from: 'listened' (marked Listened on the page) "
+        "or 'published' (any generated lesson, so cards can be studied before listening).",
+    )
     desired_retention: float = Field(0.9, description="FSRS target probability of recall.")
     day_starts_at: int = Field(4, description="Hour a new review day begins (as in Anki).")
     timezone: str = Field(

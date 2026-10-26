@@ -169,6 +169,7 @@ _cache: dict[str, dict[str, Any] | None] = {}  # lessons don't change once publi
 def load_deck(cfg: Any, store: Any, lessons: list[str]) -> Deck:
     """The notes of these lessons (in this order), from their cards.json in storage."""
     deck = Deck()
+    current = media_base(cfg.feed)  # clips live under the feed, wherever it is now
     where = getattr(store, "bucket", None) or str(getattr(store, "root", id(store)))
     where += "/" + (getattr(store, "prefix", "") or "")
     for lid in lessons:
@@ -179,7 +180,7 @@ def load_deck(cfg: Any, store: Any, lessons: list[str]) -> Deck:
         doc = _cache[where + key]
         if doc is None:
             continue
-        deck.media[lid] = doc.get("media") or ""
+        deck.media[lid] = current or doc.get("media") or ""
         deck.notes += [(lid, n) for n in notes_from_doc(doc)]
     return deck
 

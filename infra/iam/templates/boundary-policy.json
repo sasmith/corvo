@@ -42,6 +42,16 @@
       "Effect": "Allow",
       "Action": ["polly:SynthesizeSpeech", "polly:DescribeVoices"],
       "Resource": "*"
+    },
+    {
+      "Sid": "SiteSendMail",
+      "Effect": "Allow",
+      "Action": ["ses:SendEmail", "ses:SendRawEmail"],
+      "Resource": [
+        "arn:aws:ses:${REGION}:${ACCOUNT}:identity/*",
+        "arn:aws:ses:${REGION}:${ACCOUNT}:configuration-set/${NAME}-*"
+      ],
+      "Condition": {"StringLike": {"ses:FromAddress": "*@${DOMAIN}"}}
     }
   ]
 }

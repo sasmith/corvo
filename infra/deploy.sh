@@ -17,4 +17,8 @@ cmd=${1:-deploy}
 export AWS_PROFILE="${CORVO_AWS_PROFILE:-$DEPLOY_PROFILE}" AWS_REGION="$REGION"
 toolkit=()
 case $cmd in deploy) toolkit=(--toolkit-stack-name "$TOOLKIT_STACK") ;; esac
-exec npx cdk "$cmd" -c target="$TARGET" ${toolkit[@]+"${toolkit[@]}"} "$@"
+# With a site there are two stacks (<Name> and <Name>Cert): act on both unless one is named.
+all=(--all)
+for a in "$@"; do case $a in "$NAME"*) all=() ;; esac; done
+case $cmd in deploy) ;; *) all=() ;; esac
+exec npx cdk "$cmd" -c target="$TARGET" ${toolkit[@]+"${toolkit[@]}"} ${all[@]+"${all[@]}"} "$@"

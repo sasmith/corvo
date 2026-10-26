@@ -431,6 +431,31 @@ def _signed_in(given: str) -> tuple[dict[str, Any] | None, str | None]:
     return user, None
 
 
+ORIGIN_HEADER = "x-corvo-origin"  # infra/stack.py: CloudFront adds it to every page request
+
+
+def _off_site(
+    method: str, path: str, event: dict[str, Any], headers: dict[str, str]
+) -> dict[str, Any] | None:
+    """With the site on (ORIGIN_SECRET and ENFORCE_ORIGIN, docs/DOMAIN.md), a request
+    that didn't come through CloudFront (no matching x-corvo-origin header) is sent to
+    the same path on PUBLIC_URL (GET/HEAD) or refused; None lets it through."""
+    import hmac
+
+    secret, public = env("ORIGIN_SECRET"), (env("PUBLIC_URL") or "").rstrip("/")
+    if not (secret and env("ENFORCE_ORIGIN")):
+        return None
+    if hmac.compare_digest(headers.get(ORIGIN_HEADER, "").encode(), secret.encode()):
+        return None
+    if method in ("GET", "HEAD") and public:
+        query = event.get("rawQueryString") or ""
+        # The path is our own (rawPath starts with "/"), so this stays on the site.
+        reply = _reply(308, "", "text/plain; charset=utf-8")
+        reply["headers"]["location"] = public + path + (f"?{query}" if query else "")
+        return reply
+    return _reply(403, {"error": f"use {public or 'the site'}"})
+
+
 def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     """The course page and its API, behind a Lambda function URL (payload format 2.0).
 
@@ -461,6 +486,8 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     method = http.get("method", "GET")
     path = event.get("rawPath") or http.get("path") or "/"
     headers = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
+    if (moved := _off_site(method, path, event, headers)) is not None:
+        return moved
     given = headers.get("authorization", "").removeprefix("Bearer ").strip()
 
     if path == "/" and method == "GET":

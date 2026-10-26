@@ -1191,10 +1191,11 @@ def cloud_clear(config: ConfigOpt = None) -> None:
 
 
 def _web_url(store, url: str | None, region: str | None = None) -> str | None:
-    """The page's base URL: --url, else the stack's WebUrl output (cached in storage)."""
+    """The page's base URL: --url, else the stack's PublicUrl (the site, docs/DOMAIN.md)
+    or WebUrl (the function URL) output (cached in storage)."""
     from .listened import WEB_URL_KEY
 
-    found = _stack_output(store, "WebUrl", WEB_URL_KEY, url, region)
+    found = _stack_output(store, ("PublicUrl", "WebUrl"), WEB_URL_KEY, url, region)
     return found.rstrip("/") if found else None
 
 
@@ -1202,11 +1203,12 @@ STACK_NAMES = ("Corvo", "Comenius")  # infra/targets.json: the new account's, th
 
 
 def _stack_output(
-    store, output: str, cache_key: str, given: str | None, region: str | None
+    store, output: str | tuple[str, ...], cache_key: str, given: str | None, region: str | None
 ) -> str | None:
     """`given`, else the output of the AWS stack $CORVO_STACK, else "Corvo", else the old
     "Comenius" (whichever the current credentials' account has; looked up, then cached
-    in storage)."""
+    in storage). Several output names: the first one the stack has."""
+    wanted = (output,) if isinstance(output, str) else output
     if given:
         store.put(cache_key, given.rstrip("/").encode())
         return given
@@ -1223,7 +1225,7 @@ def _stack_output(
             except Exception:
                 continue
             outputs = {o["OutputKey"]: o["OutputValue"] for o in stack.get("Outputs", [])}
-            if found := outputs.get(output):
+            if found := next((outputs[k] for k in wanted if outputs.get(k)), None):
                 store.put(cache_key, found.rstrip("/").encode())
                 return found
     except Exception:

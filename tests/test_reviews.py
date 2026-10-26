@@ -128,7 +128,10 @@ def test_view_introduces_cards_from_listened_lessons_in_order(script, tmp_path, 
     assert ids == [n.card_ids()[0] for n in notes] + [n.card_ids()[1] for n in notes]
     first = view["cards"][0]
     assert first["template"] == "recognition" and first["state"] is None
-    assert first["audio"] == "https://b/f/media/" + notes[0].audio
+    # Clips are served from wherever the feed is now (cards.load_deck), not where the
+    # lesson's cards.json says they were published.
+    base = "https://b.s3.us-east-2.amazonaws.com/f/media/"
+    assert first["audio"] == base + notes[0].audio
 
     # A card reviewed (say, imported from Anki) shows even when its lesson isn't Listened.
     reviews.sync(cfg, store, [_r(1, notes[2].card_ids()[1], 3, T0)], T0)

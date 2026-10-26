@@ -20,11 +20,35 @@ import aws_cdk as cdk
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import targets  # noqa: E402
-from stack import CorvoStack  # noqa: E402
+from stack import CertStack, CorvoStack, Site  # noqa: E402
 
 app = cdk.App()
 ctx = app.node.try_get_context
 target = targets.load(ctx("target"))
+synthesizer = cdk.DefaultStackSynthesizer
+# The public site (docs/DOMAIN.md) comes in two steps: once the domain's hosted zone
+# exists, the certificate stack (us-east-1); once its certificate ARN is in targets.json,
+# the distribution, DNS records and mail in the main stack.
+site = None
+if target.domain_name and target.zone_id:
+    CertStack(
+        app,
+        target.cert_stack,
+        domain=target.domain_name,
+        zone_id=target.zone_id,
+        env=cdk.Environment(account=target.account, region=targets.EDGE_REGION),
+        synthesizer=synthesizer(qualifier=target.qualifier),
+    )
+    if target.certificate_arn:
+        d = target.domain or {}
+        site = Site(
+            domain=target.domain_name,
+            zone_id=target.zone_id,
+            certificate_arn=target.certificate_arn,
+            dmarc_rua=d.get("dmarc_rua") or None,
+            mail_test_recipients=tuple(d.get("mail_test_recipients") or ()),
+            enforce_origin=bool(d.get("enforce_origin")),
+        )
 stack = CorvoStack(
     app,
     target.name,  # the stack id: the stack's resource names derive from it
@@ -36,8 +60,9 @@ stack = CorvoStack(
     operators=ctx("operators") or None,
     schedule=ctx("schedule") or "cron(0 6 * * ? *)",
     timezone=ctx("timezone") or "America/Los_Angeles",
+    site=site,
     env=cdk.Environment(account=target.account, region=target.region),
-    synthesizer=cdk.DefaultStackSynthesizer(qualifier=target.qualifier),
+    synthesizer=synthesizer(qualifier=target.qualifier),
 )
 # Every role the stack creates carries this boundary (infra/iam/templates/boundary-policy.json),
 # and the CloudFormation execution policy refuses to create roles without it.

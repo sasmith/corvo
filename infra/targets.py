@@ -27,7 +27,14 @@ from string import Template
 HERE = Path(__file__).resolve().parent
 TARGETS_FILE = HERE / "targets.json"
 TEMPLATES = HERE / "iam" / "templates"
-IAM_TEMPLATES = ("boundary-policy", "cfn-execution-policy", "deployer-policy", "operator-policy")
+EDGE_REGION = "us-east-1"  # CloudFront takes its certificates from this region only
+IAM_TEMPLATES = (
+    "boundary-policy",
+    "cfn-execution-policy",
+    "cfn-execution-site-policy",  # the public site's part (CloudFront, ACM, Route 53, SES)
+    "deployer-policy",
+    "operator-policy",
+)
 
 
 @dataclass(frozen=True)
@@ -43,6 +50,11 @@ class Target:
     trusted_user: str | None = None  # an IAM user in the account, or ...
     trusted_sso_permission_set: str | None = None  # ... an IAM Identity Center permission set
     operator_user: str | None = None  # IAM user given the operator policy (else a role)
+    # The public site (docs/DOMAIN.md): {"name": "heycorvo.com", "zone_id": "Z…",
+    # "certificate_arn": "arn:aws:acm:us-east-1:…", "dmarc_rua": "you@example.com"}.
+    # zone_id comes with the domain's registration; certificate_arn is the output of the
+    # <Name>Cert stack (us-east-1), which deploys first.
+    domain: dict | None = None
 
     # Derived names --------------------------------------------------------------------
     @property
@@ -87,6 +99,22 @@ class Target:
         return self.operator_role or self.source_profile
 
     @property
+    def domain_name(self) -> str:
+        return (self.domain or {}).get("name", "")
+
+    @property
+    def zone_id(self) -> str:
+        return (self.domain or {}).get("zone_id") or ""
+
+    @property
+    def certificate_arn(self) -> str:
+        return (self.domain or {}).get("certificate_arn") or ""
+
+    @property
+    def cert_stack(self) -> str:
+        return f"{self.name}Cert"
+
+    @property
     def feed_buckets(self) -> list[str]:
         return sorted({f.strip("/").split("/", 1)[0] for f in self.extra_feeds})
 
@@ -109,6 +137,9 @@ class Target:
             "OPERATOR_USER": self.operator_user or "",
             "OPERATOR_ROLE": self.operator_role or "",
             "OPERATOR_PROFILE": self.operator_profile,
+            "DOMAIN": self.domain_name,
+            "EDGE_REGION": EDGE_REGION if self.domain_name else "",
+            "CERT_STACK": self.cert_stack if self.domain_name else "",
         }
 
     # IAM documents ---------------------------------------------------------------------
@@ -118,11 +149,18 @@ class Target:
             "REGION": self.region,
             "NAME": self.name,
             "SLUG": self.slug,
+            "EDGE_REGION": EDGE_REGION,
+            # Without a domain, the site statements name one that can't exist.
+            "DOMAIN": self.domain_name or "no-domain.invalid",
         }
 
     def iam_policy(self, template: str) -> dict:
         text = Template((TEMPLATES / f"{template}.json").read_text()).substitute(self._subst())
         doc = json.loads(text)
+        if not self.domain_name:  # the public site's statements (Sid Site*) need a domain
+            doc["Statement"] = [
+                s for s in doc["Statement"] if not s.get("Sid", "").startswith("Site")
+            ]
         buckets = [self.data_bucket, *self.feed_buckets]
         arns = [a for b in buckets for a in (f"arn:aws:s3:::{b}", f"arn:aws:s3:::{b}/*")]
         for stmt in doc["Statement"]:

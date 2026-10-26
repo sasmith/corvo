@@ -186,7 +186,8 @@
       "Resource": [
         "arn:aws:iam::${ACCOUNT}:role/*",
         "arn:aws:iam::${ACCOUNT}:policy/${NAME}Boundary",
-        "arn:aws:iam::${ACCOUNT}:policy/${NAME}CfnExecution"
+        "arn:aws:iam::${ACCOUNT}:policy/${NAME}CfnExecution",
+        "arn:aws:iam::${ACCOUNT}:policy/${NAME}CfnExecutionSite"
       ]
     }
   ]

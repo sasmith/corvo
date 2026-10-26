@@ -31,7 +31,11 @@ def episodes(out_dir: Path) -> list[dict[str, Any]]:
     return [e for e in manifest.load(out_dir) if "lesson.mp3" in e.get("files", {})]
 
 
-def feed_xml(entries: list[dict[str, Any]], cfg: FeedConfig, base: str) -> str:
+def feed_xml(
+    entries: list[dict[str, Any]], cfg: FeedConfig, base: str, new_feed_url: str | None = None
+) -> str:
+    """The RSS. `new_feed_url`: where this feed moved (itunes:new-feed-url), for a copy
+    left at an old URL (FeedConfig.mirrors)."""
     items: list[str] = []
     for meta in entries:
         lid = meta["id"]
@@ -61,6 +65,11 @@ def feed_xml(entries: list[dict[str, Any]], cfg: FeedConfig, base: str) -> str:
             "    </item>"
         )
     now = format_datetime(datetime.now(UTC))
+    moved = (
+        f"    <itunes:new-feed-url>{escape(new_feed_url)}</itunes:new-feed-url>\n"
+        if new_feed_url
+        else ""
+    )
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">\n'
@@ -70,13 +79,16 @@ def feed_xml(entries: list[dict[str, Any]], cfg: FeedConfig, base: str) -> str:
         f"    <description>{escape(cfg.description)}</description>\n"
         "    <language>en</language>\n"
         f"    <lastBuildDate>{now}</lastBuildDate>\n"
+        f"{moved}"
         f"    <itunes:author>{escape(cfg.author)}</itunes:author>\n"
         "    <itunes:block>Yes</itunes:block>\n"
         "    <itunes:type>serial</itunes:type>\n" + "\n".join(items) + "\n  </channel>\n</rss>\n"
     )
 
 
-def build_feed(out_dir: Path, site_dir: Path, cfg: FeedConfig, base: str) -> Path:
+def build_feed(
+    out_dir: Path, site_dir: Path, cfg: FeedConfig, base: str, new_feed_url: str | None = None
+) -> Path:
     """`base` is the public URL the site is served from (see FeedConfig.public_url)."""
     site_dir.mkdir(parents=True, exist_ok=True)
     entries = [e for e in episodes(out_dir) if (out_dir / e["id"] / "lesson.mp3").exists()]
@@ -88,5 +100,5 @@ def build_feed(out_dir: Path, site_dir: Path, cfg: FeedConfig, base: str) -> Pat
         if (lesson_dir / "transcript.txt").exists():
             shutil.copy2(lesson_dir / "transcript.txt", site_dir / f"{lid}.txt")
     feed = site_dir / "feed.xml"
-    feed.write_text(feed_xml(entries, cfg, base), encoding="utf-8")
+    feed.write_text(feed_xml(entries, cfg, base, new_feed_url), encoding="utf-8")
     return feed

@@ -56,6 +56,12 @@ upsert_role() {  # name description policy
 
 upsert_policy "${NAME}Boundary" "$RENDERED/boundary-policy.json" "Max permissions for roles the $NAME stack creates"
 upsert_policy "${NAME}CfnExecution" "$RENDERED/cfn-execution-policy.json" "CloudFormation execution policy for the $NAME CDK stack"
+EXEC_POLICIES="$ARN/${NAME}CfnExecution"
+if [ -n "$DOMAIN" ]; then  # the public site (docs/DOMAIN.md); one policy can't hold it all
+  upsert_policy "${NAME}CfnExecutionSite" "$RENDERED/cfn-execution-site-policy.json" \
+    "CloudFormation execution policy for the $NAME site: CloudFront, ACM, Route 53, SES"
+  EXEC_POLICIES="$EXEC_POLICIES,$ARN/${NAME}CfnExecutionSite"
+fi
 upsert_policy "${NAME}Deploy" "$RENDERED/deployer-policy.json" "Deploy the $NAME stack through the $QUALIFIER CDK bootstrap roles"
 upsert_policy "${NAME}Operator" "$RENDERED/operator-policy.json" "Day-to-day $NAME use: course data, API keys, trigger runs"
 
@@ -74,7 +80,12 @@ eval "$(aws configure export-credentials --format env)"
 unset AWS_PROFILE
 npx cdk bootstrap "aws://$ACCOUNT/$REGION" \
   --qualifier "$QUALIFIER" --toolkit-stack-name "$TOOLKIT_STACK" \
-  --cloudformation-execution-policies "$ARN/${NAME}CfnExecution"
+  --cloudformation-execution-policies "$EXEC_POLICIES"
+if [ -n "$EDGE_REGION" ]; then  # the site's certificate stack deploys to us-east-1
+  npx cdk bootstrap "aws://$ACCOUNT/$EDGE_REGION" \
+    --qualifier "$QUALIFIER" --toolkit-stack-name "$TOOLKIT_STACK" \
+    --cloudformation-execution-policies "$EXEC_POLICIES"
+fi
 unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_CREDENTIAL_EXPIRATION
 
 set_profile() {  # profile role

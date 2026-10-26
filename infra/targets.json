@@ -24,7 +24,16 @@
       "admin_profile": "corvo-admin",
       "source_profile": "corvo-admin",
       "trusted_sso_permission_set": "CorvoAdmin",
-      "operator_user": null
+      "operator_user": null,
+      "domain": {
+        "_doc": "docs/DOMAIN.md. zone_id: the hosted zone Route 53 made at registration. certificate_arn: the CorvoCert stack's CertificateArn output (us-east-1).",
+        "name": "heycorvo.com",
+        "zone_id": null,
+        "certificate_arn": null,
+        "dmarc_rua": "admin@example.com",
+        "mail_test_recipients": ["admin@example.com"],
+        "enforce_origin": false
+      }
     }
   }
 }

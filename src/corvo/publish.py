@@ -35,6 +35,7 @@ class PublishResult:
     feed_url: str
     uploaded: list[str] = field(default_factory=list)
     unchanged: list[str] = field(default_factory=list)
+    mirrors: list[str] = field(default_factory=list)  # the copies' feed URLs (FeedConfig.mirrors)
 
 
 def _client(cfg: FeedConfig) -> Any:
@@ -45,11 +46,32 @@ def _client(cfg: FeedConfig) -> Any:
     return boto3.client("s3", endpoint_url=cfg.endpoint_url, region_name=cfg.region)
 
 
+def _mirror_client(main: FeedConfig, mirror: FeedConfig, client: Any | None) -> Any:
+    """The given client serves a mirror on the same endpoint; else one of its own."""
+    if client is not None and mirror.endpoint_url == main.endpoint_url:
+        return client
+    return _client(mirror)
+
+
 def _md5(path: Path) -> str:
     return hashlib.md5(path.read_bytes()).hexdigest()
 
 
 def publish(out_dir: Path, cfg: FeedConfig, client: Any | None = None) -> PublishResult:
+    """Sync the site to the feed's bucket, then to each mirror (FeedConfig.mirrors)."""
+    result = _publish_site(out_dir, cfg, client)
+    for mcfg, m in cfg.mirror_configs():
+        moved_to = result.feed_url if m.moved else None
+        copy = _publish_site(out_dir, mcfg, _mirror_client(cfg, mcfg, client), moved_to)
+        result.mirrors.append(copy.feed_url)
+        result.uploaded += copy.uploaded
+        result.unchanged += copy.unchanged
+    return result
+
+
+def _publish_site(
+    out_dir: Path, cfg: FeedConfig, client: Any | None, new_feed_url: str | None = None
+) -> PublishResult:
     if not cfg.bucket:
         raise PublishError("Set [feed] bucket and prefix in corvo.toml")
     s3 = client or _client(cfg)
@@ -58,7 +80,7 @@ def publish(out_dir: Path, cfg: FeedConfig, client: Any | None = None) -> Publis
         # LocationConstraint is None for us-east-1. Needs s3:GetBucketLocation.
         region = s3.get_bucket_location(Bucket=cfg.bucket)["LocationConstraint"] or "us-east-1"
     base = cfg.public_url(region)
-    feed = build_feed(out_dir, cfg.site_dir, cfg, base)
+    feed = build_feed(out_dir, cfg.site_dir, cfg, base, new_feed_url)
     prefix = cfg.prefix.strip("/")
 
     remote: dict[str, str] = {}
@@ -93,12 +115,30 @@ def publish_lessons(
     cfg: FeedConfig,
     client: Any | None = None,
 ) -> PublishResult:
-    """Upload just these lessons' files, then feed.xml listing every manifest entry.
+    """Upload just these lessons' files, then feed.xml listing every manifest entry;
+    the same again for each mirror (FeedConfig.mirrors).
 
     For runs where only the new lesson is on local disk (Lambda): the other
     episodes' files are already in the bucket, and the feed needs only the
     manifest. feed.xml goes last, as in `publish`.
     """
+    result = _publish_lessons(lesson_dirs, entries, cfg, client)
+    for mcfg, m in cfg.mirror_configs():
+        moved_to = result.feed_url if m.moved else None
+        s3 = _mirror_client(cfg, mcfg, client)
+        copy = _publish_lessons(lesson_dirs, entries, mcfg, s3, moved_to)
+        result.mirrors.append(copy.feed_url)
+        result.uploaded += copy.uploaded
+    return result
+
+
+def _publish_lessons(
+    lesson_dirs: list[Path],
+    entries: list[dict[str, Any]],
+    cfg: FeedConfig,
+    client: Any | None,
+    new_feed_url: str | None = None,
+) -> PublishResult:
     if not cfg.bucket:
         raise PublishError("Set [feed] bucket and prefix")
     s3 = client or _client(cfg)
@@ -125,7 +165,9 @@ def publish_lessons(
         clips = sorted((lesson_dir / "media").glob("*.mp3"))
         put_media(cfg, {p.name: p.read_bytes() for p in clips}, client=s3)
     with_audio = [e for e in entries if "lesson.mp3" in e.get("files", {})]
-    result.uploaded.append(put("feed.xml", feed_xml(with_audio, cfg, base).encode("utf-8")))
+    result.uploaded.append(
+        put("feed.xml", feed_xml(with_audio, cfg, base, new_feed_url).encode("utf-8"))
+    )
     return result
 
 

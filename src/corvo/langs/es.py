@@ -62,6 +62,30 @@ FIXED_STARTS = frozenset(
     }
 )  # fmt: skip
 
+# Spanish words spelled like an English word. Said alone (a one- or two-word clip), a
+# multilingual voice tends to read them as English ("doctor"), so short clips get a
+# Spanish carrier as context (SHORT_CLIP_CONTEXT); `corvo timeline --short-clips` lists
+# the ones a lesson has.
+ENGLISH_HOMOGRAPHS = frozenset(
+    """
+    a actor animal area auto bar base cable cafe canal capital central cereal chef chocolate
+    civil club collar color come con control cruel dental doctor drama error final fin
+    general gas gel golf hamster hospital hotel horrible humor idea ideal industrial
+    internet jaguar legal local mama mango mar me menu metal mental mineral moral motor
+    natural no normal once opera original pan papa par piano pie pin plan plural popular
+    radio rural sandwich simple sin social sofa solar son sub taxi terrible total
+    tractor tropical union usual van virus vital
+    """.split()
+)
+
+# Context for a target-language clip of one or two words (ElevenLabs previous_text and
+# next_text: heard, not spoken). With it a lone "doctor" comes out Spanish; measured on
+# three voices with Whisper language ID (P(en) from ~0.97 to under 0.3, like native voices).
+SHORT_CLIP_CONTEXT = (
+    "Muy bien. Ahora vamos a repasar algunas palabras en español. La siguiente palabra es:",
+    "Muy bien. Ahora, la siguiente palabra en español.",
+)
+
 TENS = frozenset({"treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"})
 NUMBERS = TENS | frozenset(
     """
@@ -108,6 +132,8 @@ class Spanish(Language):
     number_joiner = "y"
     function_words = FUNCTION_WORDS
     gender_cue_pool = GENDER_CUES
+    english_homographs = ENGLISH_HOMOGRAPHS
+    short_clip_context = SHORT_CLIP_CONTEXT
 
     def syllables(self, text: str) -> int:
         return spanish_syllables(text)

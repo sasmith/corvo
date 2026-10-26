@@ -94,6 +94,13 @@ class Language:
     function_words: frozenset[str] = frozenset()
     # Nouns with a surprising gender ("el mapa"), rotated through gender drills.
     gender_cue_pool: tuple[str, ...] = ()
+    # Words spelled like English ones (accents folded), which a multilingual voice may
+    # read as English when said alone; and the (previous, next) text given as context to
+    # target-language clips of `short_clip_words` words or fewer so they're voiced in
+    # this language. Empty: no carrier.
+    english_homographs: frozenset[str] = frozenset()
+    short_clip_context: tuple[str, str] = ("", "")
+    short_clip_words = 2
     # Characters that must not appear in English fields (read by the English narrator).
     non_english_marks: frozenset[str] = frozenset("¿¡ñÑ")
     # Default voices by provider (role -> voice) for single-provider mode; a provider

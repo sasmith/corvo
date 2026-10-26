@@ -10,7 +10,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from .config import LessonConfig
-from .langs import Language, get_language
+from .langs import Language, fold_accents, get_language
 from .langs.es import BOUND_WORDS as _ES_BOUND_WORDS
 from .schema import (
     NO_CONTEXT,
@@ -269,6 +269,22 @@ class _Builder:
             next=dialog[i + 1].text if i + 1 < len(dialog) else "",
         )
 
+    def clip_context(self, lang: str, text: str, context: SpeechContext) -> SpeechContext:
+        """A short target-language clip ("doctor") gets the language's carrier as the
+        context it lacks, so a multilingual voice doesn't read it as English."""
+        lng = self.language
+        prev, nxt = lng.short_clip_context
+        if (
+            lang != self.lang
+            or not (prev or nxt)
+            or context.slice_of
+            or len(lng.words(text)) > lng.short_clip_words
+        ):
+            return context
+        return context.model_copy(
+            update={"previous": context.previous or prev, "next": context.next or nxt}
+        )
+
     def say(
         self,
         kind: SegmentKind,
@@ -281,6 +297,7 @@ class _Builder:
         pause_after: float = 0.0,
         context: SpeechContext = NO_CONTEXT,
     ) -> Segment:
+        context = self.clip_context(lang, text, context)
         d = self.dur(voice, lang, text, rate, tempo, context)
         terms = self.native(lang, text)
         seg = Segment(
@@ -322,6 +339,7 @@ class _Builder:
     def learner_pause_for(
         self, voice: str, text: str, rate: float = 1.0, context: SpeechContext = NO_CONTEXT
     ) -> float:
+        context = self.clip_context(self.lang, text, context)  # the clip that will be said
         return self.cfg.learner_pause(self.dur(voice, self.lang, text, rate, context=context))
 
     def prompt_then_answer(
@@ -335,6 +353,18 @@ class _Builder:
         prompt_context: SpeechContext = NO_CONTEXT,
     ) -> None:
         """Cue, learner pause sized to the answer, then the answer."""
+        lng = self.language
+        if (
+            prompt_lang == NARRATOR_LANG
+            and lng.tokens(prompt)
+            and (
+                [fold_accents(t) for t in lng.tokens(prompt)]
+                == [fold_accents(t) for t in lng.tokens(answer)]
+            )
+        ):
+            # A cognate ("doctor" -> "doctor"): say which language the answer is in, so
+            # the cue and the answer don't sound like the same word twice.
+            prompt = f"{prompt.rstrip('.!?')}, in {lng.name}"
         pause = self.learner_pause_for(answer_voice, answer)
         self.say(kind, prompt_voice, prompt_lang, prompt, pause_after=pause, context=prompt_context)
         self.say("drill_answer", answer_voice, self.lang, answer, pause_after=self.cfg.step_gap_s)
@@ -635,3 +665,20 @@ def build_timeline(
         duration_s=round(b.clock, 3),
         stings=b.stings,
     )
+
+
+def short_clips(timeline: Timeline, lang: str) -> list[tuple[Segment, bool]]:
+    """Target-language segments short enough (`Language.short_clip_words`) that a
+    multilingual voice may guess the wrong language, each with whether it's spelled like
+    an English word ("doctor"). Build-up fragments are left out: they're cut from the
+    whole line."""
+    lng = get_language(lang)
+    out = []
+    for seg in timeline.segments:
+        if seg.lang != lang or seg.context.slice_of:
+            continue
+        toks = lng.tokens(seg.text)
+        if not toks or len(toks) > lng.short_clip_words:
+            continue
+        out.append((seg, any(fold_accents(t) in lng.english_homographs for t in toks)))
+    return out

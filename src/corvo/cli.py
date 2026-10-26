@@ -152,13 +152,30 @@ def timeline(
     buildup: Annotated[
         bool, typer.Option(help="Print each dialog line's build-up fragments, for review.")
     ] = False,
+    short_clips: Annotated[
+        bool,
+        typer.Option(
+            "--short-clips",
+            help="List target-language clips of one or two words (marking those spelled like "
+            "English words) and the context they're voiced with.",
+        ),
+    ] = False,
     config: ConfigOpt = None,
 ) -> None:
     """Preview a lesson's structure using estimated durations (no TTS)."""
     from .sequence import build_timeline, buildup_fragments
+    from .sequence import short_clips as find_short_clips
 
     cfg = _cfg(config)
     script = _load_script(lesson)
+    if short_clips:
+        clips = find_short_clips(build_timeline(script, cfg.lesson), script.lang)
+        for seg, english in clips:
+            mark = "EN-homograph" if english else ""
+            ctx = "carrier" if seg.context.previous or seg.context.next else "NO CONTEXT"
+            typer.echo(f"{_mmss(seg.start_s):>6} {seg.kind:<12} {seg.text:<20} {mark:<13} {ctx}")
+        typer.echo(f"{len(clips)} short clips, {sum(e for _, e in clips)} spelled like English")
+        return
     if buildup:
         for i, line in enumerate(script.dialog):
             source = "chunks" if line.chunks else "rules"

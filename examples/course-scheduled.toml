@@ -10,7 +10,7 @@ region = "us-east-2"
 prefix = "feeds/<random>"   # python -c "import secrets; print(secrets.token_urlsafe(16))"
 
 # State, rendered lessons, cost log, and the TTS cache live in S3, so the scheduled
-# worker and `comenius --course learner-es ...` here see the same course.
+# worker and `corvo --course learner-es ...` here see the same course.
 [storage]
 url = "s3://comenius-data-<account>-us-east-2/data"
 region = "us-east-2"

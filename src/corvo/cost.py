@@ -2,7 +2,7 @@
 
 One JSON object per line in the course's cost.jsonl (`cost_log` in config; unset
 outside courses means no log). Prices change and differ by plan, so the log keeps
-raw usage; `comenius cost` totals it.
+raw usage; `corvo cost` totals it.
 """
 
 from __future__ import annotations

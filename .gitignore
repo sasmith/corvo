@@ -8,7 +8,9 @@ __pycache__/
 /courses/
 /.cache/
 *.apkg
+corvo.toml
 comenius.toml
+corvo.local.toml
 comenius.local.toml
 .env
 cdk.out/

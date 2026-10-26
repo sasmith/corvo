@@ -79,7 +79,7 @@ def render_mp3(
     out_mp3: Path,
     *,
     title: str,
-    artist: str = "Comenius",
+    artist: str = "Corvo",
     bitrate: str = "64k",
 ) -> float:
     out_mp3.parent.mkdir(parents=True, exist_ok=True)

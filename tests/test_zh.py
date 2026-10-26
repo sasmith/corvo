@@ -11,19 +11,19 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from comenius import generate
-from comenius.cli import app
-from comenius.config import Config, LLMConfig, PoolVoice, StateConfig, TTSConfig
-from comenius.langs import get_language
-from comenius.langs.zh import align_pinyin, ruby
-from comenius.planner import plan_next
-from comenius.schema import LessonScript, LessonSpec
-from comenius.sequence import build_timeline, buildup_fragments
-from comenius.speechrate import dialog_rates
-from comenius.state import LearnerState
-from comenius.syllabus import load_syllabus
-from comenius.validate import validate_script
-from comenius.voices import cast_for
+from corvo import generate
+from corvo.cli import app
+from corvo.config import Config, LLMConfig, PoolVoice, StateConfig, TTSConfig
+from corvo.langs import get_language
+from corvo.langs.zh import align_pinyin, ruby
+from corvo.planner import plan_next
+from corvo.schema import LessonScript, LessonSpec
+from corvo.sequence import build_timeline, buildup_fragments
+from corvo.speechrate import dialog_rates
+from corvo.state import LearnerState
+from corvo.syllabus import load_syllabus
+from corvo.validate import validate_script
+from corvo.voices import cast_for
 
 ROOT = Path(__file__).resolve().parent.parent
 ZH_FIXTURE = ROOT / "fixtures" / "lessons" / "zh-0001.json"
@@ -248,6 +248,7 @@ def test_placement_at_hsk2_plans_hsk3_with_vocabulary_note(tmp_path):
 
 def test_course_add_and_placement_from_the_cli(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("CORVO_COURSE", raising=False)
     monkeypatch.delenv("COMENIUS_COURSE", raising=False)
     runner = CliRunner()
 
@@ -259,7 +260,7 @@ def test_course_add_and_placement_from_the_cli(tmp_path, monkeypatch):
     run("course", "add", "friend-zh", "--lang", "zh")
     toml = tomllib.loads((tmp_path / "courses/friend-zh/course.toml").read_text())
     assert toml["lang"] == "zh" and toml["lesson"]["final_listen_syllables_per_s"] == 4.7
-    assert toml["feed"]["title"] == "Comenius: Chinese (friend-zh)"
+    assert toml["feed"]["title"] == "Corvo: Chinese (friend-zh)"
     assert "49 new point(s)" in run("--course", "friend-zh", "state", "assume", "--through", "HSK2")
     out = run("--course", "friend-zh", "state", "show")
     assert "next: zh.a2.potential_complements" in out
@@ -281,7 +282,7 @@ def test_pool_casts_mandarin_voices(zh_script):
 def test_polly_falls_back_to_neural_for_voices_without_the_engine():
     import io
 
-    from comenius.tts import PollyProvider
+    from corvo.tts import PollyProvider
 
     class NotSupported(Exception):
         pass
@@ -303,7 +304,7 @@ def test_polly_falls_back_to_neural_for_voices_without_the_engine():
 
 
 def test_pdf_has_pinyin_ruby_and_the_bundled_font(zh_script, tmp_path):
-    from comenius.pdf import FONTS, _data, render_pdf
+    from corvo.pdf import FONTS, _data, render_pdf
 
     data = json.loads(_data(zh_script))
     assert data["dialog"][0]["ruby"][:2] == [["你", "nǐ"], ["好", "hǎo"]]
@@ -317,7 +318,7 @@ def test_pdf_has_pinyin_ruby_and_the_bundled_font(zh_script, tmp_path):
 @pytest.mark.skipif(not shutil.which("espeak-ng"), reason="needs espeak-ng")
 def test_render_chinese_fixture_end_to_end_offline(zh_script, tmp_path):
     """Hand-written zh lesson -> MP3, PDF, Anki deck with espeak (no network, no keys)."""
-    from comenius.render import render_lesson
+    from corvo.render import render_lesson
 
     tts = TTSConfig(
         provider="pool",

@@ -1,7 +1,7 @@
-# Shared settings for the AWS Lambdas, bundled into the image as comenius.toml.
+# Shared settings for the AWS Lambdas, bundled into the image as corvo.toml.
 # Each course's courses/<name>/course.toml (also bundled) overrides these; the stack
 # fills in [storage] url and [feed] bucket from its environment when a course
-# doesn't set them. Voices and tempo mirror the local comenius.toml, minus local
+# doesn't set them. Voices and tempo mirror the local corvo.toml, minus local
 # paths and the local-only providers (kokoro, espeak).
 
 [llm]

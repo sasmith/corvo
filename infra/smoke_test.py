@@ -2,11 +2,11 @@
 the bundled ffmpeg, PDF via typst, Anki deck) with a tone generator standing in for
 TTS, so no AWS calls or spend. From the repo root:
 
-    docker build --platform linux/arm64 -f infra/Dockerfile -t comenius-lambda:dev .
+    docker build --platform linux/arm64 -f infra/Dockerfile -t corvo-lambda:dev .
     docker run --platform linux/arm64 --entrypoint /var/lang/bin/python3 \
       -e PYTHONPATH=/var/task -e AWS_ACCESS_KEY_ID=x -e AWS_SECRET_ACCESS_KEY=x \
       -v $PWD/infra/smoke_test.py:/smoke.py:ro -v $PWD/fixtures/lessons:/f:ro \
-      comenius-lambda:dev /smoke.py /f/es-0001.json
+      corvo-lambda:dev /smoke.py /f/es-0001.json
 
 (The dummy keys only make Polly count as available; the tone generator replaces it.)
 """
@@ -18,9 +18,9 @@ import sys
 import wave
 from pathlib import Path
 
-from comenius import aws_lambda, tts
-from comenius.render import render_lesson
-from comenius.schema import LessonScript
+from corvo import aws_lambda, tts
+from corvo.render import render_lesson
+from corvo.schema import LessonScript
 
 
 class Tone:

@@ -4,11 +4,11 @@ import boto3
 import pytest
 from moto import mock_aws
 
-from comenius import manifest
-from comenius.config import Config, StateConfig, StorageConfig, TTSConfig
-from comenius.courses import course_state
-from comenius.render import render_lesson
-from comenius.storage import LocalStorage, S3Storage, StorageError, open_storage
+from corvo import manifest
+from corvo.config import Config, StateConfig, StorageConfig, TTSConfig
+from corvo.courses import course_state
+from corvo.render import render_lesson
+from corvo.storage import LocalStorage, S3Storage, StorageError, open_storage
 
 BUCKET = "comenius-test"
 

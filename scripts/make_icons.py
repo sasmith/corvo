@@ -1,4 +1,4 @@
-"""Draw the lesson page's app icons (src/comenius/data/web/icons/) without dependencies.
+"""Draw the lesson page's app icons (src/corvo/data/web/icons/) without dependencies.
 
 The mark is an ink raven (Corvo, after Odin's ravens) on the page's paper colour.
 `any` icons are rounded squares;
@@ -15,7 +15,7 @@ import struct
 import zlib
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / "src" / "comenius" / "data" / "web" / "icons"
+OUT = Path(__file__).resolve().parent.parent / "src" / "corvo" / "data" / "web" / "icons"
 PAPER = (246, 244, 239)  # the page background and theme colour
 INK = (28, 33, 30)
 SS = 4  # supersampling per axis, for smooth edges

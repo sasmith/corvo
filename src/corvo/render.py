@@ -24,7 +24,7 @@ from .storage import download, make_storage, upload, upload_tree
 from .tts import ClipCache, ProviderUnavailable, TTSError, VoiceRef
 from .voices import POOL, cast_for, pool_providers
 
-log = logging.getLogger("comenius")
+log = logging.getLogger("corvo")
 
 
 @dataclass
@@ -80,7 +80,7 @@ def _synthesize(
         from .audio import render_mp3
 
         path = lesson_dir / "lesson.mp3"
-        render_mp3(timeline, cache, path, title=f"{script.id}: {script.title}", artist="Comenius")
+        render_mp3(timeline, cache, path, title=f"{script.id}: {script.title}", artist="Corvo")
         files["lesson.mp3"] = path
     if anki:
         from .anki import render_anki

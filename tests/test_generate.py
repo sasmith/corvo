@@ -3,16 +3,16 @@
 import json
 from types import SimpleNamespace
 
-from comenius.config import LLMConfig
-from comenius.generate import (
+from corvo.config import LLMConfig
+from corvo.generate import (
     LESSON_TOOL,
     REVIEW_SCHEMA,
     REVIEW_TOOL,
     Generator,
     lesson_tool_schema,
 )
-from comenius.llm import APIBackend
-from comenius.schema import LessonSpec
+from corvo.llm import APIBackend
+from corvo.schema import LessonSpec
 
 
 def tool_response(name, data, block_id="toolu_1"):
@@ -170,7 +170,7 @@ def test_claude_code_backend_runs_the_cli(script, tmp_path, monkeypatch):
 
 
 def test_changing_the_prompt_misses_the_cache(script, tmp_path, monkeypatch):
-    import comenius.generate as generate
+    import corvo.generate as generate
 
     client = FakeClient([lesson_data(script), lesson_data(script)], [[], []])
     gen = Generator(LLMConfig(cache_dir=tmp_path), backend=APIBackend(client))

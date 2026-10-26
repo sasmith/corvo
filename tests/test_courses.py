@@ -7,11 +7,11 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from comenius import cost, manifest
-from comenius.cli import app
-from comenius.config import ConfigError, FeedConfig, load_config
-from comenius.feed import build_feed, feed_xml
-from comenius.state import LearnerState
+from corvo import cost, manifest
+from corvo.cli import app
+from corvo.config import ConfigError, FeedConfig, load_config
+from corvo.feed import build_feed, feed_xml
+from corvo.state import LearnerState
 
 from .conftest import FIXTURE
 
@@ -52,8 +52,9 @@ def run(*args: str, ok: bool = True) -> str:
 @pytest.fixture
 def workdir(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("CORVO_COURSE", raising=False)
     monkeypatch.delenv("COMENIUS_COURSE", raising=False)
-    (tmp_path / "comenius.toml").write_text(SHARED.format(tmp=tmp_path), encoding="utf-8")
+    (tmp_path / "corvo.toml").write_text(SHARED.format(tmp=tmp_path), encoding="utf-8")
     return tmp_path
 
 
@@ -213,8 +214,8 @@ def test_two_courses_two_languages_keep_separate_state_and_schedules(
     run("--course", "alex-es", "state", "add", str(fr_lesson), ok=False)
     run("--course", "alex-es", "queue", "list", "--lang", "fr", ok=False)
 
-    # Planning writes into the course, from its own state; COMENIUS_COURSE selects too.
-    monkeypatch.setenv("COMENIUS_COURSE", "alex-es")
+    # Planning writes into the course, from its own state; CORVO_COURSE selects too.
+    monkeypatch.setenv("CORVO_COURSE", "alex-es")
     out = run("plan", "--topic", "at the market")
     spec = workdir / "courses" / "alex-es" / "specs" / "es-0002.yaml"
     assert spec.exists() and "--course alex-es generate" in out
@@ -292,9 +293,9 @@ def test_feed_comes_from_the_manifest_and_course_guids(tmp_path):
 def test_generation_reports_token_usage(script, tmp_path):
     from types import SimpleNamespace
 
-    from comenius.config import LLMConfig
-    from comenius.generate import Generator
-    from comenius.llm import APIBackend
+    from corvo.config import LLMConfig
+    from corvo.generate import Generator
+    from corvo.llm import APIBackend
 
     from .test_generate import FakeClient, lesson_data, make_spec
 
@@ -330,7 +331,7 @@ def test_next_in_a_course_logs_costs_and_builds_its_feed(workdir, script, monkey
     lesson.write_text(json.dumps(lesson_data(script)))
     monkeypatch.setenv("FAKE_CLAUDE_LESSON", str(lesson))
     monkeypatch.setenv("FAKE_CLAUDE_LOG", str(workdir / "calls.jsonl"))
-    with (workdir / "comenius.toml").open("a") as f:
+    with (workdir / "corvo.toml").open("a") as f:
         f.write(f'backend = "claude-code"\nclaude_binary = "{fake}"\n')  # into [llm]
     run("course", "add", "learner-es")
 

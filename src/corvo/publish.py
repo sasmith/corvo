@@ -51,7 +51,7 @@ def _md5(path: Path) -> str:
 
 def publish(out_dir: Path, cfg: FeedConfig, client: Any | None = None) -> PublishResult:
     if not cfg.bucket:
-        raise PublishError("Set [feed] bucket and prefix in comenius.toml")
+        raise PublishError("Set [feed] bucket and prefix in corvo.toml")
     s3 = client or _client(cfg)
     region = cfg.region
     if not (cfg.base_url or cfg.endpoint_url or region):

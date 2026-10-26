@@ -1,9 +1,9 @@
 import pytest
 
-from comenius.config import StateConfig
-from comenius.planner import plan_next
-from comenius.state import REVIEW_INTERVALS, LearnerState, item_id
-from comenius.syllabus import load_syllabus
+from corvo.config import StateConfig
+from corvo.planner import plan_next
+from corvo.state import REVIEW_INTERVALS, LearnerState, item_id
+from corvo.syllabus import load_syllabus
 
 
 @pytest.fixture
@@ -56,7 +56,7 @@ def test_placement_points_are_never_reviewed(state):
 
 
 def test_queue_jumps_ahead_of_default_topics(state, script):
-    from comenius.topics import load_topics
+    from corvo.topics import load_topics
 
     cfg = StateConfig()
     defaults = [t.situation for t in load_topics().topics]

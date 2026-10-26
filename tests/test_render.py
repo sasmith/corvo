@@ -7,9 +7,9 @@ import zipfile
 
 import pytest
 
-from comenius.config import Config, TTSConfig
-from comenius.feed import build_feed
-from comenius.render import render_lesson
+from corvo.config import Config, TTSConfig
+from corvo.feed import build_feed
+from corvo.render import render_lesson
 
 pytestmark = pytest.mark.skipif(
     not (shutil.which("ffmpeg") and shutil.which("espeak-ng")),
@@ -65,7 +65,7 @@ def test_second_render_uses_cache(script, tmp_path):
 
 
 def test_spanish_syllables():
-    from comenius.speechrate import spanish_syllables
+    from corvo.speechrate import spanish_syllables
 
     cases = {
         "Buenos días": 4,  # bue-nos dí-as
@@ -79,7 +79,7 @@ def test_spanish_syllables():
 
 
 def test_stretch_tempo_method_speeds_up_the_normal_clip(script, tmp_path):
-    from comenius.config import LessonConfig
+    from corvo.config import LessonConfig
 
     cfg = Config(
         out_dir=tmp_path / "out",

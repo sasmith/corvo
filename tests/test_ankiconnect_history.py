@@ -3,8 +3,8 @@ page's card ids (ankiconnect.history_entries)."""
 
 import genanki
 
-from comenius.ankiconnect import history_entries
-from comenius.cards import card_id
+from corvo.ankiconnect import history_entries
+from corvo.cards import card_id
 
 T0 = 1_700_000_000_000
 

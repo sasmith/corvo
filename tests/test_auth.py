@@ -1,4 +1,4 @@
-"""Email sign-in (auth.py, aws_lambda.api, `comenius cloud user`): JWTs checked against a
+"""Email sign-in (auth.py, aws_lambda.api, `corvo cloud user`): JWTs checked against a
 mocked JWKS, the email → courses map, and the CLI against moto's Cognito."""
 
 import json
@@ -11,8 +11,8 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from moto import mock_aws
 from typer.testing import CliRunner
 
-from comenius import auth
-from comenius.storage import LocalStorage
+from corvo import auth
+from corvo.storage import LocalStorage
 from tests.test_listened import BUCKET, REGION, aws, web  # noqa: F401 (fixtures)
 
 POOL = "us-east-2_TestPool1"
@@ -160,7 +160,7 @@ def test_courses_follow_the_users_file(tmp_path):
 
 @pytest.fixture
 def signed_in(web, monkeypatch):  # noqa: F811
-    from comenius import aws_lambda
+    from corvo import aws_lambda
 
     call, tokens, queued, store = web
     monkeypatch.setenv("COMENIUS_USER_POOL_ID", POOL)
@@ -186,7 +186,7 @@ def test_me_lists_the_courses_a_sign_in_opens(signed_in):
     assert status == 200
     assert body == {
         "email": "admin@example.com",
-        "courses": [{"course": "alex-es", "title": "Comenius"}],
+        "courses": [{"course": "alex-es", "title": "Corvo"}],
     }
 
     assert call("GET", "/me")[0] == 401
@@ -219,7 +219,7 @@ def test_signed_in_lessons_and_listened_marks_only_for_mapped_courses(signed_in)
 
 
 def test_without_a_user_pool_only_links_work(web, monkeypatch):  # noqa: F811
-    from comenius import aws_lambda
+    from corvo import aws_lambda
 
     call, tokens, *_ = web
     monkeypatch.delenv("COMENIUS_USER_POOL_ID", raising=False)
@@ -229,18 +229,18 @@ def test_without_a_user_pool_only_links_work(web, monkeypatch):  # noqa: F811
     assert call("GET", "/courses/alex-es/lessons", tokens["alex-es"])[0] == 200
 
 
-# -- `comenius cloud user` -----------------------------------------------------------
+# -- `corvo cloud user` -----------------------------------------------------------
 
 
 @pytest.fixture
 def cli(tmp_path, monkeypatch):
-    from comenius import cli as cli_mod
+    from corvo import cli as cli_mod
 
     monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-2")
     for name in ("alex-es", "alex-zh"):
         (tmp_path / "courses" / name).mkdir(parents=True)
         (tmp_path / "courses" / name / "course.toml").write_text('lang = "es"\n')
-    (tmp_path / "comenius.toml").write_text(
+    (tmp_path / "corvo.toml").write_text(
         f'default_course = "alex-es"\n[storage]\nurl = "{tmp_path / "data"}"\n'
     )
     monkeypatch.chdir(tmp_path)

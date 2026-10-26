@@ -89,7 +89,7 @@ the laptop is open good enough?
 
 | Output | Destination | Mechanism | Notes |
 |---|---|---|---|
-| MP3 | Podcast app | `comenius feed` + upload to S3/R2 under a private path | Feed builder exists; add the upload and a stable URL |
+| MP3 | Podcast app | `corvo feed` + upload to S3/R2 under a private path | Feed builder exists; add the upload and a stable URL |
 | PDF | reMarkable | `rmapi` (open-source CLI for the reMarkable cloud) | Unofficial API; may break. Put lessons in a "Comenius" folder |
 | Anki deck | Anki | AnkiConnect `importPackage` | See (2) |
 
@@ -171,7 +171,7 @@ topics and vocabulary from it.
 - **Grammar wishes:** "I want to get the subjunctive". These bias the syllabus order.
 - **Words or phrases** you ran into in real life.
 
-**Interface.** Start with a `queue.yaml` in the repo, or a CLI (`comenius queue add …`).
+**Interface.** Start with a `queue.yaml` in the repo, or a CLI (`corvo queue add …`).
 Later, entries could come from (8), such as a voice note saying "add: ordering at a
 pharmacy".
 

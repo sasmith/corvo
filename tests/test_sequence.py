@@ -1,14 +1,14 @@
 import os
 from pathlib import Path
 
-from comenius.config import LessonConfig
-from comenius.sequence import (
+from corvo.config import LessonConfig
+from corvo.sequence import (
     build_timeline,
     buildup_fragments,
     estimate_duration,
     split_sentences,
 )
-from comenius.tts import language_runs
+from corvo.tts import language_runs
 
 GOLDEN = Path(__file__).parent / "golden" / "es-0001.timeline.txt"
 
@@ -222,7 +222,7 @@ def test_gender_cues_are_shuffled_but_progressive_cues_keep_order(script):
 def test_pdf_lists_gender_cues_in_the_audio_order(script):
     import json as _json
 
-    from comenius.pdf import _data
+    from corvo.pdf import _data
 
     gender = next(d for d in script.drills if getattr(d, "mode", "") == "gender")
     pdf_cues = [it["cue"] for it in _json.loads(_data(script))["substitution"][0]["items"]]

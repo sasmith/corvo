@@ -6,15 +6,15 @@ import boto3
 import pytest
 from moto import mock_aws
 
-from comenius import cloud, listened, manifest
-from comenius.config import (
+from corvo import cloud, listened, manifest
+from corvo.config import (
     Config,
     FeedConfig,
     ScheduleConfig,
     StorageConfig,
     load_config,
 )
-from comenius.storage import S3Storage
+from corvo.storage import S3Storage
 
 BUCKET = "comenius-data-test"
 REGION = "us-east-1"
@@ -99,7 +99,7 @@ def test_token_is_made_once_rotated_on_request_and_compared_safely(aws):
 
 
 def test_pacing_is_never_inherited(tmp_path, monkeypatch):
-    (tmp_path / "comenius.toml").write_text('[schedule]\npacing = "heard"\n')
+    (tmp_path / "corvo.toml").write_text('[schedule]\npacing = "heard"\n')
     (tmp_path / "courses" / "c1").mkdir(parents=True)
     (tmp_path / "courses" / "c1" / "course.toml").write_text('lang = "es"\n')
     monkeypatch.chdir(tmp_path)
@@ -111,7 +111,7 @@ def test_pacing_is_never_inherited(tmp_path, monkeypatch):
 
 @pytest.fixture
 def web(aws, tmp_path, monkeypatch):
-    from comenius import aws_lambda
+    from corvo import aws_lambda
 
     sqs = boto3.client("sqs", region_name=REGION)
     queue = sqs.create_queue(QueueName="lessons.fifo", Attributes={"FifoQueue": "true"})["QueueUrl"]
@@ -121,7 +121,7 @@ def web(aws, tmp_path, monkeypatch):
         (bundle / "courses" / name / "course.toml").write_text(
             f'lang = "es"\n[feed]\nprefix = "feeds/{name}"\n[schedule]\nenabled = true\n{extra}'
         )
-    (bundle / "comenius.toml").write_text('[tts]\nprovider = "espeak"\n')
+    (bundle / "corvo.toml").write_text('[tts]\nprovider = "espeak"\n')
     monkeypatch.setattr(aws_lambda, "BUNDLE", bundle)
     monkeypatch.setattr(aws_lambda, "WORK", tmp_path / "work")
     monkeypatch.setattr(aws_lambda, "_ready", False)
@@ -165,9 +165,7 @@ def test_page_is_served_without_a_token(web):
     call, *_ = web
     status, body = call("GET", "/c/learner-es")
     assert (
-        status == 200
-        and "<title>Corvo</title>" in body
-        and "#t=" not in body.split("<script>")[0]
+        status == 200 and "<title>Corvo</title>" in body and "#t=" not in body.split("<script>")[0]
     )
 
 
@@ -267,7 +265,7 @@ def _raw(aws_lambda, method, path, token=None, body=None, **headers):
 
 
 def test_lessons_answer_if_none_match_with_304(web):
-    from comenius import aws_lambda
+    from corvo import aws_lambda
 
     call, tokens, _, _ = web
     tok = tokens["learner-es"]
@@ -306,8 +304,8 @@ def test_lessons_answer_if_none_match_with_304(web):
 
 
 def test_warm_lesson_list_reads_only_the_index(web, monkeypatch):
-    from comenius import aws_lambda
-    from comenius.storage import S3Storage
+    from corvo import aws_lambda
+    from corvo.storage import S3Storage
 
     call, tokens, _, _ = web
     tok = tokens["learner-es"]
@@ -327,7 +325,7 @@ def test_warm_lesson_list_reads_only_the_index(web, monkeypatch):
 
 
 def test_app_shell_is_served_with_a_versioned_service_worker(web):
-    from comenius import aws_lambda
+    from corvo import aws_lambda
 
     call, *_ = web
     sw = _raw(aws_lambda, "GET", "/sw.js")

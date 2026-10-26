@@ -1,4 +1,4 @@
-"""comenius command-line interface."""
+"""Corvo: generated, audio-first language lessons. `comenius`, its old name, also works."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 app = typer.Typer(no_args_is_help=True, add_completion=False, help=__doc__)
 
 ConfigOpt = Annotated[
-    Path | None, typer.Option("--config", "-c", help="Path to comenius.toml.", show_default=False)
+    Path | None, typer.Option("--config", "-c", help="Path to corvo.toml.", show_default=False)
 ]
 LangOpt = Annotated[
     str | None,
@@ -36,8 +36,8 @@ def main(
         str | None,
         typer.Option(
             "--course",
-            envvar="COMENIUS_COURSE",
-            help="Course (learner × language) to work on; see `comenius course list`.",
+            envvar=["CORVO_COURSE", "COMENIUS_COURSE"],
+            help="Course (learner × language) to work on; see `corvo course list`.",
             show_default=False,
         ),
     ] = None,
@@ -234,9 +234,7 @@ def _generate_cmd(
         _echo_rates(result)
     if record:
         if not report.accepted:
-            typer.echo(
-                "  not recorded: lesson needs review first (comenius state add after fixing)"
-            )
+            typer.echo("  not recorded: lesson needs review first (corvo state add after fixing)")
             raise typer.Exit(1)
         seq = LearnerState(cfg.state.path).record_lesson(script)
         typer.echo(f"  recorded as lesson #{seq} in {cfg.state.path}")
@@ -336,7 +334,7 @@ def publish_cmd(
     out: Annotated[Path | None, typer.Option(help="Rendered lessons directory.")] = None,
     config: ConfigOpt = None,
 ) -> None:
-    """Build the podcast site and upload it to the bucket set under feed in comenius.toml."""
+    """Build the podcast site and upload it to the bucket set under feed in corvo.toml."""
     _publish(_cfg(config), out)
 
 
@@ -475,7 +473,7 @@ def plan(
         f"{len(spec.known_words)} known words, {len(spec.review)} review items"
     )
     course = f"--course {cfg.course} " if cfg.course else ""
-    typer.echo(f"Next: uv run comenius {course}generate {path} --render --record")
+    typer.echo(f"Next: uv run corvo {course}generate {path} --render --record")
 
 
 @app.command("next")
@@ -497,7 +495,7 @@ def next_lessons(
     """Plan, generate, render, and record the next lessons, each planned after the last.
 
     Stops at the first lesson that fails its checks: it isn't recorded, so planning
-    again would only repeat it. Fix it and `comenius state add` it, then run again.
+    again would only repeat it. Fix it and `corvo state add` it, then run again.
     """
     cfg = _cfg(config)
     lang = _lang(cfg, lang)
@@ -695,7 +693,7 @@ def anki_import_history(
         typer.echo(str(e))
         raise typer.Exit(1) from None
     if not entries:
-        typer.echo("No Comenius reviews found in Anki for this course's language.")
+        typer.echo("No Corvo reviews found in Anki for this course's language.")
         return
     first, last = (_iso_day(entries[0]["at"]), _iso_day(entries[-1]["at"]))
     typer.echo(f"Anki: {len(entries)} review(s) of {cards} card(s), {first} to {last}.")
@@ -731,7 +729,7 @@ def voices_elevenlabs(lang: Annotated[str, typer.Option(help="Language code.")] 
     try:
         voices = elevenlabs_voices(lang)
     except TTSError as e:
-        typer.echo(str(e), err=True)  # stdout may be appended to comenius.toml
+        typer.echo(str(e), err=True)  # stdout may be appended to corvo.toml
         raise typer.Exit(1) from None
     if not voices:
         typer.echo(
@@ -741,7 +739,7 @@ def voices_elevenlabs(lang: Annotated[str, typer.Option(help="Language code.")] 
         )
         raise typer.Exit(1)
     typer.echo(
-        "# Paste into comenius.toml (after the [tts] section). These add to the default pool.\n"
+        "# Paste into corvo.toml (after the [tts] section). These add to the default pool.\n"
         "# Keep native speakers whose accent you want."
     )
     for v in voices:
@@ -814,7 +812,7 @@ def course_add(
         typer.echo(str(e))
         raise typer.Exit(1) from None
     typer.echo(f"Created {path}. Edit it to override settings for this course.")
-    typer.echo(f"Use it with --course {name} or COMENIUS_COURSE={name}.")
+    typer.echo(f"Use it with --course {name} or CORVO_COURSE={name}.")
 
 
 @course_app.command("list")
@@ -825,7 +823,7 @@ def course_list(config: ConfigOpt = None) -> None:
     shared = _shared(config)
     courses = list_courses(Config.model_validate(shared).courses_dir, shared)
     if not courses:
-        typer.echo("No courses yet (comenius course add NAME --lang es).")
+        typer.echo("No courses yet (corvo course add NAME --lang es).")
     for c in courses:
         mark = " (default)" if shared.get("default_course") == c.name else ""
         typer.echo(f"{c.name:<16} {c.lang:<4} {c.lessons:>3} lesson(s)  {c.feed_title}{mark}")
@@ -842,7 +840,7 @@ def course_adopt(
 
     The course keeps the feed's bucket prefix and episode GUIDs, so podcast
     subscribers see no change. Afterward, pass --course NAME (or set
-    COMENIUS_COURSE, or default_course in comenius.toml).
+    CORVO_COURSE, or default_course in corvo.toml).
     """
     from .courses import adopt
 
@@ -864,8 +862,8 @@ def course_adopt(
         return
     typer.echo(f"Wrote {plan.course_file}")
     typer.echo(
-        f'Use --course {name}, export COMENIUS_COURSE={name}, or put default_course = "{name}" '
-        "at the top of comenius.toml."
+        f'Use --course {name}, export CORVO_COURSE={name}, or put default_course = "{name}" '
+        "at the top of corvo.toml."
     )
 
 
@@ -1203,7 +1201,7 @@ def _web_url(store, url: str | None, region: str | None = None) -> str | None:
 def _stack_output(
     store, output: str, cache_key: str, given: str | None, region: str | None
 ) -> str | None:
-    """`given`, else the Comenius stack's output (looked up, then cached in storage)."""
+    """`given`, else the AWS stack "Comenius"'s output (looked up, then cached in storage)."""
     if given:
         store.put(cache_key, given.rstrip("/").encode())
         return given
@@ -1317,7 +1315,7 @@ def _users_store(config: Path | None):
     cfg = _cfg(config)
     store = make_storage(cfg.storage)
     if store is None:
-        typer.echo("Needs [storage] url (the cloud's storage) in comenius.toml or a course.")
+        typer.echo("Needs [storage] url (the cloud's storage) in corvo.toml or a course.")
         raise typer.Exit(1)
     return cfg, store
 
@@ -1368,7 +1366,7 @@ def user_add(
         try:
             load_config(config, name)
         except ConfigError:
-            raise typer.BadParameter(f"no course {name!r} (see `comenius course list`)") from None
+            raise typer.BadParameter(f"no course {name!r} (see `corvo course list`)") from None
     pool, idp = _pool(store, pool_id, cfg.storage.region)
     user = _cognito_user(idp, pool, email)
     if user is None:
@@ -1413,7 +1411,7 @@ def user_list(config: ConfigOpt = None) -> None:
     for u in users:
         typer.echo(f"{u['email']}: {', '.join(u['courses']) or '(no courses)'}")
     if not users:
-        typer.echo("No users yet: comenius cloud user add <email> --course <course>")
+        typer.echo("No users yet: corvo cloud user add <email> --course <course>")
 
 
 @user_app.command("remove")

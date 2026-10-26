@@ -8,18 +8,18 @@ from pathlib import Path
 
 import pytest
 
-from comenius import reviews, srs
-from comenius.cards import cards_doc, notes_from_apkg
-from comenius.config import Config, FeedConfig
-from comenius.recall import item_recall
-from comenius.state import LearnerState, item_id
-from comenius.storage import LocalStorage
+from corvo import reviews, srs
+from corvo.cards import cards_doc, notes_from_apkg
+from corvo.config import Config, FeedConfig
+from corvo.recall import item_recall
+from corvo.state import LearnerState, item_id
+from corvo.storage import LocalStorage
 from tests.test_cards import make_deck
 from tests.test_listened import aws, web  # noqa: F401  (fixtures)
 
 T0 = 1_792_800_000_000  # Friday 2026-10-23, ~22:20 in Los Angeles
 H = 3_600_000
-WEB = Path(__file__).resolve().parent.parent / "src" / "comenius" / "data" / "web"
+WEB = Path(__file__).resolve().parent.parent / "src" / "corvo" / "data" / "web"
 
 
 def _cfg() -> Config:
@@ -190,7 +190,7 @@ def test_recall_moves_items_in_and_out_of_lesson_review(script, tmp_path, store)
         at += 3 * srs.DAY
     reviews.sync(cfg, store, sched_entries, T0)
     result = reviews.replay(reviews.read_log(cfg, store), srs.Scheduler())
-    from comenius.cards import load_deck
+    from corvo.cards import load_deck
 
     recall = item_recall(load_deck(cfg, store, [script.id]).items(), result, T0)
     assert recall[word].struggling and recall[word].recent_lapses == 2
@@ -210,9 +210,9 @@ def test_recall_moves_items_in_and_out_of_lesson_review(script, tmp_path, store)
 
 
 def test_planner_review_section_uses_recall(script, tmp_path, store):
-    from comenius.config import StateConfig
-    from comenius.planner import plan_next
-    from comenius.recall import ItemRecall
+    from corvo.config import StateConfig
+    from corvo.planner import plan_next
+    from corvo.recall import ItemRecall
 
     state = LearnerState(tmp_path / "state.db")
     state.record_lesson(script)
@@ -338,7 +338,7 @@ def test_audio_prefetch_order_is_due_cards_then_new_ones():
 
 def test_review_api_round_trip(web, script, tmp_path):  # noqa: F811
     call, tokens, _, store = web
-    from comenius import aws_lambda, listened
+    from corvo import aws_lambda, listened
 
     cfg = aws_lambda.course_cfg("learner-es")
     apkg = make_deck(script.model_copy(update={"id": "es-0001"}), tmp_path)

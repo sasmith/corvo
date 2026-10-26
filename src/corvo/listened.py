@@ -5,7 +5,7 @@ Every course gets one page (served by the API Lambda, see aws_lambda.api) at
 with their PDF and audio, and a "Listened" toggle. The token is the only password;
 it lives in storage, never in git:
 
-- `courses/<course>/web/token`        the page's token (`comenius cloud link --rotate`)
+- `courses/<course>/web/token`        the page's token (`corvo cloud link --rotate`)
 - `courses/<course>/web/index.json`   lessons + Listened marks for the page (see below)
 - `courses/<course>/listened.json`    {"lessons": {"es-0001": "<when marked>", ...}}
 - `courses/<course>/events/<ts>-<lesson>.json`   every toggle, for the record
@@ -137,7 +137,7 @@ def published_ids(entries: list[dict[str, Any]]) -> list[str]:
 # `courses/<course>/web/index.json` holds the published lessons with their Listened
 # marks, so GET .../lessons is one small read instead of the manifest plus listened.json.
 # It's rebuilt whenever either changes: after a lesson is published (cloud.run_course,
-# `comenius publish`), on every Listened toggle (set_heard), and by `comenius cloud
+# `corvo publish`), on every Listened toggle (set_heard), and by `corvo cloud
 # index`; a missing one is built on first read.
 
 

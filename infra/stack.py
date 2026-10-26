@@ -50,7 +50,7 @@ def handler(event, context):
 """
 
 
-class ComeniusStack(Stack):
+class CorvoStack(Stack):
     def __init__(
         self,
         scope: Construct,
@@ -142,6 +142,10 @@ class ComeniusStack(Stack):
             platform=ecr_assets.Platform.LINUX_ARM64,
             ignore_mode=IgnoreMode.DOCKER,  # honor .dockerignore when hashing the asset
         )
+        # Corvo was called Comenius. The deployed functions' handlers (comenius.aws_lambda.*,
+        # via the comenius alias package), env var names, descriptions and the sign-in
+        # email keep the old name until the stack is redeployed fresh: changing them here
+        # would change more than the image.
         env = {
             "COMENIUS_STORAGE_URL": f"s3://{bucket.bucket_name}/data",
             "COMENIUS_FEED_BUCKET": bucket.bucket_name,
@@ -249,7 +253,7 @@ class ComeniusStack(Stack):
             ),
         )
 
-        # Day-to-day use without the admin role: IAM users who run `comenius` locally
+        # Day-to-day use without the admin role: IAM users who run `corvo` locally
         # against S3 storage, set the API keys, and trigger runs.
         for name in operators or []:
             user = iam.User.from_user_name(self, f"Operator-{name}", name)
@@ -299,7 +303,7 @@ class ComeniusStack(Stack):
         page confirms it with a fresh random password and signs in with that password
         once; nobody ever knows or types a password. Lite tier (free for <10k monthly
         users); the default sender allows about 50 emails a day. Users are added only by
-        `comenius cloud user add` (AdminCreateUser + a random password, so the account
+        `corvo cloud user add` (AdminCreateUser + a random password, so the account
         is confirmed and can receive codes).
         """
         # Word the emailed code as a sign-in code rather than a password reset.

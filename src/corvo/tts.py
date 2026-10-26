@@ -233,7 +233,7 @@ class AzureProvider:
                     "Ocp-Apim-Subscription-Key": self.key,
                     "Content-Type": "application/ssml+xml",
                     "X-Microsoft-OutputFormat": "riff-24khz-16bit-mono-pcm",
-                    "User-Agent": "comenius",
+                    "User-Agent": "corvo",
                 },
                 timeout=60,
             )
@@ -330,7 +330,7 @@ KOKORO_LANGS = {"en": "en-us", "es": "es", "fr": "fr-fr", "it": "it", "pt": "pt-
 
 
 class KokoroProvider:
-    """Open-weights neural TTS that runs locally (pip install 'comenius[kokoro]')."""
+    """Open-weights neural TTS that runs locally (pip install 'corvo[kokoro]')."""
 
     name = "kokoro"
     per_run_language = True

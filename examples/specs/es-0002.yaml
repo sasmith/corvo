@@ -1,5 +1,5 @@
 # Example lesson spec. Generate with:
-#   ANTHROPIC_API_KEY=... uv run comenius generate examples/specs/es-0002.yaml --render
+#   ANTHROPIC_API_KEY=... uv run corvo generate examples/specs/es-0002.yaml --render
 id: es-0002
 lang: es
 dialect: es-MX
@@ -8,7 +8,7 @@ topic: Dropping the kids off at school
 situation: >
   A parent drops two kids off at school in the morning and chats briefly with a
   teacher at the gate about pickup time.
-grammar_points: [es.a1.ir_a_place, es.a1.time]   # ids from the syllabus (comenius syllabus)
+grammar_points: [es.a1.ir_a_place, es.a1.time]   # ids from the syllabus (corvo syllabus)
 new_word_budget: [6, 10]
 required_words: [escuela, recoger]
 known_words: [hola, adiós, gracias, buenos, días, tardes, sí, no, bien, perfecto,

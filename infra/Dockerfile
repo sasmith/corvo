@@ -15,11 +15,11 @@ RUN uv pip install --no-cache --no-deps --python /var/lang/bin/python3 \
       --target "${LAMBDA_TASK_ROOT}" . \
  && rm -rf /build
 
-# Settings: the cloud comenius.toml and every course's course.toml (nothing else from
+# Settings: the cloud corvo.toml and every course's course.toml (nothing else from
 # courses/; see .dockerignore). Copied to /tmp at startup (aws_lambda.py).
-COPY infra/comenius.cloud.toml ${LAMBDA_TASK_ROOT}/bundle/comenius.toml
+COPY infra/corvo.cloud.toml ${LAMBDA_TASK_ROOT}/bundle/corvo.toml
 COPY courses/ ${LAMBDA_TASK_ROOT}/bundle/courses/
-ENV COMENIUS_BUNDLE=${LAMBDA_TASK_ROOT}/bundle
+ENV CORVO_BUNDLE=${LAMBDA_TASK_ROOT}/bundle
 
 WORKDIR ${LAMBDA_TASK_ROOT}
-CMD ["comenius.aws_lambda.work"]
+CMD ["corvo.aws_lambda.work"]

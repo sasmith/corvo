@@ -1,5 +1,5 @@
-from comenius.schema import LessonSpec, SubstitutionDrill
-from comenius.validate import validate_script
+from corvo.schema import LessonSpec, SubstitutionDrill
+from corvo.validate import validate_script
 
 
 def spec(**kw) -> LessonSpec:

@@ -7,12 +7,12 @@ from pathlib import Path
 import genanki
 import pytest
 
-from comenius import cards
-from comenius.anki import render_anki
-from comenius.config import FeedConfig
-from comenius.schema import LessonScript
-from comenius.state import item_id
-from comenius.storage import LocalStorage
+from corvo import cards
+from corvo.anki import render_anki
+from corvo.config import FeedConfig
+from corvo.schema import LessonScript
+from corvo.state import item_id
+from corvo.storage import LocalStorage
 
 ZH = Path(__file__).resolve().parent.parent / "fixtures" / "lessons" / "zh-0001.json"
 
@@ -100,7 +100,7 @@ def test_write_cards_and_backfill(script, tmp_path):
     assert doc["lesson"] == script.id and len(doc["notes"]) == len(script.new_words + script.dialog)
 
     # Backfill: a published lesson with a deck in storage but no cards.json.
-    from comenius.config import Config
+    from corvo.config import Config
 
     store = LocalStorage(tmp_path / "store")
     cfg = Config(course="learner-es", feed=feed)

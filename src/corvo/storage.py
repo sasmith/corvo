@@ -1,6 +1,6 @@
 """Where durable files live: a local directory or an S3 (or S3-compatible) bucket.
 
-Comenius always works on local files; a Storage is the durable copy behind them.
+Corvo always works on local files; a Storage is the durable copy behind them.
 Locally that's nothing extra (no `[storage]` set). On Lambda, where the disk is
 scratch, it's S3:
 

@@ -1,23 +1,27 @@
 """AWS Lambda entry points: the daily dispatcher and the per-lesson worker.
 
 Both run from the same container image (infra/Dockerfile). The image bundles the
-cloud settings (infra/comenius.cloud.toml as comenius.toml) and every
+cloud settings (infra/corvo.cloud.toml as corvo.toml) and every
 courses/*/course.toml; Lambda's disk is read-only apart from /tmp, so they're
-copied to /tmp/comenius and the run works there. Durable state is in S3
+copied to /tmp/corvo and the run works there. Durable state is in S3
 ([storage], see storage.py).
 
-Environment (set by the CDK stack):
+Environment (set by the CDK stack). Each is read as CORVO_<name>, else
+COMENIUS_<name>; the deployed stack still sets the COMENIUS_ ones (config.env).
 
-- COMENIUS_STORAGE_URL   s3://bucket/prefix for state, outputs, and the TTS cache
-- COMENIUS_FEED_BUCKET   bucket the public feeds are uploaded to
-- COMENIUS_REGION        region of both
-- COMENIUS_QUEUE_URL     SQS FIFO queue the dispatcher sends to (dispatcher only)
-- COMENIUS_SECRET_ARN    Secrets Manager secret: a JSON object of environment
-                         variables, e.g. {"ANTHROPIC_API_KEY": "..."} (worker, and the
-                         dispatcher for the ElevenLabs credit check)
-- COMENIUS_ALERT_TOPIC   SNS topic for failures and lessons that need review
-- COMENIUS_USER_POOL_ID  Cognito user pool for the page's email sign-in (web only)
-- COMENIUS_CLIENT_ID     its public app client (web only)
+- STORAGE_URL   s3://bucket/prefix for state, outputs, and the TTS cache
+- FEED_BUCKET   bucket the public feeds are uploaded to
+- REGION        region of both
+- QUEUE_URL     SQS FIFO queue the dispatcher sends to (dispatcher only)
+- SECRET_ARN    Secrets Manager secret: a JSON object of environment
+                variables, e.g. {"ANTHROPIC_API_KEY": "..."} (worker, and the
+                dispatcher for the ElevenLabs credit check)
+- ALERT_TOPIC   SNS topic for failures and lessons that need review
+- USER_POOL_ID  Cognito user pool for the page's email sign-in (web only)
+- CLIENT_ID     its public app client (web only)
+
+The stack names the handlers comenius.aws_lambda.* (the `comenius` alias package
+resolves them to this module) so that deploying the rename changed only the image.
 """
 
 from __future__ import annotations
@@ -31,15 +35,30 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from .config import COURSE_FILE, Config, course_config, shared_settings
+from .config import (
+    CONFIG_FILE,
+    COURSE_FILE,
+    Config,
+    course_config,
+    env,
+    find_config,
+    shared_settings,
+)
 
-log = logging.getLogger("comenius")
+log = logging.getLogger("corvo")
 log.setLevel(logging.INFO)
 
-BUNDLE = Path(os.environ.get("COMENIUS_BUNDLE", Path(__file__).resolve().parent / "bundle"))
-WORK = Path(os.environ.get("COMENIUS_WORK", "/tmp/comenius"))
+BUNDLE = Path(env("BUNDLE") or Path(__file__).resolve().parent / "bundle")
+WORK = Path(env("WORK", "/tmp/corvo"))
 
 _ready = False
+
+
+def _required(name: str) -> str:
+    value = env(name)
+    if not value:
+        raise KeyError(f"CORVO_{name}")
+    return value
 
 
 def _setup() -> None:
@@ -49,13 +68,16 @@ def _setup() -> None:
         return
     os.environ.setdefault("HOME", "/tmp")  # typst, boto3 and friends want a writable home
     WORK.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(BUNDLE / "comenius.toml", WORK / "comenius.toml")
+    bundled = find_config(directory=BUNDLE)
+    if bundled is None:
+        raise FileNotFoundError(BUNDLE / CONFIG_FILE)
+    shutil.copy2(bundled, WORK / CONFIG_FILE)
     for course_file in (BUNDLE / "courses").glob(f"*/{COURSE_FILE}"):
         dst = WORK / "courses" / course_file.parent.name / COURSE_FILE
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(course_file, dst)
     os.chdir(WORK)
-    arn = os.environ.get("COMENIUS_SECRET_ARN")
+    arn = env("SECRET_ARN")
     if arn:
         import boto3
 
@@ -67,13 +89,13 @@ def _setup() -> None:
 
 
 def shared() -> dict[str, Any]:
-    """comenius.toml with the deployment's storage and feed bucket filled in."""
+    """corvo.toml with the deployment's storage and feed bucket filled in."""
     _setup()
-    data = shared_settings(WORK / "comenius.toml")
-    region = os.environ.get("COMENIUS_REGION")
-    if url := os.environ.get("COMENIUS_STORAGE_URL"):
+    data = shared_settings(WORK / CONFIG_FILE)
+    region = env("REGION")
+    if url := env("STORAGE_URL"):
         data["storage"] = {**data.get("storage", {}), "url": url, "region": region}
-    if bucket := os.environ.get("COMENIUS_FEED_BUCKET"):
+    if bucket := env("FEED_BUCKET"):
         data["feed"] = {**data.get("feed", {}), "bucket": bucket, "region": region}
     return data
 
@@ -90,7 +112,7 @@ def scheduled_courses() -> list[str]:
 
 
 def alert(subject: str, message: str) -> None:
-    topic = os.environ.get("COMENIUS_ALERT_TOPIC")
+    topic = env("ALERT_TOPIC")
     log.warning("%s\n%s", subject, message)
     if topic:
         import boto3
@@ -110,7 +132,7 @@ def dispatch(event: dict[str, Any] | None = None, context: Any = None) -> dict[s
     _setup()
     event = event or {}
     sqs = boto3.client("sqs")
-    queue = os.environ["COMENIUS_QUEUE_URL"]
+    queue = _required("QUEUE_URL")
     force = bool(event.get("force"))
     courses = [event["course"]] if event.get("course") else scheduled_courses()
     today = datetime.now(UTC).strftime("%Y-%m-%d")
@@ -178,17 +200,17 @@ def work(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
             try:
                 write_status(cfg, _store(cfg), ERROR, error=f"{type(e).__name__}: {e}"[:2000])
             finally:
-                alert(f"comenius: {name} run failed", f"{type(e).__name__}: {e}")
+                alert(f"Corvo: {name} run failed", f"{type(e).__name__}: {e}")
             raise  # SQS retries, then the dead-letter queue
         log.info("%s: %s %s", name, result.status, result.message)
         for a in result.alerts:
             alert(a.subject, a.message)
         if result.status == NEEDS_REVIEW:
             alert(
-                f"comenius: {name} {result.lesson} needs review",
+                f"Corvo: {name} {result.lesson} needs review",
                 f"{result.message}\n\n" + "\n".join(f"- {i}" for i in result.issues) + "\n\n"
                 f"Files: {cfg.storage_key('review', result.lesson or '')}/ in "
-                f"{cfg.storage.url}\nResume with: comenius --course {name} cloud clear",
+                f"{cfg.storage.url}\nResume with: corvo --course {name} cloud clear",
             )
         results[name] = {
             "status": result.status,
@@ -305,7 +327,7 @@ def queue_run(name: str, reason: str) -> None:
     import boto3
 
     boto3.client("sqs").send_message(
-        QueueUrl=os.environ["COMENIUS_QUEUE_URL"],
+        QueueUrl=_required("QUEUE_URL"),
         MessageBody=json.dumps({"course": name, "reason": reason}),
         MessageGroupId=name,
         MessageDeduplicationId=f"{name}-{reason}-{time.time_ns()}"[:128],
@@ -314,7 +336,7 @@ def queue_run(name: str, reason: str) -> None:
 
 def _auth_settings() -> dict[str, str] | None:
     """What the page needs to sign in: the user pool's region and public client id."""
-    pool, client = os.environ.get("COMENIUS_USER_POOL_ID"), os.environ.get("COMENIUS_CLIENT_ID")
+    pool, client = env("USER_POOL_ID"), env("CLIENT_ID")
     if not pool or not client:
         return None
     return {"region": pool.split("_")[0], "poolId": pool, "clientId": client}

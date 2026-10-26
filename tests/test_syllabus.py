@@ -3,8 +3,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from comenius.schema import LessonSpec
-from comenius.syllabus import Syllabus, load_syllabus
+from corvo.schema import LessonSpec
+from corvo.syllabus import Syllabus, load_syllabus
 
 ROOT = Path(__file__).resolve().parent.parent
 

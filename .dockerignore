@@ -4,7 +4,7 @@
 !uv.lock
 !README.md
 !src/
-!infra/comenius.cloud.toml
+!infra/corvo.cloud.toml
 !infra/Dockerfile
 !courses/*/course.toml
 **/__pycache__

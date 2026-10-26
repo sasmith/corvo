@@ -5,7 +5,7 @@ Context (cdk.json or -c key=value):
   extra_feeds   ["bucket/prefix", ...] feeds outside the stack's bucket the worker
                 may publish to (a course's [feed] bucket and prefix)
   operators     IAM user names allowed to use the bucket and secret and invoke
-                the Lambdas (local `comenius` with S3 storage, setting keys)
+                the Lambdas (local `corvo` with S3 storage, setting keys)
   schedule      EventBridge Scheduler expression, default daily 06:00
   timezone      for the schedule, default America/Los_Angeles
 """
@@ -17,13 +17,13 @@ from pathlib import Path
 import aws_cdk as cdk
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from stack import ComeniusStack  # noqa: E402
+from stack import CorvoStack  # noqa: E402
 
 app = cdk.App()
 ctx = app.node.try_get_context
-stack = ComeniusStack(
+stack = CorvoStack(
     app,
-    "Comenius",
+    "Comenius",  # the stack id: AWS resource names derive from it, so it keeps the old name
     alert_email=ctx("alert_email") or None,
     extra_feeds=ctx("extra_feeds") or None,
     operators=ctx("operators") or None,

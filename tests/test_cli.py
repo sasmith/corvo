@@ -10,17 +10,17 @@ import typer
 from moto import mock_aws
 from typer.testing import CliRunner
 
-from comenius.cli import app
-from comenius.config import FeedConfig
-from comenius.publish import publish
-from comenius.render import render_lesson
+from corvo.cli import app
+from corvo.config import FeedConfig
+from corvo.publish import publish
+from corvo.render import render_lesson
 
 from .conftest import FIXTURE
 
 
 @pytest.fixture
 def config(tmp_path):
-    path = tmp_path / "comenius.toml"
+    path = tmp_path / "corvo.toml"
     path.write_text(
         f'out_dir = "{tmp_path / "out"}"\n'
         f'[state]\npath = "{tmp_path / "state.db"}"\n'
@@ -60,7 +60,7 @@ def test_state_queue_plan_loop(config, tmp_path):
 
 @mock_aws
 def test_publish_uploads_changed_files_and_feed_last(script, tmp_path):
-    from comenius.config import Config, TTSConfig
+    from corvo.config import Config, TTSConfig
 
     cfg = Config(out_dir=tmp_path / "out", tts=TTSConfig(cache_dir=tmp_path / "cache"))
     render_lesson(script, cfg, provider="espeak", anki=False)
@@ -84,7 +84,7 @@ def test_publish_uploads_changed_files_and_feed_last(script, tmp_path):
 
 @mock_aws
 def test_publish_derives_public_url_from_bucket_region_and_prefix(script, tmp_path):
-    from comenius.config import Config, TTSConfig
+    from corvo.config import Config, TTSConfig
 
     cfg = Config(out_dir=tmp_path / "out", tts=TTSConfig(cache_dir=tmp_path / "cache"))
     render_lesson(script, cfg, provider="espeak", pdf=False, anki=False)
@@ -122,7 +122,7 @@ class FakeAnkiConnect(BaseHTTPRequestHandler):
 
 
 def test_anki_push_imports_every_lesson_deck_then_syncs(script, config, tmp_path):
-    from comenius.config import Config, TTSConfig
+    from corvo.config import Config, TTSConfig
 
     cfg = Config(out_dir=tmp_path / "out", tts=TTSConfig(cache_dir=tmp_path / "cache"))
     render_lesson(script, cfg, provider="espeak", mp3=False, pdf=False)
@@ -163,8 +163,8 @@ def test_next_plans_generates_renders_and_records_in_sequence(
 
     out = run("next", "--count", "2", "-c", str(config))
 
-    from comenius.state import LearnerState
-    from comenius.topics import load_topics
+    from corvo.state import LearnerState
+    from corvo.topics import load_topics
 
     assert "Made 2 lesson(s)." in out
     lessons = LearnerState(tmp_path / "state.db").lessons("es")
@@ -198,7 +198,7 @@ json.dump(cloud, open(path, "w"))
 
 
 def test_remarkable_push_uploads_each_lesson_pdf_once(script, config, tmp_path, monkeypatch):
-    from comenius.config import Config, TTSConfig
+    from corvo.config import Config, TTSConfig
 
     cfg = Config(out_dir=tmp_path / "out", tts=TTSConfig(cache_dir=tmp_path / "cache"))
     render_lesson(script, cfg, provider="espeak", mp3=False, anki=False)

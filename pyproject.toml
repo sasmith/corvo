@@ -1,5 +1,5 @@
 [project]
-name = "comenius"
+name = "corvo"
 version = "0.1.0"
 description = "Generated, audio-first language lessons for running, driving, and commuting."
 readme = "README.md"
@@ -23,6 +23,10 @@ dependencies = [
 requires = ["uv_build>=0.11.32,<0.12.0"]
 build-backend = "uv_build"
 
+[tool.uv.build-backend]
+# comenius is Corvo's old name: an alias package so old imports keep working.
+module-name = ["corvo", "comenius"]
+
 [dependency-groups]
 dev = [
     "moto[cognitoidp,s3,secretsmanager,sns,sqs]>=5.2.4",
@@ -43,7 +47,8 @@ aws = [
 ]
 
 [project.scripts]
-comenius = "comenius.cli:app"
+corvo = "corvo.cli:app"
+comenius = "corvo.cli:app"  # the old name, kept as an alias
 
 [tool.ruff]
 line-length = 100
@@ -56,4 +61,4 @@ select = ["E", "F", "I", "B", "UP"]
 testpaths = ["tests"]
 
 [tool.ruff.lint.per-file-ignores]
-"src/comenius/pdf.py" = ["E501"]  # Typst template
+"src/corvo/pdf.py" = ["E501"]  # Typst template

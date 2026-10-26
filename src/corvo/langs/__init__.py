@@ -10,7 +10,7 @@ the generator's prompt fragments, and default voices.
 Other codes get `Language`, the space-separated default (no syllable counting, no
 bound words), with the Spanish-style prompts the generator always used.
 
-This package imports nothing else from comenius, so any module can use it.
+This package imports nothing else from corvo, so any module can use it.
 """
 
 from __future__ import annotations

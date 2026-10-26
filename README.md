@@ -1,4 +1,4 @@
-# Comenius
+# Corvo
 
 Generated, audio-first language lessons for running, driving, and commuting.
 
@@ -28,7 +28,7 @@ uv sync
 Render the hand-written sample lesson with offline speech:
 
 ```sh
-uv run comenius render fixtures/lessons/es-0001.json
+uv run corvo render fixtures/lessons/es-0001.json
 # -> out/es-0001/lesson.mp3, lesson.pdf, lesson.apkg, transcript.txt, timeline.json
 ```
 
@@ -40,22 +40,22 @@ uv sync --extra kokoro
 mkdir -p ~/.cache/comenius/kokoro && cd ~/.cache/comenius/kokoro && \
   curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx \
        -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
-uv run comenius render fixtures/lessons/es-0001.json --provider kokoro
+uv run corvo render fixtures/lessons/es-0001.json --provider kokoro
 ```
 
-Or a paid voice provider (see `comenius.example.toml` for voices):
+Or a paid voice provider (see `corvo.example.toml` for voices):
 
 ```sh
-uv sync --extra aws && uv run comenius render ... --provider polly   # AWS credentials as usual
-AZURE_SPEECH_KEY=... uv run comenius render fixtures/lessons/es-0001.json --provider azure
-OPENAI_API_KEY=...   uv run comenius render fixtures/lessons/es-0001.json --provider openai
-ELEVENLABS_API_KEY=... uv run comenius render ... --provider elevenlabs  # set voice ids in config
+uv sync --extra aws && uv run corvo render ... --provider polly   # AWS credentials as usual
+AZURE_SPEECH_KEY=... uv run corvo render fixtures/lessons/es-0001.json --provider azure
+OPENAI_API_KEY=...   uv run corvo render fixtures/lessons/es-0001.json --provider openai
+ELEVENLABS_API_KEY=... uv run corvo render ... --provider elevenlabs  # set voice ids in config
 ```
 
 To hear many native accents rather than one, use the voice pool:
 
 ```sh
-uv run comenius render fixtures/lessons/es-0001.json --provider pool   # or provider = "pool" in config
+uv run corvo render fixtures/lessons/es-0001.json --provider pool   # or provider = "pool" in config
 ```
 
 Each lesson casts its speakers from a pool of native Latin American voices
@@ -66,14 +66,14 @@ the first available entry in `tts.narrators`. `meta.json` records who spoke.
 Providers whose keys or credentials are missing are skipped, and the command says
 which (`Voice pool: skipping elevenlabs (ELEVENLABS_API_KEY not set)`). Keys come from
 the environment; keeping them in a git-ignored `.env` and running
-`uv run --env-file .env comenius ...` (or `export UV_ENV_FILE=.env`) works well.
+`uv run --env-file .env corvo ...` (or `export UV_ENV_FILE=.env`) works well.
 
 To add ElevenLabs voices to the pool, create an API key, add some native Spanish voices
 to your account from the ElevenLabs voice library, and list them:
 
 ```sh
 export ELEVENLABS_API_KEY=...
-uv run comenius voices elevenlabs >> comenius.toml   # or paste what it prints
+uv run corvo voices elevenlabs >> corvo.toml   # or paste what it prints
 ```
 
 It prints `[[tts.extra_voices]]` entries, which add to the default pool instead of
@@ -82,19 +82,19 @@ replacing it. Check each voice's gender and accent before keeping it.
 Generate a new lesson from a spec with Claude, then render it:
 
 ```sh
-ANTHROPIC_API_KEY=... uv run comenius generate examples/specs/es-0002.yaml --render
+ANTHROPIC_API_KEY=... uv run corvo generate examples/specs/es-0002.yaml --render
 ```
 
 Or use a Claude subscription instead of an API key. Install
 [Claude Code](https://code.claude.com/docs/en/overview), sign in once by running
-`claude`, and set the backend in `comenius.toml`:
+`claude`, and set the backend in `corvo.toml`:
 
 ```toml
 [llm]
 backend = "claude-code"
 ```
 
-Comenius then runs `claude -p` with tools, plugins, hooks, and project files turned
+Corvo then runs `claude -p` with tools, plugins, hooks, and project files turned
 off, and generation counts against your plan's usage limits.
 
 Generation runs code checks (new-word budget, required words, English-only
@@ -107,31 +107,31 @@ Learner state lives in a small SQLite database (`~/.local/share/comenius/state.d
 by default). Record lessons as you do them, and plan the next one from it:
 
 ```sh
-uv run comenius state assume --through es.a1.questions   # grammar you already know (optional)
-uv run comenius state add fixtures/lessons/es-0001.json  # record lessons you've done
-uv run comenius queue add "Navigating the airport" --lessons 3   # things you want to learn
-uv run comenius queue add --words "pasaporte, equipaje, maleta"
-uv run comenius plan                                      # -> specs/es-0002.yaml
-uv run comenius generate specs/es-0002.yaml --render --record --publish
-uv run comenius state show                                # progress and what's due
+uv run corvo state assume --through es.a1.questions   # grammar you already know (optional)
+uv run corvo state add fixtures/lessons/es-0001.json  # record lessons you've done
+uv run corvo queue add "Navigating the airport" --lessons 3   # things you want to learn
+uv run corvo queue add --words "pasaporte, equipaje, maleta"
+uv run corvo plan                                      # -> specs/es-0002.yaml
+uv run corvo generate specs/es-0002.yaml --render --record --publish
+uv run corvo state show                                # progress and what's due
 ```
 
-Or do it all in one step: `comenius next` plans, generates, renders, and records lessons
+Or do it all in one step: `corvo next` plans, generates, renders, and records lessons
 one after another, each planned from the state the previous one left:
 
 ```sh
-uv run comenius next --count 3 --provider pool --publish --anki
+uv run corvo next --count 3 --provider pool --publish --anki
 ```
 
-It stops at the first lesson that fails its checks (fix it, `comenius state add` it, and
+It stops at the first lesson that fails its checks (fix it, `corvo state add` it, and
 run again).
 
 A planned lesson teaches the next syllabus point, treats words from earlier lessons
 as known, and reviews lines and words that are due. Its topic is `--topic` if given, else
 the first unfinished situation in the queue, else the next unused built-in topic
-([`topics.yaml`](src/comenius/data/topics.yaml): 47 everyday situations, A1→B1, not tied
+([`topics.yaml`](src/corvo/data/topics.yaml): 47 everyday situations, A1→B1, not tied
 to one language). Up to three queued words are worked in.
-`comenius queue list` shows progress. Items come back for review
+`corvo queue list` shows progress. Items come back for review
 after 1, 2, 4, 8, then 16 more lessons; each review moves an item to the next interval.
 
 ### Courses: several learners and languages
@@ -141,32 +141,32 @@ numbering, review schedule, specs, lessons, rendered output, podcast feed, and c
 under `courses/<name>/`. Voices, API keys, the LLM backend, and the TTS cache stay shared.
 
 ```sh
-uv run comenius course add learner-es --lang es      # -> courses/learner-es/course.toml
-uv run comenius course list
-uv run comenius --course learner-es state assume --through es.a1.questions
-uv run comenius --course learner-es next --count 2 --provider pool --publish
-export COMENIUS_COURSE=learner-es                     # same as --course on every command
+uv run corvo course add learner-es --lang es      # -> courses/learner-es/course.toml
+uv run corvo course list
+uv run corvo --course learner-es state assume --through es.a1.questions
+uv run corvo --course learner-es next --count 2 --provider pool --publish
+export CORVO_COURSE=learner-es                     # same as --course on every command
 ```
 
-`course.toml` overrides `comenius.toml` for that course only, so a beginner can have
+`course.toml` overrides `corvo.toml` for that course only, so a beginner can have
 `line_translations`, `guideposts`, and `introduce_new_words` on and a higher
 `pause_multiplier`. `course add` gives each course its own random `[feed] prefix`, so
 every course is a separate private podcast in the shared bucket; episode GUIDs include
 the course name. Paths a course doesn't set (`state.db`, `specs/`, `lessons/`, `out/`,
-`site/`, `cost.jsonl`) are inside its directory and never taken from `comenius.toml`.
+`site/`, `cost.jsonl`) are inside its directory and never taken from `corvo.toml`.
 
-Without a course, everything works as before, from the paths in `comenius.toml`. To move
+Without a course, everything works as before, from the paths in `corvo.toml`. To move
 that setup into a course:
 
 ```sh
-uv run comenius course adopt alex-es --dry-run   # shows what would move
-uv run comenius course adopt alex-es
+uv run corvo course adopt alex-es --dry-run   # shows what would move
+uv run corvo course adopt alex-es
 ```
 
 This moves the state database, `specs/`, `lessons/`, `out/`, and `site/` into
 `courses/alex-es/` and keeps the feed's prefix and episode GUIDs, so the podcast
 subscription carries on unchanged. Then use `--course alex-es`, or put
-`default_course = "alex-es"` at the top of `comenius.toml`.
+`default_course = "alex-es"` at the top of `corvo.toml`.
 
 Each lesson number counts only lessons in the same language, so even a single state
 database with two languages keeps their review schedules apart. Older databases are
@@ -175,8 +175,8 @@ renumbered automatically; a single-language one is unchanged.
 #### Intake: placement and settings from a short conversation
 
 ```sh
-uv run comenius intake --course learner-es --learner-name Sam          # existing course
-uv run comenius intake --course pat-es --lang es --provider polly  # new course, Polly audio
+uv run corvo intake --course learner-es --learner-name Sam          # existing course
+uv run corvo intake --course pat-es --lang es --provider polly  # new course, Polly audio
 ```
 
 The intake asks the learner a few things in English: goals, past study, the situations
@@ -208,10 +208,10 @@ text instead. While a probe is open, `/replay` plays it again, `/show` shows its
 (this is logged), `/propose` ends the conversation now, and `/quit` exits. A full intake
 on `claude-code` with Opus took about 17 model calls and 2 minutes. That was about 89k
 input tokens (almost all of it cached) and 7k output tokens, about $0.44 at API prices.
-The conversation engine (`comenius.intake.engine`) doesn't do any terminal I/O, so a
+The conversation engine (`corvo.intake.engine`) doesn't do any terminal I/O, so a
 web chat can reuse it.
 
-`comenius cost` totals the course's `cost.jsonl`: LLM tokens per model (as the API, or
+`corvo cost` totals the course's `cost.jsonl`: LLM tokens per model (as the API, or
 Claude Code, reports them) and characters sent to each TTS provider (cache hits are free).
 
 For running without a local disk (AWS Lambda), set `[storage] url = "s3://<bucket>/<prefix>"`.
@@ -232,14 +232,14 @@ bucket, `comenius-data-<account>-<region>`: courses under `data/` (private) and 
 under `feeds/<random prefix>/` (public, not listable).
 
 A course is scheduled when its `course.toml` has `[schedule] enabled = true` (this is
-never inherited from `comenius.toml`). Podcast apps don't report listening, so the worker
+never inherited from `corvo.toml`). Podcast apps don't report listening, so the worker
 assumes one lesson heard every `7 / lessons_per_week` days and makes a lesson only while
 fewer than `buffer` (default 2) are unheard. A lesson that fails its checks isn't
 published: its files go to `data/courses/<course>/review/<id>/`, an alert email goes out,
-and the course pauses until `comenius --course <course> cloud clear`. Crashes also email
+and the course pauses until `corvo --course <course> cloud clear`. Crashes also email
 (and retry once, then go to a dead-letter queue).
 
-The image bundles `infra/comenius.cloud.toml` as `comenius.toml` and every
+The image bundles `infra/corvo.cloud.toml` as `corvo.toml` and every
 `courses/*/course.toml`, so redeploy after editing a course. A scheduled course's
 `course.toml` sets `[storage] url = "s3://comenius-data-<account>-<region>/data"`,
 `[feed] bucket` and `region`, and `[feed] prefix = "feeds/<random>"`, so local commands
@@ -259,15 +259,15 @@ npx cdk deploy -c alert_email=you@example.com
 aws secretsmanager put-secret-value --secret-id comenius/api-keys \
   --secret-string '{"ANTHROPIC_API_KEY": "sk-ant-..."}'
 cd ..
-uv run comenius --course learner-es cloud status    # feed URL, unheard lessons, last run
+uv run corvo --course learner-es cloud status    # feed URL, unheard lessons, last run
 aws lambda invoke --function-name <DispatcherName output> \
   --payload '{"course": "learner-es", "force": true}' --cli-binary-format raw-in-base64-out /dev/stdout
 ```
 
-`comenius --course NAME cloud run [--force]` does one worker run from your machine with
-your own `[llm]` backend, and `comenius cost` totals what the course has used.
+`corvo --course NAME cloud run [--force]` does one worker run from your machine with
+your own `[llm]` backend, and `corvo cost` totals what the course has used.
 
-Lessons you make locally stay local. `comenius sync` pulls decks and PDFs of lessons made
+Lessons you make locally stay local. `corvo sync` pulls decks and PDFs of lessons made
 elsewhere from `[storage]`, then pushes them to Anki and the reMarkable
 (`--no-anki` / `--no-remarkable` to skip one).
 
@@ -276,7 +276,7 @@ elsewhere from `[storage]`, then pushes them to Anki and the reMarkable
 Each course has a private page, `<WebUrl>/c/<course>#t=<token>`, served by the stack's
 `Web` Lambda (a function URL). It lists published lessons, newest first, with the PDF and
 a **Listened** toggle; full lessons play in the podcast app. Open it in Safari and use
-Share → Add to Home Screen: it installs as the "Comenius" app, and the token stays in the
+Share → Add to Home Screen: it installs as the "Corvo" app, and the token stays in the
 link, so there's no login. The token lives in storage (`data/courses/<course>/web/token`),
 never in git.
 
@@ -285,7 +285,7 @@ The page is built to open instantly from the home screen. A service worker
 from the phone's storage at once and then checked with the server (ETag / 304), and the
 server reads one small course index (`data/courses/<course>/web/index.json`: the lessons
 and their Listened marks), rewritten whenever a lesson is published or a mark changes.
-`comenius cloud index` rebuilds it by hand if it ever drifts. Each deploy changes the
+`corvo cloud index` rebuilds it by hand if it ever drifts. Each deploy changes the
 service worker's version, so phones pick up a new shell on their next visit.
 
 Flashcard review works offline once the page has been opened online: grades queue on the
@@ -300,9 +300,9 @@ Podcasts, Overcast, and Pocket Casts; any other app takes the URL through its "A
 "Follow a Show by URL".
 
 ```sh
-uv run comenius --course alex-es cloud link            # print the link (made on first use)
-uv run comenius --course alex-es cloud link --rotate   # new token; the old link stops working
-uv run comenius --course alex-es cloud heard --through es-0010   # mark lessons by hand
+uv run corvo --course alex-es cloud link            # print the link (made on first use)
+uv run corvo --course alex-es cloud link --rotate   # new token; the old link stops working
+uv run corvo --course alex-es cloud heard --through es-0010   # mark lessons by hand
 ```
 
 With `[schedule] pacing = "heard"` in `course.toml`, a lesson counts as unheard until
@@ -320,9 +320,9 @@ tokens last 30 days) and lists the courses your email opens. Course links keep w
 alongside.
 
 ```sh
-uv run comenius cloud user add admin@example.com --course alex-es --course alex-zh
-uv run comenius cloud user list
-uv run comenius cloud user remove admin@example.com --course alex-zh   # or no --course: all
+uv run corvo cloud user add admin@example.com --course alex-es --course alex-zh
+uv run corvo cloud user list
+uv run corvo cloud user remove admin@example.com --course alex-zh   # or no --course: all
 ```
 
 Run these as an operator (an IAM user with ComeniusOperator, e.g. `AWS_PROFILE=old-account`),
@@ -335,7 +335,7 @@ codes (EMAIL_OTP) need SES, so the page uses the code Cognito sends for "forgot
 password": it confirms the code with a random password made on the phone and signs in
 with it once. Nobody ever sets or types a password, and there's no sign-up. Who sees
 which course is `data/users/<email>.json`; the `Web` Lambda checks each ID token against
-the pool's signing keys, issuer, client id, and expiry (`src/comenius/auth.py`).
+the pool's signing keys, issuer, client id, and expiry (`src/corvo/auth.py`).
 
 #### When a voice service runs out of credits
 
@@ -353,12 +353,12 @@ The daily dispatcher also checks ElevenLabs' remaining characters
 (`GET /v1/user/subscription`) and alerts once when less than `tts.elevenlabs_low_credits`
 (default 0.2) of the quota is left; it alerts again only after the balance recovers and
 drops again. The check needs the key's **User: Read** (`user_read`) permission. Without
-it, the check is skipped and `cloud status` says so. `comenius --course NAME cloud status`
+it, the check is skipped and `cloud status` says so. `corvo --course NAME cloud status`
 shows each provider's health, the credits left, and the last quota alert.
 
 ### Chinese (Mandarin, simplified)
 
-Languages are modules in `src/comenius/langs/` (`es.py`, `zh.py`), chosen by a course's
+Languages are modules in `src/corvo/langs/` (`es.py`, `zh.py`), chosen by a course's
 `lang`. A Chinese course works like a Spanish one, with these differences:
 
 - Lines are split into words with jieba (punctuation stays on the word before it), so
@@ -370,7 +370,7 @@ Languages are modules in `src/comenius/langs/` (`es.py`, `zh.py`), chosen by a c
 - Measure-word drills replace noun-gender drills: each cue is a bare noun and the learner
   supplies its measure word (我要一杯咖啡 + 书 -> 我要一本书).
 - One syllable per character; the final listen aims at 4.7 syllables/s (native is about
-  5.2). `course add --lang zh` writes that into `course.toml`, since `comenius.toml`'s
+  5.2). `course add --lang zh` writes that into `course.toml`, since `corvo.toml`'s
   value is usually Spanish's.
 - The pool adds Azure zh-CN neural voices (Xiaoxiao, Yunxi, Xiaoyi, Yunjian, Xiaochen,
   Yunyang) and Polly Zhiyu (neural; Polly has no generative Mandarin voice). Speaker names
@@ -381,14 +381,14 @@ Languages are modules in `src/comenius/langs/` (`es.py`, `zh.py`), chosen by a c
   vocabulary:
 
 ```sh
-uv run comenius course add friend-zh --lang zh
-uv run comenius --course friend-zh state assume --through HSK2   # ~1 year of college Mandarin
-uv run comenius --course friend-zh plan
+uv run corvo course add friend-zh --lang zh
+uv run corvo --course friend-zh state assume --through HSK2   # ~1 year of college Mandarin
+uv run corvo --course friend-zh plan
 ```
 
 ### Publishing to your podcast app
 
-`comenius publish` builds the podcast site (feed, MP3s, PDFs, decks) and uploads
+`corvo publish` builds the podcast site (feed, MP3s, PDFs, decks) and uploads
 it to an S3 bucket, sending only files that changed and the feed last.
 
 1. Pick a private prefix: `python -c "import secrets; print(secrets.token_urlsafe(16))"`.
@@ -407,7 +407,7 @@ it to an S3 bucket, sending only files that changed and the feed last.
    }
    ```
 
-3. Configure `comenius.toml`:
+3. Configure `corvo.toml`:
 
    ```toml
    [feed]
@@ -419,7 +419,7 @@ it to an S3 bucket, sending only files that changed and the feed last.
    `https://<bucket>.s3.<region>.amazonaws.com/<prefix>`, with the region looked up from
    the bucket (or set `region` to skip the lookup).
 
-4. `uv sync --extra aws`, then `uv run comenius publish` with your usual AWS credentials
+4. `uv sync --extra aws`, then `uv run corvo publish` with your usual AWS credentials
    (`AWS_PROFILE` or access keys; the IAM user needs `s3:PutObject`, `s3:ListBucket`, and
    `s3:GetBucketLocation` on the bucket). Subscribe to the printed feed URL in your podcast app (Overcast and
    Pocket Casts accept a URL; in Apple Podcasts use "Follow a Show by URL").
@@ -441,8 +441,8 @@ With Anki desktop open and the [AnkiConnect](https://ankiweb.net/shared/info/205
 add-on installed:
 
 ```sh
-uv run comenius anki push            # import every rendered lesson, then sync to AnkiWeb
-uv run comenius anki push --no-sync  # skip the AnkiWeb sync
+uv run corvo anki push            # import every rendered lesson, then sync to AnkiWeb
+uv run corvo anki push --no-sync  # skip the AnkiWeb sync
 ```
 
 ### Getting the PDFs onto a reMarkable
@@ -451,8 +451,8 @@ Install [rmapi](https://github.com/ddvk/rmapi), an unofficial reMarkable cloud c
 and run `rmapi` once to sign in (it asks for a code from my.remarkable.com). Then:
 
 ```sh
-uv run comenius remarkable push   # upload lesson PDFs not already in /Comenius
-uv run comenius next --count 3 --provider pool --publish --anki --remarkable
+uv run corvo remarkable push   # upload lesson PDFs not already in /Comenius
+uv run corvo next --count 3 --provider pool --publish --anki --remarkable
 ```
 
 The tablet downloads them the next time it syncs. rmapi uses reMarkable's private cloud
@@ -461,17 +461,17 @@ API, so a reMarkable update can break it until rmapi catches up.
 Other commands:
 
 ```sh
-uv run comenius timeline fixtures/lessons/es-0001.json --full   # preview pacing, no TTS
-uv run comenius validate lessons/es-0002.json --spec examples/specs/es-0002.yaml
-uv run comenius feed                                          # build the podcast site locally only
-uv run comenius schema script                                 # JSON Schema for lesson scripts
-uv run comenius syllabus --level A1 --full                    # grammar syllabus
-uv run comenius syllabus --known es.a1.greetings,es.a1.present_ar  # what to teach next
+uv run corvo timeline fixtures/lessons/es-0001.json --full   # preview pacing, no TTS
+uv run corvo validate lessons/es-0002.json --spec examples/specs/es-0002.yaml
+uv run corvo feed                                          # build the podcast site locally only
+uv run corvo schema script                                 # JSON Schema for lesson scripts
+uv run corvo syllabus --level A1 --full                    # grammar syllabus
+uv run corvo syllabus --known es.a1.greetings,es.a1.present_ar  # what to teach next
 ```
 
 ## Configuration
 
-Copy `comenius.example.toml` to `comenius.toml`. The main pacing knob is
+Copy `corvo.example.toml` to `corvo.toml`. The main pacing knob is
 `lesson.pause_multiplier` (raise it for running). Synthesized clips are cached
 in `.cache/tts/` by content hash, so re-rendering after a pacing change is fast
 and free.
@@ -484,5 +484,24 @@ uv run ruff check src tests && uv run ruff format src tests
 UPDATE_GOLDEN=1 uv run pytest tests/test_sequence.py   # accept sequencer changes
 ```
 
-Named for Jan Amos Comenius (1592–1670), author of *Janua Linguarum* and often
-called the father of modern education.
+Named for Odin's ravens (Portuguese and Italian *corvo*, "raven"), Huginn and
+Muninn, thought and memory, who fly out each day and come back with what they
+heard. Its first name was Comenius, for Jan Amos Comenius (1592–1670), author of
+*Janua Linguarum* and often called the father of modern education.
+
+### Renamed from Comenius
+
+The command is `corvo`; `comenius` still works as an alias, and so do
+`import comenius` (an alias package for `corvo`), a `comenius.toml` or
+`comenius.local.toml` (read when there's no `corvo.toml`, with a one-line notice:
+`mv comenius.toml corvo.toml`) and `COMENIUS_COURSE` (after `CORVO_COURSE`).
+
+Stored and deployed names keep the old name until the AWS account move, since
+changing them would break the live stack or duplicate data: the CDK stack
+`Comenius`, its buckets, roles, policies, `comenius/api-keys` secret, user pool,
+bootstrap qualifier, Lambda handlers (`comenius.aws_lambda.*`) and `COMENIUS_*`
+environment variables; episode GUIDs (`comenius-<course>-…`); Anki note types,
+deck and note GUIDs (`Comenius Vocab`, `Comenius::Spanish`); the reMarkable
+`/Comenius` folder; the default state and Kokoro paths under
+`~/.local/share/comenius` and `~/.cache/comenius`; and the lesson page's
+browser storage keys.

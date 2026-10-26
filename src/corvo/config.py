@@ -1,8 +1,10 @@
-"""Configuration, loaded from comenius.toml (optional) with built-in defaults."""
+"""Configuration, loaded from corvo.toml (optional) with built-in defaults."""
 
 from __future__ import annotations
 
+import os
 import re
+import sys
 import tomllib
 from pathlib import Path
 from typing import Any, Literal
@@ -50,7 +52,7 @@ DEFAULT_VOICES: dict[str, dict[str, str]] = {
         "female_2": "Lupe",
         "male_2": "Pedro",
     },
-    # ElevenLabs voice ids are account-specific; fill these in comenius.toml.
+    # ElevenLabs voice ids are account-specific; fill these in corvo.toml.
     "elevenlabs": {},
 }
 
@@ -194,7 +196,7 @@ class TTSConfig(BaseModel):
         description="The daily cloud check alerts once when less than this fraction of the "
         "ElevenLabs character quota is left (0 turns it off).",
     )
-    kokoro_dir: Path = Path("~/.cache/comenius/kokoro")
+    kokoro_dir: Path = Path("~/.cache/comenius/kokoro")  # old name kept: already downloaded
 
     def voice_map(self, provider: str | None = None, lang: str = "") -> dict[str, str]:
         """Role -> voice for one provider: the language's defaults (else DEFAULT_VOICES),
@@ -223,6 +225,7 @@ class LLMConfig(BaseModel):
 
 
 class StateConfig(BaseModel):
+    # The old name is kept so existing learner state is found.
     path: Path = Path("~/.local/share/comenius/state.db")
     review_items: int = Field(5, description="Due items to put in each lesson's Review section.")
     new_grammar_points: int = Field(1, description="New syllabus points per planned lesson.")
@@ -234,12 +237,13 @@ class AnkiConfig(BaseModel):
 
 
 class RemarkableConfig(BaseModel):
+    # Corvo's old name, kept: lessons already pushed live in /Comenius.
     folder: str = Field("Comenius", description="Top-level folder on the reMarkable.")
     rmapi: str = Field("rmapi", description="rmapi binary (github.com/ddvk/rmapi).")
 
 
 class FeedConfig(BaseModel):
-    title: str = "Comenius"
+    title: str = "Corvo"
     description: str = "Generated audio language lessons."
     author: str = ""
     base_url: str | None = Field(
@@ -249,6 +253,7 @@ class FeedConfig(BaseModel):
         "custom domain.",
     )
     site_dir: Path = Path("site")
+    # GUIDs keep Corvo's old name: new ones would re-list every episode in podcast apps.
     guid_prefix: str = Field(
         "comenius",
         description="Episode GUIDs are '<guid_prefix>-<lesson id>'. A course defaults to "
@@ -270,7 +275,7 @@ class FeedConfig(BaseModel):
             raise ConfigError("Set [feed] base_url (the public URL) when using endpoint_url.")
         region = region or self.region
         if not (self.bucket and region):
-            raise ConfigError("Set [feed] bucket and region, or base_url, in comenius.toml.")
+            raise ConfigError("Set [feed] bucket and region, or base_url, in corvo.toml.")
         prefix = self.prefix.strip("/")
         return f"https://{self.bucket}.s3.{region}.amazonaws.com" + (f"/{prefix}" if prefix else "")
 
@@ -334,7 +339,7 @@ COURSE_FILE = "course.toml"
 COURSE_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 
 # Settings that belong to one course and are never inherited from the shared
-# comenius.toml: where its files live and where its feed is published.
+# corvo.toml: where its files live and where its feed is published.
 PER_COURSE: dict[str | None, tuple[str, ...]] = {
     None: ("out_dir", "specs_dir", "lessons_dir", "cost_log", "lang"),
     "state": ("path",),
@@ -400,7 +405,7 @@ def course_config(shared: dict[str, Any], name: str) -> Config:
     root = course_root(courses_dir, name)
     path = root / COURSE_FILE
     if not path.exists():
-        raise ConfigError(f"No course {name!r} ({path} is missing). Run: comenius course add")
+        raise ConfigError(f"No course {name!r} ({path} is missing). Run: corvo course add")
     own = _read_toml(path)
 
     base = {k: v for k, v in shared.items() if k not in PER_COURSE[None]}
@@ -430,10 +435,42 @@ def course_config(shared: dict[str, Any], name: str) -> Config:
     return Config.model_validate(data)
 
 
+CONFIG_FILE = "corvo.toml"
+LOCAL_CONFIG_FILE = "corvo.local.toml"
+# Corvo was called Comenius; files with the old names are still read, with a notice.
+LEGACY_NAMES = {CONFIG_FILE: "comenius.toml", LOCAL_CONFIG_FILE: "comenius.local.toml"}
+_noticed: set[Path] = set()
+
+
+def find_config(name: str = CONFIG_FILE, directory: Path = Path(".")) -> Path | None:
+    """`directory`/corvo.toml (or corvo.local.toml), else the file's old comenius.* name
+    with a one-line notice on stderr, else None."""
+    path = directory / name
+    if path.exists():
+        return path
+    legacy = directory / LEGACY_NAMES.get(name, name)
+    if legacy != path and legacy.exists():
+        if legacy.resolve() not in _noticed:
+            _noticed.add(legacy.resolve())
+            print(
+                f"note: reading {legacy} (Corvo's old name); rename it: mv {legacy} {path}",
+                file=sys.stderr,
+            )
+        return legacy
+    return None
+
+
+def env(name: str, default: str | None = None) -> str | None:
+    """Environment variable CORVO_<name>, else the older COMENIUS_<name> (the deployed
+    stack still sets those), else `default`."""
+    return os.environ.get(f"CORVO_{name}") or os.environ.get(f"COMENIUS_{name}") or default
+
+
 def shared_settings(path: Path | None = None) -> dict[str, Any]:
-    """The raw comenius.toml (`path`, else ./comenius.toml if present, else empty)."""
-    candidate = path or Path("comenius.toml")
-    if candidate.exists():
+    """The raw corvo.toml (`path`, else ./corvo.toml or ./corvo.toml if present, else
+    empty)."""
+    candidate = path or find_config()
+    if candidate is not None and candidate.exists():
         return _read_toml(candidate)
     if path is not None:
         raise FileNotFoundError(path)
@@ -441,16 +478,16 @@ def shared_settings(path: Path | None = None) -> dict[str, Any]:
 
 
 def load_config(path: Path | None = None, course: str | None = None) -> Config:
-    """Load config from `path`, else ./comenius.toml if present, else defaults.
+    """Load config from `path`, else ./corvo.toml if present, else defaults.
 
-    With `course` (else comenius.toml's `default_course`), that course's settings (see
+    With `course` (else corvo.toml's `default_course`), that course's settings (see
     course_config). Without one, the single-course layout: paths straight from
-    comenius.toml, as before courses existed.
+    corvo.toml, as before courses existed.
     """
     shared = shared_settings(path)
     course = course or shared.get("default_course")
     if course:
         return course_config(shared, course)
     if "course" in shared:
-        raise ConfigError("'course' isn't a comenius.toml key; use --course or COMENIUS_COURSE")
+        raise ConfigError("'course' isn't a corvo.toml key; use --course or CORVO_COURSE")
     return Config.model_validate(shared)

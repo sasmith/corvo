@@ -3,7 +3,7 @@
 A course has its own directory under `courses_dir` (default ./courses):
 
     courses/<name>/
-      course.toml   settings that override comenius.toml for this course (lang, feed, pacing)
+      course.toml   settings that override corvo.toml for this course (lang, feed, pacing)
       state.db      learner state: lessons done, review schedule, queue
       specs/        planned lesson specs
       lessons/      generated lesson scripts and generation reports
@@ -12,8 +12,8 @@ A course has its own directory under `courses_dir` (default ./courses):
       cost.jsonl    LLM tokens and TTS characters spent on this course
 
 API keys, voices, the LLM backend, and the TTS and LLM caches stay shared.
-Without a course (no --course, COMENIUS_COURSE, or default_course) the
-single-course layout from comenius.toml is used, as before courses existed.
+Without a course (no --course, CORVO_COURSE, or default_course) the
+single-course layout from corvo.toml is used, as before courses existed.
 """
 
 from __future__ import annotations
@@ -68,14 +68,14 @@ def _q(s: str) -> str:
 
 def course_toml(lang: str, title: str, prefix: str, description: str | None = None) -> str:
     """A new course.toml. The [lesson] section starts with the language's own settings
-    (Chinese: a slower final-listen target), since comenius.toml's are usually Spanish's."""
+    (Chinese: a slower final-listen target), since corvo.toml's are usually Spanish's."""
     lng = get_language(lang)
     if description is None:
         description = f"Generated audio {lng.name} lessons."
     lesson = lng.course_toml_lesson()
     return (
-        "# Settings for this course only; everything else comes from comenius.toml.\n"
-        "# Any comenius.toml section can be overridden here ([lesson], [state], [tts], ...).\n"
+        "# Settings for this course only; everything else comes from corvo.toml.\n"
+        "# Any corvo.toml section can be overridden here ([lesson], [state], [tts], ...).\n"
         f"lang = {_q(lang)}\n"
         "\n[feed]\n"
         f"title = {_q(title)}\n"
@@ -94,7 +94,7 @@ def add_course(courses_dir: Path, name: str, lang: str, title: str | None = None
     path = root / COURSE_FILE
     if path.exists():
         raise ConfigError(f"Course {name!r} already exists ({path})")
-    title = title or f"Comenius: {get_language(lang).name} ({name})"
+    title = title or f"Corvo: {get_language(lang).name} ({name})"
     root.mkdir(parents=True, exist_ok=True)
     path.write_text(course_toml(lang, title, secrets.token_urlsafe(16)), encoding="utf-8")
     return path

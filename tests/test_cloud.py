@@ -7,8 +7,8 @@ import boto3
 import pytest
 from moto import mock_aws
 
-from comenius import cloud, manifest
-from comenius.config import (
+from corvo import cloud, manifest
+from corvo.config import (
     Config,
     FeedConfig,
     ScheduleConfig,
@@ -17,8 +17,8 @@ from comenius.config import (
     TTSConfig,
     load_config,
 )
-from comenius.generate import GenerationReport, Generator
-from comenius.storage import S3Storage
+from corvo.generate import GenerationReport, Generator
+from corvo.storage import S3Storage
 
 BUCKET = "comenius-data-test"
 REGION = "us-east-1"
@@ -138,7 +138,7 @@ def test_failed_checks_pause_the_course_without_publishing(aws, tmp_path, fake_g
     assert cloud.run_course(_cfg(tmp_path, "run2"), s3_client=aws, now=NOW).status == "skipped"
     assert len(calls) == 1
 
-    # After `comenius cloud clear`, the same lesson is planned again (it wasn't recorded).
+    # After `corvo cloud clear`, the same lesson is planned again (it wasn't recorded).
     cloud.write_status(_cfg(tmp_path), store, cloud.OK)
     state["accepted"] = True
     again = cloud.run_course(_cfg(tmp_path, "run3"), s3_client=aws, now=NOW)
@@ -162,7 +162,7 @@ def _bundle(tmp_path, cost_log=True):
     bundle = tmp_path / "bundle"
     (bundle / "courses" / "learner-es").mkdir(parents=True)
     (bundle / "courses" / "alex-es").mkdir(parents=True)
-    (bundle / "comenius.toml").write_text('[tts]\nprovider = "espeak"\n')
+    (bundle / "corvo.toml").write_text('[tts]\nprovider = "espeak"\n')
     (bundle / "courses" / "learner-es" / "course.toml").write_text(
         'lang = "es"\n[feed]\nprefix = "feeds/secret"\n[schedule]\nenabled = true\n'
     )
@@ -172,7 +172,7 @@ def _bundle(tmp_path, cost_log=True):
 
 @pytest.fixture
 def lambda_env(aws, tmp_path, monkeypatch):
-    from comenius import aws_lambda
+    from corvo import aws_lambda
 
     sqs = boto3.client("sqs", region_name=REGION)
     queue = sqs.create_queue(QueueName="lessons.fifo", Attributes={"FifoQueue": "true"})["QueueUrl"]
@@ -232,18 +232,18 @@ def test_worker_marks_errors_and_reraises(lambda_env, monkeypatch, fake_generate
     def boom(*a, **k):
         raise RuntimeError("polly down")
 
-    monkeypatch.setattr("comenius.render.render_lesson", boom)
+    monkeypatch.setattr("corvo.render.render_lesson", boom)
     with pytest.raises(RuntimeError):
         aws_lambda.work({"Records": [{"body": json.dumps({"course": "learner-es"})}]})
     cfg = aws_lambda.course_cfg("learner-es")
     status = cloud.read_status(cfg, cloud._store(cfg))
     assert status["status"] == cloud.ERROR and "polly down" in status["error"]
-    assert sent == ["comenius: learner-es run failed"]
+    assert sent == ["Corvo: learner-es run failed"]
 
 
 def test_worker_alerts_once_when_a_provider_runs_out(lambda_env, monkeypatch, fake_generate):
     """Lessons still ship without the provider; the outage is alerted once (via S3)."""
-    from comenius import render
+    from corvo import render
 
     aws_lambda, _, _ = lambda_env
     sent = []
@@ -260,7 +260,7 @@ def test_worker_alerts_once_when_a_provider_runs_out(lambda_env, monkeypatch, fa
     for _ in range(2):
         out = aws_lambda.work({"Records": [{"body": body}]})
         assert out["learner-es"]["status"] == "ok" and "without elevenlabs" in out["learner-es"]["message"]
-    assert sent == ["comenius: ElevenLabs out of credits; lessons continuing without it"]
+    assert sent == ["Corvo: ElevenLabs out of credits; lessons continuing without it"]
     cfg = aws_lambda.course_cfg("learner-es")
     status = cloud.read_status(cfg, cloud._store(cfg))
     assert status["voices_dropped"] == {"elevenlabs": "ElevenLabs 401 quota_exceeded: ..."}
@@ -269,7 +269,7 @@ def test_worker_alerts_once_when_a_provider_runs_out(lambda_env, monkeypatch, fa
 def test_dispatcher_warns_once_on_low_elevenlabs_credits(lambda_env, monkeypatch, fake_generate):
     import httpx
 
-    from comenius import health
+    from corvo import health
 
     aws_lambda, _, _ = lambda_env
     sent = []
@@ -280,7 +280,7 @@ def test_dispatcher_warns_once_on_low_elevenlabs_credits(lambda_env, monkeypatch
     monkeypatch.setattr(health, "_get", lambda *a: httpx.Response(200, json=low, request=request))
     aws_lambda.dispatch({})
     aws_lambda.dispatch({})
-    assert sent == ["comenius: ElevenLabs credits low (5% left)"]
+    assert sent == ["Corvo: ElevenLabs credits low (5% left)"]
 
     # A broken check never stops the dispatcher.
     monkeypatch.setattr(health, "_get", lambda *a: 1 / 0)
@@ -288,7 +288,7 @@ def test_dispatcher_warns_once_on_low_elevenlabs_credits(lambda_env, monkeypatch
 
 
 def test_schedule_enabled_is_never_inherited(tmp_path, monkeypatch):
-    (tmp_path / "comenius.toml").write_text("[schedule]\nenabled = true\nbuffer = 3\n")
+    (tmp_path / "corvo.toml").write_text("[schedule]\nenabled = true\nbuffer = 3\n")
     (tmp_path / "courses" / "c1").mkdir(parents=True)
     (tmp_path / "courses" / "c1" / "course.toml").write_text('lang = "es"\n')
     monkeypatch.chdir(tmp_path)

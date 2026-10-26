@@ -18,7 +18,7 @@ import typst
 from .langs import get_language
 from .schema import LessonScript, SubstitutionDrill, TranslationDrill
 
-FONTS = resources.files("comenius.data") / "fonts"
+FONTS = resources.files("corvo.data") / "fonts"
 # Latin text keeps Typst's default serif; characters it lacks come from Noto Sans SC.
 CJK_FONTS = ["Libertinus Serif", "Noto Sans SC"]
 # Chinese text itself (and its pinyin) is all Noto Sans SC, full-width punctuation included.
@@ -27,7 +27,7 @@ TARGET_FONTS = ["Noto Sans SC"]
 TEMPLATE = r"""
 #let d = json(bytes(sys.inputs.data))
 #set page(paper: "us-letter", margin: (x: 0.9in, y: 0.8in),
-  footer: context [#set text(8pt, fill: luma(120)); Comenius · #d.id #h(1fr) #counter(page).display()])
+  footer: context [#set text(8pt, fill: luma(120)); Corvo · #d.id #h(1fr) #counter(page).display()])
 #set text(size: 10.5pt, lang: "en")
 #show: body => if d.at("fonts", default: ()).len() > 0 { set text(font: d.fonts); body } else { body }
 #let tl(..args) = if "target_fonts" in d { text(lang: d.lang, font: d.target_fonts, ..args) } else { text(lang: d.lang, ..args) }

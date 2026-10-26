@@ -60,7 +60,7 @@ def plan_next(
             default = load_topics().next_topic(used, level)
             if default is None:
                 raise NothingToPlan(
-                    'Every default topic has been used; pass --topic or `comenius queue add "..."`.'
+                    'Every default topic has been used; pass --topic or `corvo queue add "..."`.'
                 )
             topic = default.situation
         else:

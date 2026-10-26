@@ -1,7 +1,7 @@
 """Scheduled lesson generation: what the AWS dispatcher and worker Lambdas do.
 
 Nothing here is Lambda-specific (aws_lambda.py is the thin wrapper), so the same
-run can be tried locally with `comenius cloud run`.
+run can be tried locally with `corvo cloud run`.
 
 Pacing (docs/MULTIUSER.md, "Pacing"): podcast apps don't report playback, so the
 learner is assumed to finish one lesson every 7 / `lessons_per_week` days, each
@@ -14,7 +14,7 @@ on the course's page (listened.py) instead, and each Listened mark queues a run.
 
 A lesson that fails its checks is not published: its spec, script, and report go
 to `courses/<course>/review/<id>/` in storage, and the course's status becomes
-"needs_review", which pauses it until `comenius cloud clear`.
+"needs_review", which pauses it until `corvo cloud clear`.
 """
 
 from __future__ import annotations
@@ -114,7 +114,7 @@ def due(cfg: Config, store: Storage | None = None, now: datetime | None = None) 
 
 # -- local delivery ----------------------------------------------------------------
 
-# What `comenius sync` needs from each lesson: the deck, the PDF, and meta.json
+# What `corvo sync` needs from each lesson: the deck, the PDF, and meta.json
 # (reMarkable titles). Audio stays in the feed.
 SYNCED = ("lesson.apkg", "lesson.pdf", "meta.json")
 
@@ -192,7 +192,7 @@ def run_course(
     try:
         recall = load_recall(cfg, store, int((now or _now()).timestamp() * 1000))
     except Exception:  # planning without it beats not planning
-        logging.getLogger("comenius").exception("reading review results failed")
+        logging.getLogger("corvo").exception("reading review results failed")
         recall = {}
     with course_state(cfg) as state:
         try:
@@ -244,7 +244,7 @@ def run_course(
 
         write_index(cfg, store)  # the page's episode list (listened.py)
     except Exception:
-        logging.getLogger("comenius").exception("updating the course index failed")
+        logging.getLogger("corvo").exception("updating the course index failed")
     try:
         alerts = note_run(
             store,
@@ -254,7 +254,7 @@ def run_course(
             working=result.synthesized_by,
         )
     except Exception:  # the lesson is out; don't fail the run over bookkeeping
-        logging.getLogger("comenius").exception("recording provider health failed")
+        logging.getLogger("corvo").exception("recording provider health failed")
         alerts = []
     extra = {"voices_dropped": result.unavailable} if result.unavailable else {}
     write_status(cfg, store, OK, lesson=script.id, **extra)

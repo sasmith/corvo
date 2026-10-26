@@ -9,9 +9,9 @@ from pathlib import Path
 import fsrs
 import pytest
 
-from comenius import srs
+from corvo import srs
 
-WEB = Path(__file__).resolve().parent.parent / "src" / "comenius" / "data" / "web"
+WEB = Path(__file__).resolve().parent.parent / "src" / "corvo" / "data" / "web"
 T0 = 1_792_800_000_000  # 2026-10-24, mid-morning UTC
 NODE = shutil.which("node")
 

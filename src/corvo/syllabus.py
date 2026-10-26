@@ -88,5 +88,5 @@ class Syllabus(BaseModel):
 
 @cache
 def load_syllabus(lang: str) -> Syllabus:
-    text = resources.files("comenius.data.syllabus").joinpath(f"{lang}.yaml").read_text("utf-8")
+    text = resources.files("corvo.data.syllabus").joinpath(f"{lang}.yaml").read_text("utf-8")
     return Syllabus.model_validate(load_yaml(text))

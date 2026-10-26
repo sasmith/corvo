@@ -160,10 +160,10 @@ class SetupPlan:
         )
 
     def commands(self) -> list[str]:
-        c = f"comenius --course {self.course}"
+        c = f"corvo --course {self.course}"
         out = []
         if self.old_text is None:
-            out.append(f"comenius course add {self.course} --lang {self.lang}")
+            out.append(f"corvo course add {self.course} --lang {self.lang}")
         if self.grammar:
             order = [p.id for p in load_syllabus(self.lang).points]
             if self.grammar == order[: len(self.grammar)]:
@@ -225,7 +225,7 @@ def plan_setup(
     else:
         old = None
         known_grammar, known_words, queued = set(), set(), set()
-        title = f"Comenius: {get_language(lang).name} ({course})"
+        title = f"Corvo: {get_language(lang).name} ({course})"
         text = course_toml(lang, title, secrets.token_urlsafe(16))
         notes.append(f"New course: {path} will be created.")
 

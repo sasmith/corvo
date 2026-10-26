@@ -318,7 +318,7 @@ SQLite, single learner initially.
 | Concern | Choice | Notes |
 |---|---|---|
 | Language | Python 3.12, `uv` | Ecosystem fit (spaCy, genanki, audio) |
-| CLI | Typer | `comenius plan / generate / render / publish` |
+| CLI | Typer | `corvo plan / generate / render / publish` |
 | LLM | Anthropic API (Claude) | Structured JSON output; separate prompts for generate and review |
 | TTS | Provider interface (Polly, Azure, ElevenLabs, OpenAI, Kokoro, espeak) plus a voice pool | Pool mode casts each lesson's speakers from native voices across providers, so the learner hears many accents rather than imitating one voice; the narrator stays fixed |
 | NLP | spaCy `es_core_news_md` | Lemmatization, POS, proper nouns |

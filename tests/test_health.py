@@ -8,11 +8,11 @@ import httpx
 import pytest
 from moto import mock_aws
 
-from comenius import health, tts
-from comenius.config import Config, PoolVoice, TTSConfig
-from comenius.storage import S3Storage
-from comenius.tts import AzureProvider, ElevenLabsProvider, ProviderUnavailable, TTSError
-from comenius.voices import cast_for
+from corvo import health, tts
+from corvo.config import Config, PoolVoice, TTSConfig
+from corvo.storage import S3Storage
+from corvo.tts import AzureProvider, ElevenLabsProvider, ProviderUnavailable, TTSError
+from corvo.voices import cast_for
 
 QUOTA = {
     "detail": {
@@ -89,7 +89,7 @@ ESPEAK_AND_ELEVEN = [
 
 @pytest.mark.skipif(not shutil.which("espeak-ng"), reason="needs espeak-ng")
 def test_pool_recasts_without_an_exhausted_provider(script, tmp_path, monkeypatch):
-    from comenius.render import render_lesson
+    from corvo.render import render_lesson
 
     monkeypatch.setenv("ELEVENLABS_API_KEY", "xi-test")
     calls = []
@@ -123,7 +123,7 @@ def test_pool_recasts_without_an_exhausted_provider(script, tmp_path, monkeypatc
 
 @pytest.mark.skipif(not shutil.which("espeak-ng"), reason="needs espeak-ng")
 def test_single_provider_mode_still_fails(script, tmp_path, monkeypatch):
-    from comenius.render import render_lesson
+    from corvo.render import render_lesson
 
     monkeypatch.setenv("ELEVENLABS_API_KEY", "xi-test")
     monkeypatch.setattr(tts.httpx, "post", lambda *a, **k: _reply(401, QUOTA))
@@ -156,7 +156,7 @@ def test_one_alert_per_provider_per_outage(store):
     first = health.note_run(store, course="learner-es", lesson="es-0003", unavailable=down,
                             working={"polly"})  # fmt: skip
     assert [a.subject for a in first] == [
-        "comenius: ElevenLabs out of credits; lessons continuing without it"
+        "Corvo: ElevenLabs out of credits; lessons continuing without it"
     ]
     # Same outage, another lesson and another course: no new alert.
     assert health.note_run(store, course="learner-es", lesson="es-0004", unavailable=down,
@@ -171,7 +171,7 @@ def test_one_alert_per_provider_per_outage(store):
     # Polly working all along: nothing to say. ElevenLabs back: one note, state cleared.
     back = health.note_run(store, course="learner-es", lesson="es-0005", unavailable={},
                            working={"elevenlabs", "polly"})  # fmt: skip
-    assert [a.subject for a in back] == ["comenius: ElevenLabs is working again"]
+    assert [a.subject for a in back] == ["Corvo: ElevenLabs is working again"]
     assert health.read_health(store)["providers"]["elevenlabs"]["state"] == health.OK
     assert health.note_run(store, course="learner-es", lesson="es-0006", unavailable={},
                            working={"elevenlabs"}) == []  # fmt: skip
@@ -206,7 +206,7 @@ def test_low_credit_alert_once_per_dip(store, monkeypatch):
     _subscription(monkeypatch, sub(50_000), sub(85_000), sub(90_000), sub(1_000), sub(95_000))
     assert health.check_elevenlabs(store, 0.2) == []  # 50% left
     low = health.check_elevenlabs(store, 0.2)  # 15% left
-    assert [a.subject for a in low] == ["comenius: ElevenLabs credits low (15% left)"]
+    assert [a.subject for a in low] == ["Corvo: ElevenLabs credits low (15% left)"]
     assert "15,000 of 100,000" in low[0].message
     assert health.check_elevenlabs(store, 0.2) == []  # still low, already told
     assert health.check_elevenlabs(store, 0.2) == []  # new billing period: reset

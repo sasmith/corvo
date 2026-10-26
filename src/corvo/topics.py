@@ -39,5 +39,5 @@ class Topics(BaseModel):
 
 @cache
 def load_topics() -> Topics:
-    text = resources.files("comenius.data").joinpath("topics.yaml").read_text("utf-8")
+    text = resources.files("corvo.data").joinpath("topics.yaml").read_text("utf-8")
     return Topics.model_validate(load_yaml(text))

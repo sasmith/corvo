@@ -1,4 +1,4 @@
-# Copy to comenius.toml and adjust. Every key is optional.
+# Copy to corvo.toml and adjust. Every key is optional.
 
 out_dir = "out"
 # specs_dir = "specs"           # where `plan` and `next` write lesson specs
@@ -7,9 +7,9 @@ out_dir = "out"
 
 # Courses (one learner × one language) live in courses/<name>/ with their own
 # course.toml, state.db, specs/, lessons/, out/, site/, and cost.jsonl; select one with
-# --course or COMENIUS_COURSE. These two keys must come before the first [section].
+# --course or CORVO_COURSE. These two keys must come before the first [section].
 # courses_dir = "courses"
-# default_course = "alex-es"    # used when neither --course nor COMENIUS_COURSE is set
+# default_course = "alex-es"    # used when neither --course nor CORVO_COURSE is set
 
 [lesson]
 pause_multiplier = 1.0        # raise for running (e.g. 1.3), lower for review listening
@@ -41,7 +41,7 @@ azure_region = "westus2"      # or AZURE_SPEECH_REGION
 openai_model = "gpt-4o-mini-tts"
 kokoro_dir = "~/.cache/comenius/kokoro"
 
-# Add voices to the default pool (e.g. from `comenius voices elevenlabs`):
+# Add voices to the default pool (e.g. from `corvo voices elevenlabs`):
 # [[tts.extra_voices]]
 # provider = "elevenlabs"
 # voice = "<voice id>"
@@ -93,16 +93,16 @@ new_cards_from = "listened"   # "listened": only lessons marked Listened; "publi
 desired_retention = 0.9
 
 [anki]
-url = "http://127.0.0.1:8765"  # AnkiConnect, for `comenius anki push`
+url = "http://127.0.0.1:8765"  # AnkiConnect, for `corvo anki push`
 
 [remarkable]
-folder = "Comenius"           # top-level folder for `comenius remarkable push` (needs rmapi)
+folder = "Comenius"           # top-level folder for `corvo remarkable push` (needs rmapi)
 
 [feed]
-title = "Comenius: Spanish"
+title = "Corvo: Spanish"
 description = "Generated audio Spanish lessons."
 site_dir = "site"
-# Upload target for `comenius publish`: an S3 bucket (see README for the bucket policy).
+# Upload target for `corvo publish`: an S3 bucket (see README for the bucket policy).
 bucket = ""
 prefix = ""                   # long random string; the feed URL is the only "password"
 # region = "us-east-2"        # looked up from the bucket if unset

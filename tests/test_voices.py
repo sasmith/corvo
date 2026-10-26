@@ -4,10 +4,10 @@ import shutil
 
 import pytest
 
-from comenius.config import Config, PoolVoice, TTSConfig
-from comenius.render import render_lesson
-from comenius.tts import PollyProvider, TTSError
-from comenius.voices import cast_for
+from corvo.config import Config, PoolVoice, TTSConfig
+from corvo.render import render_lesson
+from corvo.tts import PollyProvider, TTSError
+from corvo.voices import cast_for
 
 BOTH = {"polly", "azure"}
 
@@ -107,7 +107,7 @@ def test_render_in_pool_mode(script, tmp_path):
 def test_elevenlabs_voices_lists_spanish_voices_as_pasteable_extra_voices(
     script, tmp_path, monkeypatch
 ):
-    """`comenius voices elevenlabs` against a fake ElevenLabs API, then the pasted
+    """`corvo voices elevenlabs` against a fake ElevenLabs API, then the pasted
     entries extend (not replace) the pool used for casting."""
     import threading
     import tomllib
@@ -116,8 +116,8 @@ def test_elevenlabs_voices_lists_spanish_voices_as_pasteable_extra_voices(
 
     from typer.testing import CliRunner
 
-    from comenius import tts
-    from comenius.cli import app
+    from corvo import tts
+    from corvo.cli import app
 
     pages = {
         None: {
@@ -187,12 +187,12 @@ def test_elevenlabs_voices_lists_spanish_voices_as_pasteable_extra_voices(
 def test_render_says_which_pool_providers_it_skips(tmp_path, monkeypatch):
     from typer.testing import CliRunner
 
-    from comenius.cli import app
+    from corvo.cli import app
 
     from .conftest import FIXTURE
 
     monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
-    config = tmp_path / "comenius.toml"
+    config = tmp_path / "corvo.toml"
     config.write_text(
         f'out_dir = "{tmp_path / "out"}"\n'
         f'[tts]\nprovider = "pool"\ncache_dir = "{tmp_path / "tts"}"\n'
@@ -267,7 +267,7 @@ class _FakeElevenLabsTTS:
 
 
 def test_elevenlabs_gets_context_and_build_up_is_cut_from_the_line(script, tmp_path, monkeypatch):
-    from comenius import tts
+    from corvo import tts
 
     fake = _FakeElevenLabsTTS()
     monkeypatch.setattr(tts, "ELEVENLABS_API", fake.url)

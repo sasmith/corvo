@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from comenius.schema import LessonScript
+from corvo.schema import LessonScript
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "fixtures" / "lessons" / "es-0001.json"
@@ -16,7 +16,7 @@ def script() -> LessonScript:
 @pytest.fixture(autouse=True)
 def _fresh_lambda_memo():
     """The API Lambda remembers tokens and users for a minute; tests start afresh."""
-    from comenius import aws_lambda
+    from corvo import aws_lambda
 
     aws_lambda._memo.clear()
     yield

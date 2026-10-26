@@ -24,7 +24,7 @@ from typing import Any
 
 from .storage import Storage
 
-log = logging.getLogger("comenius")
+log = logging.getLogger("corvo")
 
 HEALTH_KEY = "providers.json"  # shared, not per course
 NAMES = {"elevenlabs": "ElevenLabs", "azure": "Azure", "polly": "Polly", "openai": "OpenAI"}
@@ -91,7 +91,7 @@ def note_run(
         if entry.get("state") != UNAVAILABLE:
             entry.update(state=UNAVAILABLE, since=at, alerted_at=at)
             alert = Alert(
-                f"comenius: {display(name)} out of credits; lessons continuing without it",
+                f"Corvo: {display(name)} out of credits; lessons continuing without it",
                 f"{display(name)} refused a request for {course} {lesson}:\n  {reason}\n\n"
                 f"Lessons are being recast from the other voices in the pool until it works "
                 f"again. Top up or upgrade the {display(name)} account to bring its voices back; "
@@ -106,7 +106,7 @@ def note_run(
                 _record(
                     health,
                     Alert(
-                        f"comenius: {display(name)} is working again",
+                        f"Corvo: {display(name)} is working again",
                         f"{display(name)} made audio for {course} {lesson}; it's back in "
                         f"the voice pool (it was out since {entry.get('since')}).",
                     ),
@@ -123,7 +123,7 @@ def note_run(
 
 
 def describe(health: dict[str, Any], providers: list[str]) -> list[str]:
-    """Lines for `comenius cloud status`: each provider's health and the last alert."""
+    """Lines for `corvo cloud status`: each provider's health and the last alert."""
     entries = health.get("providers", {})
     lines = ["Voice providers:" if providers else "Voice providers: nothing recorded yet"]
     for name in providers:
@@ -190,7 +190,7 @@ def check_elevenlabs(store: Storage, threshold: float, now: str | None = None) -
             if low and not sub["low_alerted_at"]:
                 sub["low_alerted_at"] = at
                 alert = Alert(
-                    f"comenius: ElevenLabs credits low ({fraction:.0%} left)",
+                    f"Corvo: ElevenLabs credits low ({fraction:.0%} left)",
                     f"ElevenLabs has {left:,} of {limit:,} characters left this billing "
                     f"period ({fraction:.0%}, below the {threshold:.0%} warning level). When "
                     "they run out, lessons continue with the other voices in the pool.",

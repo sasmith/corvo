@@ -1,7 +1,7 @@
 """Email sign-in for the lesson page: Cognito tokens, and which courses each person opens.
 
 The stack's Cognito user pool (infra/stack.py) holds one user per learner, made by
-`comenius cloud user add`; nobody can sign up. The page signs in with an emailed
+`corvo cloud user add`; nobody can sign up. The page signs in with an emailed
 6-digit code and sends the resulting ID token as `Authorization: Bearer <jwt>`.
 The Web Lambda checks the token here, against the pool's published signing keys
 (JWKS), issuer, client id, and expiry, then looks the person up in storage:

@@ -31,17 +31,17 @@ holds shared integrations (reMarkable sign-in).
 | Learner state | One SQLite file at `[state] path` | One `state.db` per course |
 | `specs/`, `lessons/` | Hardcoded `Path("specs")`, `Path("lessons")` in `cli.py` (131, 339, 386–387) | Per-course config keys under the course root |
 | `out_dir`, `site_dir` | Config, cwd-relative | Per course (S3 prefix in production) |
-| Pacing, narration flags | `comenius.toml` | Per course (beginner course: `line_translations`, `guideposts`, `introduce_new_words` on, higher `pause_multiplier`) |
-| API keys, TTS pool, LLM backend | `comenius.toml` / env | Shared, from Secrets Manager in production |
+| Pacing, narration flags | `corvo.toml` | Per course (beginner course: `line_translations`, `guideposts`, `introduce_new_words` on, higher `pause_multiplier`) |
+| API keys, TTS pool, LLM backend | `corvo.toml` / env | Shared, from Secrets Manager in production |
 | TTS cache | `.cache/tts`, content-hashed | Shared as is (S3 in production) |
 | LLM cache | `.cache/llm`, keyed by spec hash | Shared; rarely hits across courses |
 | Feed | One bucket/prefix, GUID `comenius-<id>` | Shared bucket, private prefix per course; course in the GUID |
-| Anki | AnkiConnect on a local desktop | Alex only, via a local `comenius sync`; others use the web app |
+| Anki | AnkiConnect on a local desktop | Alex only, via a local `corvo sync`; others use the web app |
 | reMarkable | rmapi's single sign-in | Alex only, local |
 
 ### Pacing: don't outrun the learner
 
-`comenius next` records a lesson as done when it's generated. That is fine when run by
+`corvo next` records a lesson as done when it's generated. That is fine when run by
 hand; on a schedule it makes lessons and their review sections run ahead of what the learner
 has heard. Podcast apps don't report playback.
 
@@ -78,7 +78,7 @@ has heard. Podcast apps don't report playback.
     as is.
   - Rendered lessons go straight to S3; the feed is rebuilt from a per-course lesson
     manifest instead of scanning `out/*/meta.json`.
-- **Anki and reMarkable stay local** for Alex: `comenius sync` pulls decks and PDFs from S3
+- **Anki and reMarkable stay local** for Alex: `corvo sync` pulls decks and PDFs from S3
   and pushes them.
 
 ```
@@ -124,7 +124,7 @@ show the golden tests unchanged. Then add `zh`. `topics.yaml` is already languag
 | **2. First learner live on AWS** | CDK stack: scheduler, SQS FIFO, container-image worker, API backend · `learner-es` settings · secrets · alerts · feed on the learner's iPhone · fixed cadence, buffer of 2 | Lessons arrive on a schedule; nothing for her to do | 1–2 weekends |
 | **3. Learner web app** | Home-screen web app: lessons, PDFs, Done/feedback, audio flashcards · events API + DynamoDB · worker folds events into state · Done triggers the next lesson · optional web push | Pacing and review follow what she actually does; no Anki | 1–2 weekends |
 | **3′. Chinese** (after 1, parallel with 2–3) | Language-layer refactor (Spanish golden tests unchanged) · `zh` syllabus, tokenizer, pinyin, voices, font, measure-word drills · `alex-zh`, `friend-zh` | Chinese lessons for Alex and friend | 2–3 weekends |
-| **Local delivery** (with 2) | `comenius sync`: pull from S3, push to Anki and reMarkable | Alex's current setup keeps working | ½ weekend |
+| **Local delivery** (with 2) | `corvo sync`: pull from S3, push to Anki and reMarkable | Alex's current setup keeps working | ½ weekend |
 | **Later** | Multi-tenant hosting (Postgres, accounts) only if more people want it | | |
 
 ## Cost per lesson

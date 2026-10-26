@@ -10,16 +10,16 @@ import pytest
 import yaml
 from typer.testing import CliRunner
 
-from comenius.cli import app
-from comenius.config import Config, course_config
-from comenius.courses import add_course
-from comenius.intake import IntakeSession, Limits, Proposal
-from comenius.intake.grading import grade_open, grade_target
-from comenius.intake.placement import Placement
-from comenius.intake.setup import plan_setup, set_keys
-from comenius.intake.terminal import TerminalIntake
-from comenius.state import LearnerState
-from comenius.syllabus import load_syllabus
+from corvo.cli import app
+from corvo.config import Config, course_config
+from corvo.courses import add_course
+from corvo.intake import IntakeSession, Limits, Proposal
+from corvo.intake.grading import grade_open, grade_target
+from corvo.intake.placement import Placement
+from corvo.intake.setup import plan_setup, set_keys
+from corvo.intake.terminal import TerminalIntake
+from corvo.state import LearnerState
+from corvo.syllabus import load_syllabus
 
 ES = load_syllabus("es")
 ORDER = [p.id for p in ES.points]
@@ -400,11 +400,11 @@ def test_new_course_diff_and_storage(tmp_path, monkeypatch):
         ),
     )
     assert plan.old_text is None and plan.diff().startswith("--- /dev/null")
-    assert plan.commands()[0] == "comenius course add brand-new --lang zh"
+    assert plan.commands()[0] == "corvo course add brand-new --lang zh"
     assert not (tmp_path / "courses").exists() and not store.exists()
     Config.model_validate(tomllib.loads(plan.new_text))
 
-    from comenius.intake.setup import apply_setup
+    from corvo.intake.setup import apply_setup
 
     applied = apply_setup(shared, plan, {"usage": []})
     assert applied.log_key == f"courses/brand-new/intake/{plan.stamp}.json"
@@ -414,8 +414,8 @@ def test_new_course_diff_and_storage(tmp_path, monkeypatch):
 
 def test_cli_intake_runs_with_no_audio(courses, monkeypatch):
     root, _ = courses
-    (root / "comenius.toml").write_text('courses_dir = "courses"\n')
-    monkeypatch.setattr("comenius.llm.make_backend", lambda cfg: ScriptedModel())
+    (root / "corvo.toml").write_text('courses_dir = "courses"\n')
+    monkeypatch.setattr("corvo.llm.make_backend", lambda cfg: ScriptedModel())
     answers = ["hi", "hi"] + ["no sé"] * 12 + ["q"]
     result = CliRunner().invoke(
         app, ["intake", "--course", "intake-test", "--no-audio"], input="\n".join(answers) + "\n"

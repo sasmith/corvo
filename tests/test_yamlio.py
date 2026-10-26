@@ -1,4 +1,4 @@
-from comenius.schema import LessonSpec
+from corvo.schema import LessonSpec
 
 
 def test_bare_words_and_times_stay_strings(tmp_path):

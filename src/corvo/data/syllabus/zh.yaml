@@ -5,7 +5,7 @@
 # belongs at each level; nothing here is copied from it. `band` is the HSK 3.0 level;
 # `level` is a rough CEFR equivalent (HSK1 A1, HSK2-3 A2, HSK4 B1), used to pick topics.
 #
-# Placement: `comenius state assume --through HSK2` marks every HSK 1-2 point as known
+# Placement: `corvo state assume --through HSK2` marks every HSK 1-2 point as known
 # (about a year of college Mandarin).
 #
 # Fields:

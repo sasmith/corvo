@@ -7,7 +7,7 @@ set -euo pipefail
 TARGET=${1:-corvo}
 cd "$(dirname "$0")/.."
 eval "$(python3 targets.py env "$TARGET")"
-export AWS_PROFILE=${AWS_PROFILE:-$ADMIN_PROFILE}
+export AWS_PROFILE="${CORVO_AWS_PROFILE:-$ADMIN_PROFILE}"
 LOG=${LOG:-$HOME/.hermes/cache/scratch/apply-site-policy.log}
 mkdir -p "$(dirname "$LOG")"
 exec > >(tee "$LOG") 2>&1
@@ -16,7 +16,12 @@ D=$(mktemp -d)
 python3 targets.py render-iam "$TARGET" "$D" >/dev/null
 DOC="$D/cfn-execution-site-policy.json"
 POLICY="arn:aws:iam::$ACCOUNT:policy/${NAME}CfnExecutionSite"
-aws sts get-caller-identity --query Arn --output text
+CALLER=$(aws sts get-caller-identity --query '[Account,Arn]' --output text)
+echo "$CALLER"
+if [ "${CALLER%%[[:space:]]*}" != "$ACCOUNT" ]; then
+  echo "Stopping: profile $AWS_PROFILE is account ${CALLER%%[[:space:]]*}, not $TARGET ($ACCOUNT)." >&2
+  exit 1
+fi
 
 echo "== Access Analyzer"
 findings=$(aws accessanalyzer validate-policy --region "$REGION" --policy-type IDENTITY_POLICY \

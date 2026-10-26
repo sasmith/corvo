@@ -28,8 +28,8 @@
       "domain": {
         "_doc": "docs/DOMAIN.md. zone_id: the hosted zone Route 53 made at registration. certificate_arn: the CorvoCert stack's CertificateArn output (us-east-1).",
         "name": "heycorvo.com",
-        "zone_id": null,
-        "certificate_arn": null,
+        "zone_id": "Z0000000000EXAMPLE",
+        "certificate_arn": "arn:aws:acm:us-east-1:123456789012:certificate/00000000-0000-0000-0000-000000000000",
         "dmarc_rua": "admin@example.com",
         "mail_test_recipients": ["admin@example.com"],
         "enforce_origin": false

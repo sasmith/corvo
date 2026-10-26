@@ -92,7 +92,10 @@
         "cloudfront:GetFunction",
         "cloudfront:UpdateFunction",
         "cloudfront:PublishFunction",
-        "cloudfront:DeleteFunction"
+        "cloudfront:DeleteFunction",
+        "cloudfront:TagResource",
+        "cloudfront:UntagResource",
+        "cloudfront:ListTagsForResource"
       ],
       "Resource": [
         "arn:aws:cloudfront::${ACCOUNT}:origin-access-control/*",

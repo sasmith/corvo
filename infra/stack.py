@@ -80,6 +80,17 @@ class ComeniusStack(Stack):
                 restrict_public_buckets=False,
             ),
             removal_policy=RemovalPolicy.RETAIN,
+            # The lesson page keeps flashcard clips (feeds/*/media/) for offline review,
+            # which needs it to read them: anonymous GETs from any origin, like the feed.
+            cors=[
+                s3.CorsRule(
+                    allowed_methods=[s3.HttpMethods.GET, s3.HttpMethods.HEAD],
+                    allowed_origins=["*"],
+                    allowed_headers=["*"],
+                    exposed_headers=["Content-Length", "Content-Range", "ETag"],
+                    max_age=86400,
+                )
+            ],
         )
         # Podcast apps fetch feed.xml and episodes anonymously. The random per-course
         # prefix is the only secret, and listing the bucket is not allowed.

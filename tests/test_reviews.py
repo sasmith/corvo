@@ -291,6 +291,48 @@ def test_page_queue_without_a_daily_new_card_limit():
     assert json.loads(proc.stdout)["fresh"] == 30
 
 
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+def test_audio_prefetch_order_is_due_cards_then_new_ones():
+    sch = srs.Scheduler(srs.Settings())
+    learning = sch.review(None, srs.GOOD, T0 - 2 * H)  # a learning step, due by now
+    learning["first_review"] = T0 - 2 * H  # today: one of today's three new cards
+    later = dict(learning, due=T0 + 3 * H, first_review=T0 - 30 * H)  # due later: left out
+    day = 24 * H
+    review = sch.review(None, srs.EASY, T0 - 40 * day)
+    review = sch.review(sch.review(review, srs.GOOD, T0 - 20 * day), srs.GOOD, T0 - day)
+    review_due = dict(review, due=T0 - 5 * H, first_review=T0 - 40 * day)
+    deck = {
+        "settings": {"fsrs": srs.Settings().to_json(), "new_per_day": 3, "day_starts_at": 4},
+        "cards": [
+            {"id": "a/0", "note": "a", "ord": 0, "state": later},
+            {"id": "b/0", "note": "b", "ord": 0, "state": None},
+            {"id": "c/0", "note": "c", "ord": 0, "state": review_due},
+            {"id": "d/0", "note": "d", "ord": 0, "state": learning},
+            {"id": "e/0", "note": "e", "ord": 0, "state": None},
+            {"id": "f/0", "note": "f", "ord": 0, "state": None},
+        ],
+    }
+    js = """
+    const R = require(process.argv[1] + "/review.js");
+    const deck = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    const now = Number(process.argv[2]);
+    const ids = (n) => R.upcoming(deck, now, n).map((c) => c.id);
+    process.stdout.write(JSON.stringify({all: ids(30), two: ids(2)}));
+    """
+    proc = subprocess.run(
+        ["node", "-e", js, str(WEB), str(T0)],
+        input=json.dumps(deck),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    out = json.loads(proc.stdout)
+    # Due cards soonest first, then new cards in deck order; one new card was already
+    # started today (d), so two more fit under the limit of three.
+    assert out["all"] == ["c/0", "d/0", "b/0", "e/0"]
+    assert out["two"] == ["c/0", "d/0"]
+
+
 # -- the API ----------------------------------------------------------------------
 
 

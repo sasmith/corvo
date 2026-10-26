@@ -202,23 +202,100 @@ def work(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
 
 WEB = Path(__file__).resolve().parent / "data" / "web"
 PAGE = WEB / "index.html"
-SCRIPTS = ("/ts-fsrs.js", "/review.js")  # served from data/web for the page
+JS = "text/javascript; charset=utf-8"
+# The app shell, served from data/web. sw.js caches all of it (data/web/sw.js), keyed by
+# a version made from these files, so a deploy that changes any of them updates the app.
+STATIC = {
+    "/app.js": ("app.js", JS),
+    "/review.js": ("review.js", JS),
+    "/ts-fsrs.js": ("ts-fsrs.js", JS),
+    "/sw.js": ("sw.js", JS),
+    "/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json"),
+    "/apple-touch-icon.png": ("icons/apple-touch-icon.png", "image/png"),
+    "/icons/icon-192.png": ("icons/icon-192.png", "image/png"),
+    "/icons/icon-512.png": ("icons/icon-512.png", "image/png"),
+    "/icons/maskable-512.png": ("icons/maskable-512.png", "image/png"),
+}
+SCRIPTS = tuple(p for p, (_, ctype) in STATIC.items() if ctype == JS)
 _PATH = re.compile(r"^/(?:c|courses)/([a-z0-9][a-z0-9-]{0,62})(/[a-z]+)?/?$")
 _AUTH_SLOT = "/*AUTH*/null"  # in index.html: replaced with the sign-in settings
+_VERSION_SLOT = '/*VERSION*/"dev"'  # in sw.js: replaced with the shell's version
+MEMO_SECONDS = 60  # how long a container trusts a course token or user record it read
 
 
-def _reply(status: int, body: Any, content_type: str = "application/json") -> dict[str, Any]:
-    text = body if isinstance(body, str) else json.dumps(body, ensure_ascii=False)
-    return {
+def _reply(
+    status: int, body: Any, content_type: str = "application/json", cache: str = "no-store"
+) -> dict[str, Any]:
+    out: dict[str, Any] = {
         "statusCode": status,
         "headers": {
             "content-type": content_type,
-            "cache-control": "no-store",
+            "cache-control": cache,
             "referrer-policy": "no-referrer",
             "x-content-type-options": "nosniff",
         },
-        "body": text,
     }
+    if isinstance(body, bytes):
+        import base64
+
+        out["body"] = base64.b64encode(body).decode()
+        out["isBase64Encoded"] = True
+    else:
+        out["body"] = body if isinstance(body, str) else json.dumps(body, ensure_ascii=False)
+    return out
+
+
+def etag_of(data: bytes) -> str:
+    import hashlib
+
+    return '"' + hashlib.sha256(data).hexdigest()[:32] + '"'
+
+
+def etag_matches(header: str | None, tag: str) -> bool:
+    """If-None-Match against our (strong) ETag; weak validators and lists are fine."""
+    if not header:
+        return False
+    if header.strip() == "*":
+        return True
+    return any(t.strip().removeprefix("W/") == tag for t in header.split(","))
+
+
+def _validated(
+    headers: dict[str, str], status: int, body: Any, content_type: str, cache: str
+) -> dict[str, Any]:
+    """A GET reply with an ETag, or 304 Not Modified when the client already has it."""
+    if isinstance(body, bytes):
+        raw = body
+    else:
+        raw = (body if isinstance(body, str) else json.dumps(body, ensure_ascii=False)).encode()
+    tag = etag_of(raw)
+    if etag_matches(headers.get("if-none-match"), tag):
+        reply = _reply(304, "", content_type, cache)
+    else:
+        reply = _reply(status, body, content_type, cache)
+    reply["headers"]["etag"] = tag
+    return reply
+
+
+def _api_get(headers: dict[str, str], body: Any) -> dict[str, Any]:
+    # private: it's behind a token; no-cache: the browser may keep it but must revalidate
+    return _validated(headers, 200, body, "application/json", "private, no-cache")
+
+
+_memo: dict[str, tuple[float, Any]] = {}
+
+
+def _memoized(key: str, read: Any) -> Any:
+    """read(), remembered for MEMO_SECONDS per container: a rotated token or a changed
+    user record takes up to that long to reach a warm container."""
+    import time
+
+    hit = _memo.get(key)
+    if hit and time.monotonic() - hit[0] < MEMO_SECONDS:
+        return hit[1]
+    value = read()
+    _memo[key] = (time.monotonic(), value)
+    return value
 
 
 def queue_run(name: str, reason: str) -> None:
@@ -266,18 +343,40 @@ def _shared_store() -> Any:
     return make_storage(StorageConfig.model_validate(shared().get("storage", {})))
 
 
-def _page() -> dict[str, Any]:
+def _page_html() -> str:
     html = PAGE.read_text(encoding="utf-8")
     settings = json.dumps(_auth_settings()).replace("<", "\\u003c")
-    return _reply(200, html.replace(_AUTH_SLOT, settings), "text/html; charset=utf-8")
+    return html.replace(_AUTH_SLOT, settings)
 
 
-def _script(path: str) -> dict[str, Any]:
-    reply = _reply(
-        200, (WEB / path.lstrip("/")).read_text(encoding="utf-8"), "text/javascript; charset=utf-8"
-    )
-    reply["headers"]["cache-control"] = "public, max-age=300"
-    return reply
+def shell_version() -> str:
+    """A hash of everything sw.js caches (and the sign-in settings baked into the page)."""
+    import hashlib
+
+    h = hashlib.sha256(_page_html().encode())
+    for path, (name, _) in sorted(STATIC.items()):
+        h.update(path.encode() + b"\0" + (WEB / name).read_bytes())
+    return h.hexdigest()[:16]
+
+
+def _asset(path: str) -> tuple[bytes | str, str]:
+    name, ctype = STATIC[path]
+    if path == "/sw.js":
+        text = (WEB / name).read_text(encoding="utf-8")
+        return text.replace(_VERSION_SLOT, json.dumps(shell_version())), ctype
+    data = (WEB / name).read_bytes()
+    return (data if ctype.startswith("image/") else data.decode("utf-8")), ctype
+
+
+def _static(headers: dict[str, str], path: str) -> dict[str, Any]:
+    body, ctype = _asset(path)
+    # no-cache: the service worker keeps the copy that's used; this stops the HTTP cache
+    # from handing it a stale one when it updates.
+    return _validated(headers, 200, body, ctype, "no-cache")
+
+
+def _page(headers: dict[str, str]) -> dict[str, Any]:
+    return _validated(headers, 200, _page_html(), "text/html; charset=utf-8", "no-cache")
 
 
 def _json_body(event: dict[str, Any]) -> Any:
@@ -301,7 +400,8 @@ def _signed_in(given: str) -> tuple[dict[str, Any] | None, str | None]:
     except AuthError as e:
         log.info("rejected sign-in token: %s", e)
         return None, "signed out"
-    user = user_for(_shared_store(), claims)
+    key = f"user:{claims.get('token_use')}:{claims.get('sub')}:{claims.get('email')}"
+    user = _memoized(key, lambda: user_for(_shared_store(), claims))
     if user is None:
         log.info("no courses for %s (%s)", claims.get("email"), claims.get("sub"))
         return None, "no courses for this sign-in"
@@ -314,23 +414,24 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     GET  /                              the page: sign in, then the list of your courses
     GET  /c/<course>                    the page for one course (sign-in or #t=<token>)
     GET  /me                            {"email", "courses": [{"course", "title"}]}
-    GET  /courses/<course>/lessons      published lessons, newest first, with heard flags
+    GET  /courses/<course>/lessons      {"course", "title", "feed", "lessons"}: published
+                                         lessons, newest first, with heard flags, from the
+                                         course index (listened.py)
     POST /courses/<course>/heard        {"lesson": "es-0012", "heard": true}
     GET  /courses/<course>/review       flashcards and their FSRS state (reviews.review_view)
     POST /courses/<course>/reviews      {"reviews": [{"id", "card", "grade", "at",
                                          "elapsed_ms", "client"}]}: adds them to the log
                                          (each id once), returns the cards' new state
-    GET  /ts-fsrs.js, /review.js        the page's scheduler (data/web)
+    GET  /app.js, /sw.js, ...           the app shell (STATIC, from data/web)
 
-    API calls carry `Authorization: Bearer <credential>`: a Cognito ID token (auth.py),
-    or the course's own token from a private link (listened.py).
+    GETs carry an ETag and answer a matching If-None-Match with 304. API calls carry
+    `Authorization: Bearer <token>`: a Cognito ID token (auth.py), or the course's own
+    token from a private link (listened.py).
     """
-    import base64
-
     from .auth import looks_like_jwt
     from .cloud import _store
     from .config import ConfigError
-    from .listened import lessons_view, read_listened, read_token, set_heard, token_ok
+    from .listened import read_token, token_ok
 
     _setup()
     http = event.get("requestContext", {}).get("http", {})
@@ -340,9 +441,9 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     given = headers.get("authorization", "").removeprefix("Bearer ").strip()
 
     if path == "/" and method == "GET":
-        return _page()
-    if path in SCRIPTS and method == "GET":
-        return _script(path)
+        return _page(headers)
+    if path in STATIC and method == "GET":
+        return _static(headers, path)
     if path.rstrip("/") == "/me" and method == "GET":
         if not looks_like_jwt(given):
             return _reply(401, {"error": "sign in first"})
@@ -356,14 +457,14 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
             except ConfigError:
                 continue  # in the map but not deployed (yet)
             courses.append({"course": name, "title": title})
-        return _reply(200, {"email": user["email"], "courses": courses})
+        return _api_get(headers, {"email": user["email"], "courses": courses})
 
     match = _PATH.match(path)
     if not match:
         return _reply(404, {"error": "not found"})
     name, action = match.group(1), (match.group(2) or "").lstrip("/")
     if path.startswith("/c/") and method == "GET" and not action:
-        return _page()
+        return _page(headers)
     try:
         cfg = course_cfg(name)
     except ConfigError:
@@ -375,30 +476,26 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
             return _reply(401 if why == "signed out" else 403, {"error": why})
         if name not in user["courses"]:
             return _reply(403, {"error": f"{user['email']} can't open {name}"})
-    elif not token_ok(read_token(cfg, store), given):
+    elif not token_ok(
+        _memoized(f"token:{cfg.storage.url}:{name}", lambda: read_token(cfg, store)), given
+    ):
         return _reply(401, {"error": "bad or missing token"})
 
     if method == "GET" and action == "lessons":
-        from .cloud import remote_entries
+        from .listened import page_lessons, read_index
 
-        lessons = lessons_view(cfg, remote_entries(cfg, store), read_listened(cfg, store))
-        title = cfg.feed.title or name
-        return _reply(200, {"course": name, "title": title, "lessons": lessons})
+        return _api_get(headers, page_lessons(cfg, read_index(cfg, store)))
     if method == "POST" and action == "heard":
-        raw = event.get("body") or "{}"
-        if event.get("isBase64Encoded"):
-            raw = base64.b64decode(raw).decode()
         try:
-            body = json.loads(raw)
+            body = _json_body(event)
             lesson, heard = str(body["lesson"]), bool(body.get("heard", True))
         except (ValueError, KeyError, TypeError):
             return _reply(400, {"error": 'body must be {"lesson": "<id>", "heard": true}'})
-        from .cloud import remote_entries
-        from .listened import published_ids
+        from .listened import read_index, set_heard
 
-        if lesson not in published_ids(remote_entries(cfg, store)):
+        if lesson not in {x["id"] for x in read_index(cfg, store)["lessons"]}:
             return _reply(404, {"error": f"no published lesson {lesson}"})
-        set_heard(cfg, store, [lesson], heard)
+        set_heard(cfg, store, [lesson], heard)  # rewrites the index too
         queued = False
         if heard and cfg.schedule.enabled and cfg.schedule.pacing == "heard":
             queue_run(name, f"heard-{lesson}")
@@ -406,13 +503,13 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         log.info("%s: %s heard=%s (queued run: %s)", name, lesson, heard, queued)
         return _reply(200, {"lesson": lesson, "heard": heard, "queued": queued})
     if method == "GET" and action == "review":
-        from .cloud import remote_entries
-        from .listened import published_ids
+        from .listened import read_index
         from .reviews import review_view
 
-        published = published_ids(remote_entries(cfg, store))
-        view = review_view(cfg, store, published, set(read_listened(cfg, store)))
-        return _reply(200, {"course": name, **view})
+        lessons = read_index(cfg, store)["lessons"]
+        published = sorted(x["id"] for x in lessons)  # in lesson order
+        heard = {x["id"] for x in lessons if x["heard"]}
+        return _api_get(headers, {"course": name, **review_view(cfg, store, published, heard)})
     if method == "POST" and action == "reviews":
         from .reviews import sync
 

@@ -8,9 +8,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Lessons">
+<meta name="apple-mobile-web-app-title" content="Comenius">
+<meta name="application-name" content="Comenius">
 <meta name="theme-color" content="#f6f4ef">
-<title>Lessons</title>
+<!-- On a course page, app.js points this at a copy whose start_url is that page, so an
+     app added from a private link opens the link, its token included. -->
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<title>Comenius</title>
 <style>
   :root { color-scheme: light dark; --bg: #f6f4ef; --card: #fff; --ink: #1d1d1f; --muted: #6e6e73;
           --accent: #2f7d4f; --line: #e3e0d8; }
@@ -22,7 +28,8 @@
   [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--ink);
          font: 17px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
-         padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+         padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+         -webkit-tap-highlight-color: transparent; }
   header { padding: 18px 16px 6px; display: flex; align-items: baseline; gap: 12px; }
   h1 { font-size: 26px; margin: 0; flex: 1; }
   header button, header a { background: none; border: 0; color: var(--accent); font-size: 16px;
@@ -43,7 +50,6 @@
             border-radius: 999px; padding: 7px 12px; font-size: 15px; font-weight: 600; }
   .toggle.on { background: var(--accent); color: #fff; }
   .toggle:disabled { opacity: .5; }
-  audio { width: 100%; margin-top: 10px; height: 36px; }
   .empty { text-align: center; color: var(--muted); padding: 40px 16px; }
   form { margin: 12px 16px; background: var(--card); border: 1px solid var(--line);
          border-radius: 14px; padding: 16px; }
@@ -57,13 +63,34 @@
   form .hint { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
   form button.link { background: none; color: var(--accent); width: auto; padding: 4px 0;
                      font-weight: 400; font-size: 15px; }
+  /* podcast apps */
+  #subscribe { margin: 10px 12px 0; background: var(--card); border: 1px solid var(--line);
+               border-radius: 14px; padding: 0 14px; }
+  #subscribe summary { padding: 12px 0; font-weight: 600; color: var(--accent); cursor: pointer;
+                       list-style: none; }
+  #subscribe summary::-webkit-details-marker { display: none; }
+  #subscribe summary::after { content: " ›"; }
+  #subscribe[open] summary::after { content: " ⌄"; }
+  #subscribe .feed { display: flex; gap: 8px; margin-bottom: 10px; }
+  #subscribe input { flex: 1; min-width: 0; font-size: 14px; padding: 8px 10px; border-radius: 10px;
+                     border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  #subscribe .copy { border: 0; border-radius: 10px; padding: 8px 14px; font-size: 15px;
+                     font-weight: 600; background: var(--accent); color: #fff; }
+  #subscribe .app { display: flex; gap: 12px; align-items: center; padding: 8px 0;
+                    border-top: 1px solid var(--line); }
+  #subscribe .app a { flex: none; width: 128px; text-align: center; padding: 8px 6px;
+                      border-radius: 10px; border: 1.5px solid var(--accent); color: var(--accent);
+                      font-size: 15px; font-weight: 600; text-decoration: none; }
+  #subscribe .how, #subscribe .other { font-size: 13px; color: var(--muted); }
+  #subscribe .other { padding: 8px 0 12px; border-top: 1px solid var(--line); margin: 0; }
   /* flashcards */
   .review-open { display: block; width: calc(100% - 24px); margin: 10px 12px 0; padding: 16px;
                  font-size: 19px; font-weight: 600; border: 0; border-radius: 14px;
                  background: var(--accent); color: #fff; }
   .review-open.idle { background: var(--card); color: var(--muted); border: 1px solid var(--line); }
   body.reviewing > header, body.reviewing > #note, body.reviewing > #list,
-  body.reviewing > .review-open, body.reviewing > form { display: none !important; }
+  body.reviewing > .review-open, body.reviewing > form,
+  body.reviewing > #subscribe { display: none !important; }
   #review { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg);
             padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
   #rv-top { display: flex; align-items: center; padding: 10px 12px; gap: 12px; }
@@ -94,7 +121,7 @@
 <body>
 <header>
   <a id="back" href="/" hidden>‹ Courses</a>
-  <h1 id="title">Lessons</h1>
+  <h1 id="title">Comenius</h1>
   <button id="refresh" type="button" hidden>Refresh</button>
   <button id="signout" type="button" hidden>Sign out</button>
 </header>
@@ -114,6 +141,21 @@
   <button class="link" type="button" id="other-email">Use another email, or send a new code</button>
 </form>
 <button id="review-open" class="review-open" type="button" hidden></button>
+<details id="subscribe" hidden>
+  <summary>Listen in your podcast app</summary>
+  <div class="feed">
+    <input id="feed-url" type="text" readonly aria-label="Podcast feed link">
+    <button id="feed-copy" class="copy" type="button">Copy</button>
+  </div>
+  <div class="app"><a id="sub-apple" href="#">Apple Podcasts</a>
+    <span class="how">Opens Apple Podcasts. If not: Library → ⋯ → Follow a Show by URL, paste.</span></div>
+  <div class="app"><a id="sub-overcast" href="#">Overcast</a>
+    <span class="how">Opens Overcast. If not: + (top right) → Add URL, paste.</span></div>
+  <div class="app"><a id="sub-pocketcasts" href="#">Pocket Casts</a>
+    <span class="how">Opens Pocket Casts. If not: Search, paste the link, Subscribe.</span></div>
+  <p class="other">Other apps: look for "Add by URL" or "Follow a Show by URL" and paste the
+    link. It's private: anyone with it can listen.</p>
+</details>
 <ul id="list"></ul>
 <section id="review" hidden>
   <div id="rv-top">
@@ -124,567 +166,9 @@
   <div id="rv-sync"></div>
   <div id="rv-controls"></div>
 </section>
-<script src="/ts-fsrs.js"></script>
-<script src="/review.js"></script>
-<script>
-"use strict";
-// Two ways in (aws_lambda.api):
-// - Sign in with an emailed code (Cognito). Works at / (your courses) and /c/<course>.
-//   The refresh token is kept in localStorage, so a home-screen app stays signed in.
-// - A course's private link, /c/<course>#t=<token>. The fragment is never sent to the
-//   server; it stays in the address so "Add to Home Screen" keeps it, and a copy is
-//   kept in localStorage in case the page is opened without it.
-const AUTH = /*AUTH*/null;  // {region, poolId, clientId}, filled in by the server
-const parts = location.pathname.split("/").filter(Boolean);
-const course = parts[0] === "c" ? (parts[1] || "") : "";
-const tokenKey = "comenius-token:" + course;
-const sessionKey = "comenius-session";
-
-const $ = (id) => document.getElementById(id);
-const note = (text) => { $("note").textContent = text || ""; };
-const store = {
-  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
-  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
-};
-
-const fromHash = new URLSearchParams(location.hash.slice(1)).get("t");
-if (course && fromHash) store.set(tokenKey, fromHash);
-const linkToken = course ? (fromHash || store.get(tokenKey)) : null;
-
-// -- Cognito (public API calls; the app client has no secret) ----------------------
-
-async function cognito(action, body) {
-  const res = await fetch("https://cognito-idp." + AUTH.region + ".amazonaws.com/", {
-    method: "POST",
-    headers: {
-      "content-type": "application/x-amz-json-1.1",
-      "x-amz-target": "AWSCognitoIdentityProviderService." + action,
-    },
-    body: JSON.stringify({ ClientId: AUTH.clientId, ...body }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const err = new Error(data.message || ("HTTP " + res.status));
-    err.code = (data.__type || "").split("#").pop();
-    throw err;
-  }
-  return data;
-}
-
-function session() {
-  try { return JSON.parse(store.get(sessionKey) || "null"); } catch (e) { return null; }
-}
-
-function keep(result, email, refresh) {
-  const s = {
-    email,
-    id: result.IdToken,
-    refresh: result.RefreshToken || refresh,
-    expires: Date.now() + (result.ExpiresIn || 3600) * 1000,
-  };
-  store.set(sessionKey, JSON.stringify(s));
-  return s;
-}
-
-// A valid ID token, refreshed if it's about to expire; null when signed out.
-async function idToken() {
-  const s = session();
-  if (!s || !AUTH) return null;
-  if (s.id && s.expires - Date.now() > 60000) return s.id;
-  try {
-    const r = await cognito("InitiateAuth", {
-      AuthFlow: "REFRESH_TOKEN_AUTH",
-      AuthParameters: { REFRESH_TOKEN: s.refresh },
-    });
-    return keep(r.AuthenticationResult, s.email, s.refresh).id;
-  } catch (e) {
-    if (e.code === "NotAuthorizedException") { store.del(sessionKey); return null; }
-    throw e;  // offline etc.: keep the session for later
-  }
-}
-
-// The emailed code is a Cognito password-reset code: confirming it sets a fresh random
-// password that is used once, right away, and never stored (see infra/stack.py).
-function throwawayPassword() {
-  const bytes = new Uint8Array(24);
-  crypto.getRandomValues(bytes);
-  return btoa(String.fromCharCode(...bytes)).replace(/[+/=]/g, "") + "aA1!";
-}
-
-let pendingEmail = null;
-
-$("email-form").onsubmit = async (ev) => {
-  ev.preventDefault();
-  const button = ev.target.querySelector("button");
-  pendingEmail = $("email").value.trim().toLowerCase();
-  button.disabled = true;
-  note("");
-  try {
-    await cognito("ForgotPassword", { Username: pendingEmail });
-    $("sent-to").textContent = "Sent to " + pendingEmail + ". It can take a minute; check spam too.";
-    show("code");
-    $("code").value = "";
-    $("code").focus();
-  } catch (e) {
-    note(e.code === "LimitExceededException"
-      ? "Too many codes asked for. Try again in a while."
-      : "Couldn't send a code: " + e.message);
-  } finally {
-    button.disabled = false;
-  }
-};
-
-$("code-form").onsubmit = async (ev) => {
-  ev.preventDefault();
-  const button = ev.target.querySelector("button");
-  const code = $("code").value.replace(/\D/g, "");
-  button.disabled = true;
-  note("Signing in…");
-  try {
-    const password = throwawayPassword();
-    await cognito("ConfirmForgotPassword", {
-      Username: pendingEmail, ConfirmationCode: code, Password: password,
-    });
-    const r = await cognito("InitiateAuth", {
-      AuthFlow: "USER_PASSWORD_AUTH",
-      AuthParameters: { USERNAME: pendingEmail, PASSWORD: password },
-    });
-    keep(r.AuthenticationResult, pendingEmail);
-    note("");
-    start();
-  } catch (e) {
-    const why = {
-      CodeMismatchException: "That code didn't work. Check it, or send a new one.",
-      ExpiredCodeException: "That code has expired. Send a new one.",
-      LimitExceededException: "Too many tries. Wait a while, then send a new code.",
-    }[e.code];
-    note(why || ("Couldn't sign in: " + e.message));
-  } finally {
-    button.disabled = false;
-  }
-};
-
-$("other-email").onclick = () => { note(""); show("email"); };
-
-$("signout").onclick = () => {
-  const s = session();
-  store.del(sessionKey);
-  if (s && s.refresh && AUTH) cognito("RevokeToken", { Token: s.refresh }).catch(() => {});
-  location.href = "/";
-};
-
-// -- views ----------------------------------------------------------------------
-
-function show(view) {
-  $("email-form").hidden = view !== "email";
-  $("code-form").hidden = view !== "code";
-  $("list").hidden = view !== "list";
-  $("review-open").hidden = view !== "list" || !course || !deck;
-  $("refresh").hidden = view !== "list" || !course;
-  $("signout").hidden = !session();
-  $("back").hidden = !(course && session());
-}
-
-function signInView(message) {
-  $("title").textContent = "Sign in";
-  document.title = "Lessons";
-  if (!AUTH) { show("none"); note("This page needs its private link (…#t=…)."); return; }
-  const s = session();
-  if (s && s.email) $("email").value = s.email;
-  show("email");
-  note(message || "");
-}
-
-// The credentials to try for this request, best first: a link token in the address,
-// then the signed-in session, then a link token remembered from an earlier visit.
-async function credentials() {
-  const out = [];
-  if (course && fromHash) out.push(fromHash);
-  const id = await idToken().catch(() => null);
-  if (id) out.push(id);
-  if (linkToken && linkToken !== fromHash) out.push(linkToken);
-  return out;
-}
-
-async function call(path, options) {
-  const tries = await credentials();
-  if (!tries.length) { const e = new Error("signed out"); e.status = 401; throw e; }
-  let last;
-  for (const cred of tries) {
-    const res = await fetch(path, {
-      ...options,
-      headers: { "authorization": "Bearer " + cred, "content-type": "application/json" },
-      cache: "no-store",
-    });
-    const body = await res.json().catch(() => ({}));
-    if (res.ok) return body;
-    last = new Error(body.error || ("HTTP " + res.status));
-    last.status = res.status;
-    if (res.status !== 401 && res.status !== 403) break;
-  }
-  throw last;
-}
-
-function minutes(s) { return s ? Math.round(s / 60) + " min" : ""; }
-
-function renderCourses(data) {
-  $("title").textContent = "Your courses";
-  document.title = "Lessons";
-  const list = $("list");
-  list.replaceChildren();
-  if (!data.courses.length) {
-    list.innerHTML = '<li class="empty">No courses for this email yet.</li>';
-    return;
-  }
-  for (const c of data.courses) {
-    const li = document.createElement("li");
-    li.className = "course";
-    const a = document.createElement("a");
-    a.href = "/c/" + encodeURIComponent(c.course);
-    a.textContent = c.title;
-    li.append(a);
-    list.append(li);
-  }
-  note("Signed in as " + data.email + ".");
-}
-
-function renderLessons(data) {
-  document.title = data.title;
-  $("title").textContent = data.title;
-  const list = $("list");
-  list.replaceChildren();
-  if (!data.lessons.length) {
-    list.innerHTML = '<li class="empty">No lessons yet.</li>';
-    return;
-  }
-  for (const l of data.lessons) {
-    const li = document.createElement("li");
-    li.className = l.heard ? "heard" : "";
-    li.innerHTML =
-      '<div class="top"><div class="info"><div class="title"></div><div class="meta"></div></div>' +
-      '<button class="toggle" type="button"></button></div>';
-    li.querySelector(".title").textContent = l.title;
-    const meta = li.querySelector(".meta");
-    meta.textContent = [l.date, minutes(l.duration_s)].filter(Boolean).join(" · ");
-    if (l.pdf) {
-      const a = document.createElement("a");
-      a.href = l.pdf; a.textContent = "PDF"; a.target = "_blank"; a.rel = "noreferrer";
-      meta.append(a);
-    }
-    if (l.audio) {
-      const a = document.createElement("a");
-      a.href = "#"; a.textContent = "Play here";
-      a.onclick = (ev) => {
-        ev.preventDefault();
-        if (!li.querySelector("audio")) {
-          const audio = document.createElement("audio");
-          audio.controls = true; audio.preload = "none"; audio.src = l.audio;
-          li.append(audio); audio.play().catch(() => {});
-        }
-        a.remove();
-      };
-      meta.append(a);
-    }
-    const button = li.querySelector(".toggle");
-    const showHeard = (heard) => {
-      button.textContent = heard ? "✓ Listened" : "Listened?";
-      button.classList.toggle("on", heard);
-      li.classList.toggle("heard", heard);
-    };
-    showHeard(l.heard);
-    button.onclick = async () => {
-      const heard = !l.heard;
-      button.disabled = true;
-      showHeard(heard);
-      try {
-        const r = await call("/courses/" + course + "/heard",
-          { method: "POST", body: JSON.stringify({ lesson: l.id, heard }) });
-        l.heard = heard;
-        note(r.queued ? "Thanks! A new lesson will be ready in a few minutes." : "");
-      } catch (e) {
-        showHeard(l.heard);
-        note("Couldn't save that: " + e.message);
-      } finally {
-        button.disabled = false;
-      }
-    };
-    list.append(li);
-  }
-}
-
-
-// -- flashcards (FSRS; see review.js and the server's reviews.py) -------------------
-// The deck comes from GET /courses/<c>/review. Grades are scheduled here at once and
-// queued in localStorage, then sent to POST /courses/<c>/reviews whenever the network
-// allows; the server keeps the log and returns the authoritative card states.
-
-const deckKey = "comenius-deck:" + course;
-const pendingKey = "comenius-pending:" + course;
-const clientKey = "comenius-client";
-let deck = null, sched = null, current = null, shownAt = 0, revealed = false, lastShown = null;
-const player = new Audio();
-player.preload = "auto";
-
-function clientId() {
-  let id = store.get(clientKey);
-  if (!id) { id = uuid(); store.set(clientKey, id); }
-  return id;
-}
-
-function uuid() {
-  if (crypto.randomUUID) return crypto.randomUUID();
-  const b = new Uint8Array(16); crypto.getRandomValues(b);
-  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
-}
-
-function pending() {
-  try { return JSON.parse(store.get(pendingKey) || "[]"); } catch (e) { return []; }
-}
-
-function savePending(list) { store.set(pendingKey, JSON.stringify(list)); }
-
-function saveDeck() { if (deck) store.set(deckKey, JSON.stringify(deck)); }
-
-// Re-apply reviews the server hasn't confirmed yet on top of its states.
-function applyPending(cardIds) {
-  const byId = new Map(deck.cards.map((c) => [c.id, c]));
-  for (const r of pending().sort((a, b) => a.at - b.at)) {
-    const c = byId.get(r.card);
-    if (!c || (cardIds && !cardIds.has(r.card))) continue;
-    if (c.state && c.state.last_review >= r.at) continue;
-    c.state = Review.review(sched, c.state, r.grade, r.at);
-  }
-}
-
-async function loadDeck() {
-  if (!course || typeof Review === "undefined") return;
-  try {
-    const data = await call("/courses/" + course + "/review");
-    deck = { settings: data.settings, cards: data.cards };
-  } catch (e) {
-    if (e.status === 401 || e.status === 403) return;
-    try { deck = JSON.parse(store.get(deckKey) || "null"); } catch (_) { deck = null; }
-    if (!deck) return;
-  }
-  sched = Review.scheduler(deck.settings);
-  applyPending();
-  saveDeck();
-  showEntry();
-  syncReviews();
-}
-
-function showEntry() {
-  const b = $("review-open");
-  if (!deck || !course) { b.hidden = true; return; }
-  const n = Review.counts(deck, Date.now()).total;
-  b.hidden = $("list").hidden;
-  if (!deck.cards.length) {
-    b.textContent = "Flashcards: mark a lesson Listened to get its cards";
-    b.className = "review-open idle"; b.disabled = true;
-    return;
-  }
-  b.disabled = false;
-  b.textContent = n ? "Review (" + n + " due)" : "Review (nothing due)";
-  b.className = "review-open" + (n ? "" : " idle");
-}
-
-let syncing = false;
-async function syncReviews() {
-  const list = pending();
-  if (syncing || !list.length || !course) return showSync();
-  syncing = true;
-  showSync("Saving…");
-  const batch = list.slice(0, 200);
-  try {
-    const r = await call("/courses/" + course + "/reviews",
-      { method: "POST", body: JSON.stringify({ reviews: batch }) });
-    const done = new Set([...r.accepted, ...r.duplicates]);
-    savePending(pending().filter((x) => !done.has(x.id)));
-    if (deck) {
-      const touched = new Set(Object.keys(r.states));
-      for (const c of deck.cards) if (touched.has(c.id)) c.state = r.states[c.id];
-      applyPending(touched);
-      saveDeck();
-    }
-    syncing = false;
-    if (pending().length) return syncReviews();
-  } catch (e) {
-    syncing = false;
-  }
-  showSync();
-}
-
-function showSync(text) {
-  const n = pending().length;
-  $("rv-sync").textContent = text || (n ? n + " review" + (n > 1 ? "s" : "") +
-    " not saved yet; they'll be sent when you're online." : "");
-}
-
-function el(tag, cls, text) {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text != null) e.textContent = text;
-  return e;
-}
-
-function play(url) {
-  if (!url) return;
-  try { if (player.src !== url) player.src = url; player.currentTime = 0; } catch (e) {}
-  player.play().catch(() => {});
-}
-
-function renderCard() {
-  const box = $("rv-card");
-  box.replaceChildren();
-  const c = current, f = c.fields, t = c.template;
-  const target = c.kind === "vocab" ? f.word : f.text;
-  const meaning = c.kind === "vocab" ? f.meaning : f.translation;
-  const audioButton = () => {
-    const b = el("button", "play", "🔊");
-    b.type = "button"; b.setAttribute("aria-label", "Play again");
-    b.onclick = () => play(c.audio);
-    return c.audio ? b : el("span");
-  };
-  const meta = () => el("div", "meta", [f.form, f.pos].filter(Boolean).join(" · "));
-  // Fronts, as in the Anki templates (anki.py).
-  if (t === "recognition") box.append(el("div", "target", target), audioButton());
-  else if (t === "listening") box.append(audioButton(), el("div", "ask", "Listen. What does it mean?"));
-  else box.append(el("div", "meaning", meaning),
-    el("div", "ask", t === "speaking" ? "Say it out loud." : "What's the word?"));
-  if (!revealed) return;
-  box.append(el("hr"));
-  if (t === "recognition") {
-    if (f.pinyin) box.append(el("div", "pinyin", f.pinyin));
-    box.append(el("div", "meaning", meaning), meta());
-  } else if (t === "listening") {
-    box.append(el("div", "target", target));
-    if (f.pinyin) box.append(el("div", "pinyin", f.pinyin));
-    box.append(el("div", "meaning", meaning));
-  } else {
-    box.append(el("div", "target", target));
-    if (f.pinyin) box.append(el("div", "pinyin", f.pinyin));
-    box.append(audioButton());
-    if (c.kind === "vocab") box.append(meta());
-  }
-}
-
-function renderControls() {
-  const bar = $("rv-controls");
-  bar.replaceChildren();
-  if (!current) return;
-  if (!revealed) {
-    const b = el("button", "show");
-    b.type = "button";
-    b.append("Show answer", el("small", "kbd", "space"));
-    b.onclick = reveal;
-    bar.append(b);
-    return;
-  }
-  const next = Review.preview(sched, current.state, Date.now());
-  ["Again", "Hard", "Good", "Easy"].forEach((name, i) => {
-    const g = i + 1;
-    const b = el("button", "g" + g);
-    b.type = "button";
-    b.append(name, el("small", null, Review.label(next[g])), el("small", "kbd", String(g)));
-    b.onclick = () => grade(g);
-    bar.append(b);
-  });
-}
-
-function renderCounts() {
-  const k = Review.counts(deck, Date.now());
-  const box = $("rv-counts");
-  box.replaceChildren(el("span", "n", k.fresh + " new"), " · ",
-    el("span", "l", k.learning + " learning"), " · ", el("span", "d", k.due + " due"));
-}
-
-function showNext() {
-  const now = Date.now();
-  current = Review.next(deck, now, lastShown) || Review.next(deck, now, null);
-  revealed = false;
-  renderCounts();
-  if (!current) {
-    $("rv-card").replaceChildren(el("div", "target", "All done for now"),
-      el("div", "meta", "Come back later for more."));
-    renderControls();
-    return;
-  }
-  lastShown = current.id;
-  shownAt = now;
-  renderCard();
-  renderControls();
-  if (current.template === "recognition" || current.template === "listening") play(current.audio);
-}
-
-function reveal() {
-  if (!current || revealed) return;
-  revealed = true;
-  renderCard();
-  renderControls();
-  if (current.template === "production" || current.template === "speaking") play(current.audio);
-}
-
-function grade(g) {
-  if (!current || !revealed) return;
-  const now = Date.now();
-  const entry = { id: uuid(), card: current.id, grade: g, at: now,
-                  elapsed_ms: Math.min(now - shownAt, 60000), client: clientId() };
-  current.state = Review.review(sched, current.state, g, now);
-  savePending([...pending(), entry]);
-  saveDeck();
-  showNext();  // synchronously, so the next card's audio may play (iOS needs a tap)
-  syncReviews();
-}
-
-function openReview() {
-  if (!deck) return;
-  document.body.classList.add("reviewing");
-  $("review").hidden = false;
-  lastShown = null;
-  showSync();
-  showNext();
-}
-
-function closeReview() {
-  player.pause();
-  document.body.classList.remove("reviewing");
-  $("review").hidden = true;
-  current = null;
-  showEntry();
-}
-
-$("review-open").onclick = openReview;
-$("rv-done").onclick = closeReview;
-document.addEventListener("keydown", (ev) => {
-  if ($("review").hidden || ev.metaKey || ev.ctrlKey || ev.altKey) return;
-  if (ev.key === " " || ev.key === "Enter") { ev.preventDefault(); revealed ? grade(3) : reveal(); }
-  else if (/^[1-4]$/.test(ev.key)) { ev.preventDefault(); revealed ? grade(Number(ev.key)) : reveal(); }
-  else if (ev.key === "r" || ev.key === "p") { ev.preventDefault(); if (current) play(current.audio); }
-  else if (ev.key === "Escape") closeReview();
-});
-window.addEventListener("online", syncReviews);
-setInterval(() => { if (pending().length) syncReviews(); }, 30000);
-
-async function start() {
-  try {
-    const data = await call(course ? "/courses/" + course + "/lessons" : "/me");
-    show("list");
-    if (course) { renderLessons(data); loadDeck(); } else renderCourses(data);
-  } catch (e) {
-    if (e.status === 401) signInView();
-    else if (e.status === 403) signInView(e.message + ". Sign in with another email?");
-    else { show("list"); note("Couldn't load: " + e.message); }
-  }
-}
-
-$("refresh").onclick = () => { note(""); start(); };
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) return;
-  if (!$("review").hidden) { syncReviews(); return; }
-  if (!$("list").hidden) start();
-});
-start();
-</script>
+<script>const AUTH = /*AUTH*/null;  // {region, poolId, clientId}, filled in by the server</script>
+<script src="/app.js" defer></script>
+<script src="/ts-fsrs.js" defer></script>
+<script src="/review.js" defer></script>
 </body>
 </html>

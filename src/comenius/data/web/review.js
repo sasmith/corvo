@@ -148,8 +148,28 @@
     return ahead;
   }
 
+  // The cards a session will most likely show next, for prefetching their audio: what's
+  // due (learning steps due within 20 minutes, review cards due today; soonest first),
+  // then new cards in lesson order up to today's new-card limit. At most `n`.
+  function upcoming(deck, now, n) {
+    const [start, end] = dayBounds(now, deck.settings.day_starts_at);
+    const due = [], fresh = [];
+    let newToday = 0;
+    for (const c of deck.cards) {
+      const s = c.state;
+      if (!s) { fresh.push(c); continue; }
+      if (s.first_review >= start) newToday++;
+      if (s.state === REVIEW ? s.due < end : s.state !== NEW && s.due <= now + LEARN_AHEAD) {
+        due.push(c);
+      }
+    }
+    due.sort((a, b) => a.state.due - b.state.due);
+    const room = Math.max(0, Math.min(fresh.length, newLimit(deck) - newToday));
+    return due.concat(fresh.slice(0, room)).slice(0, n);
+  }
+
   return {
     NEW, LEARNING, REVIEW, RELEARNING,
-    scheduler, review, preview, label, dayBounds, isDue, counts, next, toTs, fromTs,
+    scheduler, review, preview, label, dayBounds, isDue, counts, next, upcoming, toTs, fromTs,
   };
 });

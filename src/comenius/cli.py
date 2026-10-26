@@ -322,6 +322,13 @@ def _publish(cfg: Config, out: Path | None = None) -> None:
         raise typer.Exit(1) from None
     typer.echo(f"Uploaded {len(result.uploaded)} file(s), {len(result.unchanged)} unchanged.")
     typer.echo(f"Feed: {result.feed_url}")
+    if cfg.course and cfg.storage.url:
+        from .listened import write_index
+        from .storage import make_storage
+
+        store = make_storage(cfg.storage)
+        if store is not None:
+            write_index(cfg, store)  # the lesson page's episode list
 
 
 @app.command("publish")
@@ -898,6 +905,7 @@ def intake(
     from .intake.setup import existing_state
     from .intake.terminal import TerminalIntake
     from .llm import make_backend
+    from .storage import StorageError
     from .tts import TTSError
 
     name = course or _course
@@ -918,7 +926,11 @@ def intake(
         background = "a new course: nothing recorded yet."
     else:
         lang = _lang(cfg, lang)
-        grammar, words, queued, lessons = existing_state(cfg)
+        try:
+            grammar, words, queued, lessons = existing_state(cfg)
+        except StorageError as e:
+            typer.echo(str(e), err=True)
+            raise typer.Exit(1) from None
         background = (
             f"{lessons} lesson(s) recorded, {len(grammar)} grammar point(s) and {len(words)} "
             f"word(s) already known, queue: {', '.join(sorted(queued)) or 'empty'}."
@@ -943,6 +955,9 @@ def intake(
     ui = TerminalIntake(session, shared=shared, course=name, audio=audio, say=typer.echo)
     try:
         ui.run()
+    except StorageError as e:
+        typer.echo(f"\n{e}\nNothing more was written.", err=True)
+        raise typer.Exit(1) from None
     finally:
         typer.echo(_usage_line(backend.usage))
 
@@ -1270,6 +1285,21 @@ def cloud_heard(
     typer.echo(f"{verb} {len(chosen)}: {', '.join(chosen)}")
     waiting = [lid for lid in published if lid not in listened]
     typer.echo(f"Unheard now: {len(waiting)}" + (f" ({', '.join(waiting)})" if waiting else ""))
+
+
+@cloud_app.command("index")
+def cloud_index(config: ConfigOpt = None) -> None:
+    """Rebuild the page's episode list (web/index.json) from the manifest and Listened
+    marks. Publishing and Listened toggles keep it current; this is for repairs."""
+    from .listened import write_index
+    from .storage import make_storage
+
+    cfg = _cloud_cfg(config)
+    store = make_storage(cfg.storage)
+    assert store is not None
+    index = write_index(cfg, store)
+    heard = sum(1 for lesson in index["lessons"] if lesson["heard"])
+    typer.echo(f"{cfg.course}: {len(index['lessons'])} lesson(s), {heard} marked Listened")
 
 
 user_app = typer.Typer(

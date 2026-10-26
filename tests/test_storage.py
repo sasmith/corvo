@@ -41,6 +41,33 @@ def test_s3_storage_under_a_prefix(s3):
     assert head["ContentType"] == "application/json"
 
 
+def test_s3_access_denied_names_the_profile(s3, monkeypatch):
+    """Running as the wrong AWS profile (e.g. a work one) says so, instead of a botocore
+    traceback; other errors pass through."""
+    from botocore.exceptions import ClientError
+
+    store = S3Storage(BUCKET, "data", client=s3)
+
+    def refuse(code):
+        def call(**kwargs):
+            raise ClientError({"Error": {"Code": code, "Message": "no"}}, "GetObject")
+
+        return call
+
+    monkeypatch.setenv("AWS_PROFILE", "softmax")
+    monkeypatch.setattr(s3, "get_object", refuse("AccessDenied"))
+    with pytest.raises(
+        StorageError, match=r"reading s3://comenius-test/data/x as AWS_PROFILE=softmax"
+    ):
+        store.get("x")
+    monkeypatch.setattr(s3, "head_object", refuse("403"))
+    with pytest.raises(StorageError, match="checking"):
+        store.exists("x")
+    monkeypatch.setattr(s3, "put_object", refuse("SlowDown"))
+    with pytest.raises(ClientError):
+        store.put("x", b"1")
+
+
 def test_local_storage(tmp_path):
     store = open_storage(f"file://{tmp_path / 'store'}")
     assert isinstance(store, LocalStorage)

@@ -240,6 +240,12 @@ def run_course(
         )
         state.record_lesson(script)
     try:
+        from .listened import write_index
+
+        write_index(cfg, store)  # the page's episode list (listened.py)
+    except Exception:
+        logging.getLogger("comenius").exception("updating the course index failed")
+    try:
         alerts = note_run(
             store,
             course=cfg.course,

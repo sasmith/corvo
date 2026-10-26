@@ -38,6 +38,18 @@ class StorageError(RuntimeError):
     pass
 
 
+# S3 error codes that mean "these credentials can't do that", not "something broke".
+_CREDENTIAL_ERRORS = {
+    "403",  # HEAD has no body, so no code: just the status
+    "AccessDenied",
+    "AllAccessDisabled",
+    "ExpiredToken",
+    "InvalidAccessKeyId",
+    "InvalidToken",
+    "SignatureDoesNotMatch",
+}
+
+
 def content_type(name: str) -> str:
     suffix = Path(name).suffix
     return CONTENT_TYPES.get(suffix) or mimetypes.guess_type(name)[0] or "application/octet-stream"
@@ -114,17 +126,39 @@ class S3Storage:
     def _key(self, key: str) -> str:
         return f"{self.prefix}/{key}" if self.prefix else key
 
+    def _refused(self, e: Exception, action: str, key: str) -> Exception:
+        """A clear StorageError for credential problems (wrong AWS profile and the like),
+        else `e` unchanged."""
+        code = getattr(e, "response", {}).get("Error", {}).get("Code", "")
+        if code not in _CREDENTIAL_ERRORS:
+            return e
+        import os
+
+        who = os.environ.get("AWS_PROFILE") or "the default AWS credentials"
+        if os.environ.get("AWS_PROFILE"):
+            who = f"AWS_PROFILE={who}"
+        return StorageError(
+            f"{code}: {action} s3://{self.bucket}/{self._key(key)} as {who}. This course's "
+            'storage needs an operator\'s credentials (README: "run these as an operator", '
+            "e.g. AWS_PROFILE=old-account)."
+        )
+
     def get(self, key: str) -> bytes | None:
         try:
             obj = self.s3.get_object(Bucket=self.bucket, Key=self._key(key))
         except self.s3.exceptions.NoSuchKey:
             return None
+        except Exception as e:
+            raise self._refused(e, "reading", key) from e
         return obj["Body"].read()
 
     def put(self, key: str, data: bytes) -> None:
-        self.s3.put_object(
-            Bucket=self.bucket, Key=self._key(key), Body=data, ContentType=content_type(key)
-        )
+        try:
+            self.s3.put_object(
+                Bucket=self.bucket, Key=self._key(key), Body=data, ContentType=content_type(key)
+            )
+        except Exception as e:
+            raise self._refused(e, "writing", key) from e
 
     def exists(self, key: str) -> bool:
         from botocore.exceptions import ClientError
@@ -134,7 +168,7 @@ class S3Storage:
         except ClientError as e:
             if e.response.get("Error", {}).get("Code") in ("404", "NoSuchKey", "NotFound"):
                 return False
-            raise
+            raise self._refused(e, "checking", key) from e
         return True
 
     def delete(self, key: str) -> None:

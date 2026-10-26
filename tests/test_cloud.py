@@ -217,6 +217,10 @@ def test_dispatch_queues_due_courses_and_worker_runs_them(lambda_env, fake_gener
         "es-0001",
         "es-0002",
     ]
+    # Each publish rewrote the page's episode list (listened.py's course index).
+    raw = cloud._store(cfg).get("courses/learner-es/web/index.json")
+    assert raw is not None
+    assert [x["id"] for x in json.loads(raw)["lessons"]] == ["es-0002", "es-0001"]
     assert aws_lambda.dispatch({})["learner-es"]["queued"] == 0
 
 

@@ -1,0 +1,11 @@
+{
+  "CORSRules": [
+    {
+      "AllowedMethods": ["GET", "HEAD"],
+      "AllowedOrigins": ["*"],
+      "AllowedHeaders": ["*"],
+      "ExposeHeaders": ["Content-Length", "Content-Range", "ETag"],
+      "MaxAgeSeconds": 86400
+    }
+  ]
+}

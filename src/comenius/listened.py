@@ -6,6 +6,7 @@ with their PDF and audio, and a "Listened" toggle. The token is the only passwor
 it lives in storage, never in git:
 
 - `courses/<course>/web/token`        the page's token (`comenius cloud link --rotate`)
+- `courses/<course>/web/index.json`   lessons + Listened marks for the page (see below)
 - `courses/<course>/listened.json`    {"lessons": {"es-0001": "<when marked>", ...}}
 - `courses/<course>/events/<ts>-<lesson>.json`   every toggle, for the record
 
@@ -26,6 +27,8 @@ from .storage import Storage
 
 LISTENED = "listened.json"
 TOKEN = ("web", "token")
+INDEX = ("web", "index.json")
+INDEX_VERSION = 1
 WEB_URL_KEY = "web/url"  # shared, not per course: the API's base URL, cached by `cloud link`
 
 
@@ -90,6 +93,7 @@ def set_heard(
         cfg.storage_key("events", f"{stamp}-{secrets.token_hex(3)}-{name}.json"),
         json.dumps(event).encode(),
     )
+    write_index(cfg, store, listened=current)
     return current
 
 
@@ -126,3 +130,67 @@ def lessons_view(
 
 def published_ids(entries: list[dict[str, Any]]) -> list[str]:
     return [e["id"] for e in entries if "lesson.mp3" in e.get("files", {})]
+
+
+# -- the course index: what the page's episode list needs, in one object ---------------
+#
+# `courses/<course>/web/index.json` holds the published lessons with their Listened
+# marks, so GET .../lessons is one small read instead of the manifest plus listened.json.
+# It's rebuilt whenever either changes: after a lesson is published (cloud.run_course,
+# `comenius publish`), on every Listened toggle (set_heard), and by `comenius cloud
+# index`; a missing one is built on first read.
+
+
+def feed_url(cfg: Config) -> str | None:
+    try:
+        return f"{cfg.feed.public_url()}/feed.xml"
+    except Exception:
+        return None
+
+
+def build_index(
+    cfg: Config, entries: list[dict[str, Any]], listened: dict[str, str]
+) -> dict[str, Any]:
+    return {
+        "version": INDEX_VERSION,
+        "built_at": _now().isoformat(timespec="seconds"),
+        "lessons": lessons_view(cfg, entries, listened),
+    }
+
+
+def write_index(
+    cfg: Config,
+    store: Storage,
+    entries: list[dict[str, Any]] | None = None,
+    listened: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Rebuild index.json from the manifest and Listened marks (read unless given)."""
+    if entries is None:
+        from .cloud import remote_entries
+
+        entries = remote_entries(cfg, store)
+    if listened is None:
+        listened = read_listened(cfg, store)
+    index = build_index(cfg, entries, listened)
+    store.put(cfg.storage_key(*INDEX), json.dumps(index, ensure_ascii=False).encode())
+    return index
+
+
+def read_index(cfg: Config, store: Storage) -> dict[str, Any]:
+    """The course index, built (and saved) if there's none yet or it's an old format."""
+    data = store.get(cfg.storage_key(*INDEX))
+    if data:
+        index = json.loads(data)
+        if index.get("version") == INDEX_VERSION:
+            return index
+    return write_index(cfg, store)
+
+
+def page_lessons(cfg: Config, index: dict[str, Any]) -> dict[str, Any]:
+    """GET .../lessons: the course's title and private feed URL with its lessons."""
+    return {
+        "course": cfg.course,
+        "title": cfg.feed.title or cfg.course,
+        "feed": feed_url(cfg),
+        "lessons": index["lessons"],
+    }

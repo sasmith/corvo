@@ -274,10 +274,30 @@ elsewhere from `[storage]`, then pushes them to Anki and the reMarkable
 #### The lesson page and "heard" pacing
 
 Each course has a private page, `<WebUrl>/c/<course>#t=<token>`, served by the stack's
-`Web` Lambda (a function URL). It lists published lessons, newest first, with the PDF, an
-in-page audio player as a fallback to the podcast app, and a **Listened** toggle. Open it
-in Safari and use Share → Add to Home Screen; the token stays in the link, so there's no
-login. The token lives in storage (`data/courses/<course>/web/token`), never in git.
+`Web` Lambda (a function URL). It lists published lessons, newest first, with the PDF and
+a **Listened** toggle; full lessons play in the podcast app. Open it in Safari and use
+Share → Add to Home Screen: it installs as the "Comenius" app, and the token stays in the
+link, so there's no login. The token lives in storage (`data/courses/<course>/web/token`),
+never in git.
+
+The page is built to open instantly from the home screen. A service worker
+(`data/web/sw.js`) keeps the app shell, the last episode list and flashcard deck are drawn
+from the phone's storage at once and then checked with the server (ETag / 304), and the
+server reads one small course index (`data/courses/<course>/web/index.json`: the lessons
+and their Listened marks), rewritten whenever a lesson is published or a mark changes.
+`comenius cloud index` rebuilds it by hand if it ever drifts. Each deploy changes the
+service worker's version, so phones pick up a new shell on their next visit.
+
+Flashcard review works offline once the page has been opened online: grades queue on the
+phone and sync later, and the clips of the next ~30 cards (due first, then new) are kept
+in the browser's Cache API. Reading the clips needs CORS on the feed's bucket; the stack
+sets it on its own bucket, and a feed in another bucket (`extra_feeds`) needs it once:
+`aws s3api put-bucket-cors --bucket <bucket> --cors-configuration file://infra/iam/feed-cors.json`.
+
+**Listen in your podcast app** (at the top of a course page, for whoever can open the page)
+shows the course's private feed URL with a Copy button and one-tap links for Apple
+Podcasts, Overcast, and Pocket Casts; any other app takes the URL through its "Add by URL" /
+"Follow a Show by URL".
 
 ```sh
 uv run comenius --course alex-es cloud link            # print the link (made on first use)

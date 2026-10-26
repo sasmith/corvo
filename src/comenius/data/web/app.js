@@ -1,0 +1,797 @@
+"use strict";
+// The lesson page (index.html; served by aws_lambda.api). Two ways in:
+// - Sign in with an emailed code (Cognito). Works at / (your courses) and /c/<course>.
+//   The refresh token is kept in localStorage, so a home-screen app stays signed in.
+// - A course's private link, /c/<course>#t=<token>. The fragment is never sent to the
+//   server; it stays in the address so "Add to Home Screen" keeps it, and a copy is
+//   kept in localStorage in case the page is opened without it.
+//
+// Speed: sw.js serves this shell from its cache, the last episode list and deck are
+// drawn from localStorage at once and then revalidated (If-None-Match → 304), and
+// flashcard audio is played from the Cache API (see "card audio" below).
+// AUTH ({region, poolId, clientId} or null) is set by an inline script in index.html.
+// This file runs before ts-fsrs.js and review.js (all deferred), so the list paints
+// without waiting for them; flashcards wait for `scriptsReady`.
+
+const perf = (window.comeniusPerf = { paint: null, grade: [], audio: [] });
+const scriptsReady = new Promise((resolve) => {
+  document.addEventListener("DOMContentLoaded", resolve, { once: true });
+});
+const parts = location.pathname.split("/").filter(Boolean);
+const course = parts[0] === "c" ? (parts[1] || "") : "";
+const tokenKey = "comenius-token:" + course;
+const sessionKey = "comenius-session";
+const viewKey = "comenius-view:" + (course || "/");
+
+const $ = (id) => document.getElementById(id);
+const note = (text) => { $("note").textContent = text || ""; };
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+};
+const readJSON = (k) => { try { return JSON.parse(store.get(k) || "null"); } catch (e) { return null; } };
+
+const fromHash = new URLSearchParams(location.hash.slice(1)).get("t");
+if (course && fromHash) store.set(tokenKey, fromHash);
+const linkToken = course ? (fromHash || store.get(tokenKey)) : null;
+
+// "Add to Home Screen" on a course page should open that page again, with the private
+// link's token if it came with one: a home-screen app on iOS doesn't share Safari's
+// storage, so the address is the only place the token survives. The static manifest
+// starts at "/", so course pages link a copy whose start_url is this page.
+async function linkManifest() {
+  const link = document.querySelector('link[rel="manifest"]');
+  if (!course || !link) return;
+  try {
+    const res = await fetch(link.href);
+    const m = await res.json();
+    const abs = (u) => new URL(u, res.url).href;
+    m.start_url = location.href;
+    m.id = "/c/" + course;
+    m.scope = abs(m.scope || "/");
+    m.icons = (m.icons || []).map((i) => ({ ...i, src: abs(i.src) }));
+    const blob = new Blob([JSON.stringify(m)], { type: "application/manifest+json" });
+    link.href = URL.createObjectURL(blob);
+  } catch (e) { /* keep the static one */ }
+}
+linkManifest();
+
+// -- Cognito (public API calls; the app client has no secret) ----------------------
+
+async function cognito(action, body) {
+  const res = await fetch("https://cognito-idp." + AUTH.region + ".amazonaws.com/", {
+    method: "POST",
+    headers: {
+      "content-type": "application/x-amz-json-1.1",
+      "x-amz-target": "AWSCognitoIdentityProviderService." + action,
+    },
+    body: JSON.stringify({ ClientId: AUTH.clientId, ...body }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.message || ("HTTP " + res.status));
+    err.code = (data.__type || "").split("#").pop();
+    throw err;
+  }
+  return data;
+}
+
+function session() { return readJSON(sessionKey); }
+
+function keep(result, email, refresh) {
+  const s = {
+    email,
+    id: result.IdToken,
+    refresh: result.RefreshToken || refresh,
+    expires: Date.now() + (result.ExpiresIn || 3600) * 1000,
+  };
+  store.set(sessionKey, JSON.stringify(s));
+  return s;
+}
+
+// A valid ID token, refreshed if it's about to expire; null when signed out. Throws
+// when it can't tell (offline): the session is kept for later.
+async function idToken() {
+  const s = session();
+  if (!s || !AUTH) return null;
+  if (s.id && s.expires - Date.now() > 60000) return s.id;
+  try {
+    const r = await cognito("InitiateAuth", {
+      AuthFlow: "REFRESH_TOKEN_AUTH",
+      AuthParameters: { REFRESH_TOKEN: s.refresh },
+    });
+    return keep(r.AuthenticationResult, s.email, s.refresh).id;
+  } catch (e) {
+    if (e.code === "NotAuthorizedException") { store.del(sessionKey); return null; }
+    throw e;
+  }
+}
+
+// The emailed code is a Cognito password-reset code: confirming it sets a fresh random
+// password that is used once, right away, and never stored (see infra/stack.py).
+function throwawayPassword() {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes)).replace(/[+/=]/g, "") + "aA1!";
+}
+
+let pendingEmail = null;
+
+$("email-form").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const button = ev.target.querySelector("button");
+  pendingEmail = $("email").value.trim().toLowerCase();
+  button.disabled = true;
+  note("");
+  try {
+    await cognito("ForgotPassword", { Username: pendingEmail });
+    $("sent-to").textContent = "Sent to " + pendingEmail + ". It can take a minute; check spam too.";
+    show("code");
+    $("code").value = "";
+    $("code").focus();
+  } catch (e) {
+    note(e.code === "LimitExceededException"
+      ? "Too many codes asked for. Try again in a while."
+      : "Couldn't send a code: " + e.message);
+  } finally {
+    button.disabled = false;
+  }
+};
+
+$("code-form").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const button = ev.target.querySelector("button");
+  const code = $("code").value.replace(/\D/g, "");
+  button.disabled = true;
+  note("Signing in…");
+  try {
+    const password = throwawayPassword();
+    await cognito("ConfirmForgotPassword", {
+      Username: pendingEmail, ConfirmationCode: code, Password: password,
+    });
+    const r = await cognito("InitiateAuth", {
+      AuthFlow: "USER_PASSWORD_AUTH",
+      AuthParameters: { USERNAME: pendingEmail, PASSWORD: password },
+    });
+    keep(r.AuthenticationResult, pendingEmail);
+    note("");
+    start();
+  } catch (e) {
+    const why = {
+      CodeMismatchException: "That code didn't work. Check it, or send a new one.",
+      ExpiredCodeException: "That code has expired. Send a new one.",
+      LimitExceededException: "Too many tries. Wait a while, then send a new code.",
+    }[e.code];
+    note(why || ("Couldn't sign in: " + e.message));
+  } finally {
+    button.disabled = false;
+  }
+};
+
+$("other-email").onclick = () => { note(""); show("email"); };
+
+$("signout").onclick = () => {
+  const s = session();
+  store.del(sessionKey);
+  for (const k of Object.keys(localStorage)) {
+    if (k.startsWith("comenius-view:")) store.del(k);  // cached lists are per sign-in
+  }
+  if (s && s.refresh && AUTH) cognito("RevokeToken", { Token: s.refresh }).catch(() => {});
+  location.href = "/";
+};
+
+// -- views ----------------------------------------------------------------------
+
+function show(view) {
+  $("email-form").hidden = view !== "email";
+  $("code-form").hidden = view !== "code";
+  $("list").hidden = view !== "list";
+  $("review-open").hidden = view !== "list" || !course || !deck;
+  $("subscribe").hidden = view !== "list" || !course || !$("feed-url").value;
+  $("refresh").hidden = view !== "list" || !course;
+  $("signout").hidden = !session();
+  $("back").hidden = !(course && session());
+}
+
+function signInView(message) {
+  $("title").textContent = "Sign in";
+  document.title = "Comenius";
+  if (!AUTH) { show("none"); note("This page needs its private link (…#t=…)."); return; }
+  const s = session();
+  if (s && s.email) $("email").value = s.email;
+  show("email");
+  note(message || "");
+}
+
+// The credentials to try for this request, best first: a link token in the address,
+// then the signed-in session, then a link token remembered from an earlier visit.
+async function credentials() {
+  const out = [];
+  let offline = false;
+  if (course && fromHash) out.push(fromHash);
+  try {
+    const id = await idToken();
+    if (id) out.push(id);
+  } catch (e) { offline = true; }
+  if (linkToken && linkToken !== fromHash) out.push(linkToken);
+  return { tries: out, offline };
+}
+
+function failure(message, status) {
+  const e = new Error(message);
+  e.status = status;
+  return e;
+}
+
+// GET or POST the API. With `etag`, a 304 comes back as {notModified: true}; otherwise
+// {body, etag}. A network failure has status 0.
+async function request(path, options = {}) {
+  const { tries, offline } = await credentials();
+  if (!tries.length) throw offline ? failure("offline", 0) : failure("signed out", 401);
+  let last;
+  for (const cred of tries) {
+    const headers = { "authorization": "Bearer " + cred, "content-type": "application/json" };
+    if (options.etag) headers["if-none-match"] = options.etag;
+    let res;
+    try {
+      res = await fetch(path, {
+        method: options.method || "GET", body: options.body, headers, cache: "no-store",
+      });
+    } catch (e) {
+      throw failure("offline", 0);
+    }
+    if (res.status === 304) return { notModified: true };
+    const body = await res.json().catch(() => ({}));
+    if (res.ok) return { body, etag: res.headers.get("etag") };
+    last = failure(body.error || ("HTTP " + res.status), res.status);
+    if (res.status !== 401 && res.status !== 403) break;
+  }
+  throw last;
+}
+
+async function call(path, options) { return (await request(path, options)).body; }
+
+function minutes(s) { return s ? Math.round(s / 60) + " min" : ""; }
+
+function renderCourses(data) {
+  $("title").textContent = "Your courses";
+  document.title = "Comenius";
+  const list = $("list");
+  list.replaceChildren();
+  if (!data.courses.length) {
+    list.innerHTML = '<li class="empty">No courses for this email yet.</li>';
+    return;
+  }
+  for (const c of data.courses) {
+    const li = document.createElement("li");
+    li.className = "course";
+    const a = document.createElement("a");
+    a.href = "/c/" + encodeURIComponent(c.course);
+    a.textContent = c.title;
+    li.append(a);
+    list.append(li);
+  }
+  note("Signed in as " + data.email + ".");
+}
+
+// One-tap subscribe links for the course's (private) feed.
+function renderSubscribe(feed) {
+  $("feed-url").value = feed || "";
+  if (!feed) return;
+  const bare = feed.replace(/^https?:\/\//, "");
+  $("sub-apple").href = "podcast://" + bare;
+  $("sub-overcast").href = "overcast://x-callback-url/add?url=" + encodeURIComponent(feed);
+  $("sub-pocketcasts").href = "pktc://subscribe/" + bare;
+}
+
+$("feed-copy").onclick = async () => {
+  const input = $("feed-url"), button = $("feed-copy");
+  try {
+    await navigator.clipboard.writeText(input.value);
+  } catch (e) {
+    input.select();
+    document.execCommand("copy");
+  }
+  button.textContent = "Copied";
+  setTimeout(() => { button.textContent = "Copy"; }, 1500);
+};
+
+function renderLessons(data) {
+  document.title = data.title;
+  $("title").textContent = data.title;
+  renderSubscribe(data.feed);
+  const list = $("list");
+  list.replaceChildren();
+  if (!data.lessons.length) {
+    list.innerHTML = '<li class="empty">No lessons yet.</li>';
+    return;
+  }
+  for (const l of data.lessons) {
+    const li = document.createElement("li");
+    li.className = l.heard ? "heard" : "";
+    li.innerHTML =
+      '<div class="top"><div class="info"><div class="title"></div><div class="meta"></div></div>' +
+      '<button class="toggle" type="button"></button></div>';
+    li.querySelector(".title").textContent = l.title;
+    const meta = li.querySelector(".meta");
+    meta.textContent = [l.date, minutes(l.duration_s)].filter(Boolean).join(" · ");
+    if (l.pdf) {
+      const a = document.createElement("a");
+      a.href = l.pdf; a.textContent = "PDF"; a.target = "_blank"; a.rel = "noreferrer";
+      meta.append(a);
+    }
+    const button = li.querySelector(".toggle");
+    const showHeard = (heard) => {
+      button.textContent = heard ? "✓ Listened" : "Listened?";
+      button.classList.toggle("on", heard);
+      li.classList.toggle("heard", heard);
+    };
+    showHeard(l.heard);
+    button.onclick = async () => {
+      const heard = !l.heard;
+      button.disabled = true;
+      showHeard(heard);
+      try {
+        const r = await call("/courses/" + course + "/heard",
+          { method: "POST", body: JSON.stringify({ lesson: l.id, heard }) });
+        l.heard = heard;
+        const cached = readJSON(viewKey);  // keep the saved list in step
+        if (cached) { cached.data = data; store.set(viewKey, JSON.stringify(cached)); }
+        note(r.queued ? "Thanks! A new lesson will be ready in a few minutes." : "");
+        if (heard) loadDeck();  // its cards may now be in the deck
+      } catch (e) {
+        showHeard(l.heard);
+        note(e.status === 0 ? "You're offline; try again when you're back online."
+          : "Couldn't save that: " + e.message);
+      } finally {
+        button.disabled = false;
+      }
+    };
+    list.append(li);
+  }
+}
+
+function paint(data) {
+  show("list");
+  if (course) renderLessons(data); else renderCourses(data);
+  show("list");
+  if (perf.paint == null) perf.paint = performance.now();
+}
+
+
+// -- flashcards (FSRS; see review.js and the server's reviews.py) -------------------
+// The deck comes from GET /courses/<c>/review (kept in localStorage, revalidated with
+// its ETag). Grades are scheduled here at once and queued in localStorage, then sent to
+// POST /courses/<c>/reviews whenever the network allows; the server keeps the log and
+// returns the authoritative card states. So a session works offline once the deck and
+// its audio have been loaded.
+
+const deckKey = "comenius-deck:" + course;
+const deckTagKey = "comenius-deck-etag:" + course;
+const pendingKey = "comenius-pending:" + course;
+const clientKey = "comenius-client";
+let deck = null, sched = null, current = null, shownAt = 0, revealed = false, lastShown = null;
+let freshDeck = null;  // a newer deck that arrived mid-session, used when it ends
+
+function clientId() {
+  let id = store.get(clientKey);
+  if (!id) { id = uuid(); store.set(clientKey, id); }
+  return id;
+}
+
+function uuid() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = new Uint8Array(16); crypto.getRandomValues(b);
+  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+function pending() { return readJSON(pendingKey) || []; }
+
+function savePending(list) { store.set(pendingKey, JSON.stringify(list)); }
+
+function saveDeck() { if (deck) store.set(deckKey, JSON.stringify(deck)); }
+
+// Saving the deck (~200 kB of JSON) is kept off the tap: the pending reviews, saved at
+// once, are enough to rebuild it.
+let saveTimer = null;
+function saveDeckSoon() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => { saveTimer = null; saveDeck(); }, 1500);
+}
+
+// Re-apply reviews the server hasn't confirmed yet on top of its states.
+function applyPending(cardIds) {
+  const byId = new Map(deck.cards.map((c) => [c.id, c]));
+  for (const r of pending().sort((a, b) => a.at - b.at)) {
+    const c = byId.get(r.card);
+    if (!c || (cardIds && !cardIds.has(r.card))) continue;
+    if (c.state && c.state.last_review >= r.at) continue;
+    c.state = Review.review(sched, c.state, r.grade, r.at);
+  }
+}
+
+function useDeck(d) {
+  deck = d;
+  sched = Review.scheduler(deck.settings);
+  applyPending();
+}
+
+async function loadDeck() {
+  if (!course) return;
+  await scriptsReady;
+  if (typeof Review === "undefined") return;
+  if (!deck) {
+    const saved = readJSON(deckKey);
+    if (saved) { useDeck(saved); showEntry(); }
+  }
+  try {
+    const r = await request("/courses/" + course + "/review",
+      { etag: deck ? store.get(deckTagKey) : null });
+    if (!r.notModified) {
+      const d = { settings: r.body.settings, cards: r.body.cards };
+      if (reviewing()) freshDeck = { deck: d, etag: r.etag };
+      else { useDeck(d); saveDeck(); store.set(deckTagKey, r.etag || ""); }
+    }
+  } catch (e) {
+    if (e.status === 401 || e.status === 403) return;
+  }
+  if (!deck) return;
+  showEntry();
+  syncReviews();
+  prefetchAudio();
+}
+
+function reviewing() { return !$("review").hidden; }
+
+function showEntry() {
+  const b = $("review-open");
+  if (!deck || !course) { b.hidden = true; return; }
+  const n = Review.counts(deck, Date.now()).total;
+  b.hidden = $("list").hidden;
+  if (!deck.cards.length) {
+    b.textContent = "Flashcards: mark a lesson Listened to get its cards";
+    b.className = "review-open idle"; b.disabled = true;
+    return;
+  }
+  b.disabled = false;
+  b.textContent = n ? "Review (" + n + " due)" : "Review (nothing due)";
+  b.className = "review-open" + (n ? "" : " idle");
+}
+
+let syncing = false;
+async function syncReviews() {
+  const list = pending();
+  if (syncing || !list.length || !course) return showSync();
+  syncing = true;
+  showSync("Saving…");
+  const batch = list.slice(0, 200);
+  try {
+    const r = await call("/courses/" + course + "/reviews",
+      { method: "POST", body: JSON.stringify({ reviews: batch }) });
+    const done = new Set([...r.accepted, ...r.duplicates]);
+    savePending(pending().filter((x) => !done.has(x.id)));
+    if (deck) {
+      const touched = new Set(Object.keys(r.states));
+      for (const c of deck.cards) if (touched.has(c.id)) c.state = r.states[c.id];
+      applyPending(touched);
+      saveDeckSoon();
+    }
+    syncing = false;
+    if (pending().length) return syncReviews();
+  } catch (e) {
+    syncing = false;
+  }
+  showSync();
+}
+
+function showSync(text) {
+  const n = pending().length;
+  $("rv-sync").textContent = text || (n ? n + " review" + (n > 1 ? "s" : "") +
+    " not saved yet; they'll be sent when you're online." : "");
+}
+
+// -- card audio ---------------------------------------------------------------------
+// Clips are kept in the Cache API ("comenius-audio-v1", shared with sw.js) and played
+// from blob: URLs, which start at once and work offline on iOS too. The service worker
+// prefetches the next ~30 cards' clips in the background; the page makes blob URLs for
+// the next few, and the next card's clip is loaded into a second player while the
+// current card is shown, so a grade moves straight on.
+
+const AUDIO_CACHE = "comenius-audio-v1";
+const PREFETCH = 30;
+const blobs = new Map();  // clip URL → blob: URL (or a promise of one)
+let player = new Audio(), nextPlayer = new Audio();
+player.preload = nextPlayer.preload = "auto";
+
+async function clipURL(url) {
+  if (!url || !("caches" in window)) return url;
+  const known = blobs.get(url);
+  if (known) return known;
+  const made = (async () => {
+    try {
+      const cache = await caches.open(AUDIO_CACHE);
+      let res = await cache.match(url);
+      if (!res) {
+        res = await fetch(url, { mode: "cors", credentials: "omit", cache: "reload" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        await cache.put(url, res.clone());
+      }
+      const obj = URL.createObjectURL(await res.blob());
+      blobs.set(url, obj);
+      return obj;
+    } catch (e) {
+      blobs.delete(url);
+      return url;  // let the network (or the service worker) have a go when it plays
+    }
+  })();
+  blobs.set(url, made);
+  return made;
+}
+
+function readyURL(url) {
+  const b = blobs.get(url);
+  return typeof b === "string" ? b : url;
+}
+
+function upcoming(n) { return deck ? Review.upcoming(deck, Date.now(), n) : []; }
+
+function prefetchAudio() {
+  const urls = [...new Set(upcoming(PREFETCH).map((c) => c.audio).filter(Boolean))];
+  if (!urls.length) return;
+  const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+  if (sw) sw.postMessage({ type: "prefetch", urls });
+  // Blob URLs for the first few now; with no service worker, fetch them all here.
+  for (const url of sw ? urls.slice(0, 5) : urls) clipURL(url);
+}
+
+// Load the clip of the card most likely to come next into the spare player.
+function preloadNext() {
+  if (!current) return;
+  const next = Review.next(deck, Date.now(), current.id);
+  if (!next || !next.audio) return;
+  clipURL(next.audio).then((src) => {
+    if (nextPlayer.dataset.clip === next.audio) return;
+    nextPlayer.dataset.clip = next.audio;
+    nextPlayer.src = src;
+    nextPlayer.load();
+  });
+  // ...and keep blob URLs ready a few cards further on.
+  for (const c of upcoming(6)) if (c.audio) clipURL(c.audio);
+}
+
+let tapAt = 0;
+function play(url) {
+  if (!url) return;
+  if (nextPlayer.dataset.clip === url && player.dataset.clip !== url) {
+    [player, nextPlayer] = [nextPlayer, player];  // already loaded
+    nextPlayer.pause();
+  }
+  try {
+    if (player.dataset.clip !== url || !player.src) {
+      player.dataset.clip = url;
+      player.src = readyURL(url);
+    }
+    player.currentTime = 0;
+  } catch (e) {}
+  const started = tapAt || performance.now();
+  player.onplaying = () => {
+    perf.audio.push(Math.round(performance.now() - started));
+    if (perf.audio.length > 50) perf.audio.shift();
+    player.onplaying = null;
+  };
+  player.play().catch(() => {});
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function renderCard() {
+  const box = $("rv-card");
+  box.replaceChildren();
+  const c = current, f = c.fields, t = c.template;
+  const target = c.kind === "vocab" ? f.word : f.text;
+  const meaning = c.kind === "vocab" ? f.meaning : f.translation;
+  const audioButton = () => {
+    const b = el("button", "play", "🔊");
+    b.type = "button"; b.setAttribute("aria-label", "Play again");
+    b.onclick = () => { tapAt = performance.now(); play(c.audio); };
+    return c.audio ? b : el("span");
+  };
+  const meta = () => el("div", "meta", [f.form, f.pos].filter(Boolean).join(" · "));
+  // Fronts, as in the Anki templates (anki.py).
+  if (t === "recognition") box.append(el("div", "target", target), audioButton());
+  else if (t === "listening") box.append(audioButton(), el("div", "ask", "Listen. What does it mean?"));
+  else box.append(el("div", "meaning", meaning),
+    el("div", "ask", t === "speaking" ? "Say it out loud." : "What's the word?"));
+  if (!revealed) return;
+  box.append(el("hr"));
+  if (t === "recognition") {
+    if (f.pinyin) box.append(el("div", "pinyin", f.pinyin));
+    box.append(el("div", "meaning", meaning), meta());
+  } else if (t === "listening") {
+    box.append(el("div", "target", target));
+    if (f.pinyin) box.append(el("div", "pinyin", f.pinyin));
+    box.append(el("div", "meaning", meaning));
+  } else {
+    box.append(el("div", "target", target));
+    if (f.pinyin) box.append(el("div", "pinyin", f.pinyin));
+    box.append(audioButton());
+    if (c.kind === "vocab") box.append(meta());
+  }
+}
+
+function renderControls() {
+  const bar = $("rv-controls");
+  bar.replaceChildren();
+  if (!current) return;
+  if (!revealed) {
+    const b = el("button", "show");
+    b.type = "button";
+    b.append("Show answer", el("small", "kbd", "space"));
+    b.onclick = reveal;
+    bar.append(b);
+    return;
+  }
+  const next = Review.preview(sched, current.state, Date.now());
+  ["Again", "Hard", "Good", "Easy"].forEach((name, i) => {
+    const g = i + 1;
+    const b = el("button", "g" + g);
+    b.type = "button";
+    b.append(name, el("small", null, Review.label(next[g])), el("small", "kbd", String(g)));
+    b.onclick = () => grade(g);
+    bar.append(b);
+  });
+}
+
+function renderCounts() {
+  const k = Review.counts(deck, Date.now());
+  const box = $("rv-counts");
+  box.replaceChildren(el("span", "n", k.fresh + " new"), " · ",
+    el("span", "l", k.learning + " learning"), " · ", el("span", "d", k.due + " due"));
+}
+
+function showNext() {
+  const now = Date.now();
+  current = Review.next(deck, now, lastShown) || Review.next(deck, now, null);
+  revealed = false;
+  renderCounts();
+  if (!current) {
+    $("rv-card").replaceChildren(el("div", "target", "All done for now"),
+      el("div", "meta", "Come back later for more."));
+    renderControls();
+    return;
+  }
+  lastShown = current.id;
+  shownAt = now;
+  renderCard();
+  renderControls();
+  if (current.template === "recognition" || current.template === "listening") play(current.audio);
+  preloadNext();
+}
+
+function reveal() {
+  if (!current || revealed) return;
+  tapAt = performance.now();
+  revealed = true;
+  renderCard();
+  renderControls();
+  if (current.template === "production" || current.template === "speaking") play(current.audio);
+}
+
+function grade(g) {
+  if (!current || !revealed) return;
+  tapAt = performance.now();
+  const now = Date.now();
+  const entry = { id: uuid(), card: current.id, grade: g, at: now,
+                  elapsed_ms: Math.min(now - shownAt, 60000), client: clientId() };
+  current.state = Review.review(sched, current.state, g, now);
+  savePending([...pending(), entry]);
+  showNext();  // synchronously, so the next card's audio may play (iOS needs a tap)
+  perf.grade.push(Math.round((performance.now() - tapAt) * 10) / 10);
+  if (perf.grade.length > 50) perf.grade.shift();
+  saveDeckSoon();
+  setTimeout(syncReviews, 0);
+}
+
+function openReview() {
+  if (!deck) return;
+  document.body.classList.add("reviewing");
+  $("review").hidden = false;
+  lastShown = null;
+  showSync();
+  tapAt = performance.now();
+  showNext();
+}
+
+function closeReview() {
+  player.pause();
+  document.body.classList.remove("reviewing");
+  $("review").hidden = true;
+  current = null;
+  saveDeck();
+  if (freshDeck) {
+    useDeck(freshDeck.deck);
+    saveDeck();
+    store.set(deckTagKey, freshDeck.etag || "");
+    freshDeck = null;
+  }
+  if (updateWaiting) { location.reload(); return; }
+  showEntry();
+  prefetchAudio();
+}
+
+$("review-open").onclick = openReview;
+$("rv-done").onclick = closeReview;
+document.addEventListener("keydown", (ev) => {
+  if ($("review").hidden || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (ev.key === " " || ev.key === "Enter") { ev.preventDefault(); revealed ? grade(3) : reveal(); }
+  else if (/^[1-4]$/.test(ev.key)) { ev.preventDefault(); revealed ? grade(Number(ev.key)) : reveal(); }
+  else if (ev.key === "r" || ev.key === "p") {
+    ev.preventDefault();
+    if (current) { tapAt = performance.now(); play(current.audio); }
+  }
+  else if (ev.key === "Escape") closeReview();
+});
+window.addEventListener("online", syncReviews);
+window.addEventListener("pagehide", saveDeck);
+setInterval(() => { if (pending().length) syncReviews(); }, 30000);
+
+// -- loading: the saved copy first, then the server's (stale-while-revalidate) ---------
+
+let painted = false;
+async function start() {
+  const path = course ? "/courses/" + course + "/lessons" : "/me";
+  const saved = readJSON(viewKey);
+  if (saved && !painted) { paint(saved.data); painted = true; }
+  if (course) loadDeck();
+  try {
+    const r = await request(path, { etag: saved && painted ? saved.etag : null });
+    if (!r.notModified) {
+      store.set(viewKey, JSON.stringify({ etag: r.etag, data: r.body, at: Date.now() }));
+      paint(r.body);
+      painted = true;
+    }
+    if (/^(Offline|Couldn't refresh)/.test($("note").textContent)) note("");
+  } catch (e) {
+    if (e.status === 401 || e.status === 403) {
+      store.del(viewKey);
+      painted = false;
+      $("list").replaceChildren();
+      if (e.status === 401) signInView();
+      else signInView(e.message + ". Sign in with another email?");
+    } else if (painted) {
+      note(e.status === 0 ? "Offline: showing the list from your last visit." : "Couldn't refresh: " + e.message);
+    } else {
+      show("list");
+      note(e.status === 0 ? "You're offline, and this page hasn't been loaded here before."
+        : "Couldn't load: " + e.message);
+    }
+  }
+}
+
+$("refresh").onclick = () => { note(""); start(); };
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { saveDeck(); return; }
+  if (!$("review").hidden) { syncReviews(); return; }
+  if (!$("list").hidden) start();
+});
+
+// -- the service worker (sw.js): offline shell and audio --------------------------------
+
+let updateWaiting = false;
+if ("serviceWorker" in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController) { prefetchAudio(); return; }  // first install: nothing stale
+    // A deploy: move onto the new shell now, or when the review session ends.
+    if (reviewing()) updateWaiting = true; else location.reload();
+  });
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+}
+
+start();

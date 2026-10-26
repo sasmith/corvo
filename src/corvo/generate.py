@@ -36,6 +36,13 @@ _INTRO = (
     "- A short, natural, everyday dialog between two speakers in the target dialect. "
     "Spoken register; the kind of exchange a person really has. Prefer short lines.\n"
     "- An English translation of each line (natural English, not word-for-word).\n"
+    "- Each line's `chunks`: the line cut into the short phrases a speaker says in one "
+    "breath (2-5 words each, or a lone interjection), in order, punctuation attached, so "
+    "that the chunks joined with single spaces (no spaces in Chinese) give the line back "
+    "exactly. Learners build the line up from "
+    'these, so cut where a speaker would pause: "Sí, | hace treinta y dos grados." or '
+    '"Mañana llueve | y hace veinte grados." Never cut inside a number, a name, or a '
+    "set phrase.\n"
 )
 _GRAMMAR_NOTE = (
     "- A brief grammar note in English (3-5 sentences) on the lesson's grammar points.\n"
@@ -164,6 +171,13 @@ def lesson_tool_schema(lang: str = "es") -> dict[str, Any]:
             defs[name]["required"] = [*defs[name].get("required", []), "pinyin"]
         else:
             props.pop("pinyin")
+    line = defs["DialogLine"]
+    line["properties"]["chunks"] = {
+        "type": "array",
+        "items": {"type": "string"},
+        "description": line["properties"]["chunks"]["description"],
+    }
+    line["required"] = [*line.get("required", []), "chunks"]
     mode = defs["SubstitutionDrill"]["properties"]["mode"]
     mode["enum"] = [m for m in mode["enum"] if m in ("simple", lng.noun_drill.mode, "progressive")]
     return schema
@@ -185,7 +199,9 @@ def spec_prompt(spec: LessonSpec) -> str:
                 lines.append(f"- {g}: {spec.grammar_descriptions[g]}")
             else:
                 p = syllabus.get(g)
-                lines.append(f"- {g}: {p.title}. {p.description} e.g. {' / '.join(p.examples)}")
+                lines.append(
+                    f"- {g}: {p.title}. {p.prompt or p.description} e.g. {' / '.join(p.examples)}"
+                )
         parts.append(
             "Grammar points to feature (tag dialog lines with these ids in grammar_tags):\n"
             + "\n".join(lines)
@@ -217,13 +233,18 @@ def spec_prompt(spec: LessonSpec) -> str:
         f"progressive drill(s), each with {s_lo}-{s_hi} cues; then "
         f"{spec.translation_patterns} translation groups of {t_lo}-{t_hi} prompts each."
     )
+    if spec.gender_cues and spec.gender_drills:
+        parts.append(
+            "Gender cues: use each of these in the gender drill, as a bare cue without its "
+            f"article: {', '.join(spec.gender_cues)}."
+        )
     parts.append("Submit the complete lesson in the required format.")
     return "\n\n".join(parts)
 
 
 # Spec fields added after lessons were cached; left out of the key while at their
 # default so those cached generations still hit.
-_LATER_SPEC_FIELDS = {"measure_word_drills": 0, "vocabulary_note": ""}
+_LATER_SPEC_FIELDS = {"measure_word_drills": 0, "vocabulary_note": "", "gender_cues": []}
 
 
 def _spec_hash(spec: LessonSpec, cfg: LLMConfig) -> str:

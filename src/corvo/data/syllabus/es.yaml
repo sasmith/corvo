@@ -46,6 +46,12 @@ points:
       Every noun is masculine or feminine; el/la and un/una agree with it. Most -o nouns
       are masculine and most -a nouns feminine, with common exceptions (el día,
       el problema, el mapa, la mano, la foto).
+    # The exceptions above are for people; the planner rotates them through lessons
+    # (LessonSpec.gender_cues, from langs/es.py GENDER_CUES) instead of the model copying
+    # the same five every time.
+    prompt: >
+      Every noun is masculine or feminine; el/la and un/una agree with it. Most -o nouns
+      are masculine and most -a nouns feminine, with common exceptions.
     examples: ["el carro", "la bicicleta", "un problema", "una llanta"]
 
   - id: es.a1.plurals

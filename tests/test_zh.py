@@ -79,7 +79,11 @@ def test_buildup_never_strands_a_negation_or_measure_word():
     for line in ["他今天不想喝咖啡。", "我要一杯咖啡，不要糖。"]:
         words = zh.words(line)
         for frag in buildup_fragments(line, 4, "zh")[:-1]:
-            k = next(k for k in range(len(words)) if zh.strip_punct(zh.join(words[k:])) == frag)
+            k = next(
+                k
+                for k in range(len(words))
+                if zh.strip_punct(zh.join(words[k:])) == zh.strip_punct(frag)
+            )
             assert zh.normalize_token(words[k - 1]) not in zh.bound_words, (line, frag)
 
 
@@ -152,20 +156,21 @@ def test_spanish_scripts_dump_without_pinyin(script):
 
 
 def test_spanish_prompts_and_cache_keys_are_unchanged():
-    """The language layer reassembles the Spanish prompts byte for byte, so cached
-    Spanish generations stay valid."""
+    """The Spanish prompts are pinned byte for byte: a change regenerates every cached
+    Spanish lesson, so it should only ever be on purpose (last: build-up chunks and
+    rotating gender cues instead of the fixed el mapa / la foto examples)."""
 
     def sha(text: str) -> str:
         return hashlib.sha256(text.encode()).hexdigest()
 
     assert sha(generate.system_prompt("es")) == (
-        "86519cea8566569526173a5590519a4404176c0f261da6bfbc290d93b84cd98f"
+        "5e38640ac1cfd5ee46b3808181d3c25b22f0a801a8210c0c9c99465cc00cd083"
     )
     assert sha(generate.review_system("es")) == (
         "05a3571d8817dcc9410f446104c165d5e0cbb84f606d608c272fe0d0a3510aa6"
     )
     spec = LessonSpec.from_file(ROOT / "examples/specs/es-0002.yaml")
-    assert generate._spec_hash(spec, LLMConfig()) == "b2971e529384d3112fcb"
+    assert generate._spec_hash(spec, LLMConfig()) == "2e8aff07bf4dbcd1bf65"
 
 
 def test_chinese_prompt_and_tool_schema():

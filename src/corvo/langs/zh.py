@@ -181,7 +181,18 @@ class Chinese(Language):
     final_listen_syllables_per_s = 4.7
     has_pinyin = True
     bound_words = BOUND_WORDS
+    # A fragment doesn't start on a conjunction ("和咖啡", "还是茶").
+    no_start_words = frozenset({"和", "跟", "或", "或者", "还是", "但是", "可是", "而且"})
     function_words = FUNCTION_WORDS
+
+    def inside_number(self, words: list[str], i: int) -> bool:
+        """Whether a cut before words[i] splits a number (jieba may cut "三十|二")."""
+        if i <= 0 or i >= len(words):
+            return False
+        prev, cur = self.strip_punct(words[i - 1]), self.strip_punct(words[i])
+        numeral = set("零一二两三四五六七八九十百千万")
+        return bool(prev and cur) and set(prev) <= numeral and set(cur) <= numeral
+
     spec_defaults = {"dialect": "zh-CN", "gender_drills": 0, "measure_word_drills": 1}
     default_voices = {
         "espeak": {

@@ -50,6 +50,13 @@ class DialogLine(BaseModel):
         exclude_if=lambda v: v is None,
         description="Chinese only: the line in pinyin with tone marks.",
     )
+    chunks: list[str] | None = Field(
+        default=None,
+        exclude_if=lambda v: v is None,
+        description="The line split into its natural spoken phrases (prosodic chunks), in "
+        "order, so that joining them gives `text` back exactly. Never split a number, a "
+        "name, or a set phrase.",
+    )
     grammar_tags: list[str] = Field(default_factory=list)
 
 
@@ -210,6 +217,11 @@ class LessonSpec(BaseModel):
     dialog_lines: tuple[int, int] = (6, 10)
     max_words_per_line: int = 14
     gender_drills: int = 1
+    gender_cues: list[str] = Field(
+        default_factory=list,
+        description='Nouns with a surprising gender ("el mapa") for the gender drill to use as '
+        "cues; the planner rotates them through the language's pool.",
+    )
     measure_word_drills: int = Field(0, description="Chinese; replaces gender drills.")
     progressive_drills: int = 2
     substitution_items: tuple[int, int] = (8, 12)

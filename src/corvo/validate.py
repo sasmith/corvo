@@ -96,6 +96,15 @@ def validate_script(script: LessonScript, spec: LessonSpec | None = None) -> lis
     for severity, code, message in lng.script_issues(script):
         issues.append(Issue(severity, code, message))  # type: ignore[arg-type]
 
+    # Build-up chunks rejoin to their line
+    for i, line in enumerate(script.dialog):
+        if line.chunks is not None and lng.chunk_starts(line.text, line.chunks) is None:
+            err(
+                "chunks_mismatch",
+                f"dialog[{i}].chunks {line.chunks!r} don't join back into the line "
+                f"{line.text!r} (each chunk whole words, in order, nothing added or left out)",
+            )
+
     if spec is None:
         return issues
 
@@ -125,6 +134,17 @@ def validate_script(script: LessonScript, spec: LessonSpec | None = None) -> lis
         if have < need:
             err(f"too_few_{mode}_drills", f"{have} {mode} substitution drills; need {need}")
     lo, hi = spec.substitution_items
+    if spec.gender_cues:
+        used = {
+            fold_accents(lng.strip_punct(it.cue).lower())
+            for d in subs
+            if d.mode == "gender"
+            for it in d.items
+        }
+        for cue in spec.gender_cues:
+            noun = fold_accents(cue.split(maxsplit=1)[-1].lower())
+            if noun not in used:
+                warn("gender_cue_unused", f"gender cue {cue!r} is not a cue in the gender drill")
     for d in subs:
         if not lo <= len(d.items) <= hi:
             err(

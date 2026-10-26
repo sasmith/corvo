@@ -81,8 +81,19 @@ class Language:
     has_pinyin = False
     # Words that lean on the next word; a build-up fragment never starts right after one.
     bound_words: frozenset[str] = frozenset()
+    # Words a build-up fragment never starts with (coordinating conjunctions, bare
+    # prepositions: "y dos grados", "de tú"), unless they open a `fixed_starts` phrase.
+    no_start_words: frozenset[str] = frozenset()
+    fixed_starts: frozenset[str] = frozenset()  # e.g. "por favor"
+    # Number words, and the word joining tens and units ("treinta y dos"): a fragment
+    # never starts inside a number.
+    number_words: frozenset[str] = frozenset()
+    tens_words: frozenset[str] = frozenset()
+    number_joiner: str = ""
     # Function words assumed known from lesson one (known-vocabulary check).
     function_words: frozenset[str] = frozenset()
+    # Nouns with a surprising gender ("el mapa"), rotated through gender drills.
+    gender_cue_pool: tuple[str, ...] = ()
     # Characters that must not appear in English fields (read by the English narrator).
     non_english_marks: frozenset[str] = frozenset("¿¡ñÑ")
     # Default voices by provider (role -> voice) for single-provider mode; a provider
@@ -106,10 +117,10 @@ class Language:
         '  - mode "gender" (noun-gender practice): the model has one noun with an article or '
         "determiner that shows gender. Each cue is a BARE singular noun with no article "
         '("carro", never "el carro"); the answer puts it into the MODEL sentence with the '
-        "right article and agreement. Mix masculine and feminine about evenly and include a "
-        "few that are easy to get wrong (el problema, el mapa, el día, la mano, la foto) "
-        "when they fit the sentence naturally. Cue nouns may be any common, concrete nouns "
-        "at the learner's level; they don't count toward the new-word budget.\n"
+        "right article and agreement. Mix masculine and feminine about evenly. If the request "
+        "lists gender cues (nouns whose gender is easy to get wrong), use each of them as a "
+        "cue; otherwise don't reach for such exceptions. Cue nouns may be any common, concrete "
+        "nouns at the learner's level; they don't count toward the new-word budget.\n"
         '  - mode "progressive": each cue changes ONE element of the PREVIOUS answer (the '
         "first cue changes the model), so the sentence drifts step by step. Vary the part "
         'of speech: a verb given as its infinitive (cue "querer" turns "Tengo una '
@@ -202,9 +213,66 @@ class Language:
     def ends_phrase(self, word: str) -> bool:
         return word.endswith(",")
 
+    def opens_sentence(self, word: str) -> bool:
+        """Whether a word opens a question or exclamation (Spanish ¿ ¡)."""
+        return word.lstrip('"“«(').startswith(("¿", "¡"))
+
     def split_sentences(self, text: str) -> list[str]:
         parts = [m.group(0).strip() for m in _SENTENCE_LATIN.finditer(text)]
         return [p for p in parts if p]
+
+    # -- build-up cut points -------------------------------------------------------
+
+    def inside_number(self, words: list[str], i: int) -> bool:
+        """Whether a cut before words[i] splits a number ("treinta y | dos")."""
+        if not self.number_words or i <= 0 or i >= len(words):
+            return False
+        norm = [self.normalize_token(w) for w in words]
+        if self.ends_phrase(words[i - 1]) or self.ends_sentence(words[i - 1]):
+            return False
+        prev, cur = norm[i - 1], norm[i]
+        if prev in self.number_words and cur in self.number_words:
+            return True  # "ciento | veinte"
+        j = self.number_joiner
+        if j and cur == j and prev in self.tens_words:
+            return i + 1 < len(words) and norm[i + 1] in self.number_words  # "treinta | y dos"
+        if j and prev == j and cur in self.number_words:
+            return i >= 2 and norm[i - 2] in self.tens_words  # "treinta y | dos"
+        return False
+
+    def can_start(self, words: list[str], i: int) -> bool:
+        """Whether a build-up fragment may start at words[i]."""
+        if i == 0:
+            return True
+        if self.normalize_token(words[i - 1]) in self.bound_words and not (
+            self.ends_phrase(words[i - 1]) or self.ends_sentence(words[i - 1])
+        ):
+            return False
+        first = self.normalize_token(words[i])
+        if first in self.no_start_words:
+            pair = self.strip_punct(" ".join(words[i : i + 2])).lower()
+            if pair not in self.fixed_starts:
+                return False
+        return not self.inside_number(words, i)
+
+    def chunk_starts(self, text: str, chunks: list[str]) -> list[int] | None:
+        """Word index where each chunk starts, or None unless the chunks rejoin to
+        `text` exactly and each starts on a word."""
+        if not chunks or any(not c.strip() for c in chunks):
+            return None
+        if self.join([c.strip() for c in chunks]) != text.strip():
+            return None
+        offsets = self.word_offsets(text)
+        lead = len(text) - len(text.lstrip())
+        starts, pos = [], lead
+        for c in chunks:
+            c = c.strip()
+            if pos not in offsets:
+                return None
+            starts.append(offsets.index(pos))
+            pos += len(c)
+            pos += len(self.join(["", ""]))  # the separator join() puts between words
+        return starts
 
     # -- speech --------------------------------------------------------------------
 

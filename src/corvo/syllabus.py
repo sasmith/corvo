@@ -22,6 +22,11 @@ class GrammarPoint(BaseModel):
     level: Level
     title: str
     description: str
+    prompt: str = Field(
+        "",
+        description="What the generator is told about the point, if not `description` (e.g. "
+        "without the description's examples, which the model would copy every time).",
+    )
     examples: list[str] = Field(default_factory=list)
     requires: list[str] = Field(default_factory=list)
     band: str = Field(

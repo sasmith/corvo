@@ -230,6 +230,12 @@ class StateConfig(BaseModel):
     review_items: int = Field(5, description="Due items to put in each lesson's Review section.")
     new_grammar_points: int = Field(1, description="New syllabus points per planned lesson.")
     queue_words_per_lesson: int = Field(3, description="Queued words required per lesson.")
+    gender_cues_per_lesson: int = Field(
+        2, description="Surprising-gender nouns (el mapa, la mano) given to each gender drill."
+    )
+    gender_cue_gap: int = Field(
+        6, description="Lessons before a gender cue that was drilled can be picked again."
+    )
 
 
 class AnkiConfig(BaseModel):

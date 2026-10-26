@@ -7,6 +7,7 @@ from corvo.sequence import (
     buildup_fragments,
     estimate_duration,
     split_sentences,
+    strip_punct,
 )
 from corvo.tts import language_runs
 
@@ -15,24 +16,36 @@ GOLDEN = Path(__file__).parent / "golden" / "es-0001.timeline.txt"
 
 def test_buildup_grows_from_the_end():
     frags = buildup_fragments("Perdón, ¿dónde está la estación?", 3)
-    assert frags == ["la estación", "está la estación", "Perdón, ¿dónde está la estación?"]
-    # Every fragment is a suffix of the stripped sentence
+    assert frags == [
+        "la estación",
+        "está la estación",
+        "¿dónde está la estación?",  # the question on its own, as a sentence
+        "Perdón, ¿dónde está la estación?",
+    ]
+    # Every fragment is a suffix of the line
     for f in frags[:-1]:
-        assert "dónde está la estación".endswith(f) or "Perdón dónde está la estación".endswith(f)
+        assert "Perdón dónde está la estación".endswith(strip_punct(f))
 
 
 def test_short_sentences_are_not_split():
     assert buildup_fragments("¿Qué le pasa?") == ["¿Qué le pasa?"]
 
 
-def test_intermediate_fragments_have_no_punctuation():
-    for frag in buildup_fragments("Muy bien, ¿para cuándo la necesita usted?", 4)[:-1]:
-        assert not set(frag) & set("¿?¡!.,")
+def test_fragments_inside_the_last_sentence_have_no_punctuation():
+    frags = buildup_fragments("Muy bien, ¿para cuándo la necesita usted?", 4)
+    # "¿para cuándo...?" opens a question: a sentence of its own, kept whole.
+    assert frags == [
+        "la necesita usted",
+        "¿para cuándo la necesita usted?",
+        "Muy bien, ¿para cuándo la necesita usted?",
+    ]
+    assert not set(frags[0]) & set("¿?¡!.,")
 
 
 def test_buildup_spans_the_whole_line():
     frags = buildup_fragments("Buenas tardes. ¿En qué le puedo ayudar?")
-    assert frags[0] == "qué le puedo ayudar"  # never "puedo ayudar": "le" stays on its verb
+    # never "puedo ayudar" ("le" stays on its verb) or "qué..." (cut from its "en")
+    assert frags[0] == "le puedo ayudar"
     assert "¿En qué le puedo ayudar?" in frags
     assert frags[-1] == "Buenas tardes. ¿En qué le puedo ayudar?"
 
@@ -48,9 +61,92 @@ def test_buildup_never_cuts_a_word_from_the_word_it_leans_on():
             assert before.lower() not in {"no", "mi", "la"}, (line, frag)
 
 
-def test_buildup_crosses_sentences_at_phrase_boundaries():
+def test_buildup_crosses_sentences_only_at_sentence_starts():
     frags = buildup_fragments("Para mañana, por favor. ¿Cuánto cuesta?")
-    assert frags == ["¿Cuánto cuesta?", "por favor. ¿Cuánto cuesta?", frags[-1]]
+    assert frags == ["¿Cuánto cuesta?", frags[-1]]  # never "por favor. ¿Cuánto cuesta?"
+
+
+# Real lines (es-0010, es-0012, es-0013, es-0015) whose old fragments split a number,
+# started on a conjunction or bare preposition, or ran across a sentence end.
+REGRESSIONS = {
+    "Sí, hace treinta y dos grados.": ["y dos grados", "dos grados"],
+    "Mañana llueve y hace veinte grados.": ["y hace veinte grados"],
+    "El autobús cuarenta y cinco llega en diez minutos.": ["y cinco llega en diez minutos"],
+    "Buenos días, señor Ramírez. Pase, por favor. Bienvenido a mi casa.": [
+        "por favor. Bienvenido a mi casa.",
+        "a mi casa",
+    ],
+    "Un café, por favor. Y puedes hablarme de tú.": [
+        "por favor. Y puedes hablarme de tú.",
+        "de tú",
+        "tú",
+    ],
+    "Sí, siempre. ¿Quiere un café o un té?": ["o un té"],
+    "Perfecto. Quiero pollo, sopa y agua, por favor.": ["y agua por favor", "y agua, por favor."],
+    "Son cien pesos. Recibo efectivo o tarjeta.": ["o tarjeta"],
+    "Aquí tiene, en efectivo. Muchas gracias.": ["en efectivo. Muchas gracias."],
+    "Buenos días, Martín. Hace mucho calor hoy, ¿no?": [
+        "hoy no",
+        "Martín. Hace mucho calor hoy, ¿no?",
+    ],
+}
+
+
+def test_buildup_regressions_from_real_lessons():
+    for line, bad in REGRESSIONS.items():
+        frags = buildup_fragments(line)
+        assert frags[-1] == line
+        for b in bad:
+            assert b not in frags, (line, b, frags)
+
+
+def test_buildup_keeps_numbers_whole_and_skips_conjunctions():
+    assert buildup_fragments("Sí, hace treinta y dos grados.")[:-1] == [
+        "treinta y dos grados",
+        "hace treinta y dos grados",
+    ]
+    assert buildup_fragments("Mañana llueve y hace veinte grados.")[:-1] == [
+        "veinte grados",
+        "hace veinte grados",
+        "llueve y hace veinte grados",
+    ]
+    # A tag question keeps its punctuation instead of turning into "hoy no".
+    assert "hoy, ¿no?" in buildup_fragments("Buenos días, Martín. Hace mucho calor hoy, ¿no?")
+    # A set phrase may start a fragment although it opens with a preposition.
+    assert buildup_fragments("Perfecto. Quiero pollo, sopa y agua, por favor.")[0] == "por favor"
+    # An opening ¿ cut off takes its closing ? with it.
+    assert "la cuenta, por favor" in buildup_fragments("Gracias. ¿Me trae la cuenta, por favor?")
+
+
+def test_buildup_uses_generator_chunks():
+    line = "El autobús cuarenta y cinco llega en diez minutos."
+    chunks = ["El autobús cuarenta y cinco", "llega en diez minutos."]
+    assert buildup_fragments(line, chunks=chunks) == ["llega en diez minutos", line]
+    # A chunk opening with a conjunction starts after it.
+    line = "Mañana llueve y hace veinte grados."
+    assert buildup_fragments(line, chunks=["Mañana llueve", "y hace veinte grados."]) == [
+        "hace veinte grados",
+        line,
+    ]
+    # Chunks that don't rejoin to the line are ignored (the rules decide).
+    bad = ["Mañana llueve", "y hace 20 grados."]
+    assert buildup_fragments(line, chunks=bad) == buildup_fragments(line)
+
+
+def test_chunks_must_rejoin_to_the_line():
+    from corvo.langs import get_language
+
+    es = get_language("es")
+    assert es.chunk_starts(
+        "Sí, hace treinta y dos grados.", ["Sí,", "hace treinta y dos grados."]
+    ) == [0, 1]
+    assert es.chunk_starts("Sí, hace calor.", ["Sí", "hace calor."]) is None  # comma lost
+    assert es.chunk_starts("Sí, hace calor.", ["Sí, ha", "ce calor."]) is None  # mid-word
+    zh = get_language("zh")
+    assert zh.chunk_starts("我要一杯咖啡，不要糖。", ["我要一杯咖啡，", "不要糖。"]) == [
+        0,
+        zh.words("我要一杯咖啡，不要糖。").index("不要"),
+    ]
 
 
 def test_sections_are_signposted(script):

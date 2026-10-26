@@ -30,6 +30,40 @@ class NothingToPlan(RuntimeError):
     pass
 
 
+def pick_gender_cues(state: LearnerState, cfg: StateConfig, lang: str) -> list[str]:
+    """Up to `gender_cues_per_lesson` nouns from the language's gender-cue pool for the
+    next lesson's gender drill: never-drilled ones first, then the longest ago, skipping
+    any drilled in the last `gender_cue_gap` lessons; the pool order (alternating
+    el/la) rotates with the lesson number so the picks vary. A second pick takes the
+    other article when it can."""
+    pool = get_language(lang).gender_cue_pool
+    if not pool or cfg.gender_cues_per_lesson <= 0:
+        return []
+    history = state.cue_history(lang)
+    upcoming = state.next_seq(lang)
+
+    def noun(cue: str) -> str:
+        return cue.split(maxsplit=1)[-1].lower()
+
+    fresh = [
+        (history.get(noun(c), 0), (i - upcoming) % len(pool), c)
+        for i, c in enumerate(pool)
+        if upcoming - history.get(noun(c), -cfg.gender_cue_gap) > cfg.gender_cue_gap
+    ]
+    ranked = [c for *_, c in sorted(fresh)]
+    picked: list[str] = []
+    for c in ranked:
+        if len(picked) >= cfg.gender_cues_per_lesson:
+            break
+        if picked and c.split()[0] == picked[-1].split()[0]:
+            other = [o for o in ranked if o not in picked and o.split()[0] != c.split()[0]]
+            if other:
+                c = other[0]
+        if c not in picked:
+            picked.append(c)
+    return picked
+
+
 def plan_next(
     state: LearnerState,
     cfg: StateConfig,
@@ -76,7 +110,7 @@ def plan_next(
     wanted = [
         w for e in queue if e.kind == "words" for w in e.words() if w.lower() not in known_words
     ]
-    return LessonSpec(
+    spec = LessonSpec(
         id=lesson_id or next_lesson_id(state, lang),
         lang=lang,
         dialect=syllabus.dialect,
@@ -89,3 +123,6 @@ def plan_next(
         known_words=state.known_words(lang),
         review=state.due_review_items(lang, cfg.review_items, recall),
     )
+    if spec.gender_drills:
+        spec.gender_cues = pick_gender_cues(state, cfg, lang)
+    return spec

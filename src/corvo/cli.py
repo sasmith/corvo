@@ -149,13 +149,27 @@ def _render_one(
 def timeline(
     lesson: Annotated[Path, typer.Argument(help="Lesson script JSON.")],
     full: Annotated[bool, typer.Option(help="Print every segment.")] = False,
+    buildup: Annotated[
+        bool, typer.Option(help="Print each dialog line's build-up fragments, for review.")
+    ] = False,
     config: ConfigOpt = None,
 ) -> None:
     """Preview a lesson's structure using estimated durations (no TTS)."""
-    from .sequence import build_timeline
+    from .sequence import build_timeline, buildup_fragments
 
     cfg = _cfg(config)
-    t = build_timeline(_load_script(lesson), cfg.lesson)
+    script = _load_script(lesson)
+    if buildup:
+        for i, line in enumerate(script.dialog):
+            source = "chunks" if line.chunks else "rules"
+            typer.echo(f"[{i}] {line.text}   ({source})")
+            frags = buildup_fragments(
+                line.text, cfg.lesson.max_buildup_steps, script.lang, line.chunks
+            )
+            for frag in frags[:-1]:
+                typer.echo(f"      {frag}")
+        return
+    t = build_timeline(script, cfg.lesson)
     typer.echo(f"~{_mmss(t.duration_s)} estimated, {len(t.segments)} segments")
     for c in t.chapters:
         typer.echo(f"  {_mmss(c.start_s):>6}  {c.title}")

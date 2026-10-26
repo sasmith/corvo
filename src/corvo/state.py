@@ -22,11 +22,14 @@ from typing import Any, Literal
 from pydantic import BaseModel
 
 from .langs import fold_accents, get_language
-from .schema import LessonScript, ReviewItem
+from .schema import LessonScript, ReviewItem, SubstitutionDrill
 
 REVIEW_INTERVALS = [1, 2, 4, 8, 16]  # lessons until the next review, by stage
 
-ItemKind = Literal["grammar", "word", "phrase"]
+ItemKind = Literal["grammar", "word", "phrase", "cue"]
+# "cue": a noun used as a noun-drill cue (gender, measure word). Only exposures are
+# recorded for cues (role "cue"), never an item: they aren't taught words, but the
+# planner spaces out the ones it picks (gender_cues) by when they were last drilled.
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS lessons (
@@ -112,9 +115,43 @@ def item_id(lang: str, kind: ItemKind, key: str) -> str:
     """Stable id; phrases are keyed by normalized text so punctuation and case don't split them."""
     if kind == "phrase":
         key = fold_accents(get_language(lang).strip_punct(key).lower())
-    elif kind == "word":
+    elif kind in ("word", "cue"):
         key = key.lower()
     return f"{lang}:{kind}:{key}"
+
+
+def _noun_cues(script: LessonScript) -> list[str]:
+    """The cue nouns of a script's noun drills (gender, measure word), normalized."""
+    lng = get_language(script.lang)
+    mode = lng.noun_drill.mode
+    cues = [
+        lng.strip_punct(item.cue).lower()
+        for d in script.drills
+        if isinstance(d, SubstitutionDrill) and d.mode == mode
+        for item in d.items
+    ]
+    return [c for c in dict.fromkeys(cues) if c]
+
+
+def _record_cues(db: sqlite3.Connection, script: LessonScript, seq: int) -> None:
+    db.executemany(
+        "INSERT OR IGNORE INTO exposures VALUES (?,?,?)",
+        [(item_id(script.lang, "cue", c), seq, "cue") for c in _noun_cues(script)],
+    )
+
+
+def _backfill_cues(db: sqlite3.Connection) -> None:
+    """Cue exposures for lessons recorded before cues were tracked (read from their scripts)."""
+    if db.execute("SELECT 1 FROM exposures WHERE role = 'cue' LIMIT 1").fetchone():
+        return
+    for seq, script_json in db.execute(
+        "SELECT lang_seq, script_json FROM lessons WHERE lang_seq IS NOT NULL"
+    ).fetchall():
+        try:
+            script = LessonScript.model_validate_json(script_json)
+        except ValueError:
+            continue
+        _record_cues(db, script, seq)
 
 
 def _due(seq: int, stage: int) -> int | None:
@@ -179,6 +216,7 @@ class LearnerState:
         with self._db() as db:
             db.executescript(SCHEMA)
             _number_lessons_per_language(db)
+            _backfill_cues(db)
 
     @contextmanager
     def _db(self) -> Iterator[sqlite3.Connection]:
@@ -237,6 +275,7 @@ class LearnerState:
                 introduce("word", w.lemma, w.lemma, w.gloss)
             for line in script.dialog:
                 introduce("phrase", line.text, line.text, line.translation)
+            _record_cues(db, script, seq)
 
             # Review items prompted in this lesson advance a stage.
             for r in script.review:
@@ -358,6 +397,17 @@ class LearnerState:
 
     def known_words(self, lang: str) -> list[str]:
         return [i.answer for i in self.items(lang, "word")]
+
+    def cue_history(self, lang: str) -> dict[str, int]:
+        """Noun-drill cue (lowercase noun) -> the last lesson number it was drilled in."""
+        prefix = item_id(lang, "cue", "")
+        with self._db() as db:
+            rows = db.execute(
+                "SELECT item_id, MAX(lesson_seq) FROM exposures WHERE role = 'cue' "
+                "AND substr(item_id, 1, ?) = ? GROUP BY item_id",
+                (len(prefix), prefix),
+            ).fetchall()
+        return {r[0][len(prefix) :]: r[1] for r in rows}
 
     def due(self, lang: str, limit: int, recall: dict[str, Any] | None = None) -> list[Item]:
         """Phrases and words due by the next lesson, most overdue first.

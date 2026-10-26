@@ -72,9 +72,13 @@ def tokens(text: str) -> list[str]:
 
 
 def _sentence_starts(words: list[str], lng: Language) -> list[int]:
+    """Where each sentence starts. A question or exclamation opening mid-line
+    ("Muy bien, ¿para cuándo...?") starts one too, unless it's a one-word tag ("¿no?")."""
     starts = [0]
     for i, w in enumerate(words[:-1]):
-        if lng.ends_sentence(w):
+        if lng.ends_sentence(w) or (
+            lng.opens_sentence(words[i + 1]) and not lng.ends_sentence(words[i + 1])
+        ):
             starts.append(i + 1)
     return starts
 
@@ -82,57 +86,108 @@ def _sentence_starts(words: list[str], lng: Language) -> list[int]:
 # Words that lean on the word after them, by language (see langs/).
 BOUND_WORDS: dict[str, frozenset[str]] = {"es": _ES_BOUND_WORDS}
 
+_INNER_PUNCT = set(",;:¿¡?!.…，、；：？！。")
 
-def buildup_fragments(line: str, max_steps: int = 4, lang: str = "es") -> list[str]:
-    """Backward build-up of a whole dialog line.
 
-    Fragments grow from the end of the line toward its beginning; the last
-    element is the full line. A fragment inside the final sentence is stripped
-    of punctuation (so TTS doesn't give it question intonation). A fragment that
-    reaches back into an earlier sentence starts at a phrase boundary (sentence
-    start or after a comma) and keeps its punctuation.
+def _fragment_text(lng: Language, words: list[str], start: int) -> str:
+    """The fragment from word `start` to the end of the line, inside the final sentence.
 
-    >>> buildup_fragments("Buenas tardes. ¿En qué le puedo ayudar?")
-    ['qué le puedo ayudar', '¿En qué le puedo ayudar?', \
-'Buenas tardes. ¿En qué le puedo ayudar?']
+    Its outer punctuation is dropped (so TTS doesn't give it question intonation),
+    unless it has punctuation inside ("hoy, ¿no?"), which keeps its phrasing.
+    """
+    text = lng.join(words[start:])
+    if not set(lng.join(words[start:-1])) & _INNER_PUNCT:
+        return lng.strip_punct(text)
+    # Keep it, minus a closing ? or ! whose opening ¿ or ¡ was cut off.
+    for opening, closing in (("¿", "?"), ("¡", "!")):
+        if opening not in text and closing in text[-2:]:
+            text = text.rstrip(closing + '"”»)').rstrip()
+    return text
+
+
+def buildup_starts(
+    line: str, max_steps: int = 4, lang: str = "es", chunks: Sequence[str] | None = None
+) -> list[int]:
+    """Word indices the build-up fragments start at, shortest fragment first (the
+    full line, index 0, is left out).
+
+    A fragment may start
+    - inside the final sentence, at a word the language allows (`Language.can_start`:
+      never right after a word that leans on the next, never on a conjunction or a
+      bare preposition, never inside a number), or
+    - at the start of an earlier sentence, so no fragment begins partway through one
+      sentence and runs on into the next.
+    If the generator marked chunk boundaries (`chunks`, prosodic phrases), only those
+    are used (a chunk that opens with a conjunction starts after it), falling back to
+    the rules alone when none of them is allowed. Phrase boundaries (a sentence start,
+    after a comma, a chunk start) are preferred over other words.
     """
     lng = get_language(lang)
     words = lng.words(line)
     n = len(words)
     if n <= 3 or max_steps <= 1:
-        return [line]
+        return []
     sentence_starts = _sentence_starts(words, lng)
     last = sentence_starts[-1]
-    after_comma = [i + 1 for i, w in enumerate(words[:last]) if lng.ends_phrase(w)]
-    # Allowed start positions: anywhere in the final sentence, or a phrase
-    # boundary in an earlier one; never right after a word bound to the next one.
-    bound = lng.bound_words
-    allowed = sorted(
-        c
-        for c in set(range(last, n)) | set(sentence_starts) | set(after_comma)
-        if c in sentence_starts or lng.normalize_token(words[c - 1]) not in bound
-    )
+    ok = [c for c in range(1, n) if (c >= last or c in sentence_starts) and lng.can_start(words, c)]
+    phrase = {c for c in ok if c in sentence_starts or lng.ends_phrase(words[c - 1])}
 
+    marked = lng.chunk_starts(line, list(chunks)) if chunks else None
+    if marked:
+        chosen: set[int] = set()
+        for c in marked:
+            # "y hace veinte grados" -> start at "hace"
+            while (
+                0 < c < n - 1
+                and c not in ok
+                and words[c]
+                and (lng.normalize_token(words[c]) in lng.no_start_words)
+            ):
+                c += 1
+            if c in ok:
+                chosen.add(c)
+        if chosen:
+            ok = sorted(chosen)
+            phrase = set(ok)
+
+    # A fragment of just the line's last word is too little, unless it's a sentence.
+    candidates = [c for c in ok if c < n - 1 or c in sentence_starts]
+    # Always teach the final sentence on its own; then one start per step, each a
+    # different one, nearest the even spacing.
+    starts: set[int] = {last} if last > 0 else set()
     steps = min(max_steps, n - 1)
-    starts: set[int] = set()
     for i in range(1, steps):
         target = n - max(2, round(n * i / steps))
-        if target <= 0:
+        pool = [c for c in candidates if c not in starts]
+        if target <= 0 or not pool:
             continue
-        snapped = min(allowed, key=lambda c: (abs(c - target), -c))
-        if 0 < snapped < n - 1 or snapped in sentence_starts[1:]:
-            starts.add(snapped)
-    if last > 0:
-        starts.add(last)  # always teach the final sentence on its own
+        starts.add(min(pool, key=lambda c: (abs(c - target) - (c in phrase), -c)))
+    return sorted(starts, reverse=True)
 
-    frags = []
-    for start in sorted(starts, reverse=True):
-        if start == 0:
-            continue
-        if start > last:
-            frags.append(lng.strip_punct(lng.join(words[start:])))
-        else:
-            frags.append(lng.join(words[start:]))
+
+def buildup_fragments(
+    line: str, max_steps: int = 4, lang: str = "es", chunks: Sequence[str] | None = None
+) -> list[str]:
+    """Backward build-up of a whole dialog line.
+
+    Fragments grow from the end of the line toward its beginning; the last element
+    is the full line. See buildup_starts for where fragments may start. A fragment
+    that reaches back into an earlier sentence starts at that sentence's start and
+    keeps its punctuation.
+
+    >>> buildup_fragments("Buenas tardes. ¿En qué le puedo ayudar?")
+    ['le puedo ayudar', '¿En qué le puedo ayudar?', \
+'Buenas tardes. ¿En qué le puedo ayudar?']
+    >>> buildup_fragments("Sí, hace treinta y dos grados.")
+    ['treinta y dos grados', 'hace treinta y dos grados', 'Sí, hace treinta y dos grados.']
+    """
+    lng = get_language(lang)
+    words = lng.words(line)
+    last = _sentence_starts(words, lng)[-1] if words else 0
+    frags = [
+        _fragment_text(lng, words, s) if s > last else lng.join(words[s:])
+        for s in buildup_starts(line, max_steps, lang, chunks)
+    ]
     return [*frags, line]
 
 
@@ -419,19 +474,14 @@ def build_timeline(
                 b.narrate(f"The word for '{word.gloss}' is")
                 b.repeat_after_me(voice, word.form or word.lemma, cfg.buildup_rate)
 
-        frags = buildup_fragments(line.text, cfg.max_buildup_steps, lang)
+        starts = buildup_starts(line.text, cfg.max_buildup_steps, lang, line.chunks)
+        frags = buildup_fragments(line.text, cfg.max_buildup_steps, lang, line.chunks)
         around = b.line_context(i)
         if len(frags) > 1:
             # Hear the whole line once, with a pause to try it, before building it up.
             pause = b.learner_pause_for(voice, line.text, context=around)
             b.say("preview", voice, lang, line.text, pause_after=pause, context=around)
-        words = lng.words(line.text)
-        for frag in frags[:-1]:
-            start = next(
-                k
-                for k in range(len(words))
-                if lng.strip_punct(lng.join(words[k:])) == lng.strip_punct(frag)
-            )
+        for start, frag in zip(starts, frags[:-1], strict=True):
             cut = SpeechContext(slice_of=line.text, slice_from=start)
             b.repeat_after_me(voice, frag, cfg.buildup_rate, cut)
         if len(frags) > 1:

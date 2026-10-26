@@ -85,3 +85,77 @@ def test_queued_words_become_required_until_known(state, script):
     assert spec.required_words == ["pasaporte", "equipaje", "maleta"]
     entry = state.queue("es")[0]
     assert (entry.done, entry.total) == (1, 5)
+
+
+# -- gender cues ---------------------------------------------------------------------
+
+
+def _with_gender_cues(script, lesson_id: str, nouns: list[str]):
+    from corvo.schema import SubstitutionDrill
+
+    drills = []
+    for d in script.drills:
+        if isinstance(d, SubstitutionDrill) and d.mode == "gender":
+            items = [
+                it.model_copy(update={"cue": n}) for it, n in zip(d.items, nouns, strict=False)
+            ]
+            d = d.model_copy(update={"items": items})
+        drills.append(d)
+    return script.model_copy(update={"id": lesson_id, "drills": drills})
+
+
+def test_gender_drill_cues_are_recorded_as_cue_exposures_not_words(state, script):
+    state.record_lesson(script)
+    history = state.cue_history("es")
+    assert history["problema"] == 1 and history["bicicleta"] == 1
+    assert "problema" not in [w.lower() for w in state.known_words("es")]  # not a taught word
+    assert all(i.kind != "cue" for i in state.due("es", limit=100))
+
+
+def test_planner_rotates_gender_cues(state, script):
+    from corvo.langs.es import GENDER_CUES
+
+    cfg = StateConfig(gender_cues_per_lesson=2, gender_cue_gap=6)
+    spec = plan_next(state, cfg, lang="es", topic="t")
+    assert len(spec.gender_cues) == 2 and set(spec.gender_cues) <= set(GENDER_CUES)
+    assert {c.split()[0] for c in spec.gender_cues} == {"el", "la"}  # one of each article
+    seen: list[list[str]] = []
+    for n in range(1, 9):
+        spec = plan_next(state, cfg, lang="es", topic="t")
+        assert not {c for cs in seen[-6:] for c in cs} & set(spec.gender_cues), (
+            n,
+            spec.gender_cues,
+        )
+        seen.append(spec.gender_cues)
+        state.record_lesson(
+            _with_gender_cues(script, f"es-{n:04d}", [c.split()[1] for c in spec.gender_cues])
+        )
+    # The model copying "el mapa" into its own drills still counts: it isn't picked again soon.
+    state.record_lesson(_with_gender_cues(script, "es-0100", ["mapa", "foto"]))
+    spec = plan_next(state, cfg, lang="es", topic="t")
+    assert "el mapa" not in spec.gender_cues and "la foto" not in spec.gender_cues
+
+
+def test_cue_history_is_backfilled_from_recorded_lessons(tmp_path, script):
+    import sqlite3
+
+    path = tmp_path / "state.db"
+    LearnerState(path).record_lesson(script)
+    with sqlite3.connect(path) as db:  # a database from before cues were tracked
+        db.execute("DELETE FROM exposures WHERE role = 'cue'")
+    assert LearnerState(path).cue_history("es")["problema"] == 1
+
+
+def test_gender_cues_go_to_the_prompt_not_fixed_examples():
+    from corvo import generate
+    from corvo.schema import LessonSpec
+
+    prompt = generate.system_prompt("es")
+    assert "el mapa" not in prompt and "la foto" not in prompt
+    spec = LessonSpec(
+        id="es-0099", topic="t", grammar_points=["es.a1.gender_articles"],
+        gender_cues=["el sofá", "la radio"],
+    )  # fmt: skip
+    text = generate.spec_prompt(spec)
+    assert "el sofá, la radio" in text
+    assert "mapa" not in text and "la foto" not in text

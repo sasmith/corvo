@@ -1,8 +1,9 @@
 """Draw the lesson page's app icons (src/comenius/data/web/icons/) without dependencies.
 
-The mark is a white "C" ring on the page's green. `any` icons are rounded squares;
+The mark is an ink raven (Corvo, after Odin's ravens) on the page's paper colour.
+`any` icons are rounded squares;
 the Apple touch icon and the maskable icon fill the square (iOS and Android round the
-corners themselves), with the ring inside the maskable safe zone.
+corners themselves), with the raven inside the maskable safe zone.
 
     uv run python scripts/make_icons.py
 """
@@ -15,8 +16,8 @@ import zlib
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "src" / "comenius" / "data" / "web" / "icons"
-GREEN = (47, 125, 79)
-WHITE = (255, 255, 255)
+PAPER = (246, 244, 239)  # the page background and theme colour
+INK = (28, 33, 30)
 SS = 4  # supersampling per axis, for smooth edges
 
 
@@ -45,22 +46,55 @@ def _inside_rounded(x: float, y: float, radius: float) -> bool:
     return (x - cx) ** 2 + (y - cy) ** 2 <= radius**2
 
 
+def _in_ellipse(x: float, y: float, cx: float, cy: float, rx: float, ry: float, deg: float) -> bool:
+    a = math.radians(deg)
+    dx, dy = x - cx, y - cy
+    u = dx * math.cos(a) + dy * math.sin(a)
+    v = -dx * math.sin(a) + dy * math.cos(a)
+    return (u / rx) ** 2 + (v / ry) ** 2 <= 1
+
+
+def _in_polygon(x: float, y: float, pts: list[tuple[float, float]]) -> bool:
+    inside = False
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1], strict=True):
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            inside = not inside
+    return inside
+
+
+# The raven, standing and facing left, in unit-square coordinates (y down): a flat
+# crown, a heavy beak, shaggy throat hackles and a long wedge tail.
+_HEAD = (0.30, 0.34, 0.075)
+_EYE = (0.29, 0.325, 0.017)
+_ELLIPSES = [
+    (0.33, 0.325, 0.1, 0.065, 8.0),  # crown
+    (0.38, 0.43, 0.1, 0.095, 40.0),  # neck
+    (0.52, 0.53, 0.25, 0.13, 25.0),  # body
+]
+_POLYGONS = [
+    [(0.28, 0.29), (0.17, 0.305), (0.09, 0.345), (0.17, 0.36), (0.27, 0.40)],  # beak
+    [(0.26, 0.38), (0.28, 0.47), (0.31, 0.43), (0.335, 0.50), (0.38, 0.44)],  # hackles
+    [(0.42, 0.45), (0.64, 0.46), (0.83, 0.62), (0.62, 0.645)],  # folded wing
+    [(0.66, 0.58), (0.74, 0.53), (0.93, 0.70), (0.89, 0.765)],  # tail
+    [(0.46, 0.62), (0.48, 0.62), (0.48, 0.77), (0.46, 0.77)],  # legs
+    [(0.53, 0.63), (0.55, 0.63), (0.55, 0.77), (0.53, 0.77)],
+    [(0.41, 0.755), (0.50, 0.755), (0.50, 0.78), (0.41, 0.78)],  # feet
+    [(0.48, 0.755), (0.58, 0.755), (0.58, 0.78), (0.48, 0.78)],
+]
+
+
 def _in_mark(x: float, y: float, scale: float) -> bool:
-    """The "C": a ring centred in the square, open on the right (±40°)."""
-    dx, dy = (x - 0.5) / scale, (y - 0.5) / scale
-    r = math.hypot(dx, dy)
-    if not 0.2 <= r <= 0.33:
+    """The raven: an ink silhouette, with the eye cut out."""
+    x, y = 0.5 + (x - 0.5) / scale, 0.5 + (y - 0.5) / scale
+    ex, ey, er = _EYE
+    if (x - ex) ** 2 + (y - ey) ** 2 <= er**2:
         return False
-    angle = abs(math.degrees(math.atan2(dy, dx)))
-    if angle >= 40:
-        return True
-    # round the ends of the ring
-    for sign in (1, -1):
-        ex = 0.265 * math.cos(math.radians(40))
-        ey = sign * 0.265 * math.sin(math.radians(40))
-        if math.hypot(dx - ex, dy - ey) <= 0.065:
-            return True
-    return False
+    hx, hy, hr = _HEAD
+    return (
+        (x - hx) ** 2 + (y - hy) ** 2 <= hr**2
+        or any(_in_ellipse(x, y, *e) for e in _ELLIPSES)
+        or any(_in_polygon(x, y, p) for p in _POLYGONS)
+    )
 
 
 def draw(size: int, *, rounded: bool, scale: float) -> bytes:
@@ -81,7 +115,7 @@ def draw(size: int, *, rounded: bool, scale: float) -> bytes:
                 pixels.append((0, 0, 0, 0))
                 continue
             t = mark / bg
-            rgb = tuple(round(g + (w - g) * t) for g, w in zip(GREEN, WHITE, strict=True))
+            rgb = tuple(round(g + (w - g) * t) for g, w in zip(PAPER, INK, strict=True))
             pixels.append((*rgb, round(255 * bg / n)))
     return _png(size, pixels)
 

@@ -196,7 +196,7 @@ function show(view) {
 
 function signInView(message) {
   $("title").textContent = "Sign in";
-  document.title = "Comenius";
+  document.title = "Corvo";
   if (!AUTH) { show("none"); note("This page needs its private link (…#t=…)."); return; }
   const s = session();
   if (s && s.email) $("email").value = s.email;
@@ -256,7 +256,7 @@ function minutes(s) { return s ? Math.round(s / 60) + " min" : ""; }
 
 function renderCourses(data) {
   $("title").textContent = "Your courses";
-  document.title = "Comenius";
+  document.title = "Corvo";
   const list = $("list");
   list.replaceChildren();
   if (!data.courses.length) {

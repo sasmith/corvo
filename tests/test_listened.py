@@ -166,7 +166,7 @@ def test_page_is_served_without_a_token(web):
     status, body = call("GET", "/c/learner-es")
     assert (
         status == 200
-        and "<title>Comenius</title>" in body
+        and "<title>Corvo</title>" in body
         and "#t=" not in body.split("<script>")[0]
     )
 
@@ -340,7 +340,7 @@ def test_app_shell_is_served_with_a_versioned_service_worker(web):
     )
 
     status, manifest = call("GET", "/manifest.webmanifest")
-    assert status == 200 and manifest["name"] == "Comenius" and manifest["display"] == "standalone"
+    assert status == 200 and manifest["name"] == "Corvo" and manifest["display"] == "standalone"
     assert manifest["start_url"] == "/"
     # ...and a course page links a copy that starts there, so an app added from a
     # private link keeps its token (app.js, linkManifest).
@@ -361,7 +361,7 @@ def test_app_shell_is_served_with_a_versioned_service_worker(web):
     for needed in (
         '<link rel="manifest" href="/manifest.webmanifest">',
         '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
-        '<meta name="apple-mobile-web-app-title" content="Comenius">',
+        '<meta name="apple-mobile-web-app-title" content="Corvo">',
         '<script src="/app.js" defer></script>',
     ):
         assert needed in page

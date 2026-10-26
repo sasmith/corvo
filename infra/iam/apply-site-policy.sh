@@ -52,7 +52,7 @@ sim "arn:aws:cloudfront::$ACCOUNT:function/$NAME-WwwRedirect" \
   cloudfront:CreateFunction cloudfront:DescribeFunction cloudfront:PublishFunction \
   cloudfront:ListTagsForResource cloudfront:TagResource cloudfront:UntagResource cloudfront:DeleteFunction
 sim "arn:aws:cloudfront::$ACCOUNT:distribution/EXAMPLE" \
-  cloudfront:CreateDistributionWithTags cloudfront:GetDistribution cloudfront:UpdateDistribution \
+  cloudfront:CreateDistribution cloudfront:TagResource cloudfront:GetDistribution cloudfront:UpdateDistribution \
   cloudfront:ListTagsForResource cloudfront:DeleteDistribution
 sim "arn:aws:cloudfront::$ACCOUNT:origin-access-control/EXAMPLE" \
   cloudfront:CreateOriginAccessControl cloudfront:GetOriginAccessControl cloudfront:DeleteOriginAccessControl

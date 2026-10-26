@@ -16,7 +16,7 @@
     },
     "corvo": {
       "_doc": "The corvo-prod member account of the Organization run from 111111111111.",
-      "account": null,
+      "account": "123456789012",
       "region": "us-east-2",
       "name": "Corvo",
       "legacy_names": false,

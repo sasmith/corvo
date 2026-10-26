@@ -19,12 +19,17 @@ from .schema import (
     Segment,
     SegmentKind,
     SpeechContext,
+    Sting,
     SubstitutionDrill,
     Timeline,
     TranslationDrill,
     VoiceRole,
 )
 from .speechrate import dialog_rates
+from .sting import TICK
+from .sting import duration as sting_duration
+from .sting import intro as sting_intro
+from .sting import outro as sting_outro
 from .tts import terms_in
 
 # (voice, lang, text, rate, native terms, term lang, tempo, context) -> duration in seconds
@@ -211,6 +216,7 @@ class _Builder:
     duration_of: DurationFn
     segments: list[Segment] = field(default_factory=list)
     chapters: list[Chapter] = field(default_factory=list)
+    stings: list[Sting] = field(default_factory=list)
     clock: float = 0.0
     current_chapter: str = ""
     pending: list[_Recall] = field(default_factory=list)
@@ -229,6 +235,12 @@ class _Builder:
     def chapter(self, title: str) -> None:
         self.current_chapter = title
         self.chapters.append(Chapter(title=title, start_s=round(self.clock, 3)))
+
+    def sting(self, name: str, gap_after: float = 0.0) -> None:
+        """Place a sting (sting.py) at the clock and move past it."""
+        d = sting_duration(name)
+        self.stings.append(Sting(name=name, start_s=round(self.clock, 3), duration_s=d))
+        self.clock += d + gap_after
 
     def native(self, lang: str, text: str) -> list[str]:
         """Names and terms in English narration to pronounce in the lesson's language."""
@@ -300,8 +312,10 @@ class _Builder:
             self.narrate(text, pause_after)
 
     def section(self, chapter: str, signpost: str) -> None:
-        """Start a chapter and, if enabled, announce it."""
+        """Start a chapter and, if enabled, mark it with a tick and announce it."""
         self.chapter(chapter)
+        if self.cfg.section_sting:
+            self.sting(TICK, gap_after=self.cfg.gap_s)
         if self.cfg.signposts:
             self.narrate(signpost, pause_after=self.cfg.step_gap_s)
 
@@ -436,8 +450,10 @@ def build_timeline(
     def line_voice(i: int) -> VoiceRole:
         return script.speaker(script.dialog[i].speaker).voice_role
 
-    # 1. Introduction
+    # 1. Introduction, opened by the intro sting
     b.chapter("Introduction")
+    if cfg.intro_sting:
+        b.sting(sting_intro(cfg.sting), gap_after=cfg.sting_gap_s)
     b.narrate(f"{script.title}.")
     b.narrate(script.setting)
     b.clock += cfg.section_gap_s / 2
@@ -607,10 +623,15 @@ def build_timeline(
                 context=b.line_context(i),
             )  # fmt: skip
     b.guide(f"That's the end of this lesson: {script.title}.", pause_after=0.0)
+    if cfg.outro_sting:
+        # The final line's gap, a little more, then the outro sting closes the episode.
+        b.clock += cfg.sting_gap_s
+        b.sting(sting_outro(cfg.sting))
 
     return Timeline(
         lesson_id=script.id,
         segments=b.segments,
         chapters=b.chapters,
         duration_s=round(b.clock, 3),
+        stings=b.stings,
     )

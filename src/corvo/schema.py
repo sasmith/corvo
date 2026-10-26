@@ -287,11 +287,20 @@ class Chapter(BaseModel):
     start_s: float
 
 
+class Sting(BaseModel):
+    """A piece of the sonic identity (sting.py) placed in the episode: not speech."""
+
+    name: str = Field(description="Asset name, e.g. 'kraa-intro' or 'tick'.")
+    start_s: float
+    duration_s: float
+
+
 class Timeline(BaseModel):
     lesson_id: str
     segments: list[Segment]
     chapters: list[Chapter]
     duration_s: float
+    stings: list[Sting] = Field(default_factory=list)
 
     def learner_pause_s(self) -> float:
         """Total silence where the learner is expected to speak."""

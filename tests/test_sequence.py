@@ -245,13 +245,14 @@ def test_pause_fits_answer_duration():
 
 def _golden_text(script) -> str:
     t = build_timeline(script, LessonConfig(), estimate_duration)
-    return (
-        "\n".join(
-            f"{s.start_s:8.2f} {s.kind:<12} {s.voice:<9} {s.pause_after_s:5.2f} {s.text}"
-            for s in t.segments
-        )
-        + "\n"
-    )
+    rows = [
+        (s.start_s, f"{s.start_s:8.2f} {s.kind:<12} {s.voice:<9} {s.pause_after_s:5.2f} {s.text}")
+        for s in t.segments
+    ]
+    rows += [
+        (s.start_s, f"{s.start_s:8.2f} {'sting':<12} {'':<9} {0:5.2f} {s.name}") for s in t.stings
+    ]
+    return "\n".join(r for _, r in sorted(rows, key=lambda r: r[0])) + "\n"
 
 
 def test_golden_timeline(script):
@@ -325,3 +326,65 @@ def test_pdf_lists_gender_cues_in_the_audio_order(script):
     t = build_timeline(script)
     audio = [s.text for s in t.segments if s.kind == "drill_cue" and s.chapter == "Noun genders"]
     assert pdf_cues == audio and sorted(pdf_cues) == sorted(it.cue for it in gender.items)
+
+
+# -- sonic identity ------------------------------------------------------------------
+
+
+def test_intro_and_outro_stings_frame_the_episode(script):
+    from corvo import sting
+
+    cfg = LessonConfig()
+    assert cfg.intro_sting and cfg.outro_sting and not cfg.section_sting
+    t = build_timeline(script, cfg)
+    intro, outro = t.stings
+    assert intro.name == "kraa-intro" and intro.start_s == 0.0
+    assert 1.5 <= intro.duration_s <= 2.5 and 1.5 <= outro.duration_s <= 2.5
+    assert intro.duration_s == sting.duration("kraa-intro")
+    # Speech starts after the sting and its gap; the outro ends the episode.
+    assert t.segments[0].start_s == round(intro.duration_s + cfg.sting_gap_s, 3)
+    last = t.segments[-1]
+    assert outro.start_s >= last.start_s + last.duration_s + last.pause_after_s
+    assert t.duration_s == round(outro.start_s + outro.duration_s, 3)
+
+
+def test_stings_shift_chapters_and_segments_by_the_intro(script):
+    plain = build_timeline(script, LessonConfig(intro_sting=False, outro_sting=False))
+    framed = build_timeline(script, LessonConfig())
+    shift = framed.segments[0].start_s
+    assert plain.stings == [] and shift > 1.5
+    assert [c.title for c in framed.chapters] == [c.title for c in plain.chapters]
+    assert framed.chapters[0].start_s == 0.0  # the intro chapter opens with the sting
+    for a, b in zip(plain.chapters[1:], framed.chapters[1:], strict=True):
+        assert round(b.start_s - a.start_s, 3) == round(shift, 3)
+    for a, b in zip(plain.segments, framed.segments, strict=True):
+        assert round(b.start_s - a.start_s, 3) == round(shift, 3)
+
+
+def test_section_ticks_are_off_by_default_and_mark_each_section(script):
+    t = build_timeline(script, LessonConfig(section_sting=True, sting="bell"))
+    ticks = [s for s in t.stings if s.name == "tick"]
+    assert [s.name for s in t.stings if s.name != "tick"] == ["bell-intro", "bell-outro"]
+    # One per announced section, right at the chapter start.
+    sections = [c for c in t.chapters if c.title not in ("Introduction", "Listen")]
+    assert [round(s.start_s, 3) for s in ticks] == [c.start_s for c in sections]
+
+
+def test_unknown_sting_is_rejected():
+    import pytest
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError, match="unknown sting"):
+        LessonConfig(sting="trumpet")
+
+
+def test_sting_assets_are_short_clips_in_the_clip_format():
+    import wave
+
+    from corvo import sting
+    from corvo.tts import SAMPLE_RATE
+
+    for name in [*(f"{c}-{end}" for c in sting.CANDIDATES for end in ("intro", "outro")), "tick"]:
+        with wave.open(str(sting.asset(name)), "rb") as w:
+            assert (w.getframerate(), w.getnchannels(), w.getsampwidth()) == (SAMPLE_RATE, 1, 2)
+        assert sting.duration(name) <= 2.5

@@ -5,9 +5,11 @@ from __future__ import annotations
 import subprocess
 import tempfile
 import wave
+from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 
-from .schema import Timeline
+from .schema import Segment, Timeline
 from .tts import SAMPLE_RATE, ClipCache, TTSError, ffmpeg_exe
 
 BYTES_PER_SAMPLE = 2
@@ -23,26 +25,44 @@ def _ffmeta_escape(text: str) -> str:
     return text
 
 
+def _frames(path: Path) -> bytes:
+    with wave.open(str(path), "rb") as w:
+        if w.getframerate() != SAMPLE_RATE or w.getnchannels() != 1 or w.getsampwidth() != 2:
+            raise TTSError(f"Clip {path} is not normalized")
+        return w.readframes(w.getnframes())
+
+
 def write_wav(timeline: Timeline, cache: ClipCache, out_wav: Path) -> float:
-    """Place every segment at its start time; return total duration in seconds."""
+    """Place every segment and sting at its start time; return total duration in seconds."""
+    from .sting import asset
+
+    def clip(seg: Segment) -> Path:
+        return cache.clip(
+            seg.voice, seg.lang, seg.text, seg.rate, seg.terms, seg.term_lang, seg.tempo,
+            seg.context,
+        )  # fmt: skip
+
+    # (start, order, audio file); a sting and a segment never overlap, and the order
+    # keeps ties (a zero-length gap) stable.
+    events: list[tuple[float, int, Callable[[], Path]]] = [
+        (s.start_s, i, partial(asset, s.name)) for i, s in enumerate(timeline.stings)
+    ]
+    events += [
+        (seg.start_s, len(events) + i, partial(clip, seg))
+        for i, seg in enumerate(timeline.segments)
+    ]
+    events.sort(key=lambda e: (e[0], e[1]))
     written = 0  # samples
     with wave.open(str(out_wav), "wb") as out:
         out.setnchannels(1)
         out.setsampwidth(BYTES_PER_SAMPLE)
         out.setframerate(SAMPLE_RATE)
-        for seg in timeline.segments:
-            target = round(seg.start_s * SAMPLE_RATE)
+        for start_s, _, load in events:
+            target = round(start_s * SAMPLE_RATE)
             if target > written:
                 out.writeframes(_silence((target - written) / SAMPLE_RATE))
                 written = target
-            clip = cache.clip(
-                seg.voice, seg.lang, seg.text, seg.rate, seg.terms, seg.term_lang, seg.tempo,
-                seg.context,
-            )  # fmt: skip
-            with wave.open(str(clip), "rb") as w:
-                if w.getframerate() != SAMPLE_RATE or w.getnchannels() != 1:
-                    raise TTSError(f"Clip {clip} is not normalized")
-                frames = w.readframes(w.getnframes())
+            frames = _frames(load())
             out.writeframes(frames)
             written += len(frames) // BYTES_PER_SAMPLE
         end = round(timeline.duration_s * SAMPLE_RATE)

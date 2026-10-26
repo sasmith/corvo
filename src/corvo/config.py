@@ -9,7 +9,7 @@ import tomllib
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 # Spanish, and the fallback for other languages; a language can supply its own
 # (langs/zh.py has Chinese ones).
@@ -157,6 +157,24 @@ class LessonConfig(BaseModel):
     introduce_new_words: bool = Field(False, description="'The word for X is ...' before lines.")
     guideposts: bool = Field(False, description="Instructions like 'Now the whole line.'")
     signposts: bool = Field(True, description="Announce each section ('Substitution drills.').")
+    # Sonic identity (sting.py): a short rising sting opens each episode and a falling
+    # one closes it, so you can hear where one lesson ends and the next begins.
+    intro_sting: bool = Field(True, description="Play the intro sting at the start.")
+    outro_sting: bool = Field(True, description="Play the outro sting at the end.")
+    section_sting: bool = Field(False, description="A soft tick at each section change.")
+    sting: str = Field(
+        "kraa", description="Which sting: kraa (two notes, a minor third), wings, or bell."
+    )
+    sting_gap_s: float = Field(0.6, description="Silence between a sting and speech.")
+
+    @field_validator("sting")
+    @classmethod
+    def _known_sting(cls, v: str) -> str:
+        from .sting import CANDIDATES
+
+        if v not in CANDIDATES:
+            raise ValueError(f"unknown sting {v!r}; one of {', '.join(CANDIDATES)}")
+        return v
 
     def learner_pause(self, answer_duration_s: float) -> float:
         raw = self.pause_answer_factor * answer_duration_s + self.pause_base_s

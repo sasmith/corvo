@@ -31,6 +31,13 @@ introduce_new_words = false   # "The word for 'tire' is ... llanta"
 signposts = true              # "Dialog. Repeat to learn.", "Substitution drills.", ...
 guideposts = false            # "Now the whole line.", section instructions, "How do you say: ..."
 
+# Sonic identity: a short rising sting opens each episode, a falling one closes it
+intro_sting = true
+outro_sting = true
+section_sting = false         # a soft tick at each section change
+sting = "kraa"                # kraa (two notes, a minor third), wings, or bell
+# sting_gap_s = 0.6           # silence between a sting and speech
+
 [tts]
 provider = "espeak"           # espeak (offline, robotic), kokoro (local neural), polly, azure,
                               # openai, elevenlabs, or "pool" (mix native voices across providers)
@@ -85,6 +92,8 @@ path = "~/.local/share/comenius/state.db"   # learner state (lessons done, revie
 review_items = 5              # due items reviewed per lesson
 new_grammar_points = 1        # syllabus points introduced per planned lesson
 queue_words_per_lesson = 3    # queued words required per planned lesson
+gender_cues_per_lesson = 2    # surprising-gender nouns (el mapa, la mano) per gender drill
+gender_cue_gap = 6            # lessons before one of those can come back
 
 [review]                      # flashcards on the lesson page (FSRS)
 new_per_day = 20              # new cards a day, in lesson order; 0 = no limit

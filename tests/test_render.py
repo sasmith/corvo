@@ -94,3 +94,45 @@ def test_stretch_tempo_method_speeds_up_the_normal_clip(script, tmp_path):
     meta = json.loads(result.files["meta.json"].read_text())
     base, final = meta["syllables_per_s"], meta["final_listen_syllables_per_s"]
     assert all(abs(final[v] / base[v] - 1.1) < 0.03 for v in base)
+
+
+def test_stings_are_mixed_in_at_their_times(tmp_path, script):
+    """The WAV has the sting's samples at 0 and the first speech after the gap."""
+    import wave
+
+    from corvo import sting
+    from corvo.audio import write_wav
+    from corvo.config import LessonConfig
+    from corvo.schema import Segment, Timeline
+    from corvo.sequence import build_timeline
+    from corvo.tts import SAMPLE_RATE
+
+    t = build_timeline(script, LessonConfig())
+    seg = t.segments[0]
+    clip = tmp_path / "clip.wav"
+    with wave.open(str(clip), "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(SAMPLE_RATE)
+        w.writeframes(b"\x01\x00" * SAMPLE_RATE)  # 1 s of a constant non-zero sample
+
+    class OneClip:
+        def clip(self, *args, **kwargs):
+            return clip
+
+    tl = Timeline(
+        lesson_id=t.lesson_id,
+        segments=[Segment(**{**seg.model_dump(), "duration_s": 1.0})],
+        chapters=t.chapters[:1],
+        duration_s=seg.start_s + 1.0,
+        stings=t.stings[:1],
+    )
+    out = tmp_path / "out.wav"
+    total = write_wav(tl, OneClip(), out)  # type: ignore[arg-type]
+    assert abs(total - (seg.start_s + 1.0)) < 0.01
+    with wave.open(str(out), "rb") as w:
+        frames = w.readframes(w.getnframes())
+    with wave.open(str(sting.asset("kraa-intro")), "rb") as w:
+        intro = w.readframes(w.getnframes())
+    assert frames[: len(intro)] == intro
+    at = round(seg.start_s * SAMPLE_RATE) * 2
+    assert frames[len(intro) : at] == b"\x00" * (at - len(intro))  # the gap
+    assert frames[at : at + 4] == b"\x01\x00\x01\x00"

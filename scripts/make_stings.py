@@ -26,7 +26,7 @@ import numpy as np
 
 SR = 24_000
 OUT = Path(__file__).resolve().parents[1] / "src" / "corvo" / "data" / "stings"
-STING_LUFS = -19.0  # a touch under the speech clips, so the sting never jumps out
+STING_LUFS = -24.5  # speech clips measure about -23.5 LUFS: the sting sits ~1 dB under
 TICK_PEAK = 0.12  # ~-18 dBFS peak: too short (0.3 s) for a loudness measurement
 
 

@@ -5,19 +5,19 @@
       "Sid": "BootstrapVersion",
       "Effect": "Allow",
       "Action": ["ssm:GetParameter", "ssm:GetParameters"],
-      "Resource": "arn:aws:ssm:us-east-2:111111111111:parameter/cdk-bootstrap/comenius/*"
+      "Resource": "arn:aws:ssm:${REGION}:${ACCOUNT}:parameter/cdk-bootstrap/${SLUG}/*"
     },
     {
       "Sid": "DataBucket",
       "Effect": "Allow",
       "Action": "s3:*",
-      "Resource": "arn:aws:s3:::comenius-data-111111111111-us-east-2"
+      "Resource": "arn:aws:s3:::${SLUG}-data-${ACCOUNT}-${REGION}"
     },
     {
       "Sid": "Secret",
       "Effect": "Allow",
       "Action": "secretsmanager:*",
-      "Resource": "arn:aws:secretsmanager:us-east-2:111111111111:secret:comenius/*"
+      "Resource": "arn:aws:secretsmanager:${REGION}:${ACCOUNT}:secret:${SLUG}/*"
     },
     {
       "Sid": "SecretRandom",
@@ -30,15 +30,15 @@
       "Effect": "Allow",
       "Action": ["sns:*", "sqs:*"],
       "Resource": [
-        "arn:aws:sns:us-east-2:111111111111:Comenius-*",
-        "arn:aws:sqs:us-east-2:111111111111:Comenius-*"
+        "arn:aws:sns:${REGION}:${ACCOUNT}:${NAME}-*",
+        "arn:aws:sqs:${REGION}:${ACCOUNT}:${NAME}-*"
       ]
     },
     {
       "Sid": "Functions",
       "Effect": "Allow",
       "Action": "lambda:*",
-      "Resource": "arn:aws:lambda:us-east-2:111111111111:function:Comenius-*"
+      "Resource": "arn:aws:lambda:${REGION}:${ACCOUNT}:function:${NAME}-*"
     },
     {
       "Sid": "EventSourceMappings",
@@ -64,7 +64,7 @@
         "ecr:GetRepositoryPolicy",
         "ecr:SetRepositoryPolicy"
       ],
-      "Resource": "arn:aws:ecr:us-east-2:111111111111:repository/cdk-comenius-container-assets-111111111111-us-east-2"
+      "Resource": "arn:aws:ecr:${REGION}:${ACCOUNT}:repository/cdk-${SLUG}-container-assets-${ACCOUNT}-${REGION}"
     },
     {
       "Sid": "Logs",
@@ -79,7 +79,7 @@
         "logs:TagLogGroup",
         "logs:ListTagsForResource"
       ],
-      "Resource": "arn:aws:logs:us-east-2:111111111111:log-group:Comenius-*"
+      "Resource": "arn:aws:logs:${REGION}:${ACCOUNT}:log-group:${NAME}-*"
     },
     {
       "Sid": "LogsDescribe",
@@ -98,7 +98,7 @@
         "cloudwatch:UntagResource",
         "cloudwatch:ListTagsForResource"
       ],
-      "Resource": "arn:aws:cloudwatch:us-east-2:111111111111:alarm:Comenius-*"
+      "Resource": "arn:aws:cloudwatch:${REGION}:${ACCOUNT}:alarm:${NAME}-*"
     },
     {
       "Sid": "Schedule",
@@ -112,7 +112,7 @@
         "scheduler:UntagResource",
         "scheduler:ListTagsForResource"
       ],
-      "Resource": "arn:aws:scheduler:us-east-2:111111111111:schedule/default/Comenius-*"
+      "Resource": "arn:aws:scheduler:${REGION}:${ACCOUNT}:schedule/default/${NAME}-*"
     },
     {
       "Sid": "SignInUserPools",
@@ -132,22 +132,22 @@
         "cognito-idp:UntagResource",
         "cognito-idp:ListTagsForResource"
       ],
-      "Resource": "arn:aws:cognito-idp:us-east-2:111111111111:userpool/*"
+      "Resource": "arn:aws:cognito-idp:${REGION}:${ACCOUNT}:userpool/*"
     },
     {
       "Sid": "SignInUserPoolCreate",
       "Effect": "Allow",
       "Action": ["cognito-idp:CreateUserPool", "cognito-idp:ListUserPools"],
       "Resource": "*",
-      "Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-2"}}
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "${REGION}"}}
     },
     {
       "Sid": "RolesOnlyWithBoundary",
       "Effect": "Allow",
       "Action": ["iam:CreateRole", "iam:PutRolePolicy", "iam:AttachRolePolicy", "iam:PutRolePermissionsBoundary"],
-      "Resource": "arn:aws:iam::111111111111:role/Comenius-*",
+      "Resource": "arn:aws:iam::${ACCOUNT}:role/${NAME}-*",
       "Condition": {
-        "StringEquals": {"iam:PermissionsBoundary": "arn:aws:iam::111111111111:policy/ComeniusBoundary"}
+        "StringEquals": {"iam:PermissionsBoundary": "arn:aws:iam::${ACCOUNT}:policy/${NAME}Boundary"}
       }
     },
     {
@@ -168,13 +168,13 @@
         "iam:ListRolePolicies",
         "iam:ListAttachedRolePolicies"
       ],
-      "Resource": "arn:aws:iam::111111111111:role/Comenius-*"
+      "Resource": "arn:aws:iam::${ACCOUNT}:role/${NAME}-*"
     },
     {
       "Sid": "PassRolesToServices",
       "Effect": "Allow",
       "Action": "iam:PassRole",
-      "Resource": "arn:aws:iam::111111111111:role/Comenius-*",
+      "Resource": "arn:aws:iam::${ACCOUNT}:role/${NAME}-*",
       "Condition": {
         "StringEquals": {"iam:PassedToService": ["lambda.amazonaws.com", "scheduler.amazonaws.com"]}
       }
@@ -184,9 +184,9 @@
       "Effect": "Deny",
       "Action": ["iam:DeleteRolePermissionsBoundary", "iam:CreatePolicyVersion", "iam:SetDefaultPolicyVersion", "iam:DeletePolicy"],
       "Resource": [
-        "arn:aws:iam::111111111111:role/*",
-        "arn:aws:iam::111111111111:policy/ComeniusBoundary",
-        "arn:aws:iam::111111111111:policy/ComeniusCfnExecution"
+        "arn:aws:iam::${ACCOUNT}:role/*",
+        "arn:aws:iam::${ACCOUNT}:policy/${NAME}Boundary",
+        "arn:aws:iam::${ACCOUNT}:policy/${NAME}CfnExecution"
       ]
     }
   ]

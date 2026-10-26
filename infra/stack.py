@@ -41,9 +41,9 @@ SIGN_IN_EMAIL = """
 def handler(event, context):
     if event["triggerSource"] == "CustomMessage_ForgotPassword":
         code = event["request"]["codeParameter"]
-        event["response"]["emailSubject"] = "Your Comenius sign-in code"
+        event["response"]["emailSubject"] = "Your BRAND sign-in code"
         event["response"]["emailMessage"] = (
-            f"Your sign-in code for your Comenius lessons is <b>{code}</b>.<br><br>"
+            f"Your sign-in code for your BRAND lessons is <b>{code}</b>.<br><br>"
             "It works for one hour. If you didn't ask for it, you can ignore this email."
         )
     return event
@@ -56,6 +56,9 @@ class CorvoStack(Stack):
         scope: Construct,
         construct_id: str,
         *,
+        data_bucket: str,
+        secret_name: str,
+        legacy_names: bool = False,
         alert_email: str | None = None,
         extra_feeds: list[str] | None = None,
         operators: list[str] | None = None,
@@ -64,12 +67,23 @@ class CorvoStack(Stack):
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
+        # Corvo was called Comenius. A stack deployed before the rename (legacy_names)
+        # keeps the old handler module (comenius.aws_lambda.*, via the comenius alias
+        # package), COMENIUS_* env vars, descriptions and sign-in email until it is torn
+        # down, so its updates stay image-only.
+        pkg, env_prefix, brand = (
+            ("comenius", "COMENIUS_", "Comenius") if legacy_names else ("corvo", "CORVO_", "Corvo")
+        )
+        self._brand = brand
+
+        def env_vars(**values: str) -> dict[str, str]:
+            return {env_prefix + k: v for k, v in values.items()}
 
         # Bucket name is fixed so course.toml files can name it.
         bucket = s3.Bucket(
             self,
             "Data",
-            bucket_name=f"comenius-data-{self.account}-{self.region}",
+            bucket_name=data_bucket,
             encryption=s3.BucketEncryption.S3_MANAGED,
             enforce_ssl=True,
             # Only feeds/* is public (bucket policy below); ACLs stay off.
@@ -108,14 +122,14 @@ class CorvoStack(Stack):
         secret = sm.Secret(
             self,
             "ApiKeys",
-            secret_name="comenius/api-keys",
-            description='comenius worker env vars as JSON, e.g. {"ANTHROPIC_API_KEY": "..."}',
+            secret_name=secret_name,
+            description=f'{pkg} worker env vars as JSON, e.g. {{"ANTHROPIC_API_KEY": "..."}}',
             generate_secret_string=sm.SecretStringGenerator(
                 secret_string_template="{}", generate_string_key="UNUSED_PLACEHOLDER"
             ),
         )
 
-        alerts = sns.Topic(self, "Alerts", display_name="comenius alerts")
+        alerts = sns.Topic(self, "Alerts", display_name=f"{pkg} alerts")
         if alert_email:
             alerts.add_subscription(subs.EmailSubscription(alert_email))
 
@@ -142,30 +156,24 @@ class CorvoStack(Stack):
             platform=ecr_assets.Platform.LINUX_ARM64,
             ignore_mode=IgnoreMode.DOCKER,  # honor .dockerignore when hashing the asset
         )
-        # Corvo was called Comenius. The deployed functions' handlers (comenius.aws_lambda.*,
-        # via the comenius alias package), env var names, descriptions and the sign-in
-        # email keep the old name until the stack is redeployed fresh: changing them here
-        # would change more than the image.
-        env = {
-            "COMENIUS_STORAGE_URL": f"s3://{bucket.bucket_name}/data",
-            "COMENIUS_FEED_BUCKET": bucket.bucket_name,
-            "COMENIUS_REGION": self.region,
-            "COMENIUS_ALERT_TOPIC": alerts.topic_arn,
-        }
+        env = env_vars(
+            STORAGE_URL=f"s3://{bucket.bucket_name}/data",
+            FEED_BUCKET=bucket.bucket_name,
+            REGION=self.region,
+            ALERT_TOPIC=alerts.topic_arn,
+        )
 
         worker = lambda_.DockerImageFunction(
             self,
             "Worker",
-            code=lambda_.DockerImageCode.from_image_asset(
-                **image, cmd=["comenius.aws_lambda.work"]
-            ),
+            code=lambda_.DockerImageCode.from_image_asset(**image, cmd=[f"{pkg}.aws_lambda.work"]),
             architecture=lambda_.Architecture.ARM_64,
             memory_size=3008,
             ephemeral_storage_size=Size.gibibytes(4),
             timeout=WORKER_TIMEOUT,
-            environment={**env, "COMENIUS_SECRET_ARN": secret.secret_arn},
+            environment={**env, **env_vars(SECRET_ARN=secret.secret_arn)},
             log_group=self._logs("Worker"),
-            description="comenius: make one lesson for one course",
+            description=f"{pkg}: make one lesson for one course",
         )
         worker.add_event_source(sources.SqsEventSource(queue, batch_size=1))
         bucket.grant_read_write(worker)
@@ -188,19 +196,18 @@ class CorvoStack(Stack):
             self,
             "Dispatcher",
             code=lambda_.DockerImageCode.from_image_asset(
-                **image, cmd=["comenius.aws_lambda.dispatch"]
+                **image, cmd=[f"{pkg}.aws_lambda.dispatch"]
             ),
             architecture=lambda_.Architecture.ARM_64,
             memory_size=512,
             timeout=Duration.minutes(2),
             environment={
                 **env,
-                "COMENIUS_QUEUE_URL": queue.queue_url,
-                # ELEVENLABS_API_KEY for the daily credit check (health.py)
-                "COMENIUS_SECRET_ARN": secret.secret_arn,
+                # SECRET_ARN: ELEVENLABS_API_KEY for the daily credit check (health.py)
+                **env_vars(QUEUE_URL=queue.queue_url, SECRET_ARN=secret.secret_arn),
             },
             log_group=self._logs("Dispatcher"),
-            description="comenius: queue lessons for courses that are due",
+            description=f"{pkg}: queue lessons for courses that are due",
         )
         bucket.grant_read_write(dispatcher)  # writes providers.json (credit check)
         secret.grant_read(dispatcher)
@@ -215,18 +222,20 @@ class CorvoStack(Stack):
         web = lambda_.DockerImageFunction(
             self,
             "Web",
-            code=lambda_.DockerImageCode.from_image_asset(**image, cmd=["comenius.aws_lambda.api"]),
+            code=lambda_.DockerImageCode.from_image_asset(**image, cmd=[f"{pkg}.aws_lambda.api"]),
             architecture=lambda_.Architecture.ARM_64,
             memory_size=512,
             timeout=Duration.seconds(20),
             environment={
                 **env,
-                "COMENIUS_QUEUE_URL": queue.queue_url,
-                "COMENIUS_USER_POOL_ID": pool.user_pool_id,
-                "COMENIUS_CLIENT_ID": client.user_pool_client_id,
+                **env_vars(
+                    QUEUE_URL=queue.queue_url,
+                    USER_POOL_ID=pool.user_pool_id,
+                    CLIENT_ID=client.user_pool_client_id,
+                ),
             },
             log_group=self._logs("Web"),
-            description="comenius: lesson page and Listened marks",
+            description=f"{pkg}: lesson page and Listened marks",
         )
         bucket.grant_read_write(web)
         queue.grant_send_messages(web)
@@ -241,7 +250,7 @@ class CorvoStack(Stack):
         scheduler.CfnSchedule(
             self,
             "Daily",
-            description="comenius: check every scheduled course once a day",
+            description=f"{pkg}: check every scheduled course once a day",
             schedule_expression=schedule,
             schedule_expression_timezone=timezone,
             flexible_time_window=scheduler.CfnSchedule.FlexibleTimeWindowProperty(mode="OFF"),
@@ -313,11 +322,11 @@ class CorvoStack(Stack):
             runtime=lambda_.Runtime.PYTHON_3_12,
             architecture=lambda_.Architecture.ARM_64,
             handler="index.handler",
-            code=lambda_.Code.from_inline(SIGN_IN_EMAIL),
+            code=lambda_.Code.from_inline(SIGN_IN_EMAIL.replace("BRAND", self._brand)),
             memory_size=128,
             timeout=Duration.seconds(5),
             log_group=self._logs("SignInEmail"),
-            description="comenius: wording of the emailed sign-in code",
+            description=f"{self._brand.lower()}: wording of the emailed sign-in code",
         )
         pool = cognito.UserPool(
             self,

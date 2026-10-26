@@ -228,7 +228,7 @@ queue (one message group per course, so runs for a course never overlap) → wor
 (container image from `infra/Dockerfile`), one lesson per message. The worker plans,
 generates with the Anthropic API, validates, renders with Polly, publishes the episode,
 rebuilds `feed.xml` from the course manifest, and records the lesson. It all lives in one
-bucket, `comenius-data-<account>-<region>`: courses under `data/` (private) and feeds
+bucket, `<slug>-data-<account>-<region>` (`corvo-data-…`): courses under `data/` (private) and feeds
 under `feeds/<random prefix>/` (public, not listable).
 
 A course is scheduled when its `course.toml` has `[schedule] enabled = true` (this is
@@ -241,28 +241,29 @@ and the course pauses until `corvo --course <course> cloud clear`. Crashes also 
 
 The image bundles `infra/corvo.cloud.toml` as `corvo.toml` and every
 `courses/*/course.toml`, so redeploy after editing a course. A scheduled course's
-`course.toml` sets `[storage] url = "s3://comenius-data-<account>-<region>/data"`,
+`course.toml` sets `[storage] url = "s3://corvo-data-<account>-<region>/data"`,
 `[feed] bucket` and `region`, and `[feed] prefix = "feeds/<random>"`, so local commands
 (`--course learner-es state assume ...`, `queue add`, `cloud status`) work on the same data.
 A course can keep publishing to a feed outside the stack's bucket (an existing
 subscription): set its `[feed] bucket` and `prefix`, and list `"bucket/prefix"` in the
-`extra_feeds` context so the worker may write there. IAM users in the `operators`
+target's `extra_feeds` in `infra/targets.json` so the worker may write there (a bucket in
+another account also needs `infra/iam/feed-access.sh`). IAM users in the `operators`
 context get the bucket, the secret, and Lambda invoke, so day-to-day commands don't need
 an admin role (deploying still does).
 
 ```sh
 uv sync --group infra
-cd infra
-export AWS_PROFILE=<your profile>
-npx cdk bootstrap                 # once per account/region
-npx cdk deploy -c alert_email=you@example.com
-aws secretsmanager put-secret-value --secret-id comenius/api-keys \
-  --secret-string '{"ANTHROPIC_API_KEY": "sk-ant-..."}'
-cd ..
-uv run corvo --course learner-es cloud status    # feed URL, unheard lessons, last run
+infra/iam/setup.sh corvo          # once per account, as its admin (docs/AWS-ACCOUNT.md)
+infra/deploy.sh corvo             # cdk deploy with the corvo-deploy profile
+AWS_PROFILE=corvo-operator uv run python infra/load_keys.py --target corvo ANTHROPIC_API_KEY ...
+AWS_PROFILE=corvo-operator uv run corvo --course learner-es cloud status    # feed URL, unheard lessons, last run
 aws lambda invoke --function-name <DispatcherName output> \
   --payload '{"course": "learner-es", "force": true}' --cli-binary-format raw-in-base64-out /dev/stdout
 ```
+
+The account, region, stack name and everything named after them come from
+`infra/targets.json`; [docs/AWS-ACCOUNT.md](docs/AWS-ACCOUNT.md) covers the accounts,
+profiles, the move to the corvo-prod member account, and the monthly budget.
 
 `corvo --course NAME cloud run [--force]` does one worker run from your machine with
 your own `[llm]` backend, and `corvo cost` totals what the course has used.
@@ -496,11 +497,14 @@ The command is `corvo`; `comenius` still works as an alias, and so do
 `comenius.local.toml` (read when there's no `corvo.toml`, with a one-line notice:
 `mv comenius.toml corvo.toml`) and `COMENIUS_COURSE` (after `CORVO_COURSE`).
 
-Stored and deployed names keep the old name until the AWS account move, since
-changing them would break the live stack or duplicate data: the CDK stack
+AWS names are Corvo's in the corvo-prod account (stack `Corvo`, `corvo-data-…` bucket,
+`corvo/api-keys`, `Corvo*` policies, `corvo.aws_lambda.*` handlers, `CORVO_*` variables).
+The original account's stack keeps the old ones until it is torn down
+(docs/AWS-ACCOUNT.md): the CDK stack
 `Comenius`, its buckets, roles, policies, `comenius/api-keys` secret, user pool,
 bootstrap qualifier, Lambda handlers (`comenius.aws_lambda.*`) and `COMENIUS_*`
-environment variables; episode GUIDs (`comenius-<course>-…`); Anki note types,
+environment variables. Stored names keep the old name everywhere, since changing them
+would break subscriptions or duplicate data: episode GUIDs (`comenius-<course>-…`); Anki note types,
 deck and note GUIDs (`Comenius Vocab`, `Comenius::Spanish`); the reMarkable
 `/Comenius` folder; the default state and Kokoro paths under
 `~/.local/share/comenius` and `~/.cache/comenius`; and the lesson page's

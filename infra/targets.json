@@ -1,0 +1,30 @@
+{
+  "_doc": "AWS accounts the CDK app and infra/iam/setup.sh deploy to; see infra/targets.py. `default` is used when no target is given.",
+  "default": "comenius",
+  "targets": {
+    "comenius": {
+      "_doc": "The original standalone account. Keeps the pre-rename names until it is torn down.",
+      "account": "111111111111",
+      "region": "us-east-2",
+      "name": "Comenius",
+      "legacy_names": true,
+      "extra_feeds": ["comenius-111111111111-us-east-2-an/00000000-0000-0000-0000-000000000000"],
+      "admin_profile": "old-admin",
+      "source_profile": "old-account",
+      "trusted_user": "alex",
+      "operator_user": "alex"
+    },
+    "corvo": {
+      "_doc": "The corvo-prod member account of the Organization run from 111111111111.",
+      "account": null,
+      "region": "us-east-2",
+      "name": "Corvo",
+      "legacy_names": false,
+      "extra_feeds": ["comenius-111111111111-us-east-2-an/00000000-0000-0000-0000-000000000000"],
+      "admin_profile": "corvo-admin",
+      "source_profile": "corvo-admin",
+      "trusted_sso_permission_set": "CorvoAdmin",
+      "operator_user": null
+    }
+  }
+}

@@ -5,19 +5,19 @@
       "Sid": "UseCdkBootstrapRoles",
       "Effect": "Allow",
       "Action": ["sts:AssumeRole", "sts:TagSession"],
-      "Resource": "arn:aws:iam::111111111111:role/cdk-comenius-*-111111111111-us-east-2"
+      "Resource": "arn:aws:iam::${ACCOUNT}:role/cdk-${SLUG}-*-${ACCOUNT}-${REGION}"
     },
     {
       "Sid": "ReadStack",
       "Effect": "Allow",
       "Action": ["cloudformation:DescribeStacks", "cloudformation:DescribeStackEvents", "cloudformation:GetTemplate"],
-      "Resource": "arn:aws:cloudformation:us-east-2:111111111111:stack/Comenius/*"
+      "Resource": "arn:aws:cloudformation:${REGION}:${ACCOUNT}:stack/${NAME}/*"
     },
     {
       "Sid": "ReadWorkerLogs",
       "Effect": "Allow",
       "Action": ["logs:FilterLogEvents", "logs:GetLogEvents", "logs:DescribeLogStreams"],
-      "Resource": "arn:aws:logs:us-east-2:111111111111:log-group:Comenius-*"
+      "Resource": "arn:aws:logs:${REGION}:${ACCOUNT}:log-group:${NAME}-*"
     }
   ]
 }

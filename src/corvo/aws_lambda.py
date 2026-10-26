@@ -7,7 +7,8 @@ copied to /tmp/corvo and the run works there. Durable state is in S3
 ([storage], see storage.py).
 
 Environment (set by the CDK stack). Each is read as CORVO_<name>, else
-COMENIUS_<name>; the deployed stack still sets the COMENIUS_ ones (config.env).
+COMENIUS_<name> (config.env): the Corvo stack sets CORVO_, the old Comenius stack
+(infra/targets.json, legacy_names) still sets COMENIUS_.
 
 - STORAGE_URL   s3://bucket/prefix for state, outputs, and the TTS cache
 - FEED_BUCKET   bucket the public feeds are uploaded to
@@ -20,8 +21,8 @@ COMENIUS_<name>; the deployed stack still sets the COMENIUS_ ones (config.env).
 - USER_POOL_ID  Cognito user pool for the page's email sign-in (web only)
 - CLIENT_ID     its public app client (web only)
 
-The stack names the handlers comenius.aws_lambda.* (the `comenius` alias package
-resolves them to this module) so that deploying the rename changed only the image.
+The Corvo stack names the handlers corvo.aws_lambda.*; the old Comenius stack names them
+comenius.aws_lambda.* (the `comenius` alias package resolves them to this module).
 """
 
 from __future__ import annotations

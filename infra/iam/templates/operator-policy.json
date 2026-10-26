@@ -6,21 +6,21 @@
       "Effect": "Allow",
       "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:ListBucket", "s3:GetBucketLocation"],
       "Resource": [
-        "arn:aws:s3:::comenius-data-111111111111-us-east-2",
-        "arn:aws:s3:::comenius-data-111111111111-us-east-2/*"
+        "arn:aws:s3:::${SLUG}-data-${ACCOUNT}-${REGION}",
+        "arn:aws:s3:::${SLUG}-data-${ACCOUNT}-${REGION}/*"
       ]
     },
     {
       "Sid": "Keys",
       "Effect": "Allow",
       "Action": ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret", "secretsmanager:PutSecretValue"],
-      "Resource": "arn:aws:secretsmanager:us-east-2:111111111111:secret:comenius/*"
+      "Resource": "arn:aws:secretsmanager:${REGION}:${ACCOUNT}:secret:${SLUG}/*"
     },
     {
       "Sid": "TriggerRuns",
       "Effect": "Allow",
       "Action": "lambda:InvokeFunction",
-      "Resource": "arn:aws:lambda:us-east-2:111111111111:function:Comenius-*"
+      "Resource": "arn:aws:lambda:${REGION}:${ACCOUNT}:function:${NAME}-*"
     },
     {
       "Sid": "SignInUsers",
@@ -31,13 +31,13 @@
         "cognito-idp:AdminSetUserPassword",
         "cognito-idp:AdminDeleteUser"
       ],
-      "Resource": "arn:aws:cognito-idp:us-east-2:111111111111:userpool/*"
+      "Resource": "arn:aws:cognito-idp:${REGION}:${ACCOUNT}:userpool/*"
     },
     {
       "Sid": "StackOutputs",
       "Effect": "Allow",
       "Action": "cloudformation:DescribeStacks",
-      "Resource": "arn:aws:cloudformation:us-east-2:111111111111:stack/Comenius/*"
+      "Resource": "arn:aws:cloudformation:${REGION}:${ACCOUNT}:stack/${NAME}/*"
     }
   ]
 }

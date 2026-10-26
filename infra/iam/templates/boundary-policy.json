@@ -5,42 +5,37 @@
       "Sid": "Buckets",
       "Effect": "Allow",
       "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:ListBucket", "s3:GetBucketLocation", "s3:AbortMultipartUpload"],
-      "Resource": [
-        "arn:aws:s3:::comenius-data-111111111111-us-east-2",
-        "arn:aws:s3:::comenius-data-111111111111-us-east-2/*",
-        "arn:aws:s3:::comenius-111111111111-us-east-2-an",
-        "arn:aws:s3:::comenius-111111111111-us-east-2-an/*"
-      ]
+      "Resource": "@BUCKET_ARNS"
     },
     {
       "Sid": "Keys",
       "Effect": "Allow",
       "Action": ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"],
-      "Resource": "arn:aws:secretsmanager:us-east-2:111111111111:secret:comenius/*"
+      "Resource": "arn:aws:secretsmanager:${REGION}:${ACCOUNT}:secret:${SLUG}/*"
     },
     {
       "Sid": "Queue",
       "Effect": "Allow",
       "Action": ["sqs:SendMessage", "sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility", "sqs:GetQueueAttributes", "sqs:GetQueueUrl"],
-      "Resource": "arn:aws:sqs:us-east-2:111111111111:Comenius-*"
+      "Resource": "arn:aws:sqs:${REGION}:${ACCOUNT}:${NAME}-*"
     },
     {
       "Sid": "Alerts",
       "Effect": "Allow",
       "Action": "sns:Publish",
-      "Resource": "arn:aws:sns:us-east-2:111111111111:Comenius-*"
+      "Resource": "arn:aws:sns:${REGION}:${ACCOUNT}:${NAME}-*"
     },
     {
       "Sid": "InvokeOwnFunctions",
       "Effect": "Allow",
       "Action": "lambda:InvokeFunction",
-      "Resource": "arn:aws:lambda:us-east-2:111111111111:function:Comenius-*"
+      "Resource": "arn:aws:lambda:${REGION}:${ACCOUNT}:function:${NAME}-*"
     },
     {
       "Sid": "Logs",
       "Effect": "Allow",
       "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
-      "Resource": "arn:aws:logs:us-east-2:111111111111:log-group:*"
+      "Resource": "arn:aws:logs:${REGION}:${ACCOUNT}:log-group:*"
     },
     {
       "Sid": "Voices",

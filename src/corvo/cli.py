@@ -1198,22 +1198,34 @@ def _web_url(store, url: str | None, region: str | None = None) -> str | None:
     return found.rstrip("/") if found else None
 
 
+STACK_NAMES = ("Corvo", "Comenius")  # infra/targets.json: the new account's, then the old's
+
+
 def _stack_output(
     store, output: str, cache_key: str, given: str | None, region: str | None
 ) -> str | None:
-    """`given`, else the AWS stack "Comenius"'s output (looked up, then cached in storage)."""
+    """`given`, else the output of the AWS stack $CORVO_STACK, else "Corvo", else the old
+    "Comenius" (whichever the current credentials' account has; looked up, then cached
+    in storage)."""
     if given:
         store.put(cache_key, given.rstrip("/").encode())
         return given
     try:
+        import os
+
         import boto3
 
         cfn = boto3.client("cloudformation", region_name=region)
-        stack = cfn.describe_stacks(StackName="Comenius")["Stacks"][0]
-        outputs = {o["OutputKey"]: o["OutputValue"] for o in stack.get("Outputs", [])}
-        if found := outputs.get(output):
-            store.put(cache_key, found.rstrip("/").encode())
-            return found
+        names = [n for n in (os.environ.get("CORVO_STACK"),) if n] or list(STACK_NAMES)
+        for name in names:
+            try:
+                stack = cfn.describe_stacks(StackName=name)["Stacks"][0]
+            except Exception:
+                continue
+            outputs = {o["OutputKey"]: o["OutputValue"] for o in stack.get("Outputs", [])}
+            if found := outputs.get(output):
+                store.put(cache_key, found.rstrip("/").encode())
+                return found
     except Exception:
         pass
     cached = store.get(cache_key)

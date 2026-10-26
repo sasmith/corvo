@@ -1,18 +1,23 @@
 """Merge API keys from a .env file into the worker's secret, without printing them.
 
-    uv run python infra/load_keys.py [--env .env] [--secret comenius/api-keys] KEY ...
+    AWS_PROFILE=corvo-operator uv run python infra/load_keys.py [--target corvo] KEY ...
 
 Reads the named keys from the .env file, merges them into the secret's JSON (keys
-already there and not named are kept), and prints only the key names afterward.
+already there and not named are kept), and prints only the key names afterward. The
+secret and region come from the target in infra/targets.json (--secret overrides).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import boto3
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import targets  # noqa: E402
 
 
 def read_env(path: Path) -> dict[str, str]:
@@ -30,9 +35,13 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Merge API keys from .env into the secret.")
     ap.add_argument("keys", nargs="+")
     ap.add_argument("--env", type=Path, default=Path(".env"))
-    ap.add_argument("--secret", default="comenius/api-keys")
-    ap.add_argument("--region", default="us-east-2")
+    ap.add_argument("--target", help="an entry of infra/targets.json (default: its default)")
+    ap.add_argument("--secret", help="default: the target's <slug>/api-keys")
+    ap.add_argument("--region", help="default: the target's region")
     args = ap.parse_args()
+    target = targets.load(args.target)
+    args.secret = args.secret or target.secret_name
+    args.region = args.region or target.region
 
     env = read_env(args.env)
     missing = [k for k in args.keys if not env.get(k)]

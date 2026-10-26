@@ -8,32 +8,39 @@
       "Resource": "arn:aws:ssm:${EDGE_REGION}:${ACCOUNT}:parameter/cdk-bootstrap/${SLUG}/*"
     },
     {
+      "Sid": "SiteCertificateRequest",
+      "Effect": "Allow",
+      "Action": "acm:RequestCertificate",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {"aws:RequestedRegion": "${EDGE_REGION}"},
+        "ForAllValues:StringLike": {"acm:DomainNames": ["${DOMAIN}", "*.${DOMAIN}"]}
+      }
+    },
+    {
       "Sid": "SiteCertificate",
       "Effect": "Allow",
       "Action": [
-        "acm:RequestCertificate",
         "acm:DescribeCertificate",
         "acm:DeleteCertificate",
         "acm:UpdateCertificateOptions",
         "acm:AddTagsToCertificate",
         "acm:RemoveTagsFromCertificate",
-        "acm:ListTagsForCertificate",
-        "acm:ListCertificates"
+        "acm:ListTagsForCertificate"
       ],
-      "Resource": "*",
-      "Condition": {"StringEquals": {"aws:RequestedRegion": "${EDGE_REGION}"}}
+      "Resource": "arn:aws:acm:${EDGE_REGION}:${ACCOUNT}:certificate/*"
     },
     {
-      "Sid": "SiteCertificateRead",
+      "Sid": "SiteCertificateList",
       "Effect": "Allow",
-      "Action": ["acm:DescribeCertificate", "acm:ListCertificates"],
+      "Action": "acm:ListCertificates",
       "Resource": "*"
     },
     {
       "Sid": "SiteDnsRecords",
       "Effect": "Allow",
       "Action": "route53:ChangeResourceRecordSets",
-      "Resource": "arn:aws:route53:::hostedzone/*",
+      "Resource": "arn:aws:route53:::hostedzone/${ZONE_ID}",
       "Condition": {
         "ForAllValues:StringLike": {
           "route53:ChangeResourceRecordSetsNormalizedRecordNames": ["${DOMAIN}", "*.${DOMAIN}"]
@@ -46,11 +53,20 @@
       "Action": [
         "route53:GetHostedZone",
         "route53:ListResourceRecordSets",
-        "route53:ListTagsForResource",
-        "route53:GetChange",
-        "route53:ListHostedZones",
-        "route53:ListHostedZonesByName"
+        "route53:ListTagsForResource"
       ],
+      "Resource": "arn:aws:route53:::hostedzone/${ZONE_ID}"
+    },
+    {
+      "Sid": "SiteDnsChanges",
+      "Effect": "Allow",
+      "Action": "route53:GetChange",
+      "Resource": "arn:aws:route53:::change/*"
+    },
+    {
+      "Sid": "SiteDnsList",
+      "Effect": "Allow",
+      "Action": ["route53:ListHostedZones", "route53:ListHostedZonesByName"],
       "Resource": "*"
     },
     {
@@ -63,8 +79,6 @@
         "cloudfront:GetDistributionConfig",
         "cloudfront:UpdateDistribution",
         "cloudfront:DeleteDistribution",
-        "cloudfront:CreateInvalidation",
-        "cloudfront:GetInvalidation",
         "cloudfront:TagResource",
         "cloudfront:UntagResource",
         "cloudfront:ListTagsForResource"
@@ -148,7 +162,7 @@
         "ses:ListTagsForResource"
       ],
       "Resource": [
-        "arn:aws:ses:${REGION}:${ACCOUNT}:identity/*",
+        "@MAIL_IDENTITY_ARNS",
         "arn:aws:ses:${REGION}:${ACCOUNT}:configuration-set/${NAME}-*"
       ]
     },

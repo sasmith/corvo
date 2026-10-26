@@ -152,7 +152,15 @@ class Target:
             "EDGE_REGION": EDGE_REGION,
             # Without a domain, the site statements name one that can't exist.
             "DOMAIN": self.domain_name or "no-domain.invalid",
+            # The hosted zone Route 53 made at registration; until then any zone (the
+            # record-name condition still limits changes to the domain).
+            "ZONE_ID": self.zone_id or "*",
         }
+
+    def mail_identity_arns(self) -> list[str]:
+        """SES identities the stack manages: the domain and the sandbox test recipients."""
+        names = [self.domain_name, *((self.domain or {}).get("mail_test_recipients") or ())]
+        return [f"arn:aws:ses:{self.region}:{self.account}:identity/{n}" for n in names if n]
 
     def iam_policy(self, template: str) -> dict:
         text = Template((TEMPLATES / f"{template}.json").read_text()).substitute(self._subst())
@@ -166,6 +174,9 @@ class Target:
         for stmt in doc["Statement"]:
             if stmt.get("Resource") == "@BUCKET_ARNS":
                 stmt["Resource"] = arns
+            elif "@MAIL_IDENTITY_ARNS" in (stmt.get("Resource") or []):
+                i = stmt["Resource"].index("@MAIL_IDENTITY_ARNS")
+                stmt["Resource"][i : i + 1] = self.mail_identity_arns()
         return doc
 
     def trust_policy(self) -> dict:

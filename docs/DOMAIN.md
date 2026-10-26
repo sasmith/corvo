@@ -112,6 +112,11 @@ In Gmail, open the message and use **Show original**: SPF, DKIM and DMARC should
 2. **Alex: the IAM batch.** `infra/iam/setup.sh corvo` updates the policies. It adds
    `CorvoCfnExecutionSite` (CloudFront, ACM, Route 53, SES; a second policy because
    one managed policy holds at most 6 KB) and bootstraps CDK in us-east-1.
+   Route 53 access is limited to the zone in `targets.json` (any zone until it's set,
+   still only for heycorvo.com names), and SES to the domain and `mail_test_recipients`
+   identities. After changing either, re-render and apply the policy (step 2 again, or
+   `aws iam create-policy-version ... --set-as-default` on the rendered
+   `cfn-execution-site-policy.json`).
 3. Put the zone id into `targets.json`, then `infra/deploy.sh corvo CorvoCert`. Put
    its `CertificateArn` output into `targets.json`.
 4. `infra/deploy.sh corvo`: the distribution, records, SES, and the page's settings.

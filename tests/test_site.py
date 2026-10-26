@@ -196,6 +196,27 @@ def test_site_statements_only_for_a_target_with_a_domain():
     assert new.env()["EDGE_REGION"] == "us-east-1" and old.env()["EDGE_REGION"] == ""
 
 
+def test_site_policy_is_scoped_to_the_zone_and_identities():
+    t = _targets().load("corvo")
+    site = {s["Sid"]: s for s in t.iam_policy("cfn-execution-site-policy")["Statement"]}
+    zone = f"arn:aws:route53:::hostedzone/{t.zone_id}"
+    assert t.zone_id and site["SiteDnsRecords"]["Resource"] == zone
+    assert site["SiteDnsRead"]["Resource"] == zone
+    assert site["SiteCertificate"]["Resource"] == (
+        f"arn:aws:acm:us-east-1:{t.account}:certificate/*"
+    )
+    req = site["SiteCertificateRequest"]["Condition"]["ForAllValues:StringLike"]
+    assert req["acm:DomainNames"] == ["heycorvo.com", "*.heycorvo.com"]
+    ident = f"arn:aws:ses:{t.region}:{t.account}:identity/"
+    assert [r for r in site["SiteMail"]["Resource"] if r.startswith(ident)] == [
+        ident + "heycorvo.com",
+        ident + "admin@example.com",
+    ]
+    for s in site.values():  # no wildcard actions
+        acts = s["Action"] if isinstance(s["Action"], list) else [s["Action"]]
+        assert not [a for a in acts if "*" in a], s["Sid"]
+
+
 def test_managed_policies_fit_the_size_limit():
     tg = _targets()
     t = tg.load("corvo")

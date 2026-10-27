@@ -167,7 +167,22 @@ def buildup_starts(
         if target <= 0 or not pool:
             continue
         starts.add(min(pool, key=lambda c: (abs(c - target) - (c in phrase), -c)))
-    return sorted(starts, reverse=True)
+    return _skip_lead_word_steps(lng, words, sorted(starts, reverse=True))
+
+
+def _skip_lead_word_steps(lng: Language, words: list[str], starts: list[int]) -> list[int]:
+    """Drop a step whose next step only adds one leading function word: "hablarme de
+    tú · puedes hablarme de tú · Y puedes hablarme de tú." loses the middle step, since
+    repeating it with just "Y" in front teaches nothing new."""
+    if not lng.step_lead_words:
+        return starts
+    out = []
+    for k, s in enumerate(starts):
+        longer = starts[k + 1] if k + 1 < len(starts) else 0  # 0: the full line
+        if longer == s - 1 and lng.normalize_token(words[longer]) in lng.step_lead_words:
+            continue
+        out.append(s)
+    return out
 
 
 def buildup_fragments(
@@ -271,11 +286,14 @@ class _Builder:
 
     def clip_context(self, lang: str, text: str, context: SpeechContext) -> SpeechContext:
         """A short target-language clip ("doctor") gets the language's carrier as the
-        context it lacks, so a multilingual voice doesn't read it as English."""
+        context it lacks, so a multilingual voice doesn't read it as English. Off by
+        default (`[lesson] short_clip_carrier`): to Alex's ear the carrier made the word
+        sound odd, which was worse than the occasional English reading."""
         lng = self.language
         prev, nxt = lng.short_clip_context
         if (
-            lang != self.lang
+            not self.cfg.short_clip_carrier
+            or lang != self.lang
             or not (prev or nxt)
             or context.slice_of
             or len(lng.words(text)) > lng.short_clip_words
@@ -353,18 +371,6 @@ class _Builder:
         prompt_context: SpeechContext = NO_CONTEXT,
     ) -> None:
         """Cue, learner pause sized to the answer, then the answer."""
-        lng = self.language
-        if (
-            prompt_lang == NARRATOR_LANG
-            and lng.tokens(prompt)
-            and (
-                [fold_accents(t) for t in lng.tokens(prompt)]
-                == [fold_accents(t) for t in lng.tokens(answer)]
-            )
-        ):
-            # A cognate ("doctor" -> "doctor"): say which language the answer is in, so
-            # the cue and the answer don't sound like the same word twice.
-            prompt = f"{prompt.rstrip('.!?')}, in {lng.name}"
         pause = self.learner_pause_for(answer_voice, answer)
         self.say(kind, prompt_voice, prompt_lang, prompt, pause_after=pause, context=prompt_context)
         self.say("drill_answer", answer_voice, self.lang, answer, pause_after=self.cfg.step_gap_s)

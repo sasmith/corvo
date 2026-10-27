@@ -130,7 +130,7 @@ def test_stings_are_mixed_in_at_their_times(tmp_path, script):
     assert abs(total - (seg.start_s + 1.0)) < 0.01
     with wave.open(str(out), "rb") as w:
         frames = w.readframes(w.getnframes())
-    with wave.open(str(sting.asset("kraa-intro")), "rb") as w:
+    with wave.open(str(sting.asset("bell-intro")), "rb") as w:
         intro = w.readframes(w.getnframes())
     assert frames[: len(intro)] == intro
     at = round(seg.start_s * SAMPLE_RATE) * 2

@@ -14,7 +14,7 @@ from importlib import resources
 from pathlib import Path
 
 CANDIDATES = ("kraa", "wings", "bell")
-DEFAULT = "kraa"
+DEFAULT = "bell"
 TICK = "tick"
 
 

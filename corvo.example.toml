@@ -35,7 +35,8 @@ guideposts = false            # "Now the whole line.", section instructions, "Ho
 intro_sting = true
 outro_sting = true
 section_sting = false         # a soft tick at each section change
-sting = "kraa"                # kraa (two notes, a minor third), wings, or bell
+sting = "bell"                # bell, kraa (two notes, a minor third), or wings
+# short_clip_carrier = false  # Spanish carrier as TTS context for 1-2 word clips (sounded odd)
 # sting_gap_s = 0.6           # silence between a sting and speech
 
 [tts]

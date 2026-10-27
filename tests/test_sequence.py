@@ -118,6 +118,28 @@ def test_buildup_keeps_numbers_whole_and_skips_conjunctions():
     assert "la cuenta, por favor" in buildup_fragments("Gracias. ¿Me trae la cuenta, por favor?")
 
 
+def test_buildup_skips_a_step_that_only_lacks_a_leading_function_word():
+    # Alex: "hablarme de tú · puedes hablarme de tú · Y puedes hablarme de tú." drops
+    # the middle step.
+    line = "Un café, por favor. Y puedes hablarme de tú."
+    frags = buildup_fragments(line)
+    assert "puedes hablarme de tú" not in frags
+    assert frags[:2] == ["hablarme de tú", "Y puedes hablarme de tú."]
+    assert buildup_fragments("Y puedes hablarme de tú.") == [
+        "hablarme de tú",
+        "Y puedes hablarme de tú.",
+    ]
+    # General rule: no step N+1 is just one function word + step N.
+    from corvo.langs import get_language
+
+    lead = get_language("es").step_lead_words
+    for text in [*REGRESSIONS, "Mañana llueve y hace veinte grados.", "La casa es grande."]:
+        frags = buildup_fragments(text)
+        for short, longer in zip(frags, frags[1:], strict=False):
+            head, _, rest = longer.partition(" ")
+            assert not (head.lower() in lead and rest.rstrip(".?!") == short), (short, longer)
+
+
 def test_buildup_uses_generator_chunks():
     line = "El autobús cuarenta y cinco llega en diez minutos."
     chunks = ["El autobús cuarenta y cinco", "llega en diez minutos."]
@@ -338,9 +360,9 @@ def test_intro_and_outro_stings_frame_the_episode(script):
     assert cfg.intro_sting and cfg.outro_sting and not cfg.section_sting
     t = build_timeline(script, cfg)
     intro, outro = t.stings
-    assert intro.name == "kraa-intro" and intro.start_s == 0.0
+    assert intro.name == "bell-intro" and intro.start_s == 0.0
     assert 1.5 <= intro.duration_s <= 2.5 and 1.5 <= outro.duration_s <= 2.5
-    assert intro.duration_s == sting.duration("kraa-intro")
+    assert intro.duration_s == sting.duration("bell-intro")
     # Speech starts after the sting and its gap; the outro ends the episode.
     assert t.segments[0].start_s == round(intro.duration_s + cfg.sting_gap_s, 3)
     last = t.segments[-1]

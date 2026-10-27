@@ -163,9 +163,14 @@ class LessonConfig(BaseModel):
     outro_sting: bool = Field(True, description="Play the outro sting at the end.")
     section_sting: bool = Field(False, description="A soft tick at each section change.")
     sting: str = Field(
-        "kraa", description="Which sting: kraa (two notes, a minor third), wings, or bell."
+        "bell", description="Which sting: bell (default), kraa (two notes a minor third), wings."
     )
     sting_gap_s: float = Field(0.6, description="Silence between a sting and speech.")
+    short_clip_carrier: bool = Field(
+        False,
+        description="Give one- or two-word target-language clips a carrier sentence as TTS "
+        "context so a cognate ('doctor') isn't read as English. Off: it sounded odd.",
+    )
 
     @field_validator("sting")
     @classmethod

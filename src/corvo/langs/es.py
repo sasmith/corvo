@@ -126,6 +126,7 @@ class Spanish(Language):
     final_listen_syllables_per_s = 7.0
     bound_words = BOUND_WORDS | PREPOSITIONS
     no_start_words = CONJUNCTIONS | PREPOSITIONS
+    step_lead_words = CONJUNCTIONS | ARTICLES
     fixed_starts = FIXED_STARTS
     number_words = NUMBERS
     tens_words = TENS

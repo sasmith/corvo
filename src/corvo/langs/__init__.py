@@ -85,6 +85,9 @@ class Language:
     # prepositions: "y dos grados", "de tú"), unless they open a `fixed_starts` phrase.
     no_start_words: frozenset[str] = frozenset()
     fixed_starts: frozenset[str] = frozenset()  # e.g. "por favor"
+    # A build-up step is skipped when the next one only adds one of these in front
+    # ("puedes hablarme de tú" before "Y puedes hablarme de tú.").
+    step_lead_words: frozenset[str] = frozenset()
     # Number words, and the word joining tens and units ("treinta y dos"): a fragment
     # never starts inside a number.
     number_words: frozenset[str] = frozenset()

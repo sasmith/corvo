@@ -42,10 +42,11 @@ LLM_PRICES: dict[str, tuple[float, float, float, float]] = {
 # A model missing from the table is priced as the dearest one, so a cap errs early.
 UNKNOWN_LLM = max(LLM_PRICES.values())
 
-# USD per million characters actually sent (cache hits cost nothing, cost.log_tts).
+# USD per million characters billed (cache hits cost nothing, cost.log_tts).
 # Polly: generative (what the cloud config uses), us-east-1. Azure: neural voices.
 # ElevenLabs: a subscription's credits; priced at the Creator plan's overage rate
-# ($0.30 per 1,000), so it errs high.
+# ($0.30 per 1,000), so it errs high. Its count is credits, not characters sent:
+# turbo models bill half, and an accent tag counts (ElevenLabsProvider.billed_chars).
 TTS_PRICES: dict[str, float] = {
     "polly": 30.0,
     "azure": 16.0,

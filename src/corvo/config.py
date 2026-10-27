@@ -66,6 +66,10 @@ class PoolVoice(BaseModel):
     lang: str
     gender: Literal["female", "male"]
     accent: str = ""  # informational, e.g. es-MX
+    settings: dict[str, float] = Field(
+        default_factory=dict,
+        description="Provider voice settings for this voice, e.g. ElevenLabs {stability = 0.7}.",
+    )
 
 
 # Native voices from the paid providers: Latin American Spanish and Mainland Mandarin.
@@ -205,6 +209,12 @@ class TTSConfig(BaseModel):
     def pool_voices(self) -> list[PoolVoice]:
         return self.pool + self.extra_voices
 
+    def voice_settings(self, provider: str) -> dict[str, dict[str, float]]:
+        """Voice id -> settings, for one provider's pool voices that set any."""
+        return {
+            v.voice: v.settings for v in self.pool_voices() if v.provider == provider and v.settings
+        }
+
     narrators: list[str] = Field(
         default_factory=lambda: list(DEFAULT_NARRATORS),
         description="'provider:voice' narrator preferences for pool mode; first available wins.",
@@ -224,7 +234,22 @@ class TTSConfig(BaseModel):
         "it off. Only languages with an English-homograph list use it. If Azure fails, "
         "the speaker's own voice says the clip and a warning is logged.",
     )
-    elevenlabs_model: str = "eleven_multilingual_v2"
+    elevenlabs_model: str = Field(
+        default="eleven_v4_turbo",
+        description="ElevenLabs model. eleven_v4_turbo: half the credits of multilingual_v2 and "
+        "faster; it has no speed setting, so Corvo time-stretches its clips instead.",
+    )
+    elevenlabs_accent_tags: dict[str, str] = Field(
+        default_factory=lambda: {"es": "[Mexican accent]"},
+        description="Language -> audio tag put before the text for ElevenLabs models that take "
+        "tags (Eleven v4). Without it v4 often says c/z the Spain way ('th'); the courses are "
+        "Latin American Spanish. {} turns it off.",
+    )
+    elevenlabs_native_pace: float | None = Field(
+        default=None,
+        description="For ElevenLabs models without a speed setting: their pace at 1.0 relative "
+        "to the pace Corvo's rates assume. Unset: the model's measured value (v4: 0.9).",
+    )
     elevenlabs_low_credits: float = Field(
         default=0.2,
         description="The daily cloud check alerts once when less than this fraction of the "

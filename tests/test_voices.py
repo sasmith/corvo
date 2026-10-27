@@ -277,6 +277,8 @@ def test_elevenlabs_gets_context_and_build_up_is_cut_from_the_line(script, tmp_p
         out_dir=tmp_path / "out",
         tts=TTSConfig(
             provider="elevenlabs",
+            # multilingual_v2: the model with a speed setting (v4: tests/test_elevenlabs_v4.py)
+            elevenlabs_model="eleven_multilingual_v2",
             cache_dir=tmp_path / "cache",
             voices={"elevenlabs": {r: f"voice_{r}" for r in roles}},
         ),

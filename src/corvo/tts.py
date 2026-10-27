@@ -281,24 +281,106 @@ class ElevenLabsTimedAudio(BaseModel):
     alignment: ElevenLabsAlignment
 
 
+class ElevenLabsModel(BaseModel):
+    """What an ElevenLabs model can do, where Corvo has to work around it."""
+
+    supports_speed: bool = True  # voice_settings.speed; v4 accepts it and ignores it
+    native_pace: float = 1.0  # its pace at speed 1.0, relative to multilingual_v2's
+    audio_tags: bool = False  # "[Mexican accent]" steers delivery; older models say it aloud
+    credits_per_char: float = 1.0  # turbo and flash models bill half
+
+
+def elevenlabs_model(model: str) -> ElevenLabsModel:
+    """Measured 2026-10-27 (A/B in ~/.hermes/cache/scratch/eleven-v4-ab): v4 and v4 turbo
+    return 200 for any speed and sound the same; at 1.0 they talk ~0.9x as fast as
+    multilingual_v2; v4 turbo bills half the characters."""
+    half = 0.5 if ("turbo" in model or "flash" in model) else 1.0
+    if model.startswith("eleven_v4"):
+        return ElevenLabsModel(
+            supports_speed=False, native_pace=0.9, audio_tags=True, credits_per_char=half
+        )
+    return ElevenLabsModel(credits_per_char=half)
+
+
+def time_stretch(wav: bytes, tempo: float) -> bytes:
+    """`wav` played `tempo` times as fast, same pitch (ffmpeg atempo), as 24 kHz mono WAV."""
+    result = subprocess.run(
+        [ffmpeg_exe(), "-loglevel", "error", "-i", "-", "-af", f"atempo={tempo:.4f}",
+         "-f", "s16le", "-ar", str(SAMPLE_RATE), "-ac", "1", "-"],
+        input=wav,
+        capture_output=True,
+        check=True,
+    )  # fmt: skip
+    return _pcm_to_wav(result.stdout)
+
+
 class ElevenLabsProvider:
     """ElevenLabs. Uses neighboring text as context (`previous_text`/`next_text`) and
-    can return per-character timing, so build-up fragments are cut from the full line."""
+    can return per-character timing, so build-up fragments are cut from the full line.
+
+    Models without a speed setting (Eleven v4) are asked for their own pace and the
+    clip is time-stretched to `rate` (tempo = rate / the model's native pace). Models
+    that take audio tags get the language's accent tag (`accent_tags`) before the text.
+    `voice_settings` are per voice id (e.g. stability)."""
 
     name = "elevenlabs"
     uses_context = True
 
-    def __init__(self, model: str) -> None:
+    def __init__(
+        self,
+        model: str,
+        accent_tags: dict[str, str] | None = None,
+        voice_settings: dict[str, dict[str, float]] | None = None,
+        native_pace: float | None = None,
+    ) -> None:
         self.model = model
+        self.info = elevenlabs_model(model)
+        if native_pace:
+            self.info = self.info.model_copy(update={"native_pace": native_pace})
+        self.supports_speed = self.info.supports_speed
+        self.accent_tags = accent_tags or {}
+        self.voice_settings = voice_settings or {}
         self.key = _require_env("ELEVENLABS_API_KEY")
 
-    def _post(self, path: str, text: str, lang: str, rate: float, context: SpeechContext):
+    def tag(self, lang: str) -> str:
+        """The accent tag and a space put before the text, or ''."""
+        tag = self.accent_tags.get(lang.split("-")[0], "") if self.info.audio_tags else ""
+        return f"{tag} " if tag else ""
+
+    def tempo(self, rate: float) -> float:
+        """How much the returned clip is sped up afterward (1.0: not at all)."""
+        if self.supports_speed:
+            return 1.0
+        return round(min(2.0, max(0.5, rate / self.info.native_pace)), 3)
+
+    def key_extra(self, voice: str, lang: str) -> dict[str, object]:
+        """Request details beyond text/voice/model/rate that change the audio (cache key)."""
+        out: dict[str, object] = {}
+        if self.tag(lang):
+            out["tag"] = self.tag(lang).strip()
+        if self.voice_settings.get(voice):
+            out["settings"] = dict(sorted(self.voice_settings[voice].items()))
+        if not self.supports_speed:
+            out["pace"] = self.info.native_pace
+        return out
+
+    def billed_chars(self, text: str, lang: str) -> int:
+        """Credits a request for `text` uses (the tag counts; turbo bills half)."""
+        return round((len(self.tag(lang)) + len(text)) * self.info.credits_per_char)
+
+    def _post(
+        self, path: str, text: str, voice: str, lang: str, rate: float, context: SpeechContext
+    ):
+        settings: dict[str, float] = dict(self.voice_settings.get(voice, {}))
+        if self.supports_speed:
+            settings["speed"] = max(0.7, min(1.2, rate))
         body: dict[str, object] = {
-            "text": text,
+            "text": self.tag(lang) + text,
             "model_id": self.model,
             "language_code": lang.split("-")[0],  # ignored by models without it
-            "voice_settings": {"speed": max(0.7, min(1.2, rate))},
         }
+        if settings:
+            body["voice_settings"] = settings
         if context.previous:
             body["previous_text"] = context.previous
         if context.next:
@@ -320,23 +402,31 @@ class ElevenLabsProvider:
             raise TTSError(f"ElevenLabs TTS {r.status_code}: {r.text[:300]}")
         return r
 
+    def _paced(self, wav: bytes, rate: float) -> bytes:
+        tempo = self.tempo(rate)
+        return wav if abs(tempo - 1.0) < 0.005 else time_stretch(wav, tempo)
+
     def synthesize(
         self, text: str, voice: str, lang: str, rate: float, context: SpeechContext = NO_CONTEXT
     ) -> bytes:
-        return _pcm_to_wav(
-            self._post(f"/v1/text-to-speech/{voice}", text, lang, rate, context).content
-        )
+        r = self._post(f"/v1/text-to-speech/{voice}", text, voice, lang, rate, context)
+        return self._paced(_pcm_to_wav(r.content), rate)
 
     def synthesize_aligned(
         self, text: str, voice: str, lang: str, rate: float
     ) -> tuple[bytes, list[float]]:
         """WAV of `text` (untrimmed) and the start time of each of its characters."""
-        r = self._post(f"/v1/text-to-speech/{voice}/with-timestamps", text, lang, rate, NO_CONTEXT)
+        r = self._post(
+            f"/v1/text-to-speech/{voice}/with-timestamps", text, voice, lang, rate, NO_CONTEXT
+        )
         timed = ElevenLabsTimedAudio.model_validate(r.json())
-        if "".join(timed.alignment.characters) != text:
+        skip = len(self.tag(lang))  # the tag's characters come back first, nearly silent
+        if "".join(timed.alignment.characters)[skip:] != text:
             raise TTSError(f"ElevenLabs alignment doesn't match the text: {text!r}")
-        wav = _pcm_to_wav(base64.b64decode(timed.audio_base64))
-        return wav, timed.alignment.character_start_times_seconds
+        wav = self._paced(_pcm_to_wav(base64.b64decode(timed.audio_base64)), rate)
+        tempo = self.tempo(rate)
+        starts = timed.alignment.character_start_times_seconds[skip:]
+        return wav, [round(t / tempo, 4) for t in starts]
 
 
 KOKORO_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
@@ -448,7 +538,12 @@ def make_provider(cfg: TTSConfig, name: str | None = None) -> TTSProvider:
     if name == "azure":
         return AzureProvider(cfg.azure_region)
     if name == "elevenlabs":
-        return ElevenLabsProvider(cfg.elevenlabs_model)
+        return ElevenLabsProvider(
+            cfg.elevenlabs_model,
+            accent_tags=cfg.elevenlabs_accent_tags,
+            voice_settings=cfg.voice_settings("elevenlabs"),
+            native_pace=cfg.elevenlabs_native_pace,
+        )
     if name == "kokoro":
         return KokoroProvider(cfg.kokoro_dir)
     if name == "polly":
@@ -519,8 +614,10 @@ class ClipCache:
         self.characters: dict[str, int] = {}  # sent to each provider, for the cost log
         self._homograph_failed = False  # Azure failed once: the rest use the cast voices
 
-    def _bill(self, provider: TTSProvider, text: str) -> None:
-        self.characters[provider.name] = self.characters.get(provider.name, 0) + len(text)
+    def _bill(self, provider: TTSProvider, text: str, lang: str = "") -> None:
+        billed = getattr(provider, "billed_chars", None)
+        n = billed(text, lang) if billed else len(text)
+        self.characters[provider.name] = self.characters.get(provider.name, 0) + n
 
     def _remote_key(self, path: Path) -> str:
         return "tts/" + path.relative_to(Path(self.cfg.cache_dir)).as_posix()
@@ -568,6 +665,10 @@ class ClipCache:
         # Context only changes audio for providers that use it, so it's left out of
         # everyone else's key and their cached clips stay valid.
         ctx = context.model_dump(exclude_defaults=True) if _uses_context(provider) else {}
+        # Model options that change the audio (ElevenLabs accent tag, voice settings,
+        # time-stretch pace). Empty for everyone else, so their keys don't move.
+        key_extra = getattr(provider, "key_extra", None)
+        extra = key_extra(self.voice_for(role), lang) if key_extra else {}
         payload = json.dumps(
             {
                 "provider": provider.name,
@@ -578,6 +679,7 @@ class ClipCache:
                 "text": text,
                 **({"terms": sorted(terms), "term_lang": term_lang} if terms else {}),
                 **({"context": ctx} if ctx else {}),
+                **({"options": extra} if extra else {}),
             },
             sort_keys=True,
             ensure_ascii=False,
@@ -637,13 +739,13 @@ class ClipCache:
             normalize_audio(self._cut_from_line(role, lang, rate, context, folder), tmp)
         elif _uses_context(provider):
             voice = self.voice_for(role)
-            self._bill(provider, text)
+            self._bill(provider, text, lang)
             normalize_audio(provider.synthesize(text, voice, lang, rate, context), tmp)
         elif not terms:
-            self._bill(provider, text)
+            self._bill(provider, text, lang)
             normalize_audio(provider.synthesize(text, self.voice_for(role), lang, rate), tmp)
         elif hasattr(provider, "synthesize_runs"):
-            self._bill(provider, text)
+            self._bill(provider, text, lang)
             normalize_audio(provider.synthesize_runs(runs, self.voice_for(role), rate, lang), tmp)
         else:
             # Each run is synthesized on its own (and cached); a comma or period at
@@ -730,7 +832,7 @@ class ClipCache:
         full = folder / f"{self.key(role, lang, line, rate, (), '')}-timed.wav"
         times = full.with_suffix(".json")
         if not self._fetch(full, times):
-            self._bill(provider, line)
+            self._bill(provider, line, lang)
             wav, starts = provider.synthesize_aligned(line, self.voice_for(role), lang, rate)
             times.write_text(json.dumps(starts), encoding="utf-8")
             full.write_bytes(wav)

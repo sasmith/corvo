@@ -23,61 +23,62 @@ polly_region = "us-east-1"     # generative voices; the Lambda's role may call a
 azure_region = "westus2"
 narrators = ["polly:Ruth", "azure:en-US-AndrewMultilingualNeural"]
 
-# Roger - Laid-Back, Casual, Resonant:  es-ES
+# ElevenLabs: Eleven v4 turbo (half the credits of multilingual_v2). v4 has no speed
+# setting, so Corvo time-stretches its clips; a "[Mexican accent]" tag
+# (elevenlabs_accent_tags) keeps c/z as "s" (without it v4 often says them the Spain way).
+# Measured 2026-10-27 (c/z vs s hiss energy on 17 words per voice).
+# George is out of the pool: he says c/z like "th" on every model, even with the tag.
+elevenlabs_model = "eleven_v4_turbo"
+
+# Roger - Laid-Back, Casual, Resonant. Lower stability: he sounded flat on v4.
 [[tts.extra_voices]]
 provider = "elevenlabs"
 voice = "CwhRBWXzGAHq8TQ4Fs17"
 lang = "es"
 gender = "male"
-accent = "es-ES"
+accent = "es-MX"
+settings = { stability = 0.3 }
 
-# Sarah - Mature, Reassuring, Confident:  es-ES
+# Sarah - Mature, Reassuring, Confident. Higher stability: she sounded theatrical on v4.
 [[tts.extra_voices]]
 provider = "elevenlabs"
 voice = "EXAVITQu4vr4xnSDxMaL"
 lang = "es"
 gender = "female"
-accent = "es-ES"
+accent = "es-MX"
+settings = { stability = 0.7 }
 
-# Charlie - Deep, Confident, Energetic:  es-ES
+# Charlie - Deep, Confident, Energetic
 [[tts.extra_voices]]
 provider = "elevenlabs"
 voice = "IKne3meq5aSn9XLyUdCD"
 lang = "es"
 gender = "male"
-accent = "es-ES"
+accent = "es-MX"
 
-# George - Warm, Captivating Storyteller:  es-ES
-[[tts.extra_voices]]
-provider = "elevenlabs"
-voice = "JBFqnCBsd6RMkjVDRZzb"
-lang = "es"
-gender = "male"
-accent = "es-ES"
-
-# Matilda - Knowledgable, Professional:  es-ES
+# Matilda - Knowledgable, Professional
 [[tts.extra_voices]]
 provider = "elevenlabs"
 voice = "XrExE9yKIg1WjnnlVkGX"
 lang = "es"
 gender = "female"
-accent = "es-ES"
+accent = "es-MX"
 
-# Will - Relaxed Optimist:  es-ES
+# Will - Relaxed Optimist
 [[tts.extra_voices]]
 provider = "elevenlabs"
 voice = "bIHbv24MWmeRgasZH58o"
 lang = "es"
 gender = "male"
-accent = "es-ES"
+accent = "es-MX"
 
-# Eric - Smooth, Trustworthy:  es-ES
+# Eric - Smooth, Trustworthy
 [[tts.extra_voices]]
 provider = "elevenlabs"
 voice = "cjVigY5qzO86Huf0OWal"
 lang = "es"
 gender = "male"
-accent = "es-ES"
+accent = "es-MX"
 
 [state]
 review_items = 5

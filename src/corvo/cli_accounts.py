@@ -325,7 +325,9 @@ def accounts_migrate(
     admin = (
         admin or AccountsConfig.model_validate(_cloud_settings(cfg).get("accounts", {})).admin_email
     )
+    seen: set[str] = set()
     for u in list_users(store):
+        seen.add(u["email"])
         have = acc.user(u["email"]) or {}
         courses = sorted(set(have.get("courses", [])) | set(u["courses"]))
         typer.echo(f"account {u['email']}: {', '.join(courses)}")
@@ -333,7 +335,7 @@ def accounts_migrate(
             acc.put_user(
                 u["email"], courses, admin=u["email"] == admin, can_create=u["email"] == admin
             )
-    if acc.user(admin) is None:
+    if admin not in seen and acc.user(admin) is None:
         typer.echo(f"account {admin} (admin): no courses yet")
         if not dry_run:
             acc.put_user(admin, [], admin=True, can_create=True)

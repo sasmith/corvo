@@ -1,0 +1,592 @@
+"use strict";
+// Setting up a course in the app (/new): pick a language, a short chat (a few questions,
+// then a few quick ones in the language to find the level), then the plan as a form to
+// adjust; Start makes the course. The server side is aws_lambda._intake_api and
+// intake/web.py. Each answer is one request; while the server is still working on one
+// (a slow model, or a dropped connection), the page polls GET /intake/<id>.
+//
+// Uses app.js's helpers ($, el, call, note, show, signInView, store, bearerKey).
+
+const Intake = (() => {
+  let state = null;        // the server's view of the intake
+  let languages = [];
+  let pollTimer = null;
+  let clip = null;         // {n, url (blob:)} of the probe on screen
+  let player = null;
+  let proposing = false;
+  let draft = "";          // the answer being sent
+
+  const box = () => $("intake");
+  const PHASE_CHAT = "Getting to know you";
+  const PHASE_LEVEL = "A few quick questions to find your level";
+
+  function header() {
+    $("title").textContent = "Set up a course";
+    document.title = "Corvo: set up a course";
+  }
+
+  async function start() {
+    header();
+    show("intake");
+    box().replaceChildren(el("p", "empty", "Loading…"));
+    try {
+      const r = await call("/intake");
+      languages = r.languages || [];
+      if (r.intake) return render(r.intake);
+      if (!r.can_start) {
+        box().replaceChildren(el("p", "empty",
+          "This account can't set up another course here. Ask Alex if you'd like one."));
+        return;
+      }
+      renderStart();
+    } catch (e) {
+      if (e.status === 401) return signInView();
+      box().replaceChildren();
+      note(e.status === 0 ? "You're offline. Try again when you're back online."
+        : "Couldn't load: " + e.message);
+    }
+  }
+
+  // -- 1. the language ---------------------------------------------------------------
+
+  function renderStart() {
+    const form = el("form", "intake-start");
+    form.append(el("p", "lead",
+      "A short chat, about ten minutes: a few questions about you, then a few quick ones " +
+      "in the language to find your level. Then you'll see a plan you can adjust before " +
+      "anything starts."));
+    form.append(el("label", null, "Which language?"));
+    const langs = el("div", "choices");
+    languages.forEach((l, i) => {
+      const id = "lang-" + l.lang;
+      const lab = el("label", "choice");
+      const r = el("input");
+      r.type = "radio"; r.name = "lang"; r.value = l.lang; r.id = id; r.checked = i === 0;
+      lab.append(r, " " + l.name);
+      langs.append(lab);
+    });
+    form.append(langs);
+    const nameLabel = el("label", null, "What should Corvo call you? (optional)");
+    nameLabel.htmlFor = "intake-name";
+    const name = el("input");
+    name.id = "intake-name"; name.maxLength = 40; name.autocomplete = "given-name";
+    form.append(nameLabel, name);
+    const go = el("button", null, "Start");
+    go.type = "submit";
+    form.append(go);
+    form.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const lang = form.querySelector("input[name=lang]:checked").value;
+      go.disabled = true;
+      note("Starting…");
+      try {
+        const v = await post("/intake", { lang, name: name.value.trim() || undefined });
+        note("");
+        render(v);
+      } catch (e) {
+        go.disabled = false;
+        if (e.body && e.body.intake) { note(""); return load(e.body.intake); }
+        if (e.status === 502) { note(e.message); return start(); }  // made, but no hello yet
+        note(e.message);
+      }
+    };
+    box().replaceChildren(form);
+  }
+
+  // -- talking to the server ----------------------------------------------------------
+
+  async function post(path, body) {
+    return call(path, { method: "POST", body: JSON.stringify(body || {}) });
+  }
+
+  async function load(id) {
+    try {
+      render(await call("/intake/" + id));
+    } catch (e) {
+      note(e.status === 0 ? "You're offline; it'll carry on when you're back." : e.message);
+      schedulePoll(5000);
+    }
+  }
+
+  function schedulePoll(ms) {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(() => state && load(state.id), ms);
+  }
+
+  // A step (answer, propose, ...) that may outlast the connection: on a timeout or a
+  // dropped connection, keep polling the intake until the server has finished it.
+  async function step(path, body, waiting) {
+    setBusy(true, waiting);
+    try {
+      const v = await post(path, body);
+      note("");
+      draft = "";
+      render(v);
+    } catch (e) {
+      if (e.status === 0 || e.status === 504 || e.status === 503 || (e.body && e.body.busy)) {
+        note("Still working on it…");
+        schedulePoll(3000);
+        return;
+      }
+      setBusy(false);
+      note(e.status === 502 ? "Something went wrong on our side. Please try that again."
+        : e.message);
+      if (e.status === 502 && state && !state.messages.length) renderRetry();
+      if (e.status === 502 && state && state.messages.length) load(state.id);  // drop the echo
+    }
+  }
+
+  function render(v) {
+    clearTimeout(pollTimer);
+    state = v;
+    if (draft && v.messages.some((m) => m.role === "learner" && m.text === draft)) draft = "";
+    header();
+    show("intake");
+    if (v.status === "accepted" && v.course) {
+      location.href = "/c/" + encodeURIComponent(v.course) + "?welcome=1";
+      return;
+    }
+    if (v.status === "abandoned") return start();
+    if (v.status === "proposed") return renderProposal();
+    renderChat();
+    if (v.busy) { setBusy(true); schedulePoll(3000); return; }
+    if (v.status === "proposing" && !proposing) makeProposal();
+  }
+
+  // -- 2. the chat ----------------------------------------------------------------------
+
+  function progress() {
+    const p = state.progress;
+    const wrap = el("div", "progress");
+    const level = p.probes > 0;
+    wrap.append(el("div", "phase", level
+      ? PHASE_LEVEL + " · " + p.probes + " of up to " + p.max_probes
+      : PHASE_CHAT));
+    const bar = el("div", "bar");
+    const fill = el("div", "fill");
+    const frac = Math.max(p.turns / p.max_turns, p.probes / p.max_probes);
+    fill.style.width = Math.min(100, Math.round(10 + 85 * frac)) + "%";
+    bar.append(fill);
+    wrap.append(bar);
+    return wrap;
+  }
+
+  function renderChat() {
+    const frag = document.createDocumentFragment();
+    frag.append(progress());
+    const log = el("div", "chat");
+    for (const m of state.messages) log.append(el("div", "msg " + m.role, m.text));
+    log.id = "chat";
+    frag.append(log);
+    if (state.status === "proposing") {
+      frag.append(el("p", "working",
+        "Putting your plan together… this takes about half a minute."));
+      box().replaceChildren(frag);
+      return;
+    }
+    if (state.probe) frag.append(probeCard(state.probe));
+    if (!state.messages.length && !state.busy) {
+      box().replaceChildren(frag);
+      renderRetry();
+      return;
+    }
+    frag.append(answerForm());
+    const links = el("div", "intake-links");
+    if (state.progress.turns >= 3) {
+      const fin = el("button", "link", "Finish now and see my plan");
+      fin.type = "button";
+      fin.onclick = () => {
+        if (confirm("Stop the questions and make your plan from what Corvo knows so far?"))
+          makeProposal(true);
+      };
+      links.append(fin);
+    }
+    const over = el("button", "link", "Start over");
+    over.type = "button";
+    over.onclick = abandon;
+    links.append(over);
+    frag.append(links);
+    box().replaceChildren(frag);
+    log.scrollTop = log.scrollHeight;
+    const last = log.lastElementChild;
+    if (last) last.scrollIntoView({ block: "nearest" });
+  }
+
+  function probeCard(p) {
+    const card = el("div", "probe");
+    const lang = state.language;
+    if (p.kind === "say_it") {
+      card.append(el("div", "ask", "Say this in " + lang + ":"),
+                  el("div", "english", "“" + p.english + "”"),
+                  el("div", "hint", "Type it, or tap 🎤 on the keyboard and say it."));
+      return card;
+    }
+    const ask = p.kind === "listen" ? "Listen. What does it mean? (Answer in English.)"
+      : "Listen, and answer in " + lang + ".";
+    card.append(el("div", "ask", ask));
+    if (p.audio) {
+      const play = el("button", "play", "▶︎ Play");
+      play.type = "button";
+      play.onclick = () => playClip(p, play);
+      card.append(play);
+      loadClip(p).catch(() => {});  // fetch now, so the tap plays at once
+    }
+    if (p.text) {
+      card.append(el("div", "target", p.text));
+    } else {
+      const showText = el("button", "link", "Can't listen right now? Show the words");
+      showText.type = "button";
+      showText.onclick = async () => {
+        showText.disabled = true;
+        try { render(await post("/intake/" + state.id + "/reveal")); }
+        catch (e) { showText.disabled = false; note(e.message); }
+      };
+      card.append(showText);
+    }
+    return card;
+  }
+
+  async function loadClip(p) {
+    if (clip && clip.n === p.n && clip.id === state.id) return clip.url;
+    const headers = {};
+    const bearer = store.get(bearerKey);
+    if (bearer) headers.authorization = "Bearer " + bearer;
+    const res = await fetch(p.audio, { headers, credentials: "same-origin" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const url = URL.createObjectURL(await res.blob());
+    if (clip) URL.revokeObjectURL(clip.url);
+    clip = { id: state.id, n: p.n, url };
+    return url;
+  }
+
+  async function playClip(p, button) {
+    try {
+      if (!player) { player = new Audio(); player.setAttribute("playsinline", ""); }
+      // iOS plays only inside the tap itself: with the clip already fetched (probeCard
+      // fetches it on show), start it without awaiting anything first.
+      const ready = clip && clip.id === state.id && clip.n === p.n ? clip.url : null;
+      const url = ready || await loadClip(p);
+      if (player.src !== url) player.src = url;
+      player.currentTime = 0;
+      button.textContent = "▶︎ Playing…";
+      player.onended = () => { button.textContent = "▶︎ Play again"; };
+      await player.play();
+    } catch (e) {
+      button.textContent = "▶︎ Play";
+      note("Couldn't play it (" + e.message + "). Tap “Show the words” instead.");
+    }
+  }
+
+  function answerForm() {
+    const form = el("form", "answer");
+    const p = state.probe;
+    const box_ = el("textarea");
+    box_.id = "answer";
+    box_.rows = 2;
+    box_.maxLength = 1000;
+    box_.placeholder = p ? "Your answer" : "Type, or tap 🎤 to talk";
+    box_.setAttribute("autocapitalize", "sentences");
+    box_.lang = p && p.kind !== "listen" ? state.lang : "en";
+    box_.value = draft;
+    const send = el("button", null, "Send");
+    send.type = "submit";
+    const row = el("div", "row");
+    row.append(box_, send);
+    form.append(row);
+    if (p) {
+      const dunno = el("button", "link", "I don't know");
+      dunno.type = "button";
+      dunno.onclick = () => answer("I don't know");
+      form.append(dunno);
+    }
+    form.onsubmit = (ev) => {
+      ev.preventDefault();
+      const text = box_.value.trim();
+      if (text) answer(text);
+    };
+    box_.onkeydown = (ev) => {
+      if (ev.key === "Enter" && !ev.shiftKey && window.matchMedia("(hover: hover)").matches) {
+        ev.preventDefault();
+        form.requestSubmit();
+      }
+    };
+    return form;
+  }
+
+  function answer(text) {
+    draft = text;  // put back in the box if the answer doesn't go through
+    const log = $("chat");
+    if (log) log.append(el("div", "msg learner", text));  // shown at once
+    step("/intake/" + state.id + "/turn", { text });
+  }
+
+  function setBusy(busy, waiting) {
+    const form = box().querySelector("form.answer");
+    if (form) for (const x of form.querySelectorAll("textarea, button")) x.disabled = busy;
+    const log = $("chat");
+    const old = box().querySelector(".msg.typing");
+    if (old) old.remove();
+    if (busy && log) {
+      log.append(el("div", "msg agent typing", waiting || "…"));
+      log.lastElementChild.scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  function renderRetry() {
+    const b = el("button", "retry", "Try again");
+    b.type = "button";
+    b.onclick = () => step("/intake/" + state.id + "/retry");
+    box().append(b);
+  }
+
+  async function makeProposal(early) {
+    proposing = true;
+    if (early) {
+      const log = $("chat");
+      if (log) log.append(el("div", "msg agent typing",
+        "Putting your plan together… this takes about half a minute."));
+    }
+    await step("/intake/" + state.id + "/propose", {},
+      "Putting your plan together… this takes about half a minute.");
+    proposing = false;
+  }
+
+  async function abandon() {
+    if (!confirm("Start over? This conversation will be dropped.")) return;
+    try {
+      await post("/intake/" + state.id + "/abandon");
+      state = null;
+      clip = null;
+      start();
+    } catch (e) { note(e.message); }
+  }
+
+  // -- 3. the plan ----------------------------------------------------------------------
+
+  const PAUSES = [[1.0, "Normal"], [1.3, "A little more"], [1.6, "More"], [2.0, "Lots"]];
+  const CARDS = [[5, "5"], [10, "10"], [15, "15"], [20, "20"], [30, "30"], [0, "No limit"]];
+
+  function startIndex(known, steps) {
+    // The step to start at: just after the last point known.
+    const order = new Map(steps.map((s, i) => [s.id, i]));
+    let last = -1;
+    for (const id of known) last = Math.max(last, order.has(id) ? order.get(id) : -1);
+    return last + 1;
+  }
+
+  function renderProposal() {
+    const prop = JSON.parse(JSON.stringify(state.proposal));
+    const steps = state.syllabus;
+    const suggested = startIndex(state.suggested.known_grammar, steps);
+    let level = startIndex(prop.known_grammar, steps);
+    const form = el("form", "plan");
+
+    // Why
+    const why = el("div", "card why");
+    why.append(el("h2", null, "Your plan"), el("p", null, prop.summary),
+               el("p", "rationale", prop.rationale));
+    form.append(why);
+
+    // Level
+    const lv = el("div", "card");
+    lv.append(el("h2", null, "Where to start"));
+    const range = el("input");
+    range.type = "range"; range.min = "0"; range.max = String(steps.length - 1);
+    range.value = String(Math.min(level, steps.length - 1));
+    range.setAttribute("list", "level-ticks");
+    range.setAttribute("aria-label", "Starting step");
+    const ticks = el("datalist");
+    ticks.id = "level-ticks";
+    const tick = el("option"); tick.value = String(Math.min(suggested, steps.length - 1));
+    ticks.append(tick);
+    const ends = el("div", "ends");
+    ends.append(el("span", null, "Beginner"), el("span", null, steps[steps.length - 1].level));
+    const here = el("div", "here");
+    const near = el("ol", "steps");
+    const back = el("button", "link", "Back to Corvo's pick");
+    back.type = "button";
+    back.onclick = () => { range.value = String(Math.min(suggested, steps.length - 1)); update(); };
+    lv.append(range, ticks, ends, here, back, near);
+    const gaps = state.suggested.known_grammar.length < suggested
+      ? suggested - state.suggested.known_grammar.length : 0;
+    function update() {
+      level = Number(range.value);
+      const s = steps[level];
+      here.replaceChildren(
+        el("div", "pick", "Step " + (level + 1) + " of " + steps.length + " · " + s.level +
+          (level === suggested ? "  ★ Corvo's pick" : "")),
+        el("div", "title", s.title),
+        el("div", "desc", s.description),
+        s.example ? el("div", "example", "e.g. " + s.example) : "",
+      );
+      back.hidden = level === suggested;
+      near.replaceChildren();
+      for (let i = Math.max(0, level - 2); i <= Math.min(steps.length - 1, level + 3); i++) {
+        const li = el("li", i < level ? "known" : i === level ? "start" : "later");
+        li.append(el("span", "mark", i < level ? "✓" : i === level ? "▶︎" : "·"),
+                  el("span", null, (i + 1) + ". " + steps[i].title));
+        if (i === suggested) li.append(el("span", "badge", "Corvo's pick"));
+        li.onclick = () => { range.value = String(i); update(); };
+        near.append(li);
+      }
+      if (level === suggested && gaps)
+        near.append(el("li", "note", "Corvo will also go back over " + gaps +
+          " earlier point" + (gaps > 1 ? "s" : "") + " you weren't sure of."));
+    }
+    range.oninput = update;
+    update();
+    form.append(lv);
+
+    // Topics
+    const tp = el("div", "card");
+    tp.append(el("h2", null, "Topics"), el("p", "hint", "What the first lessons are about, first first."));
+    const chips = el("div", "chips");
+    const addRow = el("div", "row");
+    const add = el("input");
+    add.placeholder = "Add a topic, e.g. Ordering at a café";
+    add.maxLength = 80;
+    const addB = el("button", "small", "Add");
+    addB.type = "button";
+    function drawChips() {
+      chips.replaceChildren();
+      prop.queue.forEach((q, i) => {
+        const c = el("span", "chip", q.situation);
+        const x = el("button", "x", "×");
+        x.type = "button"; x.setAttribute("aria-label", "Remove " + q.situation);
+        x.onclick = () => { prop.queue.splice(i, 1); drawChips(); };
+        c.append(x);
+        chips.append(c);
+      });
+      if (!prop.queue.length) chips.append(el("span", "hint", "No topics: Corvo will pick."));
+    }
+    function addTopic() {
+      const t = add.value.trim();
+      if (t.length < 3 || prop.queue.length >= 8) return;
+      prop.queue.push({ situation: t, lessons: 1 });
+      add.value = "";
+      drawChips();
+    }
+    addB.onclick = addTopic;
+    add.onkeydown = (ev) => { if (ev.key === "Enter") { ev.preventDefault(); addTopic(); } };
+    addRow.append(add, addB);
+    drawChips();
+    tp.append(chips, addRow);
+    form.append(tp);
+
+    // English help
+    const eh = el("div", "card");
+    eh.append(el("h2", null, "English help in the audio"));
+    const toggle = (key, label) => {
+      const lab = el("label", "toggle-row");
+      const cb = el("input");
+      cb.type = "checkbox"; cb.checked = !!prop.lesson[key];
+      cb.onchange = () => { prop.lesson[key] = cb.checked; };
+      lab.append(el("span", null, label), cb);
+      return lab;
+    };
+    eh.append(toggle("line_translations", "The English of each line"),
+              toggle("introduce_new_words", "“The word for … is …” before new words"),
+              toggle("guideposts", "Spoken instructions (“Now the whole line”)"));
+    eh.append(select("Time to answer", PAUSES, prop.lesson.pause_multiplier,
+      (v) => { prop.lesson.pause_multiplier = v; }));
+    form.append(eh);
+
+    // Pace
+    const pc = el("div", "card");
+    pc.append(el("h2", null, "Pace"));
+    const pacing = el("div", "choices");
+    const perWeek = el("input");
+    perWeek.type = "number"; perWeek.min = "1"; perWeek.max = "14"; perWeek.step = "1";
+    perWeek.value = String(prop.schedule.lessons_per_week || 3);
+    perWeek.onchange = () => { prop.schedule.lessons_per_week = Math.max(1, Math.min(14, Number(perWeek.value) || 3)); };
+    const weekRow = el("label", "inline", "Lessons a week ");
+    weekRow.append(perWeek);
+    [["heard", "A new lesson when I mark the last ones Listened"],
+     ["time", "On a schedule"]].forEach(([v, label]) => {
+      const lab = el("label", "choice");
+      const r = el("input");
+      r.type = "radio"; r.name = "pacing"; r.value = v; r.checked = prop.schedule.pacing === v;
+      r.onchange = () => { prop.schedule.pacing = v; weekRow.hidden = v !== "time"; };
+      lab.append(r, " " + label);
+      pacing.append(lab);
+    });
+    weekRow.hidden = prop.schedule.pacing !== "time";
+    pc.append(pacing, weekRow,
+      select("Lessons waiting at a time", [[1, "1"], [2, "2"], [3, "3"]], prop.schedule.buffer,
+        (v) => { prop.schedule.buffer = v; }));
+    form.append(pc);
+
+    // Flashcards
+    const fc = el("div", "card");
+    fc.append(el("h2", null, "Flashcards"));
+    fc.append(select("New cards a day", CARDS, prop.review.new_per_day,
+      (v) => { prop.review.new_per_day = v; }));
+    const from = el("div", "choices");
+    [["listened", "After I've listened to the lesson"],
+     ["published", "Before, as soon as a lesson is out"]].forEach(([v, label]) => {
+      const lab = el("label", "choice");
+      const r = el("input");
+      r.type = "radio"; r.name = "cards-from"; r.value = v; r.checked = prop.review.new_cards_from === v;
+      r.onchange = () => { prop.review.new_cards_from = v; };
+      lab.append(r, " " + label);
+      from.append(lab);
+    });
+    fc.append(el("div", "label", "A lesson's cards come"), from);
+    form.append(fc);
+
+    const go = el("button", "start", "Start my course");
+    go.type = "submit";
+    form.append(go, el("p", "hint center", "Your first lesson takes a few minutes to make."));
+    const over = el("button", "link", "Start over");
+    over.type = "button";
+    over.onclick = abandon;
+    form.append(over);
+
+    form.onsubmit = async (ev) => {
+      ev.preventDefault();
+      // The slider moved: everything before the chosen step is known. Unmoved: the
+      // agent's own list (which may skip points it wasn't sure of).
+      if (level !== startIndex(state.proposal.known_grammar, steps))
+        prop.known_grammar = steps.slice(0, level).map((s) => s.id);
+      go.disabled = true;
+      go.textContent = "Setting up your course…";
+      note("");
+      try {
+        const r = await post("/intake/" + state.id + "/accept", { proposal: prop });
+        location.href = "/c/" + encodeURIComponent(r.course) + "?welcome=1";
+      } catch (e) {
+        go.disabled = false;
+        go.textContent = "Start my course";
+        if (e.status === 0 || e.status === 504) {
+          note("Checking whether it went through…");
+          return load(state.id);
+        }
+        note(e.message);
+      }
+    };
+    box().replaceChildren(form);
+    window.scrollTo(0, 0);
+  }
+
+  function select(label, options, value, onchange) {
+    const lab = el("label", "select-row");
+    const s = el("select");
+    let found = false;
+    for (const [v, text] of options) {
+      const o = el("option", null, text);
+      o.value = String(v);
+      if (Number(v) === Number(value)) { o.selected = true; found = true; }
+      s.append(o);
+    }
+    if (!found) {
+      const o = el("option", null, String(value));
+      o.value = String(value); o.selected = true;
+      s.append(o);
+    }
+    s.onchange = () => onchange(Number(s.value));
+    lab.append(el("span", null, label), s);
+    return lab;
+  }
+
+  return { start };
+})();

@@ -24,6 +24,8 @@ const parts = location.pathname.split("/").filter(Boolean);
 const course = parts[0] === "c" ? (parts[1] || "") : "";
 const invite = parts[0] === "join" ? (parts[1] || "") : "";
 const linkSignIn = location.pathname === "/auth/link";
+const intakePage = parts[0] === "new" && parts.length === 1;  // setting up a course (intake.js)
+const welcome = new URLSearchParams(location.search).has("welcome");  // just made (intake.js)
 const tokenKey = "comenius-token:" + course;
 const bearerKey = "corvo-bearer";       // a session's bearer token (the home-screen app)
 const signedInKey = "corvo-signed-in";  // the email last signed in with (cookie or bearer)
@@ -128,7 +130,7 @@ $("email-form").onsubmit = async (ev) => {
       email: pendingEmail,
       invite: invite || undefined,
       turnstile: turnstileToken || undefined,
-      next: course ? "/c/" + course : "/",
+      next: course ? "/c/" + course : intakePage ? "/new" : "/",
     });
     if (r.verify_email) {
       note(r.message);
@@ -160,6 +162,7 @@ $("code-form").onsubmit = async (ev) => {
     note("");
     // Signed in: an invite or link page becomes the home page (its list).
     if (invite || linkSignIn) history.replaceState(null, "", "/");
+    if (intakePage) { scriptsReady.then(() => Intake.start()); return; }
     start();
   } catch (e) {
     note(e.message);
@@ -228,12 +231,13 @@ function show(view) {
   $("email-form").hidden = view !== "email";
   $("code-form").hidden = view !== "code";
   $("list").hidden = view !== "list";
+  $("intake").hidden = view !== "intake";
   $("review-open").hidden = view !== "list" || !course || !deck;
   $("subscribe").hidden = view !== "list" || !course || !$("feed-url").value;
   $("refresh").hidden = view !== "list" || !course;
   const known = !!(store.get(signedInKey) || store.get(bearerKey));
   $("signout").hidden = !known || view === "email" || view === "code";
-  $("back").hidden = !(course && known);
+  $("back").hidden = !((course || intakePage) && known);
   if (view === "email") loadTurnstile();
 }
 
@@ -296,6 +300,7 @@ async function request(path, options = {}) {
     const body = await res.json().catch(() => ({}));
     if (res.ok) return { body, etag: res.headers.get("etag") };
     last = failure(body.error || ("HTTP " + res.status), res.status);
+    last.body = body;
     if (res.status === 401 && cred && cred === store.get(bearerKey)) store.del(bearerKey);
     if (res.status !== 401 && res.status !== 403) break;
   }
@@ -312,11 +317,27 @@ function renderCourses(data) {
   const list = $("list");
   list.replaceChildren();
   if (data.email) store.set(signedInKey, data.email);
+  // Setting up a course (intake.js): carry on with one, or start one if allowed.
+  const setup = (first) => {
+    const li = document.createElement("li");
+    li.className = "course setup";
+    const a = document.createElement("a");
+    a.href = "/new";
+    a.textContent = data.intake ? "Continue setting up your course ›"
+      : first ? "Set up your course ›" : "+ Set up another course";
+    li.append(a);
+    if (first && !data.intake) {
+      const p = document.createElement("p");
+      p.className = "meta";
+      p.textContent = "A short chat to find your level and what you'd like to learn " +
+        "(about ten minutes). You'll see the plan before anything starts.";
+      li.append(p);
+    }
+    list.append(li);
+  };
   if (!data.courses.length) {
-    list.innerHTML = data.can_create
-      ? '<li class="empty">No courses yet. Setting up a course here is coming soon; ' +
-        "until then, Alex will set yours up.</li>"
-      : '<li class="empty">No courses for this email yet.</li>';
+    if (data.intake || data.can_start) setup(true);
+    else list.innerHTML = '<li class="empty">No courses for this email yet.</li>';
     note("Signed in as " + data.email + ".");
     return;
   }
@@ -329,6 +350,7 @@ function renderCourses(data) {
     li.append(a);
     list.append(li);
   }
+  if (data.intake || data.can_start) setup(false);
   note("Signed in as " + data.email + ".");
 }
 
@@ -360,10 +382,15 @@ function renderLessons(data) {
   document.title = data.title;
   $("title").textContent = data.title;
   renderSubscribe(data.feed);
+  if (welcome && data.feed) $("subscribe").open = true;  // a course just made: subscribe first
   const list = $("list");
   list.replaceChildren();
   if (!data.lessons.length) {
-    list.innerHTML = '<li class="empty">No lessons yet.</li>';
+    list.innerHTML = welcome
+      ? '<li class="empty">Your course is set up. The first lesson takes a few minutes to ' +
+        "make; follow the show above in your podcast app and it'll arrive there, and " +
+        "here.</li>"
+      : '<li class="empty">No lessons yet.</li>';
     return;
   }
   for (const l of data.lessons) {
@@ -853,5 +880,8 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
 }
 
-// The emailed link (/auth/link?t=…) signs in first; every other page loads its list.
-if (linkSignIn) finishLink(); else start();
+// The emailed link (/auth/link?t=…) signs in first; /new sets up a course (intake.js);
+// every other page loads its list.
+if (linkSignIn) finishLink();
+else if (intakePage) scriptsReady.then(() => Intake.start());
+else start();

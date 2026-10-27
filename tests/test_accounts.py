@@ -530,9 +530,17 @@ def test_join_page_and_invite_sign_up_through_the_api(site):
     assert body["sent"]
     _, body, cookies = req("POST", "/auth/link", {"t": token_of(mail.sent[-1]["link"])})
     _, me, _ = req("GET", "/me", cookie=cookies[0].split(";")[0])
-    assert me == {"email": "learner@example.com", "courses": [], "can_create": True, "via": "cookie"}
-    # Course creation is on for invited accounts, and stubbed until the in-app intake.
-    assert req("POST", "/courses", {}, cookie=cookies[0].split(";")[0])[0] == 501
+    assert me == {
+        "email": "learner@example.com",
+        "courses": [],
+        "can_create": True,
+        "via": "cookie",
+        "can_start": True,
+        "intake": None,
+    }
+    # Course creation is on for invited accounts: through the in-app intake (/intake).
+    status, body, _ = req("GET", "/intake", cookie=cookies[0].split(";")[0])
+    assert status == 200 and body["can_start"] and body["intake"] is None
 
 
 def test_page_settings_name_the_sign_in(site, monkeypatch):

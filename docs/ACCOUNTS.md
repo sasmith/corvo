@@ -73,9 +73,10 @@ corvo invite revoke <id>
 
 The link is `https://heycorvo.com/join/<code>`. The invitee opens it and enters their email.
 They get the sign-in email, and signing in **creates the account**. The account is marked
-with the invite it came from, and course creation is turned on for it, though it's a stub
-until the in-app intake. Each use makes one account (an atomic counter), and an invite
-with `--email` works only for that address. There is no other way to sign up.
+with the invite it came from, and course creation is turned on for it: its course list
+offers **Set up your course**, the in-app intake (below). Each use makes one account (an
+atomic counter), and an invite with `--email` works only for that address. There is no
+other way to sign up.
 
 ### SES sandbox (production access denied; see DOMAIN.md)
 
@@ -94,6 +95,55 @@ by itself once AWS grants production access.
 - Sign-in mail goes only to verified addresses. One invite use can have at most 3
   addresses waiting, so a link can't be used to send AWS mail to many people.
 - The daily cap (100) is kept under the sandbox's 200.
+
+## Setting up a course in the app (the intake)
+
+A signed-in account with course creation opens `/new` (the course list links it): a chat
+that finds the learner's goals and level, then the proposal as a form, then **Start**.
+The code is `src/corvo/intake/web.py` (the conversation engine is `intake/engine.py`, the
+same one `corvo intake` uses); the routes are `/intake…` in `aws_lambda.api`.
+
+| step | what happens |
+|---|---|
+| `POST /intake {lang, name?}` | one active intake per account (`USER.intake`); the opening message |
+| `POST /intake/<id>/turn {text}` | one model call per reply; a listen/respond probe's clip is made in the same request and served at `/intake/<id>/audio/<n>` |
+| `POST /intake/<id>/propose` | after ~20 replies or ~10 probes, or when the learner taps "Finish now" |
+| `POST /intake/<id>/accept {proposal}` | the edited proposal (validated) becomes a course |
+| `POST /intake/<id>/abandon` | "Start over" |
+
+- **State:** DynamoDB `INTAKE#<id>` (who, status, turns, probes, cost, course) and
+  storage `intakes/<id>/session.json` (`IntakeSession.to_dict()` plus every call's usage)
+  and `intakes/<id>/P<n>.mp3`. A step holds the intake (`busy_until`) so a double tap
+  can't run two model calls; if the connection drops (CloudFront gives up after 60 s,
+  the Lambda after 90 s), the page polls `GET /intake/<id>` until it's done.
+- **Money:** before every model call, the account's monthly cap and the total cap are
+  checked (`spend.account_verdict`). An intake's cost counts toward its account until
+  Start; then the same usage goes into the course's `cost.jsonl` (lesson "intake").
+  Over a cap the page says so (402) and Alex gets the usual one alert.
+- **Start** writes `courses/<name>/course.toml` to storage, with a private
+  `feeds/<random>` prefix served at `https://heycorvo.com/feeds/…`, `[schedule] enabled`,
+  and the form's `[lesson]`, `[schedule]` and `[review]`; marks the known grammar and
+  words and queues the topics in the course state; saves the transcript as
+  `courses/<name>/intake/<stamp>.json`; records the account as owner (`COURSE#<name>`,
+  source "app") and adds the course to its list; and queues the first lesson. The page
+  goes to the course with its podcast links open. Course names are
+  `<email name>-<lang>` (`-2`, `-3`, … if taken).
+- **App courses on AWS:** their `course.toml` isn't in the image. The Lambdas copy it from
+  storage when they need it (`aws_lambda.course_cfg`, re-read at most once a minute), and
+  the dispatcher lists them from the `COURSE#` items.
+- **Limits:** `[accounts] max_courses` (default 2) courses per account (the admin has
+  none; `corvo accounts max-courses <email> <n>` overrides it for one account); an intake
+  untouched for `intake_idle_hours` (24) stops blocking a new one.
+
+```sh
+corvo cloud intakes [--email x]          # recent intakes: replies, probes, cost, outcome
+corvo cloud intakes --show <id>          # the conversation, probes and proposal
+corvo cloud intakes --delete <id>        # drop an intake's record and files
+corvo cloud delete-course <name> --yes   # an app-made course: storage, feed, owner, lists
+```
+
+Tests: `tests/test_intake_web.py` (a scripted model drives a whole intake through the API,
+Start makes the course, and a worker makes its first lesson into its feed).
 
 ## Accounts
 

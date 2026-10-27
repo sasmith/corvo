@@ -17,7 +17,7 @@ const SHELL = "comenius-shell-" + VERSION;
 const AUDIO = "comenius-audio-v1";
 const AUDIO_KEEP = 800;  // clips; the oldest go first (a clip is ~20-60 kB)
 const ASSETS = [
-  "/", "/app.js", "/review.js", "/ts-fsrs.js", "/manifest.webmanifest",
+  "/", "/app.js", "/intake.js", "/review.js", "/ts-fsrs.js", "/manifest.webmanifest",
   "/apple-touch-icon.png", "/icons/icon-192.png", "/icons/icon-512.png",
 ];
 
@@ -47,7 +47,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
-    if (req.mode === "navigate" && (url.pathname === "/" || url.pathname.startsWith("/c/"))) {
+    const page = url.pathname === "/" || url.pathname === "/new" || url.pathname.startsWith("/c/");
+    if (req.mode === "navigate" && page) {
       event.respondWith(shell("/", req));
     } else if (ASSETS.includes(url.pathname)) {
       event.respondWith(shell(url.pathname, req));

@@ -5,8 +5,11 @@ Every item has a string partition key `pk` and sort key `sk`; items that expire 
 check expiry themselves, since TTL deletion can lag by hours).
 
     pk                         sk        what
-    USER#<email>               USER      an account: courses, invite, cap_usd, sessions_after
-    COURSE#<name>              COURSE    the course's owner (an account email)
+    USER#<email>               USER      an account: courses, invite, cap_usd, sessions_after,
+                                         intake (its active in-app intake)
+    COURSE#<name>              COURSE    the course's owner (an account email); source "app"
+                                         for a course the in-app intake made
+    INTAKE#<id>                INTAKE    an in-app intake: who, status, cost (intake/web.py)
     INVITE#<id>                INVITE    an invite: uses, used, expires, email, note, revoked
     LINK#<sha256(token)>       LINK      a pending sign-in by link (single use, 15 minutes)
     CODE#<email>               CODE      the same sign-in's 6-digit code (latest one only)
@@ -212,18 +215,180 @@ class Accounts:
 
     # -- course owners ------------------------------------------------------------------
 
-    def set_owner(self, course: str, email: str) -> None:
-        self.table.put_item(
-            Item={
-                "pk": f"COURSE#{course}",
-                "sk": "COURSE",
-                "course": course,
-                "owner": normalize_email(email),
-            }
-        )
+    def set_owner(self, course: str, email: str, source: str | None = None) -> None:
+        """Record who owns a course. source="app": made by the in-app intake (its
+        course.toml is in storage, not bundled in the image)."""
+        item: dict[str, Any] = {
+            "pk": f"COURSE#{course}",
+            "sk": "COURSE",
+            "course": course,
+            "owner": normalize_email(email),
+        }
+        if source:
+            item["source"] = source
+            item["created"] = self._clock()
+        self.table.put_item(Item=item)
 
     def owners(self) -> dict[str, str]:
         return {i["course"]: i["owner"] for i in self._scan("COURSE#")}
+
+    def course_items(self) -> list[dict[str, Any]]:
+        return sorted(self._scan("COURSE#"), key=lambda i: i["course"])
+
+    def app_courses(self) -> list[str]:
+        """Courses made in the app (their course.toml is in storage)."""
+        return [i["course"] for i in self.course_items() if i.get("source") == "app"]
+
+    def owned(self, email: str) -> list[str]:
+        email = normalize_email(email)
+        return sorted(c for c, owner in self.owners().items() if owner == email)
+
+    def delete_course(self, course: str) -> None:
+        """Forget a course: its owner item, and it in every account's list."""
+        self.table.delete_item(Key={"pk": f"COURSE#{course}", "sk": "COURSE"})
+        for u in self.users():
+            if course in u.get("courses", []):
+                self.set_user_field(u["email"], "courses", [c for c in u["courses"] if c != course])
+
+    def add_course(self, email: str, course: str) -> None:
+        """Let an account open `course` (its list of courses)."""
+        user = self.user(email)
+        if user is None:
+            raise ValueError(f"no account {email}")
+        courses = sorted(set(user.get("courses", [])) | {course})
+        self.set_user_field(email, "courses", courses)
+
+    # -- in-app intakes (intake/web.py) --------------------------------------------------
+    #
+    # INTAKE#<id> / INTAKE: email, lang, learner, status, created, updated, turns,
+    # probes, cost_usd, course, busy_until, error. An account's `intake` (and
+    # `intake_at`) names its active one: at most one at a time.
+
+    def start_intake(
+        self, email: str, intake_id: str, fields: dict[str, Any], stale_after: int
+    ) -> str | None:
+        """Make an intake the account's active one. None if done; else the id of the
+        active one already there (one touched in the last `stale_after` seconds)."""
+        email = normalize_email(email)
+        now = self._clock()
+        try:
+            self.table.update_item(
+                Key={"pk": f"USER#{email}", "sk": "USER"},
+                UpdateExpression="SET intake = :id, intake_at = :now",
+                ConditionExpression="attribute_exists(pk) AND (attribute_not_exists(intake) "
+                "OR intake_at < :stale)",
+                ExpressionAttributeValues={
+                    ":id": intake_id,
+                    ":now": now,
+                    ":stale": now - stale_after,
+                },
+            )
+        except Exception as e:
+            if not self._failed(e):
+                raise
+            user = self.user(email) or {}
+            return user.get("intake") or "?"
+        self.table.put_item(
+            Item=_dyn(
+                {
+                    "pk": f"INTAKE#{intake_id}",
+                    "sk": "INTAKE",
+                    "id": intake_id,
+                    "email": email,
+                    "created": now,
+                    "updated": now,
+                    "status": "chatting",
+                    "turns": 0,
+                    "probes": 0,
+                    "cost_usd": 0.0,
+                    "busy_until": 0,
+                    **fields,
+                }
+            )
+        )
+        return None
+
+    def active_intake(self, email: str) -> str | None:
+        user = self.user(email) or {}
+        return user.get("intake")
+
+    def touch_active(self, email: str, intake_id: str) -> None:
+        try:
+            self.table.update_item(
+                Key={"pk": f"USER#{normalize_email(email)}", "sk": "USER"},
+                UpdateExpression="SET intake_at = :now",
+                ConditionExpression="intake = :id",
+                ExpressionAttributeValues={":now": self._clock(), ":id": intake_id},
+            )
+        except Exception as e:
+            if not self._failed(e):
+                raise
+
+    def end_intake(self, email: str, intake_id: str) -> None:
+        """The account has no active intake (if `intake_id` was it)."""
+        try:
+            self.table.update_item(
+                Key={"pk": f"USER#{normalize_email(email)}", "sk": "USER"},
+                UpdateExpression="REMOVE intake, intake_at",
+                ConditionExpression="intake = :id",
+                ExpressionAttributeValues={":id": intake_id},
+            )
+        except Exception as e:
+            if not self._failed(e):
+                raise
+
+    def intake(self, intake_id: str) -> dict[str, Any] | None:
+        return self._get(f"INTAKE#{intake_id}", "INTAKE")
+
+    def intakes(self, email: str | None = None) -> list[dict[str, Any]]:
+        found = [i for i in self._scan("INTAKE#") if email is None or i["email"] == email]
+        return sorted(found, key=lambda i: i["created"], reverse=True)
+
+    def claim_intake(self, intake_id: str, seconds: int) -> bool:
+        """Mark the intake busy for up to `seconds` (one request at a time works on it).
+        False if another request has it."""
+        now = self._clock()
+        try:
+            self.table.update_item(
+                Key={"pk": f"INTAKE#{intake_id}", "sk": "INTAKE"},
+                UpdateExpression="SET busy_until = :until",
+                ConditionExpression="attribute_exists(pk) AND busy_until < :now",
+                ExpressionAttributeValues={":until": now + seconds, ":now": now},
+            )
+        except Exception as e:
+            if self._failed(e):
+                return False
+            raise
+        return True
+
+    def update_intake(self, intake_id: str, **fields: Any) -> None:
+        """Set fields (and `updated`); busy_until=0 releases the claim."""
+        fields = {**fields, "updated": self._clock()}
+        names = {f"#{k}": k for k in fields}
+        values = {f":{k}": _dyn(v) for k, v in fields.items()}
+        self.table.update_item(
+            Key={"pk": f"INTAKE#{intake_id}", "sk": "INTAKE"},
+            UpdateExpression="SET " + ", ".join(f"#{k} = :{k}" for k in fields),
+            ExpressionAttributeNames=names,
+            ExpressionAttributeValues=values,
+        )
+
+    def delete_intake(self, intake_id: str) -> None:
+        self.table.delete_item(Key={"pk": f"INTAKE#{intake_id}", "sk": "INTAKE"})
+
+    def intake_spend(self, month: str) -> dict[str, float]:
+        """What intakes started in `month` (YYYY-MM, UTC) and not turned into a course
+        have cost, per account. An accepted intake's cost is in its course's cost log."""
+        from datetime import UTC, datetime
+
+        out: dict[str, float] = {}
+        for i in self._scan("INTAKE#"):
+            if i.get("status") == "accepted":
+                continue
+            if datetime.fromtimestamp(i["created"], UTC).strftime("%Y-%m") != month:
+                continue
+            out[i["email"]] = out.get(i["email"], 0.0) + float(i.get("cost_usd") or 0)
+        return out
 
     # -- invites -------------------------------------------------------------------------
 

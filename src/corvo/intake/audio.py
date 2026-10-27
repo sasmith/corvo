@@ -64,3 +64,29 @@ class ProbeAudio:
     @property
     def characters(self) -> dict[str, int]:
         return self.cache.characters
+
+
+class ClipAudio:
+    """Probe clips for the web app (intake/web.py): an MP3 to send to the page. The
+    TTS cache is shared with the lessons (`remote`, the S3 tts/ prefix), so a clip
+    made once costs nothing again."""
+
+    def __init__(self, cfg: Config, remote=None) -> None:
+        self.voice = probe_voice(cfg)
+        self.cache = ClipCache(cfg.tts, {ROLE: self.voice}, remote=remote)
+        self.lang = cfg.lang
+
+    def mp3(self, text: str) -> bytes:
+        import tempfile
+
+        from ..audio import clip_to_mp3
+
+        wav = self.cache.clip(ROLE, self.lang, text, rate=0.9)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "probe.mp3"
+            clip_to_mp3(wav, out, bitrate="64k")
+            return out.read_bytes()
+
+    @property
+    def characters(self) -> dict[str, int]:
+        return self.cache.characters

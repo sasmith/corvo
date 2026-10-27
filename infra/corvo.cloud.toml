@@ -97,3 +97,5 @@ admin_email = "admin@example.com"
 per_email_per_hour = 5
 per_ip_per_hour = 20
 sends_per_day = 100
+max_courses = 2            # courses an account may make in the app (`own max_courses` overrides)
+intake_idle_hours = 24     # an untouched in-app intake stops blocking a new one

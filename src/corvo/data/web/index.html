@@ -119,6 +119,95 @@
   #rv-controls .g3 { background: #2f7d4f; } #rv-controls .g4 { background: #2f6fd6; }
   #rv-sync { text-align: center; font-size: 13px; color: var(--muted); min-height: 1.2em; padding-bottom: 4px; }
   .kbd { display: none; } @media (hover: hover) and (pointer: fine) { .kbd { display: inline; } }
+  /* setting up a course (intake.js) */
+  li.course.setup a { color: var(--accent); }
+  li.course.setup .meta { margin: 0 0 4px; }
+  #intake { padding: 0 12px 32px; max-width: 640px; margin: 0 auto; }
+  #intake form { margin: 12px 0; }
+  #intake .lead { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
+  #intake .choices { display: grid; gap: 8px; margin: 6px 0 14px; }
+  #intake label.choice { display: flex; gap: 10px; align-items: center; font-weight: 400;
+                         margin: 0; padding: 10px 12px; border: 1px solid var(--line);
+                         border-radius: 10px; background: var(--bg); }
+  #intake label.choice input { width: auto; margin: 0; }
+  #intake button.link { display: block; margin: 10px auto 0; background: none; border: 0;
+                        color: var(--accent); font-size: 15px; padding: 6px; width: auto; }
+  #intake .progress { margin: 10px 2px 8px; }
+  #intake .phase { font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+  #intake .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  #intake .fill { height: 100%; background: var(--accent); transition: width .4s; }
+  #intake .chat { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+  #intake .msg { max-width: 85%; padding: 10px 13px; border-radius: 16px; white-space: pre-wrap;
+                 font-size: 16px; }
+  #intake .msg.agent { align-self: flex-start; background: var(--card); border: 1px solid var(--line);
+                       border-bottom-left-radius: 5px; }
+  #intake .msg.learner { align-self: flex-end; background: var(--accent); color: #fff;
+                         border-bottom-right-radius: 5px; }
+  #intake .msg.typing { color: var(--muted); font-style: italic; }
+  #intake .working { text-align: center; color: var(--muted); padding: 20px 8px; }
+  #intake .probe { background: var(--card); border: 2px solid var(--accent); border-radius: 14px;
+                   padding: 14px; margin: 8px 0; text-align: center; }
+  #intake .probe .ask { font-weight: 600; margin-bottom: 8px; }
+  #intake .probe .english { font-size: 22px; margin: 6px 0; }
+  #intake .probe .target { font-size: 22px; margin: 8px 0 0; }
+  #intake .probe .hint, #intake .hint { color: var(--muted); font-size: 14px; }
+  #intake .probe .play { font-size: 18px; font-weight: 600; padding: 12px 26px; border-radius: 999px;
+                         border: 0; background: var(--accent); color: #fff; }
+  #intake form.answer { padding: 10px; }
+  #intake .row { display: flex; gap: 8px; align-items: flex-end; }
+  #intake textarea { flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: 10px 12px;
+                     border-radius: 10px; border: 1px solid var(--line); background: var(--bg);
+                     color: var(--ink); resize: vertical; }
+  #intake form.answer .row button { width: auto; margin: 0; padding: 11px 16px; }
+  #intake .retry { display: block; margin: 16px auto; padding: 11px 22px; border: 0;
+                   border-radius: 10px; background: var(--accent); color: #fff; font-size: 17px; }
+  #intake .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+                  padding: 14px; margin: 12px 0; }
+  #intake form.plan { background: none; border: 0; padding: 0; }
+  #intake .card h2 { font-size: 18px; margin: 0 0 8px; }
+  #intake .why p { margin: 6px 0; }
+  #intake .why .rationale { color: var(--muted); font-size: 15px; }
+  #intake input[type=range] { width: 100%; padding: 0; border: 0; background: none; }
+  #intake .ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; }
+  #intake .here { margin: 10px 0 4px; }
+  #intake .here .pick { font-size: 14px; color: var(--accent); font-weight: 600; }
+  #intake .here .title { font-size: 19px; font-weight: 600; margin: 2px 0; }
+  #intake .here .desc { font-size: 15px; }
+  #intake .here .example { font-size: 15px; color: var(--muted); font-style: italic; margin-top: 4px; }
+  #intake ol.steps { list-style: none; margin: 10px 0 0; padding: 0; }
+  #intake ol.steps li { background: none; border: 0; border-top: 1px solid var(--line); margin: 0;
+                        border-radius: 0; padding: 7px 2px; display: flex; gap: 8px; font-size: 15px;
+                        align-items: baseline; cursor: pointer; }
+  #intake ol.steps li.known { color: var(--muted); }
+  #intake ol.steps li.start { font-weight: 600; }
+  #intake ol.steps li.note { color: var(--muted); font-size: 14px; cursor: default; }
+  #intake ol.steps .mark { width: 1.2em; text-align: center; color: var(--accent); }
+  #intake .badge { margin-left: auto; font-size: 12px; color: var(--accent); white-space: nowrap;
+                   border: 1px solid var(--accent); border-radius: 999px; padding: 1px 8px; }
+  #intake .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }
+  #intake .chip { display: inline-flex; align-items: center; gap: 4px; padding: 6px 6px 6px 12px;
+                  border-radius: 999px; background: var(--bg); border: 1px solid var(--line);
+                  font-size: 15px; }
+  #intake .chip .x { border: 0; background: none; color: var(--muted); font-size: 18px; width: auto;
+                     margin: 0; padding: 0 6px; }
+  #intake .card input:not([type]), #intake .card input[type=number], #intake select {
+    font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  #intake .card .row input { flex: 1; min-width: 0; }
+  #intake button.small { width: auto; margin: 0; padding: 8px 14px; font-size: 15px; border: 0;
+                         border-radius: 10px; background: var(--accent); color: #fff; }
+  #intake .toggle-row, #intake .select-row { display: flex; justify-content: space-between;
+                        align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line);
+                        font-weight: 400; margin: 0; }
+  #intake .toggle-row input { width: 22px; height: 22px; flex: none; }
+  #intake label.inline { font-weight: 400; display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+  #intake label.inline input { width: 80px; }
+  #intake .label { margin: 10px 0 0; font-size: 15px; }
+  #intake button.start { display: block; width: 100%; font-size: 19px; font-weight: 600; padding: 15px;
+                         border: 0; border-radius: 14px; background: var(--accent); color: #fff;
+                         margin-top: 16px; }
+  #intake button.start:disabled { opacity: .6; }
+  #intake .center { text-align: center; }
 </style>
 </head>
 <body>
@@ -164,6 +253,7 @@
     link. It's private: anyone with it can listen.</p>
 </details>
 <ul id="list"></ul>
+<section id="intake" hidden></section>
 <section id="review" hidden>
   <div id="rv-top">
     <button id="rv-done" type="button">‹ Done</button>
@@ -175,6 +265,7 @@
 </section>
 <script>const AUTH = /*AUTH*/null;  // {signin, turnstile}, filled in by the server</script>
 <script src="/app.js" defer></script>
+<script src="/intake.js" defer></script>
 <script src="/ts-fsrs.js" defer></script>
 <script src="/review.js" defer></script>
 </body>

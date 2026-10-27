@@ -286,6 +286,20 @@ def accounts_signout(
     typer.echo(f"Signed {email} out everywhere.")
 
 
+@accounts_app.command("max-courses")
+def accounts_max_courses(
+    email: Annotated[str, typer.Argument(help="The account.")],
+    n: Annotated[str, typer.Argument(help="Courses it may make in the app, or 'default'.")],
+    table: TableOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Let one account own more (or fewer) courses than [accounts] max_courses."""
+    _, _, acc = _accounts(config, table)
+    value = None if n == "default" else int(n)
+    acc.set_user_field(email, "max_courses", value)
+    typer.echo(f"{email}: {'the default number of' if value is None else value} course(s)")
+
+
 @accounts_app.command("unsuppress")
 def accounts_unsuppress(
     email: Annotated[str, typer.Argument(help="An address that bounced or complained.")],
@@ -369,14 +383,15 @@ app.add_typer(spend_app, name="spend")
 
 def spend_lines(cfg, store, acc, month: str | None = None, course: str | None = None) -> list[str]:
     """The report `corvo spend` prints (and `cloud status` with `course`)."""
-    from .spend import owners_or_default, read_spend, verdict
+    from .spend import month_of, owners_or_default, read_spend, verdict
 
     settings = _cloud_settings(cfg)
     caps = SpendConfig.model_validate(settings.get("spend", {}))
     admin = AccountsConfig.model_validate(settings.get("accounts", {})).admin_email
     names = _known_courses(cfg, store)
     owners = owners_or_default(acc.owners() if acc else {}, names, admin)
-    spend = read_spend(store, names, owners, month)
+    month = month or month_of()
+    spend = read_spend(store, names, owners, month, acc.intake_spend(month) if acc else {})
     users = {u["email"]: u for u in acc.users()} if acc else {}
 
     def cap_of(email: str) -> float:
@@ -404,6 +419,12 @@ def spend_lines(cfg, store, acc, month: str | None = None, course: str | None = 
             f"${k['tts']:.2f})  owner {owners.get(name, '-')}"
         )
     lines.append("Accounts:")
+    if spend.intakes:
+        lines.append(
+            "  (including in-app intakes not yet made into a course: "
+            + ", ".join(f"{e} ${u:.2f}" for e, u in sorted(spend.intakes.items()))
+            + ")"
+        )
     for email, usd in sorted(spend.by_account().items()):
         cap = cap_of(email)
         flag = "  CAPPED" if usd >= cap else ""
@@ -446,3 +467,126 @@ def spend_cap(
     value = None if usd == "default" else float(usd)
     acc.set_user_field(email, "cap_usd", value)
     typer.echo(f"{email}: cap {'default' if value is None else f'${value:.2f}'} a month")
+
+
+# -- in-app intakes and the courses they make (intake/web.py) ---------------------------
+
+from .cli import cloud_app  # noqa: E402
+
+
+@cloud_app.command("intakes")
+def cloud_intakes(
+    email: Annotated[str | None, typer.Option(help="Only this account's.")] = None,
+    limit: Annotated[int, typer.Option(help="How many, newest first.")] = 20,
+    show: Annotated[
+        str | None, typer.Option(help="Print one intake's conversation and proposal.")
+    ] = None,
+    delete: Annotated[
+        str | None, typer.Option(help="Delete one intake's record and files (not its course).")
+    ] = None,
+    table: TableOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Recent in-app intakes: who, when, how far they got, what they cost, and the course
+    they made. Each course keeps its transcript at courses/<course>/intake/<stamp>.json."""
+    import json
+
+    from .intake.web import session_key
+
+    _, store, acc = _accounts(config, table)
+    if delete:
+        item = acc.intake(delete)
+        if item is None:
+            typer.echo(f"No intake {delete}.")
+            raise typer.Exit(1)
+        for key in store.keys(f"intakes/{delete}/"):
+            store.delete(key)
+        acc.end_intake(item["email"], delete)
+        acc.delete_intake(delete)
+        typer.echo(f"Deleted intake {delete} ({item['email']}).")
+        return
+    if show:
+        data = store.get(session_key(show))
+        if data is None:
+            typer.echo(f"No intake {show}.")
+            raise typer.Exit(1)
+        record = json.loads(data)
+        for m in record.get("messages", []):
+            who = {"agent": "Corvo", "learner": "Learner", "operator": "Alex"}[m["role"]]
+            tag = f" [P{m['probe']}]" if m.get("probe") else ""
+            typer.echo(f"{who}{tag}: {m['text']}")
+        for p in record.get("probes", []):
+            typer.echo(
+                f"  P{p['n']} {p['kind']:<7} {p['point_id']:<32} {p.get('verdict') or '-':<8} "
+                f"{p['text']!r} -> {p.get('answer')!r}"
+            )
+        if record.get("proposal"):
+            typer.echo(json.dumps(record["proposal"], indent=1, ensure_ascii=False))
+        return
+    items = acc.intakes(email)[:limit]
+    if not items:
+        typer.echo("No intakes.")
+        return
+    owners = acc.owners()
+    total = 0.0
+    for i in items:
+        cost = float(i.get("cost_usd") or 0)
+        total += cost
+        outcome = i.get("status", "?")
+        if i.get("course"):
+            outcome += f" -> {i['course']}" + ("" if i["course"] in owners else " (deleted)")
+        if i.get("error"):
+            outcome += f"; last error: {i['error'][:80]}"
+        typer.echo(
+            f"{_when(i['created'])}  {i['id']}  {i['email']:28} {i.get('lang', '?'):3} "
+            f"{int(i.get('turns', 0)):2} replies {int(i.get('probes', 0)):2} probes  "
+            f"${cost:5.2f}  {outcome}"
+        )
+    typer.echo(f"{len(items)} intake(s), ${total:.2f} in all.")
+
+
+@cloud_app.command("delete-course")
+def cloud_delete_course(
+    name: Annotated[str, typer.Argument(help="A course made in the app.")],
+    yes: Annotated[bool, typer.Option("--yes", help="Really delete it.")] = False,
+    table: TableOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Delete a course made in the app: its files in storage (state, lessons, cost log,
+    transcript), its podcast feed, its owner, and it from every account's list."""
+    import tomllib
+
+    import boto3
+
+    cfg, store, acc = _accounts(config, table)
+    item = next((i for i in acc.course_items() if i["course"] == name), None)
+    if item is None or item.get("source") != "app":
+        typer.echo(f"{name} isn't a course made in the app; delete it by hand if you mean it.")
+        raise typer.Exit(1)
+    keys = store.keys(f"courses/{name}/")
+    toml = store.get(f"courses/{name}/{COURSE_FILE}")
+    feed = tomllib.loads(toml.decode()).get("feed", {}) if toml else {}
+    bucket = feed.get("bucket") or (cfg.storage.url or "").removeprefix("s3://").split("/")[0]
+    prefix = (feed.get("prefix") or "").strip("/")
+    s3 = boto3.client("s3", region_name=feed.get("region") or cfg.storage.region)
+    feed_keys: list[str] = []
+    if bucket and prefix.startswith("feeds/"):
+        for page in s3.get_paginator("list_objects_v2").paginate(
+            Bucket=bucket, Prefix=prefix + "/"
+        ):
+            feed_keys += [o["Key"] for o in page.get("Contents", [])]
+    typer.echo(
+        f"{name} (owner {item['owner']}): {len(keys)} file(s) in storage, "
+        f"{len(feed_keys)} in its feed s3://{bucket}/{prefix}/"
+    )
+    if not yes:
+        typer.echo("Nothing deleted; add --yes.")
+        return
+    for key in keys:
+        store.delete(key)
+    for i in range(0, len(feed_keys), 1000):
+        s3.delete_objects(
+            Bucket=bucket, Delete={"Objects": [{"Key": k} for k in feed_keys[i : i + 1000]]}
+        )
+    acc.delete_course(name)
+    typer.echo(f"Deleted {name}. (Lambdas drop their copy of its course.toml within a minute.)")

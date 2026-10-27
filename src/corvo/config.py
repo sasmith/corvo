@@ -444,6 +444,14 @@ class AccountsConfig(BaseModel):
         "admin@example.com",
         description="Owns courses with no recorded owner, and gets spending-cap alerts.",
     )
+    max_courses: int = Field(
+        2,
+        description="Courses an account may own (the in-app intake checks it). An "
+        "account's own max_courses overrides it; the admin has no limit.",
+    )
+    intake_idle_hours: float = Field(
+        24, description="An in-app intake untouched this long no longer blocks a new one."
+    )
 
 
 COURSE_FILE = "course.toml"

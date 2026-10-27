@@ -208,8 +208,26 @@ text instead. While a probe is open, `/replay` plays it again, `/show` shows its
 (this is logged), `/propose` ends the conversation now, and `/quit` exits. A full intake
 on `claude-code` with Opus took about 17 model calls and 2 minutes. That was about 89k
 input tokens (almost all of it cached) and 7k output tokens, about $0.44 at API prices.
-The conversation engine (`corvo.intake.engine`) doesn't do any terminal I/O, so a
-web chat can reuse it.
+The conversation engine (`corvo.intake.engine`) doesn't do any terminal I/O; the web app
+uses it too (below).
+
+**In the app** (`https://heycorvo.com/new`, for accounts that may make courses): the
+same intake as a chat on the phone, one request per reply. Listen probes play a short
+clip from the voice pool (cached with the lessons' clips); say-it and respond answers are
+typed, or spoken with the keyboard's dictation. The proposal is a form: where to start
+(a slider over the syllabus, each step explained, Corvo's pick marked), topics, English
+help, pace, and flashcards. **Start** makes the course: `course.toml` in storage (the
+Lambdas read it from there), a private feed under `feeds/`, the state and transcript, the
+account as owner, and the first lesson queued. Limits: one intake at a time per account,
+`[accounts] max_courses` courses (default 2), and the account's monthly spending cap
+(each step checks it; an intake's cost counts toward the account). Details:
+`src/corvo/intake/web.py` and docs/ACCOUNTS.md.
+
+```sh
+corvo cloud intakes                     # recent ones: who, replies, probes, cost, course
+corvo cloud intakes --show <id>         # one conversation and its proposal
+corvo cloud delete-course <name> --yes  # a course made in the app, feed and all
+```
 
 `corvo cost` totals the course's `cost.jsonl`: LLM tokens per model (as the API, or
 Claude Code, reports them) and characters sent to each TTS provider (cache hits are free).

@@ -207,10 +207,16 @@ def existing_state(cfg: Config) -> tuple[set[str], set[str], set[str], int]:
 
 
 def plan_setup(
-    shared: dict[str, Any], course: str, lang: str, proposal: Proposal, stamp: str | None = None
+    shared: dict[str, Any],
+    course: str,
+    lang: str,
+    proposal: Proposal,
+    stamp: str | None = None,
+    template: str | None = None,
 ) -> SetupPlan:
     """Everything accepting `proposal` would do. Reads the course (and its state, via
-    storage if configured) but writes nothing."""
+    storage if configured) but writes nothing. A new course starts from `template`
+    (a course.toml; default: courses.course_toml with a random feed prefix)."""
     courses_dir = Path(shared.get("courses_dir", "courses"))
     path = course_root(courses_dir, course) / COURSE_FILE
     stamp = stamp or datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
@@ -226,7 +232,7 @@ def plan_setup(
         old = None
         known_grammar, known_words, queued = set(), set(), set()
         title = f"Corvo: {get_language(lang).name} ({course})"
-        text = course_toml(lang, title, secrets.token_urlsafe(16))
+        text = template or course_toml(lang, title, secrets.token_urlsafe(16))
         notes.append(f"New course: {path} will be created.")
 
     assert text is not None

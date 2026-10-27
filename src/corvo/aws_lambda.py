@@ -106,14 +106,36 @@ def shared() -> dict[str, Any]:
 
 
 def course_cfg(name: str) -> Config:
+    _app_course(name)
     return course_config(shared(), name)
+
+
+def _app_course(name: str) -> None:
+    """A course made in the app (intake/web.py) has its course.toml in storage, not in
+    the image: copy it into the working courses/ (re-read at most once a minute)."""
+    from .config import COURSE_NAME
+
+    if not COURSE_NAME.fullmatch(name) or (BUNDLE / "courses" / name / COURSE_FILE).exists():
+        return
+    data = shared()
+
+    def read() -> bytes | None:
+        store = _shared_store()
+        return store.get(f"courses/{name}/{COURSE_FILE}") if store else None
+
+    text = _memoized(f"course-toml:{name}", read)
+    path = Path(data.get("courses_dir", "courses")) / name / COURSE_FILE
+    if text:
+        if not path.exists() or path.read_bytes() != text:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(text)
+    elif path.exists():
+        path.unlink()  # deleted (corvo cloud delete-course)
 
 
 def scheduled_courses() -> list[str]:
     data = shared()
-    found = Path(data.get("courses_dir", "courses")).glob(f"*/{COURSE_FILE}")
-    names = sorted(p.parent.name for p in found)
-    return [n for n in names if course_config(data, n).schedule.enabled]
+    return [n for n in all_courses() if course_config(data, n).schedule.enabled]
 
 
 def alert(subject: str, message: str) -> None:
@@ -169,7 +191,15 @@ def dispatch(event: dict[str, Any] | None = None, context: Any = None) -> dict[s
 
 
 def all_courses() -> list[str]:
+    """The bundled courses and the ones made in the app (fetched from storage)."""
     data = shared()
+    accounts = accounts_table()
+    if accounts is not None:
+        try:
+            for name in accounts.app_courses():
+                _app_course(name)
+        except Exception:
+            log.exception("listing the app's courses failed")
     found = Path(data.get("courses_dir", "courses")).glob(f"*/{COURSE_FILE}")
     return sorted(p.parent.name for p in found)
 
@@ -179,7 +209,7 @@ class SpendGuard:
 
     def __init__(self) -> None:
         from .config import AccountsConfig, SpendConfig
-        from .spend import owners_or_default, read_spend
+        from .spend import month_of, owners_or_default, read_spend
 
         data = shared()
         self.config = SpendConfig.model_validate(data.get("spend", {}))
@@ -189,7 +219,9 @@ class SpendGuard:
         owners = accounts.owners() if accounts else {}
         self.owners = owners_or_default(owners, names, self.admin)
         self.store = _shared_store()
-        self.spend = read_spend(self.store, names, self.owners)
+        month = month_of()
+        intakes = accounts.intake_spend(month) if accounts else {}
+        self.spend = read_spend(self.store, names, self.owners, month, intakes)
         self.caps: dict[str, float | None] = {}
         if accounts:
             for email in set(self.owners.values()):
@@ -345,6 +377,7 @@ JS = "text/javascript; charset=utf-8"
 # a version made from these files, so a deploy that changes any of them updates the app.
 STATIC = {
     "/app.js": ("app.js", JS),
+    "/intake.js": ("intake.js", JS),
     "/review.js": ("review.js", JS),
     "/ts-fsrs.js": ("ts-fsrs.js", JS),
     "/sw.js": ("sw.js", JS),
@@ -641,6 +674,168 @@ def _auth_api(
 ORIGIN_HEADER = "x-corvo-origin"  # infra/stack.py: CloudFront adds it to every page request
 
 
+# -- the in-app intake (intake/web.py) --------------------------------------------------
+
+_INTAKE = re.compile(
+    r"^/intake(?:/([A-Za-z0-9_-]{8,32})"
+    r"(?:/(turn|propose|accept|abandon|reveal|retry|audio/(\d{1,3})))?)?/?$"
+)
+
+
+def intake_backend(llm: Any) -> Any:
+    """The LLM for intakes: the API backend (tests swap this for a scripted one)."""
+    from .llm import make_backend
+
+    return make_backend(llm)
+
+
+def intake_audio(data: dict[str, Any], store: Any, lang: str) -> Any:
+    """Probe clips through the course voices' pool, with the shared TTS cache."""
+    from .intake.audio import ClipAudio
+
+    return ClipAudio(Config.model_validate({**data, "lang": lang}), remote=store)
+
+
+def _course_taken(name: str) -> bool:
+    from .config import COURSE_NAME
+
+    if not COURSE_NAME.fullmatch(name) or (BUNDLE / "courses" / name / COURSE_FILE).exists():
+        return True
+    accounts = accounts_table()
+    if accounts is not None and name in accounts.owners():
+        return True
+    store = _shared_store()
+    return bool(store) and any(
+        store.exists(f"courses/{name}/{f}") for f in (COURSE_FILE, "cost.jsonl", "status.json")
+    )
+
+
+def _account_verdict(email: str) -> Any:
+    """Whether an account is under its monthly cap (None if that can't be read: the
+    intake goes on, as lessons do, rather than stop over bookkeeping)."""
+    from .config import AccountsConfig, SpendConfig
+    from .spend import account_verdict, alert_once, month_of, owners_or_default, read_spend
+
+    try:
+        data = shared()
+        caps = SpendConfig.model_validate(data.get("spend", {}))
+        admin = AccountsConfig.model_validate(data.get("accounts", {})).admin_email
+        accounts = accounts_table()
+        store = _shared_store()
+        names = all_courses()
+        month = month_of()
+        owners = owners_or_default(accounts.owners(), names, admin)
+        spend = read_spend(store, names, owners, month, accounts.intake_spend(month))
+        v = account_verdict(spend, email, caps, (accounts.user(email) or {}).get("cap_usd"))
+        if not v.ok:
+            alert_once(store, v, month, alert)
+        return v
+    except Exception:
+        log.exception("reading this month's spend for %s failed", email)
+        return None
+
+
+def intake_service() -> Any:
+    from .config import LLMConfig
+    from .intake.web import IntakeService
+
+    data = shared()
+    llm = LLMConfig.model_validate(data.get("llm", {}))
+    store = _shared_store()
+    return IntakeService(
+        accounts=accounts_table(),
+        store=store,
+        shared=data,
+        backend=lambda: intake_backend(llm),
+        model=llm.model,
+        audio=lambda lang: intake_audio(data, store, lang),
+        queue_run=queue_run,
+        spend_ok=_account_verdict,
+        taken=_course_taken,
+        public_url=(env("PUBLIC_URL") or "").rstrip("/") or None,
+        feed_bucket=env("FEED_BUCKET"),
+        region=env("REGION"),
+    )
+
+
+def _intake_api(
+    method: str, path: str, event: dict[str, Any], headers: dict[str, str], given: str
+) -> dict[str, Any]:
+    """GET  /intake                      {intake (the active one, or null), can_start,
+                                          languages}
+    POST /intake                      {lang, name?}: start one; the first message
+    GET  /intake/<id>                 the conversation so far (and the proposal)
+    POST /intake/<id>/turn            {text}: the learner's reply; the next message
+    POST /intake/<id>/reveal          show the pending listen/respond probe's text
+    POST /intake/<id>/retry           ask again for an opening message that failed
+    POST /intake/<id>/propose         end the talk (if it isn't over) and make the proposal
+    POST /intake/<id>/accept          {proposal}: Start (makes the course)
+    POST /intake/<id>/abandon         drop it
+    GET  /intake/<id>/audio/<n>       probe n's clip (audio/mpeg)
+    """
+    from .intake.web import IntakeHTTPError
+
+    who = _who(event, headers, given)
+    user = who["user"]
+    if user is None:
+        why = who.get("why")
+        if not why or why == "signed out":
+            return _reply(401, {"error": "sign in first"})
+        return _reply(403, {"error": why})
+    if accounts_table() is None:
+        return _reply(404, {"error": "accounts aren't set up here"})
+    if who.get("via") == "cookie" and method != "GET" and not _same_origin(headers):
+        return _reply(403, {"error": "wrong origin"})
+    m = _INTAKE.match(path)
+    if not m:
+        return _reply(404, {"error": "not found"})
+    intake_id, action, clip = m.groups()
+    svc = intake_service()
+    try:
+        body = _json_body(event) if method == "POST" else {}
+        if not isinstance(body, dict):
+            raise ValueError("expected a JSON object")
+    except ValueError:
+        return _reply(400, {"error": "expected JSON"})
+    try:
+        if intake_id is None:
+            if method == "GET":
+                out = svc.active(user)
+            elif method == "POST":
+                out = svc.start(user, body)
+            else:
+                return _reply(405, {"error": "method not allowed"})
+        elif clip is not None:
+            if method != "GET":
+                return _reply(405, {"error": "method not allowed"})
+            data = svc.audio_clip(user, intake_id, int(clip))
+            return _reply(200, data, "audio/mpeg", "private, max-age=86400")
+        elif action is None:
+            if method != "GET":
+                return _reply(405, {"error": "method not allowed"})
+            out = svc.view(user, intake_id)
+        elif method != "POST":
+            return _reply(405, {"error": "method not allowed"})
+        elif action == "turn":
+            out = svc.turn(user, intake_id, body)
+        elif action == "reveal":
+            out = svc.reveal(user, intake_id)
+        elif action == "retry":
+            out = svc.retry(user, intake_id)
+        elif action == "propose":
+            out = svc.propose(user, intake_id)
+        elif action == "accept":
+            out = svc.accept(user, intake_id, body)
+        else:
+            out = svc.abandon(user, intake_id)
+    except IntakeHTTPError as e:
+        return _reply(e.status, e.body)
+    reply = _reply(200, out)
+    if who.get("cookie"):
+        reply["cookies"] = [who["cookie"]]
+    return reply
+
+
 def _via_cdn(headers: dict[str, str]) -> bool:
     import hmac
 
@@ -681,8 +876,9 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     GET  /auth/link?t=<token>           the page, which signs in with the emailed link
     POST /auth/start|link|verify|signout   email sign-in (signin.py)
     GET  /me                            {"email", "courses": [{"course", "title"}],
-                                         "can_create"}
-    POST /courses                       a new course (not yet: the in-app intake)
+                                         "can_create", "can_start", "intake"}
+    GET  /new                           the page, setting up a course (the intake)
+    /intake...                          the in-app intake (_intake_api, intake/web.py)
     GET  /courses/<course>/lessons      {"course", "title", "feed", "lessons"}: published
                                          lessons, newest first, with heard flags, from the
                                          course index (listened.py)
@@ -714,12 +910,14 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         return _page(headers)
     if path in STATIC and method == "GET":
         return _static(headers, path)
-    if method == "GET" and (path == "/auth/link" or _JOIN.match(path)):
+    if method == "GET" and (path in ("/auth/link", "/new") or _JOIN.match(path)):
         return _page(headers)
     if path.startswith("/auth/"):
         return _auth_api(
             method, path.removeprefix("/auth/").rstrip("/"), event, headers, _via_cdn(headers)
         )
+    if path.rstrip("/") == "/intake" or path.startswith("/intake/"):
+        return _intake_api(method, path, event, headers, given)
     if path.rstrip("/") in ("/me", "/courses"):
         who = _who(event, headers, given)
         user = who["user"]
@@ -733,10 +931,8 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         if path.rstrip("/") == "/courses":
             if method != "POST":
                 return _reply(405, {"error": "method not allowed"})
-            if not user.get("can_create"):
-                return _reply(403, {"error": "this account can't make courses"})
-            # The in-app intake (its own card) fills this in.
-            return _reply(501, {"error": "Setting up a course here is coming soon."})
+            # Courses are made by the in-app intake: POST /intake, then .../accept.
+            return _reply(404, {"error": "set up a course with POST /intake"})
         if method != "GET":
             return _reply(405, {"error": "method not allowed"})
         courses = []
@@ -746,15 +942,20 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
             except ConfigError:
                 continue  # in the map but not deployed (yet)
             courses.append({"course": name, "title": title})
-        reply = _api_get(
-            headers,
-            {
-                "email": user["email"],
-                "courses": courses,
-                "can_create": bool(user.get("can_create")),
-                "via": who.get("via"),
-            },
-        )
+        me: dict[str, Any] = {
+            "email": user["email"],
+            "courses": courses,
+            "can_create": bool(user.get("can_create")),
+            "via": who.get("via"),
+        }
+        if user.get("can_create"):
+            try:
+                acc = accounts_table()
+                me["can_start"] = intake_service().can_start(user)
+                me["intake"] = acc.active_intake(user["email"]) if acc else None
+            except Exception:
+                log.exception("reading intake state for /me failed")
+        reply = _api_get(headers, me)
         if who.get("cookie"):
             reply["cookies"] = [who["cookie"]]
         return reply

@@ -110,21 +110,26 @@ class Spend:
     month: str
     courses: dict[str, dict[str, float]] = field(default_factory=dict)  # course -> kind -> usd
     owners: dict[str, str] = field(default_factory=dict)  # course -> account email
+    # In-app intakes not (yet) turned into a course, per account (Accounts.intake_spend).
+    intakes: dict[str, float] = field(default_factory=dict)
 
     def course(self, name: str) -> float:
         return sum(self.courses.get(name, {}).values())
 
     def account(self, email: str) -> float:
-        return sum(self.course(c) for c, owner in self.owners.items() if owner == email)
+        own = sum(self.course(c) for c, owner in self.owners.items() if owner == email)
+        return own + self.intakes.get(email, 0.0)
 
     @property
     def total(self) -> float:
-        return sum(self.course(c) for c in self.courses)
+        return sum(self.course(c) for c in self.courses) + sum(self.intakes.values())
 
     def by_account(self) -> dict[str, float]:
         out: dict[str, float] = defaultdict(float)
         for c in self.courses:
             out[self.owners.get(c, "")] += self.course(c)
+        for email, usd in self.intakes.items():
+            out[email] += usd
         return dict(out)
 
 
@@ -133,9 +138,10 @@ def read_spend(
     courses: Iterable[str],
     owners: dict[str, str],
     month: str | None = None,
+    intakes: dict[str, float] | None = None,
 ) -> Spend:
     month = month or month_of()
-    spend = Spend(month, owners=dict(owners))
+    spend = Spend(month, owners=dict(owners), intakes=dict(intakes or {}))
     for name in sorted(set(courses) | set(owners)):
         spend.courses[name] = course_spend(parse_log(store.get(cost_log_key(name))), month)
     return spend
@@ -170,6 +176,19 @@ def verdict(
         if spent >= cap:
             return Verdict(False, "account", spent, cap, owner)
     return Verdict(True, owner=owner)
+
+
+def account_verdict(
+    spend: Spend, email: str, cfg: SpendConfig, account_cap: float | None = None
+) -> Verdict:
+    """Whether an account may spend more this month (an in-app intake has no course yet)."""
+    if spend.total >= cfg.total_monthly_usd:
+        return Verdict(False, "total", spend.total, cfg.total_monthly_usd)
+    cap = cfg.account_monthly_usd if account_cap is None else account_cap
+    spent = spend.account(email)
+    if spent >= cap:
+        return Verdict(False, "account", spent, cap, email)
+    return Verdict(True, owner=email)
 
 
 ALERTS = "spend/alerts"  # storage: one marker per month and scope, so Alex hears once

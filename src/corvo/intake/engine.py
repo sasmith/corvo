@@ -116,7 +116,15 @@ class IntakeError(RuntimeError):
 # -- prompts -------------------------------------------------------------------------
 
 
-def system_prompt(lang: str, learner: str) -> str:
+APP_NOTE = (
+    "The learner is on their own, in the app on their phone, typing or using the\n"
+    "keyboard's dictation (which may garble a word or two: don't hold that against\n"
+    "them). Keep every message to a sentence or two."
+)
+WITH_ALEX = "Alex, who runs the course, may be sitting with\nthe learner and reading along."
+
+
+def system_prompt(lang: str, learner: str, app: bool = False) -> str:
     lng = get_language(lang)
     syl = load_syllabus(lang)
     points = "\n".join(
@@ -125,12 +133,12 @@ def system_prompt(lang: str, learner: str) -> str:
     pinyin_note = (
         " (in characters; typed pinyin is matched automatically)" if lng.has_pinyin else ""
     )
+    who = APP_NOTE if app else WITH_ALEX
     return f"""\
 You run a short intake for {learner}, who is about to start audio {lng.name} lessons.
 The lessons are generated podcasts for listening while driving, walking or running: a
 dialog built up line by line for the learner to repeat out loud, then substitution
-and translation drills, then review. Alex, who runs the course, may be sitting with
-the learner and reading along. Be warm, plain and brief: one or two questions per
+and translation drills, then review. {who} Be warm, plain and brief: one or two questions per
 message, no lists, no lecturing.
 
 Part 1, in English (about 3-5 messages): find out their goals; past study (how much,
@@ -168,11 +176,17 @@ Syllabus ({lng.name}, {len(syl.points)} points, index. id [level] title):
 """
 
 
-def proposal_system(lang: str, learner: str) -> str:
+def proposal_system(lang: str, learner: str, app: bool = False) -> str:
     lng = get_language(lang)
+    who = (
+        "The learner sees it as a form and can adjust it before starting; write the\n"
+        'summary and rationale to them ("you"), plainly, without probe numbers.'
+        if app
+        else "Alex reviews it before anything is saved."
+    )
     return f"""\
 You turn an intake conversation into a course setup for {learner}'s audio {lng.name}
-lessons. Alex reviews it before anything is saved.
+lessons. {who}
 
 - known_grammar: syllabus ids they already know. Start from the engine's placement
   (points before the frontier, minus points probed wrong) and adjust with what they
@@ -217,8 +231,13 @@ class IntakeSession:
         limits: Limits | None = None,
         background: str = "",
         max_tokens: int = 4000,
+        app: bool = False,
     ) -> None:
         self.lang = lang
+        self.app = app  # the learner is alone in the web app (intake/web.py), not with Alex
+        # Make the proposal as soon as the talk ends. The web app turns this off so the
+        # proposal is a request of its own (each request is one Lambda call).
+        self.auto_propose = True
         self.backend = backend
         self.model = model
         self.learner = learner
@@ -391,7 +410,7 @@ class IntakeSession:
 
     def _ask_model(self, to_grade: Probe | None, final: bool) -> AgentReply:
         turns: list[Turn] = [("user", self._state_prompt(to_grade, final))]
-        system = system_prompt(self.lang, self.learner)
+        system = system_prompt(self.lang, self.learner, self.app)
         schema = AgentReply.model_json_schema()
         problem = ""
         for _ in range(3):
@@ -429,7 +448,8 @@ class IntakeSession:
         if final or reply.action == "propose" or (reply.action == "probe" and out_of_probes):
             self.messages.append(Message(role="agent", text=reply.message))
             self.done = True
-            self.propose()
+            if self.auto_propose:
+                self.propose()
             return AgentTurn(message=reply.message, done=True)
         probe = None
         if reply.action == "probe":
@@ -466,7 +486,7 @@ class IntakeSession:
             + "\n\nWrite the course proposal."
         )
         turns: list[Turn] = [("user", prompt)]
-        system = proposal_system(self.lang, self.learner)
+        system = proposal_system(self.lang, self.learner, self.app)
         schema = proposal_schema()
         problem = ""
         for _ in range(3):
@@ -491,6 +511,7 @@ class IntakeSession:
             "started_at": self.started_at,
             "limits": self.limits.model_dump(),
             "background": self.background,
+            "app": self.app,
             "messages": [m.model_dump() for m in self.messages],
             "probes": [p.model_dump() for p in self.probes],
             "placement": {
@@ -513,6 +534,7 @@ class IntakeSession:
             learner=data["learner"],
             limits=Limits(**data["limits"]),
             background=data.get("background", ""),
+            app=bool(data.get("app")),
         )
         s.started_at = data["started_at"]
         s.messages = [Message(**m) for m in data["messages"]]

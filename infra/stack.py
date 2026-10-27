@@ -308,8 +308,10 @@ class CorvoStack(Stack):
             "Web",
             code=lambda_.DockerImageCode.from_image_asset(**image, cmd=[f"{pkg}.aws_lambda.api"]),
             architecture=lambda_.Architecture.ARM_64,
-            memory_size=512,
-            timeout=Duration.seconds(20),
+            memory_size=1024,
+            # An intake step is a model call (a proposal can take ~30 s), and a probe's
+            # clip is synthesized in the same request (intake/web.py).
+            timeout=Duration.seconds(90),
             environment={
                 **env,
                 **env_vars(
@@ -326,6 +328,10 @@ class CorvoStack(Stack):
         queue.grant_send_messages(web)
         secret.grant_read(web)
         accounts.grant_read_write_data(web)
+        # The in-app intake speaks its listen probes through the voice pool.
+        web.add_to_role_policy(
+            iam.PolicyStatement(actions=["polly:SynthesizeSpeech"], resources=["*"])
+        )
         web_url = web.add_function_url(auth_type=lambda_.FunctionUrlAuthType.NONE)
 
         invoke_role = iam.Role(
@@ -533,7 +539,13 @@ class CorvoStack(Stack):
                 function=www, event_type=cloudfront.FunctionEventType.VIEWER_REQUEST
             )
         ]
-        page = origins.FunctionUrlOrigin(web_url, custom_headers={ORIGIN_HEADER: secret_value})
+        # 60 s, CloudFront's most without a quota increase: an intake's proposal can take
+        # ~30 s. A request that runs longer still finishes in the Lambda; the page polls.
+        page = origins.FunctionUrlOrigin(
+            web_url,
+            custom_headers={ORIGIN_HEADER: secret_value},
+            read_timeout=Duration.seconds(60),
+        )
         # An imported bucket, so the origin doesn't grant the distribution the whole
         # bucket; the statement below allows feeds/* only.
         feeds = origins.S3BucketOrigin.with_origin_access_control(

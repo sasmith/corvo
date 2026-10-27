@@ -203,10 +203,9 @@ $("code-form").onsubmit = async (ev) => {
     const r = await auth("verify", { email: pendingEmail, code });
     signedIn(r.email, r.token);
     note("");
-    if (invite) history.replaceState(null, "", "/");
-    if (linkSignIn) finishLink();
-else if (invite) signInView();
-else start();
+    // Signed in: an invite or link page becomes the home page (its list).
+    if (invite || linkSignIn) history.replaceState(null, "", "/");
+    start();
   } catch (e) {
     note(e.message);
   } finally {
@@ -222,19 +221,31 @@ function signedIn(email, bearer) {
 
 // The emailed link opens /auth/link?t=…; the page posts the token (so a mail scanner
 // that fetches links doesn't use it up), gets the session cookie, and moves on.
+// A failed link says so plainly and offers the email form to send a new one.
+let linking = false;  // while the token is in flight, a service-worker update waits
 async function finishLink() {
   const t = new URLSearchParams(location.search).get("t");
   history.replaceState(null, "", "/");  // the token is single-use; keep it out of history
   $("title").textContent = "Signing in…";
+  show("none");
+  note("Signing in…");
+  if (!t) {
+    signInView(LINK_FAILED);
+    return;
+  }
+  linking = true;
   try {
     const r = await auth("link", { t });
     signedIn(r.email);
     history.replaceState(null, "", r.next || "/");
     location.reload();  // the page for `next`, from the shell
   } catch (e) {
-    signInView(e.message);
+    linking = false;
+    signInView(e.status && e.status < 500 && e.status !== 429 ? LINK_FAILED : e.message);
   }
 }
+const LINK_FAILED =
+  "This sign-in link has expired or was already used. Send yourself a new one below.";
 
 $("other-email").onclick = () => { note(""); show("email"); };
 
@@ -892,9 +903,10 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!hadController) { prefetchAudio(); return; }  // first install: nothing stale
     // A deploy: move onto the new shell now, or when the review session ends.
-    if (reviewing()) updateWaiting = true; else location.reload();
+    if (reviewing() || linking) updateWaiting = true; else location.reload();
   });
   navigator.serviceWorker.register("/sw.js").catch(() => {});
 }
 
-start();
+// The emailed link (/auth/link?t=…) signs in first; every other page loads its list.
+if (linkSignIn) finishLink(); else start();

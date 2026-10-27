@@ -83,3 +83,17 @@ accent = "es-ES"
 review_items = 5
 new_grammar_points = 1
 queue_words_per_lesson = 3
+
+# Monthly spending caps (src/corvo/spend.py), in USD, from the courses' cost logs.
+# Over a cap, courses pause until the month turns and Alex gets one email.
+# One account's own cap: `corvo spend cap <email> <usd>`.
+[spend]
+account_monthly_usd = 10.0
+total_monthly_usd = 50.0
+
+# Email sign-in (src/corvo/signin.py). SES's sandbox allows 200 emails a day.
+[accounts]
+admin_email = "admin@example.com"
+per_email_per_hour = 5
+per_ip_per_hour = 20
+sends_per_day = 100

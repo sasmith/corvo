@@ -403,6 +403,30 @@ class ReviewConfig(BaseModel):
     )
 
 
+class SpendConfig(BaseModel):
+    """Monthly spending caps (spend.py). An account's own cap_usd (accounts.py) overrides
+    account_monthly_usd for that account."""
+
+    account_monthly_usd: float = Field(10.0, description="Cap per account per month (USD).")
+    total_monthly_usd: float = Field(50.0, description="Cap for all courses per month (USD).")
+
+
+class AccountsConfig(BaseModel):
+    """Sign-in limits and the admin account (signin.py)."""
+
+    per_email_per_hour: int = Field(5, description="Sign-in emails to one address an hour.")
+    per_ip_per_hour: int = Field(20, description="Sign-in emails asked for by one IP an hour.")
+    sends_per_day: int = Field(100, description="All sign-in emails a day (SES sandbox: 200).")
+    verifies_per_ip_per_hour: int = Field(30, description="Code tries from one IP an hour.")
+    pending_per_invite_use: int = Field(
+        3, description="Different addresses that may wait on one invite use (SES sandbox)."
+    )
+    admin_email: str = Field(
+        "admin@example.com",
+        description="Owns courses with no recorded owner, and gets spending-cap alerts.",
+    )
+
+
 COURSE_FILE = "course.toml"
 COURSE_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 
@@ -436,6 +460,8 @@ class Config(BaseModel):
     storage: StorageConfig = Field(default_factory=StorageConfig)
     schedule: ScheduleConfig = Field(default_factory=ScheduleConfig)
     review: ReviewConfig = Field(default_factory=ReviewConfig)
+    spend: SpendConfig = Field(default_factory=SpendConfig)
+    accounts: AccountsConfig = Field(default_factory=AccountsConfig)
 
     def storage_key(self, *parts: str) -> str:
         """Key of a course file in durable storage: courses/<course>/<parts...>."""

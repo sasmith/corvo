@@ -115,6 +115,21 @@
       "Resource": "arn:aws:scheduler:${REGION}:${ACCOUNT}:schedule/default/${NAME}-*"
     },
     {
+      "Sid": "AccountsTable",
+      "Effect": "Allow",
+      "Action": "dynamodb:*",
+      "Resource": [
+        "arn:aws:dynamodb:${REGION}:${ACCOUNT}:table/${NAME}-*",
+        "arn:aws:dynamodb:${REGION}:${ACCOUNT}:table/${NAME}-*/*"
+      ]
+    },
+    {
+      "Sid": "AccountsTableList",
+      "Effect": "Allow",
+      "Action": "dynamodb:ListTables",
+      "Resource": "*"
+    },
+    {
       "Sid": "SignInUserPools",
       "Effect": "Allow",
       "Action": [

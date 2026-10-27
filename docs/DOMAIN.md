@@ -87,9 +87,10 @@ subscription. Keep the mirror for about four weeks, then ask Alex before droppin
   so some will skip sending them. A free DMARC report service is the fix if the reports
   start to matter.
 - The configuration set `Corvo-Mail` sends bounces, complaints, rejects and rendering
-  failures to the `MailEvents` SNS topic. Alex's email is subscribed to that topic until
-  sign-in suppresses those addresses itself. SES's suppression list is on for bounces
-  and complaints, both for the account and for the configuration set.
+  failures to the `MailEvents` SNS topic. Its subscriber, the `MailEventsHandler`
+  Lambda, stops sign-in mail to addresses that bounce or complain and alerts Alex
+  (ACCOUNTS.md). SES's suppression list is on for bounces and complaints, both for the
+  account and for the configuration set.
 - The Web, Worker and Dispatcher functions get `CORVO_MAIL_FROM=login@heycorvo.com` and
   `CORVO_MAIL_CONFIGURATION_SET`. The boundary allows `ses:SendEmail` only from
   `*@heycorvo.com`.
@@ -175,10 +176,9 @@ that case in Support Center, or by resubmitting).
 
 While in the sandbox (200 messages a day, 1 a second, verified recipients only):
 
-- Before inviting someone, verify their address: add it to `mail_test_recipients` in
-  `targets.json`, re-apply the site policy (`infra/iam/apply-site-policy.sh corvo`, since
-  the CFN role may only create the listed identities), then `infra/deploy.sh corvo`.
-- The invitee must click the verification link AWS emails them before sign-in codes
-  can reach them.
-- Cognito sign-in codes still go out through Cognito's default sender until the user
-  pool is switched to SES (`login@heycorvo.com`).
+- `corvo invite create --email <address>` (or the invite page) makes the invitee's
+  address an SES identity. They must click the verification link AWS emails them before
+  sign-in mail can reach them (ACCOUNTS.md, "SES sandbox"). `mail_test_recipients` is
+  only for Alex's own test address now.
+- Sign-in mail comes from `login@heycorvo.com` (signin.py). The old Cognito pool's codes
+  still use Cognito's default sender, until the pool is removed.

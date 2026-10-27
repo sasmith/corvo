@@ -187,6 +187,8 @@ def test_me_lists_the_courses_a_sign_in_opens(signed_in):
     assert body == {
         "email": "admin@example.com",
         "courses": [{"course": "alex-es", "title": "Corvo"}],
+        "can_create": False,
+        "via": "cognito",
     }
 
     assert call("GET", "/me")[0] == 401

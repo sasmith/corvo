@@ -40,6 +40,21 @@
       "Resource": "arn:aws:cloudformation:${REGION}:${ACCOUNT}:stack/${NAME}/*"
     },
     {
+      "Sid": "Accounts",
+      "Effect": "Allow",
+      "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:Query", "dynamodb:Scan", "dynamodb:BatchGetItem", "dynamodb:BatchWriteItem", "dynamodb:ConditionCheckItem", "dynamodb:DescribeTable"],
+      "Resource": [
+        "arn:aws:dynamodb:${REGION}:${ACCOUNT}:table/${NAME}-*",
+        "arn:aws:dynamodb:${REGION}:${ACCOUNT}:table/${NAME}-*/index/*"
+      ]
+    },
+    {
+      "Sid": "SiteMailSandbox",
+      "Effect": "Allow",
+      "Action": ["ses:GetEmailIdentity", "ses:CreateEmailIdentity", "ses:DeleteEmailIdentity"],
+      "Resource": "arn:aws:ses:${REGION}:${ACCOUNT}:identity/*@*"
+    },
+    {
       "Sid": "SiteSendMail",
       "Effect": "Allow",
       "Action": ["ses:SendEmail", "ses:SendRawEmail"],

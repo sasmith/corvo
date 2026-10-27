@@ -1,7 +1,11 @@
 "use strict";
-// The lesson page (index.html; served by aws_lambda.api). Two ways in:
-// - Sign in with an emailed code (Cognito). Works at / (your courses) and /c/<course>.
-//   The refresh token is kept in localStorage, so a home-screen app stays signed in.
+// The lesson page (index.html; served by aws_lambda.api). Ways in:
+// - Email sign-in (signin.py): the page asks for one email holding a link and a 6-digit
+//   code. The link signs in whichever browser opens it (a session cookie, HttpOnly).
+//   The code is for the home-screen app, whose storage is separate from Safari's: it
+//   gets a bearer token, kept in localStorage. /join/<invite> is the same form, with
+//   the invite, for someone who has no account yet.
+// - A Cognito session from the old sign-in, until it lapses (one release).
 // - A course's private link, /c/<course>#t=<token>. The fragment is never sent to the
 //   server; it stays in the address so "Add to Home Screen" keeps it, and a copy is
 //   kept in localStorage in case the page is opened without it.
@@ -9,7 +13,7 @@
 // Speed: sw.js serves this shell from its cache, the last episode list and deck are
 // drawn from localStorage at once and then revalidated (If-None-Match → 304), and
 // flashcard audio is played from the Cache API (see "card audio" below).
-// AUTH ({region, poolId, clientId} or null) is set by an inline script in index.html.
+// AUTH ({signin, turnstile, cognito} or null) is set by an inline script in index.html.
 // This file runs before ts-fsrs.js and review.js (all deferred), so the list paints
 // without waiting for them; flashcards wait for `scriptsReady`.
 
@@ -19,9 +23,14 @@ const scriptsReady = new Promise((resolve) => {
 });
 const parts = location.pathname.split("/").filter(Boolean);
 const course = parts[0] === "c" ? (parts[1] || "") : "";
+const invite = parts[0] === "join" ? (parts[1] || "") : "";
+const linkSignIn = location.pathname === "/auth/link";
 const tokenKey = "comenius-token:" + course;
-const sessionKey = "comenius-session";
+const sessionKey = "comenius-session";  // the old Cognito sign-in
+const bearerKey = "corvo-bearer";       // a session's bearer token (the home-screen app)
+const signedInKey = "corvo-signed-in";  // the email last signed in with (cookie or bearer)
 const viewKey = "comenius-view:" + (course || "/");
+const COGNITO = AUTH && (AUTH.cognito || (AUTH.poolId ? AUTH : null));
 
 const $ = (id) => document.getElementById(id);
 const note = (text) => { $("note").textContent = text || ""; };
@@ -57,16 +66,16 @@ async function linkManifest() {
 }
 linkManifest();
 
-// -- Cognito (public API calls; the app client has no secret) ----------------------
+// -- the old Cognito sign-in: sessions it made keep working until they lapse ---------
 
 async function cognito(action, body) {
-  const res = await fetch("https://cognito-idp." + AUTH.region + ".amazonaws.com/", {
+  const res = await fetch("https://cognito-idp." + COGNITO.region + ".amazonaws.com/", {
     method: "POST",
     headers: {
       "content-type": "application/x-amz-json-1.1",
       "x-amz-target": "AWSCognitoIdentityProviderService." + action,
     },
-    body: JSON.stringify({ ClientId: AUTH.clientId, ...body }),
+    body: JSON.stringify({ ClientId: COGNITO.clientId, ...body }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -79,41 +88,72 @@ async function cognito(action, body) {
 
 function session() { return readJSON(sessionKey); }
 
-function keep(result, email, refresh) {
-  const s = {
-    email,
-    id: result.IdToken,
-    refresh: result.RefreshToken || refresh,
-    expires: Date.now() + (result.ExpiresIn || 3600) * 1000,
-  };
-  store.set(sessionKey, JSON.stringify(s));
-  return s;
-}
-
-// A valid ID token, refreshed if it's about to expire; null when signed out. Throws
-// when it can't tell (offline): the session is kept for later.
+// A valid Cognito ID token, refreshed if it's about to expire; null when there's none.
+// Throws when it can't tell (offline): the session is kept for later.
 async function idToken() {
   const s = session();
-  if (!s || !AUTH) return null;
+  if (!s || !COGNITO) return null;
   if (s.id && s.expires - Date.now() > 60000) return s.id;
   try {
     const r = await cognito("InitiateAuth", {
       AuthFlow: "REFRESH_TOKEN_AUTH",
       AuthParameters: { REFRESH_TOKEN: s.refresh },
     });
-    return keep(r.AuthenticationResult, s.email, s.refresh).id;
+    const a = r.AuthenticationResult;
+    const kept = { ...s, id: a.IdToken, expires: Date.now() + (a.ExpiresIn || 3600) * 1000 };
+    store.set(sessionKey, JSON.stringify(kept));
+    return kept.id;
   } catch (e) {
     if (e.code === "NotAuthorizedException") { store.del(sessionKey); return null; }
     throw e;
   }
 }
 
-// The emailed code is a Cognito password-reset code: confirming it sets a fresh random
-// password that is used once, right away, and never stored (see infra/stack.py).
-function throwawayPassword() {
-  const bytes = new Uint8Array(24);
-  crypto.getRandomValues(bytes);
-  return btoa(String.fromCharCode(...bytes)).replace(/[+/=]/g, "") + "aA1!";
+// -- email sign-in (signin.py) ----------------------------------------------------------
+
+async function auth(action, body) {
+  let res;
+  try {
+    res = await fetch("/auth/" + action, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+      credentials: "same-origin",
+    });
+  } catch (e) {
+    throw failure("You're offline. Try again when you're back online.", 0);
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = failure(data.error || ("HTTP " + res.status), res.status);
+    err.retryTurnstile = !!data.retry_turnstile;
+    throw err;
+  }
+  return data;
+}
+
+// Cloudflare Turnstile on the email form, when the deployment has a site key.
+let turnstileId = null;
+let turnstileToken = null;
+function loadTurnstile() {
+  if (!AUTH || !AUTH.turnstile || turnstileId !== null || window.turnstileLoading) return;
+  window.turnstileLoading = true;
+  window.onTurnstileLoad = () => {
+    turnstileId = window.turnstile.render("#turnstile", {
+      sitekey: AUTH.turnstile,
+      callback: (t) => { turnstileToken = t; },
+      "expired-callback": () => { turnstileToken = null; },
+      "error-callback": () => { turnstileToken = null; },
+    });
+  };
+  const s = document.createElement("script");
+  s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit";
+  s.async = true;
+  document.head.append(s);
+}
+function resetTurnstile() {
+  turnstileToken = null;
+  if (turnstileId !== null && window.turnstile) window.turnstile.reset(turnstileId);
 }
 
 let pendingEmail = null;
@@ -122,19 +162,33 @@ $("email-form").onsubmit = async (ev) => {
   ev.preventDefault();
   const button = ev.target.querySelector("button");
   pendingEmail = $("email").value.trim().toLowerCase();
+  if (AUTH && AUTH.turnstile && !turnstileToken) {
+    note("Please complete the check above the button first.");
+    return;
+  }
   button.disabled = true;
-  note("");
+  note("Sending…");
   try {
-    await cognito("ForgotPassword", { Username: pendingEmail });
-    $("sent-to").textContent = "Sent to " + pendingEmail + ". It can take a minute; check spam too.";
-    show("code");
-    $("code").value = "";
-    $("code").focus();
+    const r = await auth("start", {
+      email: pendingEmail,
+      invite: invite || undefined,
+      turnstile: turnstileToken || undefined,
+      next: course ? "/c/" + course : "/",
+    });
+    if (r.verify_email) {
+      note(r.message);
+      button.textContent = "Send again";
+    } else {
+      note("");
+      $("sent-to").textContent = r.message + (r.hint ? " " + r.hint : "");
+      show("code");
+      $("code").value = "";
+      $("code").focus();
+    }
   } catch (e) {
-    note(e.code === "LimitExceededException"
-      ? "Too many codes asked for. Try again in a while."
-      : "Couldn't send a code: " + e.message);
+    note(e.message);
   } finally {
+    resetTurnstile();
     button.disabled = false;
   }
 };
@@ -146,38 +200,63 @@ $("code-form").onsubmit = async (ev) => {
   button.disabled = true;
   note("Signing in…");
   try {
-    const password = throwawayPassword();
-    await cognito("ConfirmForgotPassword", {
-      Username: pendingEmail, ConfirmationCode: code, Password: password,
-    });
-    const r = await cognito("InitiateAuth", {
-      AuthFlow: "USER_PASSWORD_AUTH",
-      AuthParameters: { USERNAME: pendingEmail, PASSWORD: password },
-    });
-    keep(r.AuthenticationResult, pendingEmail);
+    const r = await auth("verify", { email: pendingEmail, code });
+    signedIn(r.email, r.token);
     note("");
-    start();
+    if (invite) history.replaceState(null, "", "/");
+    if (linkSignIn) finishLink();
+else if (invite) signInView();
+else start();
   } catch (e) {
-    const why = {
-      CodeMismatchException: "That code didn't work. Check it, or send a new one.",
-      ExpiredCodeException: "That code has expired. Send a new one.",
-      LimitExceededException: "Too many tries. Wait a while, then send a new code.",
-    }[e.code];
-    note(why || ("Couldn't sign in: " + e.message));
+    note(e.message);
   } finally {
     button.disabled = false;
   }
 };
 
+function signedIn(email, bearer) {
+  store.set(signedInKey, email);
+  if (bearer) store.set(bearerKey, bearer);
+  store.del(sessionKey);  // the new sign-in replaces an old Cognito one
+}
+
+// The emailed link opens /auth/link?t=…; the page posts the token (so a mail scanner
+// that fetches links doesn't use it up), gets the session cookie, and moves on.
+async function finishLink() {
+  const t = new URLSearchParams(location.search).get("t");
+  history.replaceState(null, "", "/");  // the token is single-use; keep it out of history
+  $("title").textContent = "Signing in…";
+  try {
+    const r = await auth("link", { t });
+    signedIn(r.email);
+    history.replaceState(null, "", r.next || "/");
+    location.reload();  // the page for `next`, from the shell
+  } catch (e) {
+    signInView(e.message);
+  }
+}
+
 $("other-email").onclick = () => { note(""); show("email"); };
 
-$("signout").onclick = () => {
+$("signout").onclick = async () => {
   const s = session();
+  const bearer = store.get(bearerKey);
   store.del(sessionKey);
+  store.del(bearerKey);
+  store.del(signedInKey);
   for (const k of Object.keys(localStorage)) {
     if (k.startsWith("comenius-view:")) store.del(k);  // cached lists are per sign-in
   }
-  if (s && s.refresh && AUTH) cognito("RevokeToken", { Token: s.refresh }).catch(() => {});
+  if (s && s.refresh && COGNITO) cognito("RevokeToken", { Token: s.refresh }).catch(() => {});
+  try {
+    await fetch("/auth/signout", {
+      method: "POST",
+      headers: { "content-type": "application/json",
+                 ...(bearer ? { authorization: "Bearer " + bearer } : {}) },
+      body: "{}",
+      credentials: "same-origin",
+    });
+  } catch (e) { /* offline: the cookie lapses on its own */ }
   location.href = "/";
 };
 
@@ -190,26 +269,41 @@ function show(view) {
   $("review-open").hidden = view !== "list" || !course || !deck;
   $("subscribe").hidden = view !== "list" || !course || !$("feed-url").value;
   $("refresh").hidden = view !== "list" || !course;
-  $("signout").hidden = !session();
-  $("back").hidden = !(course && session());
+  const known = !!(store.get(signedInKey) || store.get(bearerKey) || session());
+  $("signout").hidden = !known || view === "email" || view === "code";
+  $("back").hidden = !(course && known);
+  if (view === "email") loadTurnstile();
 }
 
 function signInView(message) {
-  $("title").textContent = "Sign in";
+  $("title").textContent = invite ? "Welcome to Corvo" : "Sign in";
   document.title = "Corvo";
-  if (!AUTH) { show("none"); note("This page needs its private link (…#t=…)."); return; }
+  $("notice").hidden = true;
+  if (!AUTH || !AUTH.signin) {
+    show("none");
+    note(course ? "This page needs its private link (…#t=…)." : "Sign-in isn't available.");
+    return;
+  }
+  $("email-hint").textContent = invite
+    ? "You've been invited. Enter your email, and we'll send you a link and a code to sign in."
+    : "We'll email you a link and a 6-digit code from login@heycorvo.com.";
   const s = session();
-  if (s && s.email) $("email").value = s.email;
+  const last = store.get(signedInKey) || (s && s.email);
+  if (last && !$("email").value) $("email").value = last;
   show("email");
   note(message || "");
 }
 
 // The credentials to try for this request, best first: a link token in the address,
-// then the signed-in session, then a link token remembered from an earlier visit.
+// the app's bearer token, the session cookie (no header), an old Cognito session, then
+// a link token remembered from an earlier visit.
 async function credentials() {
   const out = [];
   let offline = false;
   if (course && fromHash) out.push(fromHash);
+  const bearer = store.get(bearerKey);
+  if (bearer) out.push(bearer);
+  out.push(null);  // the cookie
   try {
     const id = await idToken();
     if (id) out.push(id);
@@ -227,16 +321,17 @@ function failure(message, status) {
 // GET or POST the API. With `etag`, a 304 comes back as {notModified: true}; otherwise
 // {body, etag}. A network failure has status 0.
 async function request(path, options = {}) {
-  const { tries, offline } = await credentials();
-  if (!tries.length) throw offline ? failure("offline", 0) : failure("signed out", 401);
+  const { tries } = await credentials();
   let last;
   for (const cred of tries) {
-    const headers = { "authorization": "Bearer " + cred, "content-type": "application/json" };
+    const headers = { "content-type": "application/json" };
+    if (cred) headers.authorization = "Bearer " + cred;
     if (options.etag) headers["if-none-match"] = options.etag;
     let res;
     try {
       res = await fetch(path, {
         method: options.method || "GET", body: options.body, headers, cache: "no-store",
+        credentials: "same-origin",
       });
     } catch (e) {
       throw failure("offline", 0);
@@ -245,6 +340,7 @@ async function request(path, options = {}) {
     const body = await res.json().catch(() => ({}));
     if (res.ok) return { body, etag: res.headers.get("etag") };
     last = failure(body.error || ("HTTP " + res.status), res.status);
+    if (res.status === 401 && cred && cred === store.get(bearerKey)) store.del(bearerKey);
     if (res.status !== 401 && res.status !== 403) break;
   }
   throw last;
@@ -259,8 +355,13 @@ function renderCourses(data) {
   document.title = "Corvo";
   const list = $("list");
   list.replaceChildren();
+  if (data.email) store.set(signedInKey, data.email);
   if (!data.courses.length) {
-    list.innerHTML = '<li class="empty">No courses for this email yet.</li>';
+    list.innerHTML = data.can_create
+      ? '<li class="empty">No courses yet. Setting up a course here is coming soon; ' +
+        "until then, Alex will set yours up.</li>"
+      : '<li class="empty">No courses for this email yet.</li>';
+    note("Signed in as " + data.email + ".");
     return;
   }
   for (const c of data.courses) {
@@ -298,6 +399,8 @@ $("feed-copy").onclick = async () => {
 };
 
 function renderLessons(data) {
+  $("notice").textContent = data.notice || "";
+  $("notice").hidden = !data.notice;
   document.title = data.title;
   $("title").textContent = data.title;
   renderSubscribe(data.feed);

@@ -1,0 +1,437 @@
+"""`corvo invite`, `corvo accounts` and `corvo spend`: invite-only accounts and spending.
+
+These act on the cloud deployment with the operator profile: the accounts table
+(the stack's AccountsTable output, cached in storage), the course data in S3, and SES.
+"""
+
+from __future__ import annotations
+
+import re
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Annotated, Any
+
+import typer
+
+from .cli import ConfigOpt, _cfg, _stack_output, _web_url, app
+from .config import COURSE_FILE, AccountsConfig, SpendConfig, shared_settings
+
+TABLE_KEY = "web/accounts-table"  # shared: the stack's AccountsTable, cached for the CLI
+CLOUD_SETTINGS = Path("infra/corvo.cloud.toml")  # what the Lambdas run with
+
+TableOpt = Annotated[
+    str | None,
+    typer.Option("--table", help="The stack's AccountsTable, if it can't be looked up."),
+]
+
+
+def _store_and_cfg(config: Path | None):
+    from .storage import make_storage
+
+    cfg = _cfg(config)
+    store = make_storage(cfg.storage)
+    if store is None:
+        typer.echo("Needs [storage] url (the cloud's storage) in corvo.toml or a course.")
+        raise typer.Exit(1)
+    return cfg, store
+
+
+def _accounts(config: Path | None, table: str | None):
+    from .accounts import Accounts
+
+    cfg, store = _store_and_cfg(config)
+    name = _stack_output(store, "AccountsTable", TABLE_KEY, table, cfg.storage.region)
+    if not name:
+        typer.echo("Couldn't find the accounts table (stack output AccountsTable); pass --table.")
+        raise typer.Exit(1)
+    return cfg, store, Accounts.connect(name, cfg.storage.region)
+
+
+def _cloud_settings(cfg) -> dict[str, Any]:
+    """The deployed settings ([spend], [accounts]): infra/corvo.cloud.toml when run from
+    the repo, else the local corvo.toml."""
+    if CLOUD_SETTINGS.exists():
+        return shared_settings(CLOUD_SETTINGS)
+    return {"spend": cfg.spend.model_dump(), "accounts": cfg.accounts.model_dump()}
+
+
+def _ses(region: str | None):
+    import boto3
+
+    return boto3.client("sesv2", region_name=region)
+
+
+def _sandbox(ses) -> bool:
+    try:
+        return not ses.get_account().get("ProductionAccessEnabled")
+    except Exception:
+        return True
+
+
+def _identity(ses, email: str) -> str:
+    try:
+        got = ses.get_email_identity(EmailIdentity=email)
+    except ses.exceptions.NotFoundException:
+        return "missing"
+    if got.get("VerifiedForSendingStatus"):
+        return "verified"
+    return "failed" if got.get("VerificationStatus") == "FAILED" else "pending"
+
+
+def _duration(text: str) -> int:
+    m = re.fullmatch(r"(\d+)\s*([dhm])", text.strip())
+    if not m:
+        raise typer.BadParameter("use e.g. 14d, 48h or 30m")
+    return int(m.group(1)) * {"d": 86400, "h": 3600, "m": 60}[m.group(2)]
+
+
+def _when(ts: int | float) -> str:
+    return datetime.fromtimestamp(ts, UTC).astimezone().strftime("%Y-%m-%d %H:%M")
+
+
+# -- invites -------------------------------------------------------------------------
+
+invite_app = typer.Typer(no_args_is_help=True, help="Invite links: the only way to sign up.")
+app.add_typer(invite_app, name="invite")
+
+AWS_NOTE = (
+    "SES is in the sandbox, so Amazon Web Services emails {who} a verification link "
+    'first (from no-reply-aws@amazon.com, subject "Amazon Web Services – Email Address '
+    "Verification Request\"). Tell them to expect it and click it; sign-in mail can't "
+    "reach them until they do."
+)
+
+
+@invite_app.command("create")
+def invite_create(
+    email: Annotated[str | None, typer.Option(help="Only this address may use the invite.")] = None,
+    uses: Annotated[int, typer.Option(help="How many accounts it can make.")] = 1,
+    expires: Annotated[str, typer.Option(help="How long it's good for: 14d, 48h, 30m.")] = "14d",
+    note: Annotated[str, typer.Option(help="For you: who it's for.")] = "",
+    table: TableOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Make an invite link (heycorvo.com/join/<code>). Opening it, they enter their email,
+    get a sign-in email, and their account is made."""
+    from .accounts import normalize_email
+
+    cfg, store, acc = _accounts(config, table)
+    if email:
+        try:
+            email = normalize_email(email)
+        except ValueError as e:
+            raise typer.BadParameter(str(e)) from None
+    if uses < 1:
+        raise typer.BadParameter("--uses must be at least 1")
+    code, item = acc.create_invite(
+        email=email, uses=uses, expires_in=_duration(expires), note=note, by="cli"
+    )
+    base = _web_url(store, None, cfg.storage.region) or "https://heycorvo.com"
+    typer.echo(
+        f"Invite {item['id']}: {uses} use(s), until {_when(item['expires'])}"
+        + (f", for {email}" if email else "")
+    )
+    typer.echo(f"{base}/join/{code}")
+    ses = _ses(cfg.storage.region)
+    if _sandbox(ses):
+        if email:
+            status = _identity(ses, email)
+            if status in ("missing", "failed"):
+                if status == "failed":
+                    ses.delete_email_identity(EmailIdentity=email)
+                ses.create_email_identity(EmailIdentity=email)
+                typer.echo(f"Asked SES to verify {email}.")
+            elif status == "verified":
+                typer.echo(f"{email} is already verified with SES.")
+        typer.echo("")
+        typer.echo(AWS_NOTE.format(who=email or "the invitee (once they enter their email)"))
+
+
+@invite_app.command("list")
+def invite_list(
+    all_: Annotated[bool, typer.Option("--all", help="Include used, expired, revoked.")] = False,
+    table: TableOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Invites, newest first, with their state and the accounts they made."""
+    from .accounts import invite_state
+
+    cfg, _, acc = _accounts(config, table)
+    now = int(time.time())
+    ses = _ses(cfg.storage.region)
+    sandbox = _sandbox(ses)
+    shown = 0
+    for inv in acc.invites():
+        state = invite_state(inv, now)
+        if state != "open" and not all_:
+            continue
+        shown += 1
+        bits = [f"{inv['used']}/{inv['uses']} used", f"until {_when(inv['expires'])}"]
+        if inv.get("email"):
+            bits.append(f"for {inv['email']}")
+        if inv.get("note"):
+            bits.append(f"note: {inv['note']}")
+        typer.echo(f"{inv['id']}  {state:8}  " + ", ".join(bits))
+        waiting = [inv["email"]] if inv.get("email") else []
+        waiting += [e for e in inv.get("pending", []) if e not in waiting]
+        for e in waiting:
+            if e in inv.get("accounts", []):
+                continue
+            if sandbox:
+                status = _identity(ses, e)
+                label = {
+                    "verified": "email verified, not signed in yet",
+                    "pending": "waiting for email verification (the AWS email)",
+                    "failed": "AWS verification expired; they can ask again on the page",
+                    "missing": "not asked yet",
+                }[status]
+            else:
+                label = "not signed in yet"
+            typer.echo(f"    {e}: {label}")
+        for e in inv.get("accounts", []):
+            typer.echo(f"    {e}: account made")
+    if not shown:
+        typer.echo("No open invites." + ("" if all_ else " (--all for the rest)"))
+
+
+@invite_app.command("revoke")
+def invite_revoke(
+    invite: Annotated[str, typer.Argument(help="The invite's id (from `corvo invite list`).")],
+    table: TableOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Stop an invite from making more accounts (accounts it made stay)."""
+    _, _, acc = _accounts(config, table)
+    if not acc.revoke_invite(invite):
+        typer.echo(f"No invite {invite}.")
+        raise typer.Exit(1)
+    typer.echo(f"Revoked {invite}.")
+
+
+# -- accounts --------------------------------------------------------------------------
+
+accounts_app = typer.Typer(no_args_is_help=True, help="Accounts that sign in by email.")
+app.add_typer(accounts_app, name="accounts")
+
+
+@accounts_app.command("list")
+def accounts_list(table: TableOpt = None, config: ConfigOpt = None) -> None:
+    """Every account: its courses, where it came from, and its sessions."""
+    _, _, acc = _accounts(config, table)
+    owners = acc.owners()
+    sessions = acc.sessions()
+    for u in acc.users():
+        owned = sorted(c for c, o in owners.items() if o == u["email"])
+        bits = [f"courses: {', '.join(u.get('courses', [])) or '(none)'}"]
+        if owned:
+            bits.append(f"owns: {', '.join(owned)}")
+        bits.append(f"invite {u['invite']}" if u.get("invite") else "added by the CLI")
+        if u.get("cap_usd") is not None:
+            bits.append(f"cap ${u['cap_usd']:.2f}")
+        n = sum(1 for s in sessions if s["email"] == u["email"])
+        bits.append(f"{n} session(s)")
+        if u.get("disabled"):
+            bits.append("DISABLED")
+        typer.echo(f"{u['email']}: " + "; ".join(bits))
+
+
+@accounts_app.command("add")
+def accounts_add(
+    email: Annotated[str, typer.Argument(help="Their email address.")],
+    courses: Annotated[
+        list[str] | None, typer.Option("--course", help="A course they may open (repeatable).")
+    ] = None,
+    own: Annotated[
+        bool, typer.Option(help="They own those courses (spend counts to them).")
+    ] = False,
+    table: TableOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Give someone an account (without an invite) or more courses."""
+    from .accounts import normalize_email
+
+    _, _, acc = _accounts(config, table)
+    email = normalize_email(email)
+    before = acc.user(email) or {}
+    record = acc.put_user(email, [*before.get("courses", []), *(courses or [])])
+    assert record is not None
+    if own:
+        for c in courses or []:
+            acc.set_owner(c, email)
+    typer.echo(f"{email}: {', '.join(record['courses']) or '(no courses)'}")
+
+
+@accounts_app.command("remove")
+def accounts_remove(
+    email: Annotated[str, typer.Argument(help="Their email address.")],
+    table: TableOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Delete an account and sign it out everywhere (its courses stay)."""
+    _, _, acc = _accounts(config, table)
+    acc.delete_user(email)
+    typer.echo(f"Removed {email}.")
+
+
+@accounts_app.command("signout")
+def accounts_signout(
+    email: Annotated[str, typer.Argument(help="Their email address.")],
+    table: TableOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Revoke every session of an account (each browser and app must sign in again)."""
+    _, _, acc = _accounts(config, table)
+    acc.revoke_sessions(email)
+    typer.echo(f"Signed {email} out everywhere.")
+
+
+@accounts_app.command("unsuppress")
+def accounts_unsuppress(
+    email: Annotated[str, typer.Argument(help="An address that bounced or complained.")],
+    table: TableOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Allow sign-in mail to an address again (after a bounce or complaint). SES's own
+    suppression list may still hold it: `aws sesv2 delete-suppressed-destination`."""
+    _, _, acc = _accounts(config, table)
+    acc.unsuppress(email)
+    typer.echo(f"{email} can get sign-in mail again.")
+
+
+def _known_courses(cfg, store) -> list[str]:
+    names = {p.parent.name for p in Path(cfg.courses_dir).glob(f"*/{COURSE_FILE}")}
+    for key in store.keys("courses/"):
+        parts = key.split("/")
+        if len(parts) > 2 and parts[2] in ("status.json", "cost.jsonl"):
+            names.add(parts[1])
+    return sorted(names)
+
+
+@accounts_app.command("migrate")
+def accounts_migrate(
+    admin: Annotated[
+        str | None, typer.Option(help="Who owns the existing courses ([accounts] admin_email).")
+    ] = None,
+    dry_run: Annotated[bool, typer.Option(help="Show what would change.")] = False,
+    table: TableOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Copy the old sign-in's users (storage users/*.json) into accounts, and record the
+    admin as the owner of every course that has none."""
+    from .auth import list_users
+
+    cfg, store, acc = _accounts(config, table)
+    admin = (
+        admin or AccountsConfig.model_validate(_cloud_settings(cfg).get("accounts", {})).admin_email
+    )
+    for u in list_users(store):
+        have = acc.user(u["email"]) or {}
+        courses = sorted(set(have.get("courses", [])) | set(u["courses"]))
+        typer.echo(f"account {u['email']}: {', '.join(courses)}")
+        if not dry_run:
+            acc.put_user(
+                u["email"], courses, admin=u["email"] == admin, can_create=u["email"] == admin
+            )
+    if acc.user(admin) is None:
+        typer.echo(f"account {admin} (admin): no courses yet")
+        if not dry_run:
+            acc.put_user(admin, [], admin=True, can_create=True)
+    owners = acc.owners()
+    for name in _known_courses(cfg, store):
+        if name not in owners:
+            typer.echo(f"owner of {name}: {admin}")
+            if not dry_run:
+                acc.set_owner(name, admin)
+    if dry_run:
+        typer.echo("(dry run: nothing written)")
+
+
+# -- spend -----------------------------------------------------------------------------
+
+spend_app = typer.Typer(
+    invoke_without_command=True,
+    help="This month's spend per course and account, against the caps.",
+)
+app.add_typer(spend_app, name="spend")
+
+
+def spend_lines(cfg, store, acc, month: str | None = None, course: str | None = None) -> list[str]:
+    """The report `corvo spend` prints (and `cloud status` with `course`)."""
+    from .spend import owners_or_default, read_spend, verdict
+
+    settings = _cloud_settings(cfg)
+    caps = SpendConfig.model_validate(settings.get("spend", {}))
+    admin = AccountsConfig.model_validate(settings.get("accounts", {})).admin_email
+    names = _known_courses(cfg, store)
+    owners = owners_or_default(acc.owners() if acc else {}, names, admin)
+    spend = read_spend(store, names, owners, month)
+    users = {u["email"]: u for u in acc.users()} if acc else {}
+
+    def cap_of(email: str) -> float:
+        own = (users.get(email) or {}).get("cap_usd")
+        return caps.account_monthly_usd if own is None else float(own)
+
+    if course:
+        owner = owners.get(course, "")
+        v = verdict(spend, course, caps, (users.get(owner) or {}).get("cap_usd"))
+        k = spend.courses.get(course, {})
+        return [
+            f"Spend {spend.month}: ${spend.course(course):.2f} this course "
+            f"(LLM ${k.get('llm', 0):.2f}, voices ${k.get('tts', 0):.2f}); "
+            f"{owner or 'no owner'} ${spend.account(owner):.2f} of ${cap_of(owner):.2f}; "
+            f"all courses ${spend.total:.2f} of ${caps.total_monthly_usd:.2f}"
+            + ("" if v.ok else f"  CAPPED: {v.reason}")
+        ]
+    lines = [f"Spend in {spend.month} (UTC), priced from the cost logs (src/corvo/spend.py):"]
+    for name in sorted(spend.courses):
+        k = spend.courses[name]
+        if not any(k.values()):
+            continue
+        lines.append(
+            f"  {name:12} ${spend.course(name):7.2f}  (LLM ${k['llm']:.2f}, voices "
+            f"${k['tts']:.2f})  owner {owners.get(name, '-')}"
+        )
+    lines.append("Accounts:")
+    for email, usd in sorted(spend.by_account().items()):
+        cap = cap_of(email)
+        flag = "  CAPPED" if usd >= cap else ""
+        lines.append(f"  {email or '(no owner)':28} ${usd:7.2f} of ${cap:.2f}{flag}")
+    total_flag = "  CAPPED" if spend.total >= caps.total_monthly_usd else ""
+    lines.append(f"All courses: ${spend.total:.2f} of ${caps.total_monthly_usd:.2f}{total_flag}")
+    return lines
+
+
+@spend_app.callback()
+def spend_report(
+    ctx: typer.Context,
+    month: Annotated[str | None, typer.Option(help="YYYY-MM (default: this month).")] = None,
+    table: TableOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """This month's spend per course and account, against the caps."""
+    if ctx.invoked_subcommand:
+        return
+    from .spend import parse_month
+
+    try:
+        month = parse_month(month)
+    except ValueError:
+        raise typer.BadParameter("--month is YYYY-MM") from None
+    cfg, store, acc = _accounts(config, table)
+    for line in spend_lines(cfg, store, acc, month):
+        typer.echo(line)
+
+
+@spend_app.command("cap")
+def spend_cap(
+    email: Annotated[str, typer.Argument(help="The account.")],
+    usd: Annotated[str, typer.Argument(help="Monthly cap in USD, or 'default'.")],
+    table: TableOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Set one account's monthly cap (overrides [spend] account_monthly_usd)."""
+    _, _, acc = _accounts(config, table)
+    value = None if usd == "default" else float(usd)
+    acc.set_user_field(email, "cap_usd", value)
+    typer.echo(f"{email}: cap {'default' if value is None else f'${value:.2f}'} a month")

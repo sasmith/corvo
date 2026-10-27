@@ -15,6 +15,10 @@ on the course's page (listened.py) instead, and each Listened mark queues a run.
 A lesson that fails its checks is not published: its spec, script, and report go
 to `courses/<course>/review/<id>/` in storage, and the course's status becomes
 "needs_review", which pauses it until `corvo cloud clear`.
+
+A course over a monthly spending cap (spend.py) is "capped": the run stops before any
+LLM or TTS call, and the dispatcher queues nothing for it until the month turns or the
+cap is raised.
 """
 
 from __future__ import annotations
@@ -32,7 +36,11 @@ from .health import Alert, note_run
 from .storage import Storage, make_storage
 
 STATUS = "status.json"
-OK, NEEDS_REVIEW, ERROR, SKIPPED = "ok", "needs_review", "error", "skipped"
+OK, NEEDS_REVIEW, ERROR, SKIPPED, CAPPED = "ok", "needs_review", "error", "skipped", "capped"
+CAPPED_NOTE = (
+    "New lessons are paused for the rest of the month. Everything you have is still "
+    "here: keep listening and reviewing your cards."
+)
 
 
 def _now() -> datetime:
@@ -146,7 +154,7 @@ def pull_outputs(cfg: Config, store: Storage) -> list[Path]:
 @dataclass
 class RunResult:
     course: str
-    status: str  # ok, needs_review, skipped
+    status: str  # ok, needs_review, skipped, capped
     lesson: str | None = None
     message: str = ""
     feed_url: str | None = None
@@ -167,10 +175,14 @@ def run_course(
     s3_client: Any | None = None,
     backend: Any | None = None,
     now: datetime | None = None,
+    guard: Any | None = None,
 ) -> RunResult:
     """Make at most one lesson: plan → generate → validate → render → publish → record.
 
     Re-checks `due` first (unless `force`), so a duplicate queue message is harmless.
+    `guard()` (spend.Verdict-like: .ok, .reason) is asked before the LLM is called and
+    again before the voices are; when it says no, the course is "capped" and nothing
+    more is spent.
     """
     from .cli import _write_spec
     from .cost import log_llm
@@ -186,6 +198,18 @@ def run_course(
         d = due(cfg, store, now)
         if d.lessons == 0:
             return RunResult(cfg.course, SKIPPED, message=d.reason)
+
+    def capped() -> RunResult | None:
+        if guard is None:
+            return None
+        v = guard()
+        if v.ok:
+            return None
+        write_status(cfg, store, CAPPED, reason=v.reason, month=getattr(v, "month", None))
+        return RunResult(cfg.course, CAPPED, message=v.reason)
+
+    if (stop := capped()) is not None:
+        return stop
 
     from .recall import load_recall
 
@@ -234,6 +258,10 @@ def run_course(
         for path in (script_path, report_path):
             _put_file(store, path, cfg.storage_key("lessons", path.name))
 
+        if (stop := capped()) is not None:  # the LLM spent; check again before voices
+            for path in (spec_path, script_path, report_path):
+                _put_file(store, path, cfg.storage_key("capped", spec.id, path.name))
+            return stop
         result = render_lesson(script, cfg)  # uploads out/<id>/ and the manifest
         published = publish_lessons(
             [result.lesson_dir], manifest.load(cfg.out_dir), cfg.feed, client=s3_client

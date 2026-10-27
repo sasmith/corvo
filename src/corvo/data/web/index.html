@@ -35,6 +35,9 @@
   header button, header a { background: none; border: 0; color: var(--accent); font-size: 16px;
                             padding: 6px; text-decoration: none; }
   #note { margin: 0 16px; color: var(--muted); font-size: 15px; min-height: 1.4em; }
+  #notice { margin: 8px 12px 0; padding: 12px 14px; border-radius: 14px; background: var(--card);
+            border: 1px solid var(--line); font-size: 15px; }
+  #turnstile { margin-top: 12px; min-height: 0; }
   ul { list-style: none; margin: 8px 0 24px; padding: 0 12px; }
   li { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
        padding: 12px 14px; margin: 10px 0; }
@@ -90,7 +93,7 @@
   .review-open.idle { background: var(--card); color: var(--muted); border: 1px solid var(--line); }
   body.reviewing > header, body.reviewing > #note, body.reviewing > #list,
   body.reviewing > .review-open, body.reviewing > form,
-  body.reviewing > #subscribe { display: none !important; }
+  body.reviewing > #subscribe, body.reviewing > #notice { display: none !important; }
   #review { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg);
             padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
   #rv-top { display: flex; align-items: center; padding: 10px 12px; gap: 12px; }
@@ -126,19 +129,23 @@
   <button id="signout" type="button" hidden>Sign out</button>
 </header>
 <p id="note"></p>
+<p id="notice" hidden></p>
 <form id="email-form" hidden>
   <label for="email">Your email</label>
   <input id="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" required>
-  <button type="submit">Email me a code</button>
-  <p class="hint">You'll get a 6-digit code from no-reply@verificationemail.com.</p>
+  <div id="turnstile"></div>
+  <button type="submit">Email me a sign-in link</button>
+  <p class="hint" id="email-hint">We'll email you a link and a 6-digit code.</p>
 </form>
 <form id="code-form" hidden>
+  <p class="hint" id="sent-to"></p>
+  <p class="hint">Open the link in the email on this device, or type its code here
+    (in the app on your home screen, the code is the way in).</p>
   <label for="code">Code from the email</label>
   <input id="code" class="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6"
          autocomplete="one-time-code" required>
   <button type="submit">Sign in</button>
-  <p class="hint" id="sent-to"></p>
-  <button class="link" type="button" id="other-email">Use another email, or send a new code</button>
+  <button class="link" type="button" id="other-email">Use another email, or send a new one</button>
 </form>
 <button id="review-open" class="review-open" type="button" hidden></button>
 <details id="subscribe" hidden>
@@ -166,7 +173,7 @@
   <div id="rv-sync"></div>
   <div id="rv-controls"></div>
 </section>
-<script>const AUTH = /*AUTH*/null;  // {region, poolId, clientId}, filled in by the server</script>
+<script>const AUTH = /*AUTH*/null;  // {signin, turnstile, cognito}, filled in by the server</script>
 <script src="/app.js" defer></script>
 <script src="/ts-fsrs.js" defer></script>
 <script src="/review.js" defer></script>

@@ -1,0 +1,579 @@
+"""Accounts, invites, sign-in tokens, sessions and abuse counters, in one DynamoDB table.
+
+Every item has a string partition key `pk` and sort key `sk`; items that expire carry
+`ttl` (epoch seconds), which DynamoDB's TTL deletes some time after it passes (reads
+check expiry themselves, since TTL deletion can lag by hours).
+
+    pk                         sk        what
+    USER#<email>               USER      an account: courses, invite, cap_usd, sessions_after
+    COURSE#<name>              COURSE    the course's owner (an account email)
+    INVITE#<id>                INVITE    an invite: uses, used, expires, email, note, revoked
+    LINK#<sha256(token)>       LINK      a pending sign-in by link (single use, 15 minutes)
+    CODE#<email>               CODE      the same sign-in's 6-digit code (latest one only)
+    SESSION#<sha256(token)>    SESSION   a signed-in browser or app (30 days, rolling)
+    RATE#<scope>#<key>#<slot>  RATE      a counter for rate limits (expires with its slot)
+    SUPPRESS#<email>           SUPPRESS  an address that bounced or complained (SES events)
+
+Secrets (link tokens, session tokens, invite codes) are stored only as SHA-256 hashes;
+codes as a hash salted with their sign-in's random id. Comparisons use
+hmac.compare_digest.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import secrets
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Any
+
+LOGIN_SECONDS = 15 * 60
+SESSION_SECONDS = 30 * 24 * 3600
+SESSION_TOUCH_SECONDS = 24 * 3600  # a session's expiry moves forward at most once a day
+CODE_ATTEMPTS = 5  # wrong guesses before a code is spent
+CODE_DIGITS = 6
+
+
+def sha256(value: str) -> str:
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def code_hash(login: str, code: str) -> str:
+    return sha256(f"{login}:{code}")
+
+
+def same(a: str, b: str) -> bool:
+    """Constant-time string comparison."""
+    return hmac.compare_digest(a.encode(), b.encode())
+
+
+def normalize_email(email: str) -> str:
+    email = (email or "").strip().lower()
+    local, _, domain = email.partition("@")
+    if (
+        not local
+        or "." not in domain
+        or len(email) > 254
+        or any(c.isspace() or c in "/\\<>\"'(),;:[]" for c in email)
+        or email.count("@") != 1
+        or domain.startswith(".")
+        or domain.endswith(".")
+    ):
+        raise ValueError(f"not an email address: {email!r}")
+    return email
+
+
+def invite_id(code: str) -> str:
+    """An invite's public id: the first 16 hex digits of its code's hash."""
+    return sha256(code)[:16]
+
+
+def _plain(value: Any) -> Any:
+    """DynamoDB's Decimals as ints/floats, recursively."""
+    if isinstance(value, Decimal):
+        return int(value) if value == value.to_integral_value() else float(value)
+    if isinstance(value, dict):
+        return {k: _plain(v) for k, v in value.items()}
+    if isinstance(value, list | set):
+        return [_plain(v) for v in value]
+    return value
+
+
+def _dyn(value: Any) -> Any:
+    """floats as Decimals for DynamoDB."""
+    if isinstance(value, float):
+        return Decimal(str(value))
+    if isinstance(value, dict):
+        return {k: _dyn(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_dyn(v) for v in value]
+    return value
+
+
+@dataclass
+class Login:
+    """What /auth/start made: the link token and code to email (never stored as is)."""
+
+    token: str
+    code: str
+    expires: int
+
+
+@dataclass
+class Consumed:
+    """A sign-in that was just used up: who, from which invite, and where to go next."""
+
+    email: str
+    invite: str | None
+    next: str
+
+
+class Accounts:
+    """The table. `table` is a boto3 DynamoDB Table resource (moto in tests)."""
+
+    def __init__(self, table: Any, now: Callable[[], float] = time.time) -> None:
+        self.table = table
+        self.now = now
+
+    @classmethod
+    def connect(cls, name: str, region: str | None = None) -> Accounts:
+        import boto3
+
+        return cls(boto3.resource("dynamodb", region_name=region).Table(name))
+
+    def _clock(self) -> int:
+        return int(self.now())
+
+    def _get(self, pk: str, sk: str) -> dict[str, Any] | None:
+        item = self.table.get_item(Key={"pk": pk, "sk": sk}, ConsistentRead=True).get("Item")
+        return _plain(item) if item else None
+
+    def _scan(self, prefix: str) -> list[dict[str, Any]]:
+        from boto3.dynamodb.conditions import Attr
+
+        items, kwargs = [], {"FilterExpression": Attr("pk").begins_with(prefix)}
+        while True:
+            page = self.table.scan(**kwargs)
+            items += [_plain(i) for i in page.get("Items", [])]
+            if "LastEvaluatedKey" not in page:
+                return items
+            kwargs["ExclusiveStartKey"] = page["LastEvaluatedKey"]
+
+    @staticmethod
+    def _failed(e: Exception) -> bool:
+        code = getattr(e, "response", {}).get("Error", {}).get("Code")
+        return code == "ConditionalCheckFailedException"
+
+    # -- accounts --------------------------------------------------------------------
+
+    def user(self, email: str) -> dict[str, Any] | None:
+        try:
+            return self._get(f"USER#{normalize_email(email)}", "USER")
+        except ValueError:
+            return None
+
+    def users(self) -> list[dict[str, Any]]:
+        return sorted(self._scan("USER#"), key=lambda u: u["email"])
+
+    def put_user(
+        self,
+        email: str,
+        courses: list[str] | None = None,
+        *,
+        invite: str | None = None,
+        can_create: bool = False,
+        admin: bool = False,
+        only_new: bool = False,
+    ) -> dict[str, Any] | None:
+        """Make (or with only_new=False, replace) an account. None: it existed (only_new)."""
+        email = normalize_email(email)
+        old = self.user(email) or {}
+        item = {
+            **old,
+            "pk": f"USER#{email}",
+            "sk": "USER",
+            "email": email,
+            "courses": sorted(set(courses if courses is not None else old.get("courses", []))),
+            "created": old.get("created", self._clock()),
+            "can_create": bool(can_create or old.get("can_create")),
+        }
+        if invite:
+            item["invite"] = invite
+        if admin:
+            item["admin"] = True
+        kwargs = {"ConditionExpression": "attribute_not_exists(pk)"} if only_new else {}
+        try:
+            self.table.put_item(Item=_dyn(item), **kwargs)
+        except Exception as e:
+            if only_new and self._failed(e):
+                return None
+            raise
+        return item
+
+    def set_user_field(self, email: str, name: str, value: Any) -> None:
+        key = {"pk": f"USER#{normalize_email(email)}", "sk": "USER"}
+        if value is None:
+            self.table.update_item(Key=key, UpdateExpression=f"REMOVE {name}")
+        else:
+            self.table.update_item(
+                Key=key,
+                UpdateExpression=f"SET {name} = :v",
+                ConditionExpression="attribute_exists(pk)",
+                ExpressionAttributeValues={":v": _dyn(value)},
+            )
+
+    def delete_user(self, email: str) -> None:
+        email = normalize_email(email)
+        self.table.delete_item(Key={"pk": f"USER#{email}", "sk": "USER"})
+        self.revoke_sessions(email)
+
+    # -- course owners ------------------------------------------------------------------
+
+    def set_owner(self, course: str, email: str) -> None:
+        self.table.put_item(
+            Item={
+                "pk": f"COURSE#{course}",
+                "sk": "COURSE",
+                "course": course,
+                "owner": normalize_email(email),
+            }
+        )
+
+    def owners(self) -> dict[str, str]:
+        return {i["course"]: i["owner"] for i in self._scan("COURSE#")}
+
+    # -- invites -------------------------------------------------------------------------
+
+    def create_invite(
+        self,
+        *,
+        email: str | None = None,
+        uses: int = 1,
+        expires_in: int = 14 * 24 * 3600,
+        note: str = "",
+        by: str = "",
+    ) -> tuple[str, dict[str, Any]]:
+        """(the secret code for /join/<code>, the stored invite)."""
+        if uses < 1:
+            raise ValueError("an invite needs at least one use")
+        code = secrets.token_urlsafe(16)
+        now = self._clock()
+        item = {
+            "pk": f"INVITE#{invite_id(code)}",
+            "sk": "INVITE",
+            "id": invite_id(code),
+            "code_hash": sha256(code),
+            "uses": uses,
+            "used": 0,
+            "created": now,
+            "expires": now + expires_in,
+            "note": note,
+            "by": by,
+            "revoked": False,
+            "accounts": [],
+            "pending": [],
+        }
+        if email:
+            item["email"] = normalize_email(email)
+        self.table.put_item(Item=item)
+        return code, item
+
+    def invite(self, invite_id_: str) -> dict[str, Any] | None:
+        return self._get(f"INVITE#{invite_id_}", "INVITE")
+
+    def invites(self) -> list[dict[str, Any]]:
+        return sorted(self._scan("INVITE#"), key=lambda i: i["created"], reverse=True)
+
+    def invite_for_code(self, code: str) -> dict[str, Any] | None:
+        """The invite a /join/<code> link names, if it's still good."""
+        if not code or len(code) > 64:
+            return None
+        item = self.invite(invite_id(code))
+        if not item or not same(item.get("code_hash", ""), sha256(code)):
+            return None
+        return item if invite_usable(item, self._clock()) else None
+
+    def revoke_invite(self, invite_id_: str) -> bool:
+        try:
+            self.table.update_item(
+                Key={"pk": f"INVITE#{invite_id_}", "sk": "INVITE"},
+                UpdateExpression="SET revoked = :t",
+                ConditionExpression="attribute_exists(pk)",
+                ExpressionAttributeValues={":t": True},
+            )
+        except Exception as e:
+            if self._failed(e):
+                return False
+            raise
+        return True
+
+    def note_pending(self, invite_id_: str, email: str, limit: int) -> bool:
+        """Remember an address someone typed on the invite's page. False: the invite
+        already has `limit` different addresses waiting (so one link can't be used to
+        send AWS verification mail to many people)."""
+        item = self.invite(invite_id_) or {}
+        pending = list(item.get("pending", []))
+        if email in pending:
+            return True
+        if len(pending) >= limit:
+            return False
+        self.table.update_item(
+            Key={"pk": f"INVITE#{invite_id_}", "sk": "INVITE"},
+            UpdateExpression="SET pending = list_append(if_not_exists(pending, :e), :p)",
+            ExpressionAttributeValues={":p": [email], ":e": []},
+        )
+        return True
+
+    def use_invite(self, invite_id_: str, email: str) -> bool:
+        """Count one use of the invite for a new account (atomically, so a 1-use invite
+        makes one account even if two sign-ins race)."""
+        try:
+            self.table.update_item(
+                Key={"pk": f"INVITE#{invite_id_}", "sk": "INVITE"},
+                UpdateExpression="SET used = used + :one, accounts = list_append(accounts, :a)",
+                ConditionExpression="used < uses AND revoked = :f AND expires > :now",
+                ExpressionAttributeValues={
+                    ":one": 1,
+                    ":a": [email],
+                    ":f": False,
+                    ":now": self._clock(),
+                },
+            )
+        except Exception as e:
+            if self._failed(e):
+                return False
+            raise
+        return True
+
+    # -- sign-in tokens --------------------------------------------------------------------
+
+    def start_login(self, email: str, *, invite: str | None = None, next_path: str = "/") -> Login:
+        """A new link token and code for `email`. A newer code replaces an older one;
+        older links stay good until they expire or are used."""
+        email = normalize_email(email)
+        token = secrets.token_urlsafe(32)
+        code = f"{secrets.randbelow(10**CODE_DIGITS):0{CODE_DIGITS}d}"
+        login = secrets.token_hex(16)
+        expires = self._clock() + LOGIN_SECONDS
+        common = {
+            "email": email,
+            "login": login,
+            "next": next_path,
+            "expires": expires,
+            "ttl": expires + 3600,
+        }
+        if invite:
+            common["invite"] = invite
+        self.table.put_item(Item={"pk": f"LINK#{sha256(token)}", "sk": "LINK", **common})
+        self.table.put_item(
+            Item={
+                "pk": f"CODE#{email}",
+                "sk": "CODE",
+                **common,
+                "code_hash": code_hash(login, code),
+                "attempts": 0,
+            }
+        )
+        return Login(token, code, expires)
+
+    def consume_link(self, token: str) -> Consumed | None:
+        """Use up a link (it works once). None: unknown, used, or expired."""
+        if not token or len(token) > 128:
+            return None
+        try:
+            old = self.table.delete_item(
+                Key={"pk": f"LINK#{sha256(token)}", "sk": "LINK"},
+                ConditionExpression="attribute_exists(pk)",
+                ReturnValues="ALL_OLD",
+            ).get("Attributes")
+        except Exception as e:
+            if self._failed(e):
+                return None
+            raise
+        item = _plain(old or {})
+        if not item or item["expires"] <= self._clock():
+            return None
+        self._drop_code(item["email"], item["login"])  # the code from the same email
+        return Consumed(item["email"], item.get("invite"), item.get("next") or "/")
+
+    def consume_code(self, email: str, code: str) -> Consumed | None:
+        """Use up the latest code sent to `email`. None: wrong, used, expired, or out of
+        attempts (each try counts, right or wrong)."""
+        try:
+            email = normalize_email(email)
+        except ValueError:
+            return None
+        code = "".join(c for c in (code or "") if c.isdigit())
+        key = {"pk": f"CODE#{email}", "sk": "CODE"}
+        try:
+            item = self.table.update_item(
+                Key=key,
+                UpdateExpression="SET attempts = attempts + :one",
+                ConditionExpression="attribute_exists(pk) AND attempts < :max AND expires > :now",
+                ExpressionAttributeValues={":one": 1, ":max": CODE_ATTEMPTS, ":now": self._clock()},
+                ReturnValues="ALL_NEW",
+            )["Attributes"]
+        except Exception as e:
+            if self._failed(e):
+                return None
+            raise
+        item = _plain(item)
+        if len(code) != CODE_DIGITS or not same(item["code_hash"], code_hash(item["login"], code)):
+            return None
+        try:  # single use: only one caller gets past this
+            self.table.delete_item(
+                Key=key,
+                ConditionExpression="login = :l",
+                ExpressionAttributeValues={":l": item["login"]},
+            )
+        except Exception as e:
+            if self._failed(e):
+                return None
+            raise
+        self._drop_links(item["login"])
+        return Consumed(email, item.get("invite"), item.get("next") or "/")
+
+    def _drop_code(self, email: str, login: str) -> None:
+        try:
+            self.table.delete_item(
+                Key={"pk": f"CODE#{email}", "sk": "CODE"},
+                ConditionExpression="login = :l",
+                ExpressionAttributeValues={":l": login},
+            )
+        except Exception as e:
+            if not self._failed(e):
+                raise
+
+    def _drop_links(self, login: str) -> None:
+        from boto3.dynamodb.conditions import Attr
+
+        page = self.table.scan(
+            FilterExpression=Attr("pk").begins_with("LINK#") & Attr("login").eq(login)
+        )
+        for item in page.get("Items", []):
+            self.table.delete_item(Key={"pk": item["pk"], "sk": item["sk"]})
+
+    # -- sessions ----------------------------------------------------------------------------
+
+    def create_session(self, email: str, kind: str, agent: str = "") -> str:
+        """A new session; returns its token (only its hash is stored)."""
+        token = secrets.token_urlsafe(32)
+        now = self._clock()
+        self.table.put_item(
+            Item={
+                "pk": f"SESSION#{sha256(token)}",
+                "sk": "SESSION",
+                "email": normalize_email(email),
+                "kind": kind,
+                "agent": agent[:200],
+                "created": now,
+                "seen": now,
+                "expires": now + SESSION_SECONDS,
+                "ttl": now + SESSION_SECONDS + 3600,
+            }
+        )
+        return token
+
+    def session(self, token: str) -> dict[str, Any] | None:
+        """The live session for a token (its expiry moved forward: rolling), else None."""
+        if not token or len(token) > 128:
+            return None
+        key = {"pk": f"SESSION#{sha256(token)}", "sk": "SESSION"}
+        item = self._get(key["pk"], key["sk"])
+        now = self._clock()
+        if not item or item["expires"] <= now:
+            return None
+        user = self.user(item["email"])
+        if not user or user.get("disabled") or item["created"] < user.get("sessions_after", 0):
+            return None
+        if now - item["seen"] >= SESSION_TOUCH_SECONDS:
+            item["seen"], item["expires"], item["touched"] = now, now + SESSION_SECONDS, True
+            self.table.update_item(
+                Key=key,
+                UpdateExpression="SET seen = :n, expires = :e, #t = :t",
+                ExpressionAttributeNames={"#t": "ttl"},
+                ExpressionAttributeValues={
+                    ":n": now,
+                    ":e": item["expires"],
+                    ":t": item["expires"] + 3600,
+                },
+            )
+        return {**item, "user": user}
+
+    def end_session(self, token: str) -> None:
+        if token and len(token) <= 128:
+            self.table.delete_item(Key={"pk": f"SESSION#{sha256(token)}", "sk": "SESSION"})
+
+    def revoke_sessions(self, email: str) -> None:
+        """Sign `email` out everywhere: sessions made before now stop working."""
+        email = normalize_email(email)
+        try:
+            self.table.update_item(
+                Key={"pk": f"USER#{email}", "sk": "USER"},
+                UpdateExpression="SET sessions_after = :n",
+                ConditionExpression="attribute_exists(pk)",
+                ExpressionAttributeValues={":n": self._clock()},
+            )
+        except Exception as e:
+            if not self._failed(e):
+                raise
+        for item in self._scan("SESSION#"):
+            if item.get("email") == email:
+                self.table.delete_item(Key={"pk": item["pk"], "sk": item["sk"]})
+
+    def sessions(self, email: str | None = None) -> list[dict[str, Any]]:
+        now = self._clock()
+        found = [s for s in self._scan("SESSION#") if s["expires"] > now]
+        return [s for s in found if email is None or s["email"] == email]
+
+    # -- abuse limits --------------------------------------------------------------------------
+
+    def hit(self, scope: str, key: str, window: int) -> int:
+        """Count one event for (scope, key) in the current `window`-second slot; returns
+        the count so far, this one included."""
+        now = self._clock()
+        slot = now // window
+        out = self.table.update_item(
+            Key={"pk": f"RATE#{scope}#{key}#{slot}", "sk": "RATE"},
+            UpdateExpression="ADD n :one SET #t = :t",
+            ExpressionAttributeNames={"#t": "ttl"},
+            ExpressionAttributeValues={":one": 1, ":t": (slot + 1) * window + 3600},
+            ReturnValues="UPDATED_NEW",
+        )
+        return int(out["Attributes"]["n"])
+
+    def count(self, scope: str, key: str, window: int) -> int:
+        slot = self._clock() // window
+        item = self._get(f"RATE#{scope}#{key}#{slot}", "RATE")
+        return int(item["n"]) if item else 0
+
+    def suppress(self, email: str, reason: str) -> None:
+        email = normalize_email(email)
+        self.table.put_item(
+            Item={
+                "pk": f"SUPPRESS#{email}",
+                "sk": "SUPPRESS",
+                "email": email,
+                "reason": reason[:500],
+                "at": self._clock(),
+            }
+        )
+
+    def suppressed(self, email: str) -> dict[str, Any] | None:
+        return self._get(f"SUPPRESS#{email}", "SUPPRESS")
+
+    def unsuppress(self, email: str) -> None:
+        self.table.delete_item(Key={"pk": f"SUPPRESS#{normalize_email(email)}", "sk": "SUPPRESS"})
+
+
+def invite_usable(item: dict[str, Any], now: int) -> bool:
+    return not item.get("revoked") and item["used"] < item["uses"] and item["expires"] > now
+
+
+def invite_state(item: dict[str, Any], now: int) -> str:
+    if item.get("revoked"):
+        return "revoked"
+    if item["used"] >= item["uses"]:
+        return "used"
+    if item["expires"] <= now:
+        return "expired"
+    return "open"
+
+
+def table_definition(name: str) -> dict[str, Any]:
+    """create_table arguments for tests (the stack makes the real one)."""
+    return {
+        "TableName": name,
+        "KeySchema": [
+            {"AttributeName": "pk", "KeyType": "HASH"},
+            {"AttributeName": "sk", "KeyType": "RANGE"},
+        ],
+        "AttributeDefinitions": [
+            {"AttributeName": "pk", "AttributeType": "S"},
+            {"AttributeName": "sk", "AttributeType": "S"},
+        ],
+        "BillingMode": "PAY_PER_REQUEST",
+    }

@@ -1098,6 +1098,9 @@ def cloud_status(config: ConfigOpt = None) -> None:
 
         typer.echo(f"Pacing: heard ({len(read_listened(cfg, store))} marked Listened)")
     typer.echo(f"Due now: {d.lessons} ({d.reason})")
+    if status.get("status") == "capped" and status.get("reason"):
+        typer.echo(f"  paused: {status['reason']}")
+    _echo_spend(cfg, store)
     _echo_review_stats(cfg, store, entries)
     from .health import describe, read_health
     from .voices import POOL
@@ -1117,6 +1120,20 @@ def cloud_status(config: ConfigOpt = None) -> None:
         typer.echo(f"Feed: {cfg.feed.public_url()}/feed.xml")
     except ConfigError:
         pass
+
+
+def _echo_spend(cfg: Config, store) -> None:
+    """This month's spend for the course, its owner, and everything (spend.py)."""
+    from .accounts import Accounts
+    from .cli_accounts import TABLE_KEY, spend_lines
+
+    try:
+        name = _stack_output(store, "AccountsTable", TABLE_KEY, None, cfg.storage.region)
+        acc = Accounts.connect(name, cfg.storage.region) if name else None
+        for line in spend_lines(cfg, store, acc, course=cfg.course):
+            typer.echo(line)
+    except Exception as e:  # a report line isn't worth failing status over
+        typer.echo(f"Spend: couldn't read it ({type(e).__name__}: {e})")
 
 
 def _echo_review_stats(cfg: Config, store, entries: list) -> None:
@@ -1491,3 +1508,6 @@ def user_remove(
     except idp.exceptions.UserNotFoundException:
         pass
     typer.echo(f"Removed {email}." if record else f"{email} had no courses; removed any sign-in.")
+
+
+from . import cli_accounts  # noqa: E402,F401  (registers invite, accounts, spend)

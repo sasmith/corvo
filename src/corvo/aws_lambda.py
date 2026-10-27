@@ -18,8 +18,15 @@ COMENIUS_<name> (config.env): the Corvo stack sets CORVO_, the old Comenius stac
                 variables, e.g. {"ANTHROPIC_API_KEY": "..."} (worker, and the
                 dispatcher for the ElevenLabs credit check)
 - ALERT_TOPIC   SNS topic for failures and lessons that need review
-- USER_POOL_ID  Cognito user pool for the page's email sign-in (web only)
+- USER_POOL_ID  Cognito user pool for the page's old email sign-in (web only; goes away
+                once everyone signs in the new way)
 - CLIENT_ID     its public app client (web only)
+- ACCOUNTS_TABLE  DynamoDB table of accounts, invites, sign-ins, sessions (accounts.py)
+- SESSION_KEY   key that signs session cookies and bearer tokens (web only)
+- MAIL_FROM, MAIL_CONFIGURATION_SET, PUBLIC_URL   sign-in mail (signin.py)
+
+The secret may also hold TURNSTILE_SITE_KEY and TURNSTILE_SECRET (Cloudflare Turnstile
+on the sign-in form; without them the form has no challenge).
 
 The Corvo stack names the handlers corvo.aws_lambda.*; the old Comenius stack names them
 comenius.aws_lambda.* (the `comenius` alias package resolves them to this module).
@@ -138,8 +145,13 @@ def dispatch(event: dict[str, Any] | None = None, context: Any = None) -> dict[s
     courses = [event["course"]] if event.get("course") else scheduled_courses()
     today = datetime.now(UTC).strftime("%Y-%m-%d")
     sent: dict[str, Any] = {}
+    caps = spend_guard()
     for name in courses:
-        d = due(course_cfg(name))
+        cfg = course_cfg(name)
+        if not _under_caps(cfg, caps):
+            sent[name] = {"queued": 0, "reason": "capped"}
+            continue
+        d = due(cfg)
         count = 1 if force else d.lessons
         log.info("%s: %s; queueing %d", name, d.reason, count)
         for n in range(count):
@@ -154,6 +166,90 @@ def dispatch(event: dict[str, Any] | None = None, context: Any = None) -> dict[s
     if not event.get("course"):
         _check_credits()
     return sent
+
+
+# -- spending caps (spend.py) ---------------------------------------------------------
+
+
+def all_courses() -> list[str]:
+    data = shared()
+    found = Path(data.get("courses_dir", "courses")).glob(f"*/{COURSE_FILE}")
+    return sorted(p.parent.name for p in found)
+
+
+class SpendGuard:
+    """This month's spend, read once per run, and the caps it's checked against."""
+
+    def __init__(self) -> None:
+        from .config import AccountsConfig, SpendConfig
+        from .spend import owners_or_default, read_spend
+
+        data = shared()
+        self.config = SpendConfig.model_validate(data.get("spend", {}))
+        self.admin = AccountsConfig.model_validate(data.get("accounts", {})).admin_email
+        accounts = accounts_table()
+        names = all_courses()
+        owners = accounts.owners() if accounts else {}
+        self.owners = owners_or_default(owners, names, self.admin)
+        self.store = _shared_store()
+        self.spend = read_spend(self.store, names, self.owners)
+        self.caps: dict[str, float | None] = {}
+        if accounts:
+            for email in set(self.owners.values()):
+                user = accounts.user(email) or {}
+                self.caps[email] = user.get("cap_usd")
+
+    def check(self, course: str) -> Any:
+        from .spend import verdict
+
+        owner = self.owners.get(course)
+        v = verdict(self.spend, course, self.config, self.caps.get(owner) if owner else None)
+        v.month = self.spend.month  # type: ignore[attr-defined]
+        return v
+
+    def refresh(self, cfg: Config) -> Any:
+        """Re-read the course's own cost log and check again. Mid-run, the working copy
+        (cfg.cost_log) holds what the run has spent so far; storage gets it at the end."""
+        from .spend import cost_log_key, course_spend, parse_log
+
+        assert cfg.course
+        local = Path(cfg.cost_log).expanduser() if cfg.cost_log else None
+        if local is not None and local.exists():
+            data: bytes | None = local.read_bytes()
+        else:
+            data = self.store.get(cost_log_key(cfg.course))
+        self.spend.courses[cfg.course] = course_spend(parse_log(data), self.spend.month)
+        return self.check(cfg.course)
+
+
+def spend_guard() -> SpendGuard | None:
+    """None if the spend can't be read (never stops lessons over bookkeeping)."""
+    try:
+        return SpendGuard()
+    except Exception:
+        log.exception("reading this month's spend failed")
+        return None
+
+
+def _under_caps(cfg: Config, guard: SpendGuard | None) -> bool:
+    """Check a course against the caps; over one: pause it, and tell Alex once."""
+    from .cloud import CAPPED, OK, _store, read_status, write_status
+    from .spend import alert_once
+
+    if guard is None or not cfg.course:
+        return True
+    v = guard.check(cfg.course)
+    store = _store(cfg)
+    status = read_status(cfg, store)
+    if v.ok:
+        if status.get("status") == CAPPED:  # a new month, or a raised cap
+            write_status(cfg, store, OK, uncapped=status)
+        return True
+    log.warning("%s: %s", cfg.course, v.reason)
+    if status.get("status") != CAPPED:
+        write_status(cfg, store, CAPPED, reason=v.reason, month=guard.spend.month)
+    alert_once(guard.store, v, guard.spend.month, alert)
+    return False
 
 
 def _check_credits() -> None:
@@ -194,8 +290,30 @@ def work(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
                 ", ".join(sorted(usable)) or "none",
                 ", ".join(f"{p} ({why})" for p, why in skipped.items()) or "none",
             )
+        caps = spend_guard()
+        if not _under_caps(cfg, caps):
+            results[name] = {"status": "capped", "lesson": None, "message": "spending cap"}
+            continue
+        first = [True]
+
+        def guard(caps=caps, cfg=cfg, first=first) -> Any:
+            # The first check was just made; later ones re-read what the run spent.
+            if caps is None:
+                from .spend import Verdict
+
+                return Verdict(True)
+            if first[0]:
+                first[0] = False
+                return caps.check(cfg.course)
+            v = caps.refresh(cfg)
+            if not v.ok:
+                from .spend import alert_once
+
+                alert_once(caps.store, v, caps.spend.month, alert)
+            return v
+
         try:
-            result = run_course(cfg, force=bool(body.get("force")))
+            result = run_course(cfg, force=bool(body.get("force")), guard=guard)
         except Exception as e:
             log.exception("%s failed", name)
             try:
@@ -241,13 +359,18 @@ STATIC = {
 }
 SCRIPTS = tuple(p for p, (_, ctype) in STATIC.items() if ctype == JS)
 _PATH = re.compile(r"^/(?:c|courses)/([a-z0-9][a-z0-9-]{0,62})(/[a-z]+)?/?$")
+_JOIN = re.compile(r"^/join/[A-Za-z0-9_-]{8,64}/?$")
 _AUTH_SLOT = "/*AUTH*/null"  # in index.html: replaced with the sign-in settings
 _VERSION_SLOT = '/*VERSION*/"dev"'  # in sw.js: replaced with the shell's version
 MEMO_SECONDS = 60  # how long a container trusts a course token or user record it read
 
 
 def _reply(
-    status: int, body: Any, content_type: str = "application/json", cache: str = "no-store"
+    status: int,
+    body: Any,
+    content_type: str = "application/json",
+    cache: str = "no-store",
+    cookie: str | None = None,
 ) -> dict[str, Any]:
     out: dict[str, Any] = {
         "statusCode": status,
@@ -265,6 +388,8 @@ def _reply(
         out["isBase64Encoded"] = True
     else:
         out["body"] = body if isinstance(body, str) else json.dumps(body, ensure_ascii=False)
+    if cookie:
+        out["cookies"] = [cookie]  # function URL payload 2.0: becomes Set-Cookie
     return out
 
 
@@ -335,12 +460,70 @@ def queue_run(name: str, reason: str) -> None:
     )
 
 
-def _auth_settings() -> dict[str, str] | None:
-    """What the page needs to sign in: the user pool's region and public client id."""
+def _cognito_settings() -> dict[str, str] | None:
+    """The old sign-in's user pool: region and public client id (for sessions the page
+    still holds from it; new sign-ins use signin.py)."""
     pool, client = env("USER_POOL_ID"), env("CLIENT_ID")
     if not pool or not client:
         return None
     return {"region": pool.split("_")[0], "poolId": pool, "clientId": client}
+
+
+def _auth_settings() -> dict[str, Any] | None:
+    """What the page needs to sign in: whether email sign-in is on, the Turnstile site
+    key, and the old Cognito pool (null when gone). None: no sign-in at all."""
+    cognito = _cognito_settings()
+    on = signin() is not None
+    if not on and cognito is None:
+        return None
+    return {
+        "signin": on,
+        "turnstile": os.environ.get("TURNSTILE_SITE_KEY") or None,
+        "cognito": cognito,
+        # the old page's keys, so a shell cached before this release keeps working
+        **(cognito or {}),
+    }
+
+
+_accounts: Any = None
+
+
+def accounts_table() -> Any:
+    """The accounts table (accounts.py), or None when the stack has none."""
+    global _accounts
+    name = env("ACCOUNTS_TABLE")
+    if not name:
+        return None
+    if _accounts is None or _accounts.table.name != name:
+        from .accounts import Accounts
+
+        _accounts = Accounts.connect(name, env("REGION"))
+    return _accounts
+
+
+_signin: Any = None
+
+
+def signin() -> Any:
+    """Email sign-in (signin.py) for this deployment, or None if it isn't set up."""
+    global _signin
+    accounts, key = accounts_table(), env("SESSION_KEY")
+    sender, site = env("MAIL_FROM"), (env("PUBLIC_URL") or "").rstrip("/")
+    if not (accounts and key and sender and site):
+        return None
+    if _signin is None or _signin.accounts is not accounts:
+        from .config import AccountsConfig
+        from .signin import Mailer, SignIn
+
+        _setup()
+        _signin = SignIn(
+            accounts,
+            Mailer(sender, site, env("MAIL_CONFIGURATION_SET"), region=env("REGION")),
+            key,
+            AccountsConfig.model_validate(shared().get("accounts", {})),
+            turnstile_secret=os.environ.get("TURNSTILE_SECRET") or None,
+        )
+    return _signin
 
 
 _verifier: Any = None
@@ -431,7 +614,100 @@ def _signed_in(given: str) -> tuple[dict[str, Any] | None, str | None]:
     return user, None
 
 
+def _cookies(event: dict[str, Any], headers: dict[str, str]) -> str:
+    """The request's cookies as one header (function URLs pass them as a list)."""
+    if event.get("cookies"):
+        return "; ".join(event["cookies"])
+    return headers.get("cookie", "")
+
+
+def _who(event: dict[str, Any], headers: dict[str, str], given: str) -> dict[str, Any]:
+    """Who's asking: {"user", "via" ("session", "cookie" or "cognito"), "why", "cookie"}.
+    A bearer token or the session cookie (signin.py), else an old Cognito ID token."""
+    from .auth import looks_like_jwt
+    from .signin import BEARER_PREFIX, set_cookie
+
+    si = signin()
+    if si is not None:
+        bearer = given if given.startswith(BEARER_PREFIX) else ""
+        session, token = si.session_for(_cookies(event, headers), bearer)
+        if session:
+            user = session["user"]
+            out = {
+                "user": {
+                    "email": user["email"],
+                    "courses": list(user.get("courses", [])),
+                    "can_create": bool(user.get("can_create")),
+                },
+                "via": "session" if bearer else "cookie",
+            }
+            if session.get("touched") and not bearer:  # roll the cookie's expiry too
+                out["cookie"] = set_cookie(si.key, token)
+            return out
+        if bearer:
+            return {"user": None, "why": "signed out"}
+    if looks_like_jwt(given):
+        user, why = _signed_in(given)
+        return {"user": user, "via": "cognito", "why": why}
+    return {"user": None, "why": None}
+
+
+def _same_origin(headers: dict[str, str]) -> bool:
+    """A cookie-authenticated POST must come from the site's own pages (SameSite=Lax
+    already keeps other sites' POSTs from carrying the cookie; this is belt and braces)."""
+    origin = headers.get("origin")
+    if not origin:
+        return True
+    public = (env("PUBLIC_URL") or "").rstrip("/")
+    host = headers.get("host", "")
+    return origin in {public, f"https://{host}"} if public or host else False
+
+
+def _auth_api(
+    method: str, action: str, event: dict[str, Any], headers: dict[str, str], via_cdn: bool
+) -> dict[str, Any]:
+    """POST /auth/start, /auth/link, /auth/verify, /auth/signout (signin.py)."""
+    from .signin import client_ip
+
+    si = signin()
+    if si is None:
+        return _reply(404, {"error": "sign-in isn't set up"})
+    if method != "POST":
+        return _reply(405, {"error": "method not allowed"})
+    if not _same_origin(headers):
+        return _reply(403, {"error": "wrong origin"})
+    try:
+        body = _json_body(event)
+    except ValueError:
+        return _reply(400, {"error": "expected JSON"})
+    ip = client_ip(event, headers, via_cdn)
+    agent = headers.get("user-agent", "")
+    if action == "start":
+        r = si.start(body, ip)
+    elif action == "link":
+        r = si.link(body, agent)
+    elif action == "verify":
+        r = si.verify(body, ip, agent)
+    elif action == "signout":
+        r = si.sign_out(
+            _cookies(event, headers),
+            headers.get("authorization", "").removeprefix("Bearer ").strip(),
+        )
+    else:
+        return _reply(404, {"error": "not found"})
+    return _reply(r.status, r.body, cookie=r.cookie)
+
+
 ORIGIN_HEADER = "x-corvo-origin"  # infra/stack.py: CloudFront adds it to every page request
+
+
+def _via_cdn(headers: dict[str, str]) -> bool:
+    import hmac
+
+    secret = env("ORIGIN_SECRET")
+    return bool(secret) and hmac.compare_digest(
+        headers.get(ORIGIN_HEADER, "").encode(), (secret or "").encode()
+    )
 
 
 def _off_site(
@@ -461,7 +737,12 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
 
     GET  /                              the page: sign in, then the list of your courses
     GET  /c/<course>                    the page for one course (sign-in or #t=<token>)
-    GET  /me                            {"email", "courses": [{"course", "title"}]}
+    GET  /join/<invite code>            the page, signing up with an invite
+    GET  /auth/link?t=<token>           the page, which signs in with the emailed link
+    POST /auth/start|link|verify|signout   email sign-in (signin.py)
+    GET  /me                            {"email", "courses": [{"course", "title"}],
+                                         "can_create"}
+    POST /courses                       a new course (not yet: the in-app intake)
     GET  /courses/<course>/lessons      {"course", "title", "feed", "lessons"}: published
                                          lessons, newest first, with heard flags, from the
                                          course index (listened.py)
@@ -473,10 +754,10 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     GET  /app.js, /sw.js, ...           the app shell (STATIC, from data/web)
 
     GETs carry an ETag and answer a matching If-None-Match with 304. API calls carry
-    `Authorization: Bearer <token>`: a Cognito ID token (auth.py), or the course's own
-    token from a private link (listened.py).
+    the session cookie, or an Authorization header with a session's bearer token (the
+    home-screen app), an old Cognito ID token (auth.py), or the course's own token
+    from a private link (listened.py).
     """
-    from .auth import looks_like_jwt
     from .cloud import _store
     from .config import ConfigError
     from .listened import read_token, token_ok
@@ -494,12 +775,31 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         return _page(headers)
     if path in STATIC and method == "GET":
         return _static(headers, path)
-    if path.rstrip("/") == "/me" and method == "GET":
-        if not looks_like_jwt(given):
-            return _reply(401, {"error": "sign in first"})
-        user, why = _signed_in(given)
+    if method == "GET" and (path == "/auth/link" or _JOIN.match(path)):
+        return _page(headers)
+    if path.startswith("/auth/"):
+        return _auth_api(
+            method, path.removeprefix("/auth/").rstrip("/"), event, headers, _via_cdn(headers)
+        )
+    if path.rstrip("/") in ("/me", "/courses"):
+        who = _who(event, headers, given)
+        user = who["user"]
         if user is None:
-            return _reply(401 if why == "signed out" else 403, {"error": why})
+            why = who.get("why")
+            if not why or why == "signed out":
+                return _reply(401, {"error": "sign in first"})
+            return _reply(403, {"error": why})
+        if who.get("via") == "cookie" and method != "GET" and not _same_origin(headers):
+            return _reply(403, {"error": "wrong origin"})
+        if path.rstrip("/") == "/courses":
+            if method != "POST":
+                return _reply(405, {"error": "method not allowed"})
+            if not user.get("can_create"):
+                return _reply(403, {"error": "this account can't make courses"})
+            # The in-app intake (its own card) fills this in.
+            return _reply(501, {"error": "Setting up a course here is coming soon."})
+        if method != "GET":
+            return _reply(405, {"error": "method not allowed"})
         courses = []
         for name in user["courses"]:
             try:
@@ -507,7 +807,18 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
             except ConfigError:
                 continue  # in the map but not deployed (yet)
             courses.append({"course": name, "title": title})
-        return _api_get(headers, {"email": user["email"], "courses": courses})
+        reply = _api_get(
+            headers,
+            {
+                "email": user["email"],
+                "courses": courses,
+                "can_create": bool(user.get("can_create")),
+                "via": who.get("via"),
+            },
+        )
+        if who.get("cookie"):
+            reply["cookies"] = [who["cookie"]]
+        return reply
 
     match = _PATH.match(path)
     if not match:
@@ -520,21 +831,31 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     except ConfigError:
         return _reply(404, {"error": "not found"})
     store = _store(cfg)
-    if looks_like_jwt(given):
-        user, why = _signed_in(given)
+    link_ok = bool(given) and token_ok(
+        _memoized(f"token:{cfg.storage.url}:{name}", lambda: read_token(cfg, store)), given
+    )
+    if not link_ok:
+        who = _who(event, headers, given)
+        user = who["user"]
         if user is None:
-            return _reply(401 if why == "signed out" else 403, {"error": why})
+            why = who.get("why")
+            if not why or why == "signed out":
+                return _reply(401, {"error": "bad or missing token"})
+            return _reply(403, {"error": why})
         if name not in user["courses"]:
             return _reply(403, {"error": f"{user['email']} can't open {name}"})
-    elif not token_ok(
-        _memoized(f"token:{cfg.storage.url}:{name}", lambda: read_token(cfg, store)), given
-    ):
-        return _reply(401, {"error": "bad or missing token"})
+        if who.get("via") == "cookie" and method != "GET" and not _same_origin(headers):
+            return _reply(403, {"error": "wrong origin"})
 
     if method == "GET" and action == "lessons":
+        from .cloud import CAPPED, CAPPED_NOTE, read_status
         from .listened import page_lessons, read_index
 
-        return _api_get(headers, page_lessons(cfg, read_index(cfg, store)))
+        body = page_lessons(cfg, read_index(cfg, store))
+        status = _memoized(f"status:{cfg.storage.url}:{name}", lambda: read_status(cfg, store))
+        if status.get("status") == CAPPED:
+            body["notice"] = CAPPED_NOTE
+        return _api_get(headers, body)
     if method == "POST" and action == "heard":
         try:
             body = _json_body(event)
@@ -585,3 +906,49 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
             },
         )
     return _reply(405, {"error": "method not allowed"})
+
+
+# -- SES bounces and complaints -------------------------------------------------------
+
+
+def mail_events(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
+    """SNS-triggered (the MailEvents topic, from the Corvo-Mail configuration set):
+    addresses that bounce for good or complain get no more sign-in mail (accounts.py
+    SUPPRESS items), and Alex hears about each."""
+    accounts = accounts_table()
+    suppressed: list[str] = []
+    for record in event.get("Records", []):
+        try:
+            message = json.loads(record["Sns"]["Message"])
+        except (KeyError, ValueError):
+            log.warning("not an SES event: %s", str(record)[:500])
+            continue
+        kind = message.get("eventType") or message.get("notificationType") or "?"
+        reason, addresses = None, []
+        if kind == "Bounce":
+            bounce = message.get("bounce", {})
+            if bounce.get("bounceType") == "Permanent":
+                reason = f"bounce: {bounce.get('bounceSubType', '')}"
+                addresses = [r.get("emailAddress") for r in bounce.get("bouncedRecipients", [])]
+        elif kind == "Complaint":
+            complaint = message.get("complaint", {})
+            reason = f"complaint: {complaint.get('complaintFeedbackType', 'unspecified')}"
+            addresses = [r.get("emailAddress") for r in complaint.get("complainedRecipients", [])]
+        log.info("SES %s event (%s)", kind, reason or "no action")
+        if reason is None:
+            if kind in ("Reject", "Rendering Failure", "RenderingFailure"):
+                alert(f"Corvo: SES {kind}", json.dumps(message, indent=2)[:4000])
+            continue
+        for address in filter(None, addresses):
+            if accounts is not None:
+                try:
+                    accounts.suppress(address, reason)
+                except ValueError:
+                    continue
+            suppressed.append(address)
+            alert(
+                f"Corvo: no more mail to {address}",
+                f"SES reported a {reason} for {address}; sign-in mail to it is now "
+                f"suppressed.\nUndo with: corvo accounts unsuppress {address}",
+            )
+    return {"suppressed": suppressed}

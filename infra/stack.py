@@ -25,6 +25,7 @@ from aws_cdk import aws_cloudfront_origins as origins
 from aws_cdk import aws_cloudwatch as cw
 from aws_cdk import aws_cloudwatch_actions as cw_actions
 from aws_cdk import aws_cognito as cognito
+from aws_cdk import aws_dynamodb as dynamodb
 from aws_cdk import aws_ecr_assets as ecr_assets
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
@@ -295,6 +296,27 @@ class CorvoStack(Stack):
 
         pool, client = self._sign_in()
 
+        # Accounts, invites, sign-in tokens, sessions, rate limits and suppressed
+        # addresses (src/corvo/accounts.py). Kept if the stack goes: accounts outlive it.
+        accounts = dynamodb.Table(
+            self,
+            "Accounts",
+            partition_key=dynamodb.Attribute(name="pk", type=dynamodb.AttributeType.STRING),
+            sort_key=dynamodb.Attribute(name="sk", type=dynamodb.AttributeType.STRING),
+            billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
+            time_to_live_attribute="ttl",
+            point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+                point_in_time_recovery_enabled=True
+            ),
+            removal_policy=RemovalPolicy.RETAIN,
+        )
+        self._accounts = accounts
+        accounts_env = env_vars(ACCOUNTS_TABLE=accounts.table_name)
+        for fn in (worker, dispatcher):  # spending caps: course owners, account caps
+            for k, v in accounts_env.items():
+                fn.add_environment(k, v)
+            accounts.grant_read_data(fn)
+
         # The learner's page and its small API (aws_lambda.api), on a function URL. Two
         # ways in: email sign-in (Cognito ID token + users/<email>.json, auth.py), or a
         # course's private link /c/<course>#t=<token> (the token in storage).
@@ -311,13 +333,18 @@ class CorvoStack(Stack):
                     QUEUE_URL=queue.queue_url,
                     USER_POOL_ID=pool.user_pool_id,
                     CLIENT_ID=client.user_pool_client_id,
+                    # TURNSTILE_SITE_KEY / TURNSTILE_SECRET for the sign-in form
+                    SECRET_ARN=secret.secret_arn,
                 ),
+                **accounts_env,
             },
             log_group=self._logs("Web"),
             description=f"{pkg}: lesson page and Listened marks",
         )
         bucket.grant_read_write(web)
         queue.grant_send_messages(web)
+        secret.grant_read(web)
+        accounts.grant_read_write_data(web)
         web_url = web.add_function_url(auth_type=lambda_.FunctionUrlAuthType.NONE)
 
         invoke_role = iam.Role(
@@ -382,9 +409,20 @@ class CorvoStack(Stack):
         CfnOutput(self, "WebUrl", value=web_url.url)
         CfnOutput(self, "UserPoolId", value=pool.user_pool_id)
         CfnOutput(self, "UserPoolClientId", value=client.user_pool_client_id)
+        CfnOutput(self, "AccountsTable", value=accounts.table_name)
 
         if site:
-            self._site(site, bucket, web, web_url, [web, worker, dispatcher], alerts, alert_email)
+            self._site(
+                site,
+                bucket,
+                web,
+                web_url,
+                [web, worker, dispatcher],
+                alerts,
+                alert_email,
+                image=image,
+                env=env,
+            )
             CfnOutput(self, "PublicUrl", value=site.url)
 
     def _site(
@@ -396,6 +434,8 @@ class CorvoStack(Stack):
         functions: list[lambda_.Function],
         alerts: sns.Topic,
         alert_email: str | None,
+        image: dict,
+        env: dict[str, str],
     ) -> None:
         """heycorvo.com (docs/DOMAIN.md): CloudFront in front of the page (the Web
         function URL) and the feeds (the bucket's feeds/ prefix), DNS, and SES mail.
@@ -422,6 +462,45 @@ class CorvoStack(Stack):
         secret_value = origin_secret.secret_value.unsafe_unwrap()  # a dynamic reference
         web.add_environment(self._env_prefix + "ORIGIN_SECRET", secret_value)
         web.add_environment(self._env_prefix + "ENFORCE_ORIGIN", "1" if site.enforce_origin else "")
+        # Signs session cookies and the app's bearer tokens (src/corvo/signin.py).
+        # Rotating it signs everyone out.
+        session_key = sm.Secret(
+            self,
+            "SessionKey",
+            secret_name=f"{prefix}/session-key",
+            description="Key that signs Corvo session cookies (aws_lambda.signin)",
+            generate_secret_string=sm.SecretStringGenerator(
+                exclude_punctuation=True, password_length=48
+            ),
+        )
+        web.add_environment(
+            self._env_prefix + "SESSION_KEY", session_key.secret_value.unsafe_unwrap()
+        )
+        # Sign-in mail from login@<domain>; in the SES sandbox, each invitee's address
+        # is made an identity (AWS mails them a link) and checked before mail goes out.
+        identity_arn = f"arn:aws:ses:{self.region}:{self.account}:identity"
+        web.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["ses:SendEmail"],
+                resources=[
+                    f"{identity_arn}/*",
+                    f"arn:aws:ses:{self.region}:{self.account}:configuration-set/"
+                    f"{self.stack_name}-Mail",
+                ],
+                conditions={"StringEquals": {"ses:FromAddress": site.mail_from}},
+            )
+        )
+        web.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=[
+                    "ses:GetEmailIdentity",
+                    "ses:CreateEmailIdentity",
+                    "ses:DeleteEmailIdentity",
+                ],
+                resources=[f"{identity_arn}/*@*"],  # addresses only, never the domain
+            )
+        )
+        web.add_to_role_policy(iam.PolicyStatement(actions=["ses:GetAccount"], resources=["*"]))
         for fn in functions:
             fn.add_environment(self._env_prefix + "PUBLIC_URL", site.url)
             fn.add_environment(self._env_prefix + "MAIL_FROM", site.mail_from)
@@ -547,8 +626,28 @@ class CorvoStack(Stack):
                 conditions={"StringEquals": {"AWS:SourceAccount": self.account}},
             )
         )
-        if alert_email:  # until sign-in handles them itself (suppression)
-            mail_events.add_subscription(subs.EmailSubscription(alert_email))
+        # Bounces and complaints: the address gets no more sign-in mail, and Alex an
+        # alert (aws_lambda.mail_events).
+        pkg = "corvo" if self._env_prefix == "CORVO_" else "comenius"
+        on_mail = lambda_.DockerImageFunction(
+            self,
+            "MailEventsHandler",
+            code=lambda_.DockerImageCode.from_image_asset(
+                **image, cmd=[f"{pkg}.aws_lambda.mail_events"]
+            ),
+            architecture=lambda_.Architecture.ARM_64,
+            memory_size=256,
+            timeout=Duration.seconds(30),
+            environment={
+                **env,
+                self._env_prefix + "ACCOUNTS_TABLE": self._accounts.table_name,
+            },
+            log_group=self._logs("MailEventsHandler"),
+            description=f"{pkg}: suppress addresses that bounce or complain",
+        )
+        self._accounts.grant_read_write_data(on_mail)
+        alerts.grant_publish(on_mail)
+        mail_events.add_subscription(subs.LambdaSubscription(on_mail))
         config_set = ses.ConfigurationSet(
             self,
             "Mail",

@@ -55,6 +55,10 @@ class Target:
     # zone_id comes with the domain's registration; certificate_arn is the output of the
     # <Name>Cert stack (us-east-1), which deploys first.
     domain: dict | None = None
+    # The stack still has the old Cognito sign-in pool (pre-removal code). Only then does
+    # the CloudFormation execution policy keep its SignInUserPool* statements, which it
+    # needs to update or delete the pool.
+    user_pool: bool = False
 
     # Derived names --------------------------------------------------------------------
     @property
@@ -168,6 +172,10 @@ class Target:
         if not self.domain_name:  # the public site's statements (Sid Site*) need a domain
             doc["Statement"] = [
                 s for s in doc["Statement"] if not s.get("Sid", "").startswith("Site")
+            ]
+        if not self.user_pool:  # the old Cognito sign-in (docs/ACCOUNTS.md)
+            doc["Statement"] = [
+                s for s in doc["Statement"] if not s.get("Sid", "").startswith("SignInUserPool")
             ]
         buckets = [self.data_bucket, *self.feed_buckets]
         arns = [a for b in buckets for a in (f"arn:aws:s3:::{b}", f"arn:aws:s3:::{b}/*")]

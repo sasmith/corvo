@@ -89,6 +89,21 @@ def test_iam_documents_render(key, targets_file, tmp_path):
             assert OLD not in text and "Comenius" not in text, path.name
 
 
+@pytest.mark.parametrize("key,keeps", [("comenius", True), ("corvo", False)])
+def test_cognito_actions_only_where_a_user_pool_is_left(key, keeps, targets_file):
+    t = _targets().load(key, targets_file)
+    cfn = json.dumps(t.iam_policy("cfn-execution-policy"))
+    assert ("cognito-idp:DeleteUserPool" in cfn) is keeps
+    assert ("cognito-idp:CreateUserPool" in cfn) is keeps
+    for name in (
+        "operator-policy",
+        "deployer-policy",
+        "boundary-policy",
+        "cfn-execution-site-policy",
+    ):
+        assert "cognito-idp" not in json.dumps(t.iam_policy(name)), name
+
+
 def test_trust_policies(targets_file):
     tg = _targets()
     old = tg.load("comenius", targets_file).trust_policy()["Statement"][0]

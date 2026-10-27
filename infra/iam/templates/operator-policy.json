@@ -23,17 +23,6 @@
       "Resource": "arn:aws:lambda:${REGION}:${ACCOUNT}:function:${NAME}-*"
     },
     {
-      "Sid": "SignInUsers",
-      "Effect": "Allow",
-      "Action": [
-        "cognito-idp:AdminCreateUser",
-        "cognito-idp:AdminGetUser",
-        "cognito-idp:AdminSetUserPassword",
-        "cognito-idp:AdminDeleteUser"
-      ],
-      "Resource": "arn:aws:cognito-idp:${REGION}:${ACCOUNT}:userpool/*"
-    },
-    {
       "Sid": "StackOutputs",
       "Effect": "Allow",
       "Action": "cloudformation:DescribeStacks",

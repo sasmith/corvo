@@ -119,10 +119,13 @@ Safari (link) and the iPhone home-screen app (code), the pool, its trigger Lambd
 (401). `users/*.json` stays in storage, read only by `corvo accounts migrate`. Use
 `corvo accounts add|remove` (or an invite) instead of `cloud user`.
 
-The IAM templates (`infra/iam/templates/`) still grant the Cognito actions to the
-CloudFormation execution role and the operator. They're unused now; trimming them is a
-separate IAM batch for Alex (`infra/iam/setup.sh`), checked against the old Comenius
-target first, since the templates serve both.
+The operator policy no longer has any Cognito actions. The CloudFormation execution
+policy keeps its `SignInUserPool*` statements only for targets with `"user_pool": true`
+in `infra/targets.json`. That's just the old `comenius` target, whose `Comenius` stack
+still has the pool (`us-east-2_uUvWDQc1k`) and its SignInEmail trigger; CloudFormation
+needs those actions to update or delete it. Once that stack is torn down, drop the flag,
+then the two statements from `cfn-execution-policy.json`. `CorvoCfnExecution` and
+`CorvoOperator` come without them (applied by `infra/iam/setup.sh corvo`).
 
 ## Spending caps
 

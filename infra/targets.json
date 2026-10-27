@@ -3,11 +3,12 @@
   "default": "comenius",
   "targets": {
     "comenius": {
-      "_doc": "The original standalone account. Keeps the pre-rename names until it is torn down.",
+      "_doc": "The original standalone account. Keeps the pre-rename names until it is torn down. user_pool: its stack still has the old Cognito sign-in pool, so its CfnExecution policy keeps the Cognito actions.",
       "account": "111111111111",
       "region": "us-east-2",
       "name": "Comenius",
       "legacy_names": true,
+      "user_pool": true,
       "extra_feeds": ["comenius-111111111111-us-east-2-an/00000000-0000-0000-0000-000000000000"],
       "admin_profile": "old-admin",
       "source_profile": "old-account",

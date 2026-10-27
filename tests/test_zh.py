@@ -277,11 +277,50 @@ def test_course_add_and_placement_from_the_cli(tmp_path, monkeypatch):
 def test_pool_casts_mandarin_voices(zh_script):
     tts = TTSConfig(provider="pool")
     cast = cast_for(zh_script, tts, available={"polly", "azure"})
-    assert all(cast[r].voice.startswith("zh-CN-") or cast[r].voice == "Zhiyu"
-               for r in ("female_1", "male_1"))  # fmt: skip
-    assert cast["male_1"].provider == "azure"  # Polly has no male Mandarin voice
+    assert all(cast[r].voice.startswith("zh-CN-") for r in ("female_1", "male_1"))
+    assert cast["male_1"].provider == "azure"
     assert TTSConfig().voice_map("espeak", "zh")["female_1"] == "cmn+f3"
     assert TTSConfig().voice_map("espeak", "es")["female_1"] == "es-419+f3"
+
+
+ZH_FEMALE = {f"zh-CN-{n}Neural" for n in ("Xiaoxiao", "Xiaochen", "Xiaohan", "Xiaomeng", "Xiaorui")}
+ZH_MALE = {f"zh-CN-{n}Neural" for n in ("Yunxi", "Yunjian", "Yunyang")}
+ROLES = ("female_1", "female_2", "male_1", "male_2")
+
+
+def _zh_lesson(zh_script, i: int):
+    speakers = [
+        zh_script.speakers[0].model_copy(update={"id": f"S{k}", "name": f"S{k}", "voice_role": r})
+        for k, r in enumerate(ROLES)
+    ]
+    return zh_script.model_copy(update={"id": f"zh-{i:04d}", "speakers": speakers})
+
+
+def test_pool_mandarin_voices_drop_xiaoyi():
+    tts = TTSConfig(provider="pool")
+    zh = [v for v in tts.pool_voices() if v.lang == "zh"]
+    assert {v.voice for v in zh if v.gender == "female"} == ZH_FEMALE
+    assert {v.voice for v in zh if v.gender == "male"} == ZH_MALE
+    assert not any("Xiaoyi" in v.voice for v in tts.pool_voices())
+    for name in ("azure", "espeak", "polly"):
+        assert not any("Xiaoyi" in v for v in tts.voice_map(name, "zh").values())
+    assert tts.voice_map("azure", "zh")["female_2"] == "zh-CN-XiaochenNeural"
+    assert tts.voice_map("azure", "es")["female_2"] == "es-MX-RenataNeural"  # Spanish as before
+
+
+def test_pool_casts_all_five_mandarin_women_never_xiaoyi_no_shared_voice(zh_script):
+    tts = TTSConfig(provider="pool")
+    seen: set[str] = set()
+    for i in range(1, 201):
+        lesson = _zh_lesson(zh_script, i)
+        cast = cast_for(lesson, tts, available={"polly", "azure", "elevenlabs"})
+        voices = [cast[r].voice for r in ROLES]
+        assert len(set(voices)) == len(ROLES)  # no two roles share a voice
+        assert {cast["female_1"].voice, cast["female_2"].voice} <= ZH_FEMALE
+        assert {cast["male_1"].voice, cast["male_2"].voice} <= ZH_MALE
+        assert cast_for(lesson, tts, available={"polly", "azure"}) == cast  # same every time
+        seen |= {cast["female_1"].voice, cast["female_2"].voice}
+    assert seen == ZH_FEMALE
 
 
 def test_polly_falls_back_to_neural_for_voices_without_the_engine():

@@ -382,8 +382,9 @@ Languages are modules in `src/corvo/langs/` (`es.py`, `zh.py`), chosen by a cour
 - One syllable per character; the final listen aims at 4.7 syllables/s (native is about
   5.2). `course add --lang zh` writes that into `course.toml`, since `corvo.toml`'s
   value is usually Spanish's.
-- The pool adds Azure zh-CN neural voices (Xiaoxiao, Yunxi, Xiaoyi, Yunjian, Xiaochen,
-  Yunyang) and Polly Zhiyu (neural; Polly has no generative Mandarin voice). Speaker names
+- The pool adds Azure zh-CN neural voices: female Xiaoxiao, Xiaochen, Xiaohan, Xiaomeng,
+  Xiaorui; male Yunxi, Yunjian, Yunyang. (Not Xiaoyi, which was hard to follow, nor Polly
+  Zhiyu; `--provider polly` still uses Zhiyu, neural since it has no generative engine.) Speaker names
   in English narration are pinyin, read by the English narrator. espeak-ng (`cmn`) works
   offline for testing.
 - The syllabus (`data/syllabus/zh.yaml`) follows HSK 3.0 grammar, levels 1-4, and each

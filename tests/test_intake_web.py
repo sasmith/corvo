@@ -397,7 +397,7 @@ def test_clip_audio_falls_back_to_the_next_voice(monkeypatch, tmp_path):
 
         def clip(self, role, lang, text, rate):
             self.characters[self.voice.provider] = len(text)
-            if self.voice.voice == "Zhiyu":
+            if self.voice.voice == "zh-CN-XiaoxiaoNeural":
                 raise RuntimeError("This voice does not support the selected engine")
             out = tmp_path / f"{self.voice.voice}.wav"
             out.write_bytes(b"RIFF")
@@ -413,8 +413,9 @@ def test_clip_audio_falls_back_to_the_next_voice(monkeypatch, tmp_path):
     )
     cfg = Config.model_validate({"lang": "zh", "tts": {"provider": "pool"}})
     clips = audio_mod.ClipAudio(cfg)
-    clips.voices.sort(key=lambda v: v.voice != "Zhiyu")  # the failing voice first
+    clips.voices.sort(key=lambda v: v.voice != "zh-CN-XiaoxiaoNeural")  # the failing voice first
     clips.voice = clips.voices[0]
     assert clips.mp3("你好") == b"ID3RIFF"
-    assert clips.voice.voice != "Zhiyu" and clips.failures[0].startswith("polly:Zhiyu")
-    assert clips.characters["polly"] == 2  # what the failed try cost is still counted
+    assert clips.voice.voice != "zh-CN-XiaoxiaoNeural"
+    assert clips.failures[0].startswith("azure:zh-CN-XiaoxiaoNeural")
+    assert clips.characters["azure"] == 4  # the failed try's cost is counted with the good one

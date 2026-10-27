@@ -109,7 +109,7 @@ Spanish and space-separated text are assumed in several places:
 | `speechrate.py` | Spanish syllable rules, 7.8 syl/s target | One syllable per character, ~5.2 syl/s |
 | `schema.py` | `LANG_NAMES` has no `zh`; drill modes simple/gender/progressive | Pinyin field on lines and words; measure-word drills instead of gender; tone drills later |
 | `generate.py` prompts, `validate.py` function-word allowlist | Spanish | Per-language prompt fragments and allowlists |
-| `config.py` default pool | Spanish voices only | Azure zh-CN neural voices (Xiaoxiao, Yunxi, Xiaoyi, Yunjian, …), Polly Zhiyu |
+| `config.py` default pool | Spanish voices only | Azure zh-CN neural voices (female Xiaoxiao, Xiaochen, Xiaohan, Xiaomeng, Xiaorui; male Yunxi, Yunjian, Yunyang) |
 | `pdf.py` | Typst default fonts (no CJK) | Bundled Noto Sans SC, pinyin as ruby above characters |
 | Syllabus | `es.yaml` | `zh.yaml` from HSK 3.0 grammar, levels 1–4; placement via `state assume` |
 

@@ -93,19 +93,20 @@ DEFAULT_POOL = [
     PoolVoice(
         provider="azure", voice="es-US-AlonsoNeural", lang="es", gender="male", accent="es-US"
     ),
-    # Mandarin. Polly's only Mandarin voice, Zhiyu, has no generative engine; the
-    # provider falls back to neural for it.
-    PoolVoice(provider="polly", voice="Zhiyu", lang="zh", gender="female", accent="zh-CN"),
+    # Mandarin: Azure zh-CN neural voices. Xiaoyi is left out (hard to follow, Alex
+    # 2026-10-27), and so is Polly's Zhiyu; it stays the voice of single-provider Polly.
     *(
         PoolVoice(
             provider="azure", voice=f"zh-CN-{name}Neural", lang="zh", gender=g, accent="zh-CN"
         )
         for name, g in (
             ("Xiaoxiao", "female"),
-            ("Yunxi", "male"),
-            ("Xiaoyi", "female"),
-            ("Yunjian", "male"),
             ("Xiaochen", "female"),
+            ("Xiaohan", "female"),
+            ("Xiaomeng", "female"),
+            ("Xiaorui", "female"),
+            ("Yunxi", "male"),
+            ("Yunjian", "male"),
             ("Yunyang", "male"),
         )
     ),

@@ -206,7 +206,7 @@ class Chinese(Language):
             "narrator": "en-US-AndrewMultilingualNeural",
             "female_1": "zh-CN-XiaoxiaoNeural",
             "male_1": "zh-CN-YunxiNeural",
-            "female_2": "zh-CN-XiaoyiNeural",
+            "female_2": "zh-CN-XiaochenNeural",  # not Xiaoyi: hard to follow
             "male_2": "zh-CN-YunjianNeural",
         },
         # Polly has one Mandarin voice.

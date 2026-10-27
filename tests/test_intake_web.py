@@ -227,6 +227,7 @@ def test_alex_lists_intakes_and_deletes_a_test_course(app, tmp_path, monkeypatch
     assert "$" in out.output and "1 intake(s)" in out.output
     out = run(cli, ["cloud", "intakes", "--show", iid, "--table", TABLE])
     assert out.exit_code == 0 and "Corvo: Question 1?" in out.output
+    assert "LLM: " in out.output and "cache read" in out.output
 
     assert run(cli, ["cloud", "delete-course", "learner-es", "--table", TABLE]).exit_code == 1
     out = run(cli, ["cloud", "delete-course", name, "--table", TABLE])

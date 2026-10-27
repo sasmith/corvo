@@ -491,7 +491,7 @@ def cloud_intakes(
     they made. Each course keeps its transcript at courses/<course>/intake/<stamp>.json."""
     import json
 
-    from .intake.web import session_key
+    from .intake.web import session_key, usage_usd
 
     _, store, acc = _accounts(config, table)
     if delete:
@@ -522,6 +522,11 @@ def cloud_intakes(
             )
         if record.get("proposal"):
             typer.echo(json.dumps(record["proposal"], indent=1, ensure_ascii=False))
+        from .cli import _usage_line
+
+        usage = record.get("usage", [])
+        cost = usage_usd(usage, record.get("tts", {}))
+        typer.echo(f"{_usage_line(usage)}; ${cost:.2f} with TTS")
         return
     items = acc.intakes(email)[:limit]
     if not items:

@@ -223,6 +223,13 @@ account as owner, and the first lesson queued. Limits: one intake at a time per 
 (each step checks it; an intake's cost counts toward the account). Details:
 `src/corvo/intake/web.py` and docs/ACCOUNTS.md.
 
+Cost: the first real app intake (9JPCi0tGx4fJ, zh, before prompt caching) took 14 model
+calls, 81k input tokens (none cached) and 6k output, about $0.44 of LLM. Since 2026-10-27
+the API backend marks the system prompt and tool schema (about 3k tokens) cacheable, so
+replies after the first read them from the cache; the estimate is about $0.30, not yet
+measured. Each call's usage is in `intakes/<id>/session.json` in storage;
+`corvo cloud intakes --show <id>` totals it, including `cache_read_input_tokens`.
+
 ```sh
 corvo cloud intakes                     # recent ones: who, replies, probes, cost, course
 corvo cloud intakes --show <id>         # one conversation and its proposal

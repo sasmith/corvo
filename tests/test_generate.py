@@ -128,6 +128,11 @@ def test_gives_up_with_needs_review(script, tmp_path):
     out, report = gen.generate(make_spec())
     assert not report.accepted and report.attempts == 3
     assert any("new_word_budget" in i for i in report.issues)
+    # Each attempt resends the same system prompt and tool, marked cacheable, so
+    # attempts 2..n read that prefix from the cache.
+    calls = client.messages.calls
+    assert all(c["system"][0]["cache_control"] == {"type": "ephemeral"} for c in calls)
+    assert len({json.dumps([c["system"], c["tools"]], sort_keys=True) for c in calls}) == 1
 
 
 FAKE_CLAUDE = r"""#!/usr/bin/env python3

@@ -88,11 +88,18 @@ class APIBackend:
         # If the model replies in text anyway, ask once more.
         system = f"{system}\n\nRespond only by calling the `{name}` tool; never answer in text."
         tools = [{"name": name, "description": "Submit the result.", "input_schema": schema}]
+        # The cache breakpoint on the system block caches tools + system (the API's prefix
+        # order). Callers send the same system prompt and tool on every call of a task
+        # (each intake reply, each lesson attempt), so calls after the first within 5
+        # minutes read that prefix at a twentieth of the input price; the first pays 1.25x
+        # for the write. Prefixes under the model's minimum (512 tokens on Opus 5.5) are
+        # sent uncached without error.
+        system_blocks = [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}]
         for attempt in range(2):
             response = self.client.messages.create(
                 model=model,
                 max_tokens=max_tokens,
-                system=system,
+                system=system_blocks,
                 tools=tools,
                 tool_choice={"type": "auto"},
                 messages=messages,

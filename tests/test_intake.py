@@ -295,6 +295,53 @@ def test_full_intake_converges_and_writes_only_on_accept(courses):
     assert len(costs) == len(model.usage) and all('"lesson": "intake"' in c for c in costs)
 
 
+class ScriptedClient:
+    """A fake `anthropic.Anthropic` that answers with ScriptedModel and keeps the
+    requests, so a test can check what APIBackend sends."""
+
+    def __init__(self, model: ScriptedModel):
+        self.model = model
+        self.requests: list[dict] = []
+        self.messages = self
+
+    def create(self, **kw):
+        from types import SimpleNamespace
+
+        self.requests.append(kw)
+        name = kw["tools"][0]["name"]
+        turns = [("user", m["content"]) for m in kw["messages"] if isinstance(m["content"], str)]
+        out = self.model.call(
+            model=kw["model"], system=kw["system"], name=name, schema=None,
+            turns=turns, max_tokens=kw["max_tokens"],
+        )  # fmt: skip
+        block = SimpleNamespace(type="tool_use", name=name, id="toolu_x", input=out)
+        return SimpleNamespace(content=[block], usage={"input_tokens": 10})
+
+
+def test_api_intake_marks_the_system_prompt_cacheable(courses):
+    """Every intake request sends the system prompt as one block with a cache breakpoint
+    (it caches tools + system), and that prefix is byte-identical from reply to reply,
+    so replies after the first read it from the cache."""
+    from corvo.llm import APIBackend
+
+    root, shared = courses
+    client = ScriptedClient(ScriptedModel())
+    session = IntakeSession(lang="es", backend=APIBackend(client), model="fake", learner="Sam")
+    ui = TerminalIntake(
+        session, shared=shared, course="intake-test", ask=Learner(session, ["a"]),
+        say=lambda s: None, editor=lambda path: None,
+    )  # fmt: skip
+    assert ui.run()
+    reqs = client.requests
+    assert len(reqs) > 5
+    for r in reqs:
+        [block] = r["system"]
+        assert block["type"] == "text" and block["cache_control"] == {"type": "ephemeral"}
+        assert "cache_control" not in json.dumps(r["messages"])  # the transcript changes
+    turns = [r for r in reqs if r["tools"][0]["name"] != "course_proposal"]
+    assert len({json.dumps([r["system"], r["tools"]], sort_keys=True) for r in turns}) == 1
+
+
 def test_quit_writes_nothing(courses):
     root, shared = courses
     before = _snapshot(root / "courses")

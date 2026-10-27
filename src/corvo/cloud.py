@@ -176,13 +176,15 @@ def run_course(
     backend: Any | None = None,
     now: datetime | None = None,
     guard: Any | None = None,
+    settings_store: Storage | None = None,
 ) -> RunResult:
     """Make at most one lesson: plan → generate → validate → render → publish → record.
 
     Re-checks `due` first (unless `force`), so a duplicate queue message is harmless.
     `guard()` (spend.Verdict-like: .ok, .reason) is asked before the LLM is called and
     again before the voices are; when it says no, the course is "capped" and nothing
-    more is spent.
+    more is spent. `settings_store`: where the app's course settings wait to be applied
+    to the state (course_settings.apply_pending), before planning.
     """
     from .cli import _write_spec
     from .cost import log_llm
@@ -219,6 +221,13 @@ def run_course(
         logging.getLogger("corvo").exception("reading review results failed")
         recall = {}
     with course_state(cfg) as state:
+        if settings_store is not None:
+            from .course_settings import apply_pending
+
+            try:
+                apply_pending(cfg, settings_store, state)
+            except Exception:  # a bad save shouldn't stop the lesson
+                logging.getLogger("corvo").exception("applying saved course settings failed")
         try:
             spec = plan_next(state, cfg.state, lang=cfg.lang, recall=recall)
         except NothingToPlan as e:

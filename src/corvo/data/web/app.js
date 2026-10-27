@@ -25,6 +25,8 @@ const course = parts[0] === "c" ? (parts[1] || "") : "";
 const invite = parts[0] === "join" ? (parts[1] || "") : "";
 const linkSignIn = location.pathname === "/auth/link";
 const intakePage = parts[0] === "new" && parts.length === 1;  // setting up a course (intake.js)
+const settingsPage = !!course && parts[2] === "settings";  // a course's settings (intake.js)
+let canEdit = false;  // may change this course's settings (from GET .../lessons)
 const welcome = new URLSearchParams(location.search).has("welcome");  // just made (intake.js)
 const tokenKey = "comenius-token:" + course;
 const bearerKey = "corvo-bearer";       // a session's bearer token (the home-screen app)
@@ -235,6 +237,7 @@ function show(view) {
   $("review-open").hidden = view !== "list" || !course || !deck;
   $("subscribe").hidden = view !== "list" || !course || !$("feed-url").value;
   $("refresh").hidden = view !== "list" || !course;
+  $("settings-link").hidden = view !== "list" || !course || !canEdit;
   const known = !!(store.get(signedInKey) || store.get(bearerKey));
   $("signout").hidden = !known || view === "email" || view === "code";
   $("back").hidden = !((course || intakePage) && known);
@@ -344,10 +347,22 @@ function renderCourses(data) {
   for (const c of data.courses) {
     const li = document.createElement("li");
     li.className = "course";
+    const row = document.createElement("div");
+    row.className = "course-row";
     const a = document.createElement("a");
     a.href = "/c/" + encodeURIComponent(c.course);
     a.textContent = c.title;
-    li.append(a);
+    row.append(a);
+    if (c.settings) {
+      const gear = document.createElement("a");
+      gear.className = "gear";
+      gear.href = "/c/" + encodeURIComponent(c.course) + "/settings";
+      gear.textContent = "⚙︎";
+      gear.setAttribute("aria-label", "Settings for " + c.title);
+      gear.title = "Course settings";
+      row.append(gear);
+    }
+    li.append(row);
     list.append(li);
   }
   if (data.intake || data.can_start) setup(false);
@@ -381,6 +396,9 @@ function renderLessons(data) {
   $("notice").hidden = !data.notice;
   document.title = data.title;
   $("title").textContent = data.title;
+  canEdit = !!data.can_edit;
+  $("settings-link").href = "/c/" + encodeURIComponent(course) + "/settings";
+  $("settings-link").hidden = !canEdit;
   renderSubscribe(data.feed);
   if (welcome && data.feed) $("subscribe").open = true;  // a course just made: subscribe first
   const list = $("list");
@@ -884,4 +902,5 @@ if ("serviceWorker" in navigator) {
 // every other page loads its list.
 if (linkSignIn) finishLink();
 else if (intakePage) scriptsReady.then(() => Intake.start());
+else if (settingsPage) scriptsReady.then(() => Intake.settings(course));
 else start();

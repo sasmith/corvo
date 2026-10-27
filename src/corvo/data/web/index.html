@@ -44,6 +44,9 @@
   li.heard { opacity: .62; }
   li.course a { display: block; color: var(--ink); text-decoration: none; font-weight: 600;
                 font-size: 19px; padding: 6px 0; }
+  li.course .course-row { display: flex; align-items: center; gap: 8px; }
+  li.course .course-row a:first-child { flex: 1; min-width: 0; }
+  li.course a.gear { flex: none; color: var(--muted); font-weight: 400; font-size: 20px; padding: 6px 4px; }
   .top { display: flex; gap: 12px; align-items: flex-start; }
   .info { flex: 1; min-width: 0; }
   .title { font-weight: 600; }
@@ -214,6 +217,7 @@
 <header>
   <a id="back" href="/" hidden>‹ Courses</a>
   <h1 id="title">Corvo</h1>
+  <a id="settings-link" href="#" hidden aria-label="Course settings" title="Course settings">⚙︎ Settings</a>
   <button id="refresh" type="button" hidden>Refresh</button>
   <button id="signout" type="button" hidden>Sign out</button>
 </header>

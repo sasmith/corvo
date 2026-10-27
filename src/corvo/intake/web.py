@@ -232,6 +232,8 @@ class IntakeService:
                 "max_turns": s.limits.max_turns,
                 "probes": len(s.probes),
                 "max_probes": s.limits.max_probes,
+                "listens": s.listens_answered,
+                "min_listen": s.min_listen,
             },
             "proposal": record.get("proposal"),
             "course": item.get("course"),
@@ -319,6 +321,14 @@ class IntakeService:
         def act(s: IntakeSession) -> Any:
             if s.proposal is not None:
                 return None
+            if not s.done and s.listens_answered < s.min_listen and s._room() > 0:
+                raise IntakeHTTPError(
+                    409,
+                    "Just a couple of quick listening questions first: they're how Corvo "
+                    "finds where your lessons should start.",
+                    listens=s.listens_answered,
+                    min_listen=s.min_listen,
+                )
             return s.propose() if s.done else s.finish()
 
         return self._step(user, intake_id, act)
@@ -399,15 +409,19 @@ class IntakeService:
             if self.audio is None:
                 raise RuntimeError("no probe audio here")
             maker = self.audio(session.lang)
-            data = maker.mp3(probe.text)
+            try:
+                data = maker.mp3(probe.text)
+            finally:
+                tts = record.setdefault("tts", {})
+                for provider, chars in maker.characters.items():
+                    tts[provider] = tts.get(provider, 0) + chars
             self.store.put(audio_key(intake_id, probe.n), data)
             record.setdefault("audio", []).append(probe.n)
-            tts = record.setdefault("tts", {})
-            for provider, chars in maker.characters.items():
-                tts[provider] = tts.get(provider, 0) + chars
+            probe.audio = True
         except Exception:
             log.exception("intake %s: probe audio failed; showing the text", intake_id)
             probe.revealed = True
+            probe.audio = False
 
     def audio_clip(self, user: dict[str, Any], intake_id: str, n: int) -> bytes:
         self._item(user, intake_id)

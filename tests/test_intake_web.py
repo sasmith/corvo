@@ -71,6 +71,15 @@ def _chat(req, bearer, view, answers=("I'd like to travel to Mexico", "A little,
     return view, seen_audio
 
 
+def _listen_twice(req, bearer, view):
+    """Chat until two listen probes are answered (the least before Finish now)."""
+    while view["progress"]["listens"] < 2:
+        text = "something about a car" if view["probe"] else "travel"
+        status, view, _ = req("POST", f"/intake/{view['id']}/turn", {"text": text}, bearer=bearer)
+        assert status == 200, view
+    return view
+
+
 def test_a_full_intake_through_the_api_makes_a_course(app, fake_generate):  # noqa: F811
     from corvo import aws_lambda
 
@@ -87,7 +96,14 @@ def test_a_full_intake_through_the_api_makes_a_course(app, fake_generate):  # no
     status, view, _ = req("POST", "/intake", {"lang": "es", "name": "Pat"}, bearer=pat)
     assert status == 200, view
     assert view["status"] == "chatting" and view["messages"][0]["role"] == "agent"
-    assert view["progress"] == {"turns": 0, "max_turns": 20, "probes": 0, "max_probes": 10}
+    assert view["progress"] == {
+        "turns": 0,
+        "max_turns": 20,
+        "probes": 0,
+        "max_probes": 10,
+        "listens": 0,
+        "min_listen": 2,
+    }
     iid = view["id"]
     # One active intake per account.
     status, body, _ = req("POST", "/intake", {"lang": "zh"}, bearer=pat)
@@ -191,6 +207,7 @@ def test_alex_lists_intakes_and_deletes_a_test_course(app, tmp_path, monkeypatch
     req, acc, store, pat, login, models = app
     status, view, _ = req("POST", "/intake", {"lang": "es"}, bearer=pat)
     iid = view["id"]
+    _listen_twice(req, pat, view)
     req("POST", f"/intake/{iid}/propose", bearer=pat)
     name = req("POST", f"/intake/{iid}/accept", {}, bearer=pat)[1]["course"]
     prefix = tomllib.loads(store.get(f"courses/{name}/course.toml").decode())["feed"]["prefix"]
@@ -228,6 +245,10 @@ def test_finish_early_abandon_and_limits(app):
     req, acc, store, pat, login, models = app
     status, view, _ = req("POST", "/intake", {"lang": "es"}, bearer=pat)
     iid = view["id"]
+    # Not before two listening questions: they place the learner, and show the app speaks.
+    status, body, _ = req("POST", f"/intake/{iid}/propose", bearer=pat)
+    assert status == 409 and "listening" in body["error"] and body["min_listen"] == 2
+    view = _listen_twice(req, pat, view)
     # Finish now: the proposal comes from what's known so far.
     status, view, _ = req("POST", f"/intake/{iid}/propose", bearer=pat)
     assert status == 200 and view["status"] == "proposed"
@@ -241,6 +262,7 @@ def test_finish_early_abandon_and_limits(app):
     for n in range(2):
         status, view, _ = req("POST", "/intake", {"lang": "es"}, bearer=pat)
         assert status == 200, view
+        _listen_twice(req, pat, view)
         req("POST", f"/intake/{view['id']}/propose", bearer=pat)
         status, made, _ = req("POST", f"/intake/{view['id']}/accept", {}, bearer=pat)
         assert status == 200 and made["course"] == ["pat-smith-es", "pat-smith-es-2"][n]
@@ -307,3 +329,92 @@ def test_a_probe_without_audio_shows_its_text(app, monkeypatch):
         status, view, _ = req("POST", f"/intake/{view['id']}/turn", {"text": text}, bearer=pat)
     assert view["probe"]["kind"] == "listen"
     assert view["probe"]["audio"] is None and view["probe"]["text"]
+
+
+def test_a_model_that_avoids_audio_still_gives_two_listen_probes(app, monkeypatch):
+    """The scripted model only asks say-it probes and tries to propose early, and it
+    ignores every "fix this": the engine adds the listen probes itself, and the talk
+    can't end without them."""
+    from corvo import aws_lambda
+
+    req, acc, store, pat, login, models = app
+
+    class NoAudio(ScriptedModel):
+        def call(self, **kw):
+            out = super().call(**{**kw, "turns": kw["turns"][:1]})
+            if out.get("action") == "probe" or "Probes:" in kw["turns"][0][1]:
+                return {**out, "action": "propose", "probe": None}
+            return out
+
+    monkeypatch.setattr(
+        aws_lambda, "intake_backend", lambda llm: models.append(NoAudio()) or models[-1]
+    )
+    status, view, _ = req("POST", "/intake", {"lang": "es"}, bearer=pat)
+    view, heard = _chat(req, pat, view)
+    record = json.loads(store.get(f"intakes/{view['id']}/session.json"))
+    listens = [p for p in record["probes"] if p["kind"] == "listen"]
+    assert len(listens) >= 2 and all(p["injected"] and p["audio"] for p in listens)
+    assert len(heard) >= 2 and view["status"] == "proposing"
+    # The engine's own framing tells the learner where the sound is.
+    msgs = [m["text"] for m in view["messages"] if m["role"] == "agent"]
+    assert any("Play" in t for t in msgs)
+
+
+def test_the_model_is_told_the_app_plays_audio_and_when_a_clip_failed(app, monkeypatch):
+    from corvo import aws_lambda
+    from corvo.intake.engine import system_prompt
+
+    assert "\u25b6\ufe0e Play" in system_prompt("es", "Pat", app=True)
+    req, acc, store, pat, login, models = app
+    calls = {"n": 0}
+
+    def flaky(data, store, lang):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError("polly down")
+        return FakeClips()
+
+    monkeypatch.setattr(aws_lambda, "intake_audio", flaky)
+    status, view, _ = req("POST", "/intake", {"lang": "es"}, bearer=pat)
+    for text in ("travel", "a bit"):
+        status, view, _ = req("POST", f"/intake/{view['id']}/turn", {"text": text}, bearer=pat)
+    assert view["probe"]["audio"] is None and view["probe"]["text"]  # the failed clip
+    status, view, _ = req("POST", f"/intake/{view['id']}/turn", {"text": "a car"}, bearer=pat)
+    prompt = models[-1].calls[-1][1]
+    assert "P1" in prompt and "no sound: the clip failed" in prompt
+    assert "Listen probes heard so far: 0 of the 2" in prompt  # the failed one doesn't count
+    assert view["probe"]["audio"]  # the next one has sound
+
+
+def test_clip_audio_falls_back_to_the_next_voice(monkeypatch, tmp_path):
+    from corvo.config import Config
+    from corvo.intake import audio as audio_mod
+
+    class Cache:
+        def __init__(self, tts, cast, remote=None):
+            self.voice = cast["female_1"]
+            self.characters = {}
+
+        def clip(self, role, lang, text, rate):
+            self.characters[self.voice.provider] = len(text)
+            if self.voice.voice == "Zhiyu":
+                raise RuntimeError("This voice does not support the selected engine")
+            out = tmp_path / f"{self.voice.voice}.wav"
+            out.write_bytes(b"RIFF")
+            return out
+
+    monkeypatch.setattr(audio_mod, "ClipCache", Cache)
+    monkeypatch.setattr(
+        audio_mod, "pool_providers", lambda tts: ({"polly", "azure", "elevenlabs"}, {})
+    )
+    monkeypatch.setattr(
+        "corvo.audio.clip_to_mp3",
+        lambda wav, out, bitrate: out.write_bytes(b"ID3" + wav.read_bytes()),
+    )
+    cfg = Config.model_validate({"lang": "zh", "tts": {"provider": "pool"}})
+    clips = audio_mod.ClipAudio(cfg)
+    clips.voices.sort(key=lambda v: v.voice != "Zhiyu")  # the failing voice first
+    clips.voice = clips.voices[0]
+    assert clips.mp3("你好") == b"ID3RIFF"
+    assert clips.voice.voice != "Zhiyu" and clips.failures[0].startswith("polly:Zhiyu")
+    assert clips.characters["polly"] == 2  # what the failed try cost is still counted

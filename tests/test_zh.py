@@ -308,6 +308,48 @@ def test_polly_falls_back_to_neural_for_voices_without_the_engine():
     assert provider.client.calls == ["generative", "neural"]
 
 
+def test_polly_falls_back_to_neural_on_the_validation_error_it_really_sends():
+    """What Polly actually raised for Zhiyu + generative in the web intake (2026-10-26):
+    a ValidationException, not EngineNotSupportedException."""
+    import io
+
+    ClientError = pytest.importorskip("botocore.exceptions").ClientError
+
+    from corvo.tts import PollyProvider
+
+    def refused(code: str, msg: str) -> Exception:
+        return ClientError({"Error": {"Code": code, "Message": msg}}, "SynthesizeSpeech")
+
+    class FakePolly:
+        calls: list = []
+
+        def synthesize_speech(self, **kw):
+            self.calls.append(kw["Engine"])
+            if kw["Engine"] == "generative":
+                raise refused(
+                    "ValidationException",
+                    "This voice does not support the selected engine: generative",
+                )
+            return {"AudioStream": io.BytesIO(b"\x00\x00")}
+
+    provider = PollyProvider.__new__(PollyProvider)
+    provider.engine, provider.client = "generative", FakePolly()
+    provider.synthesize("你好", "Zhiyu", "zh", 1.0)
+    assert provider.client.calls == ["generative", "neural"]
+
+    class OtherError(FakePolly):
+        calls: list = []
+
+        def synthesize_speech(self, **kw):
+            self.calls.append(kw["Engine"])
+            raise refused("ValidationException", "Text too long")
+
+    provider.client = OtherError()
+    with pytest.raises(ClientError):
+        provider.synthesize("你好", "Zhiyu", "zh", 1.0)
+    assert provider.client.calls == ["generative"]  # other errors aren't retried
+
+
 def test_pdf_has_pinyin_ruby_and_the_bundled_font(zh_script, tmp_path):
     from corvo.pdf import FONTS, _data, render_pdf
 

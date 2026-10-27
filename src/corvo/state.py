@@ -307,6 +307,21 @@ class LearnerState:
                 added += cur.rowcount
         return added
 
+    def forget_assumed_grammar(self, lang: str, point_ids: list[str]) -> int:
+        """Un-assume syllabus points that were only assumed known (never taught in a
+        lesson: first_seq 0), so the planner teaches them. Taught points stay."""
+        ids = [item_id(lang, "grammar", g) for g in point_ids]
+        if not ids:
+            return 0
+        with self._db() as db:
+            marks = ",".join("?" * len(ids))
+            cur = db.execute(
+                f"DELETE FROM items WHERE kind = 'grammar' AND first_seq = 0 AND id IN ({marks}) "
+                "AND id NOT IN (SELECT item_id FROM exposures)",
+                ids,
+            )
+            return cur.rowcount
+
     def assume_words(self, lang: str, words: list[str]) -> int:
         """Mark words (dictionary forms) as already known, e.g. from an intake. Like
         assumed grammar they're never scheduled; lessons count them as known."""

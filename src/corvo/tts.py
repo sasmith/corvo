@@ -375,6 +375,16 @@ class KokoroProvider:
         return _pcm_to_wav(pcm, sr)
 
 
+def _engine_unsupported(e: Exception) -> bool:
+    """Polly refused the engine for this voice (not some other error)."""
+    if type(e).__name__ == "EngineNotSupportedException":
+        return True
+    code = getattr(e, "response", {}).get("Error", {}).get("Code", type(e).__name__)
+    return code in ("ValidationException", "EngineNotSupportedException") and (
+        "engine" in str(e).lower()
+    )
+
+
 class PollyProvider:
     """Amazon Polly. Credentials from the usual AWS environment/profile (needs boto3)."""
 
@@ -403,10 +413,17 @@ class PollyProvider:
         )
         try:
             r = self.client.synthesize_speech(Engine=self.engine, **request)
-        except self.client.exceptions.EngineNotSupportedException:
+        except Exception as e:
             # Not every voice has every engine (Zhiyu, the Mandarin voice, has no
-            # generative one); neural is the next best.
-            if self.engine == "neural":
+            # generative one); neural is the next best. Polly says so either with
+            # EngineNotSupportedException or with a ValidationException ("This voice
+            # does not support the selected engine").
+            unsupported = getattr(
+                getattr(self.client, "exceptions", None), "EngineNotSupportedException", ()
+            )
+            if self.engine == "neural" or not (
+                isinstance(e, unsupported) or _engine_unsupported(e)
+            ):
                 raise
             r = self.client.synthesize_speech(Engine="neural", **request)
         return r["AudioStream"].read()

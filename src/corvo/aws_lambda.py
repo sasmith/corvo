@@ -112,12 +112,29 @@ def course_cfg(name: str) -> Config:
 
 def _app_course(name: str) -> None:
     """A course made in the app (intake/web.py) has its course.toml in storage, not in
-    the image: copy it into the working courses/ (re-read at most once a minute)."""
+    the image: copy it into the working courses/ (re-read at most once a minute). A
+    course deployed with the image gets its app settings (course_settings.py,
+    settings.json in storage) laid over the bundled course.toml the same way."""
     from .config import COURSE_NAME
 
-    if not COURSE_NAME.fullmatch(name) or (BUNDLE / "courses" / name / COURSE_FILE).exists():
+    if not COURSE_NAME.fullmatch(name):
         return
     data = shared()
+    path = Path(data.get("courses_dir", "courses")) / name / COURSE_FILE
+    bundled = BUNDLE / "courses" / name / COURSE_FILE
+    if bundled.exists():
+        from .course_settings import OVERLAY_FILE, apply_overlay
+
+        def overlay() -> bytes | None:
+            store = _shared_store()
+            return store.get(f"courses/{name}/{OVERLAY_FILE}") if store else None
+
+        raw = _memoized(f"course-overlay:{name}", overlay)
+        text = apply_overlay(bundled.read_text(encoding="utf-8"), raw).encode("utf-8")
+        if not path.exists() or path.read_bytes() != text:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(text)
+        return
 
     def read() -> bytes | None:
         store = _shared_store()
@@ -342,7 +359,9 @@ def work(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
             return v
 
         try:
-            result = run_course(cfg, force=bool(body.get("force")), guard=guard)
+            result = run_course(
+                cfg, force=bool(body.get("force")), guard=guard, settings_store=_shared_store()
+            )
         except Exception as e:
             log.exception("%s failed", name)
             try:
@@ -867,6 +886,69 @@ def _off_site(
     return _reply(403, {"error": f"use {public or 'the site'}"})
 
 
+def _can_edit(user: dict[str, Any] | None, name: str) -> bool:
+    """Course settings: the course's owner, or the admin (accounts' admin flag or
+    [accounts] admin_email). Courses with no recorded owner are the admin's."""
+    if not user:
+        return False
+    from .config import AccountsConfig
+    from .spend import owners_or_default
+
+    admin = AccountsConfig.model_validate(shared().get("accounts", {})).admin_email
+    email = user["email"]
+    if admin and email == admin:
+        return True
+    accounts = accounts_table()
+    if accounts is None:
+        return False
+
+    def check() -> bool:
+        if (accounts.user(email) or {}).get("admin"):
+            return True
+        return owners_or_default(accounts.owners(), [name], admin).get(name) == email
+
+    return _memoized(f"can-edit:{email}:{name}", check)
+
+
+def _settings_api(
+    method: str, name: str, cfg: Any, event: dict[str, Any], user: dict[str, Any] | None
+) -> dict[str, Any]:
+    """GET/POST /courses/<course>/settings (course_settings.py)."""
+    from . import course_settings as cs
+
+    editable = _can_edit(user, name)
+    shared_store = _shared_store()
+    if method == "GET":
+        from .cloud import _store
+
+        body = cs.view(cfg, state_store=_store(cfg), shared=shared_store, editable=editable)
+        return _reply(200, body)
+    if not editable:
+        return _reply(403, {"error": "only the course's owner can change its settings"})
+    if shared_store is None:
+        return _reply(503, {"error": "no storage here"})
+    try:
+        s = cs.parse(_json_body(event), cfg.lang)
+    except (ValueError, TypeError) as e:
+        return _reply(400, {"error": f"those settings aren't valid: {e}"})
+    bundled = BUNDLE / "courses" / name / COURSE_FILE
+    try:
+        out = cs.save(
+            cfg,
+            s,
+            shared=shared_store,
+            bundled_text=bundled.read_text(encoding="utf-8") if bundled.exists() else None,
+        )
+    except ValueError as e:
+        return _reply(400, {"error": f"those settings aren't valid: {e}"})
+    # This container sees the save at once; others within MEMO_SECONDS.
+    _memo.pop(f"course-toml:{name}", None)
+    _memo.pop(f"course-overlay:{name}", None)
+    _memo.pop(f"status:{cfg.storage.url}:{name}", None)
+    log.info("%s: settings saved by %s", name, user["email"] if user else "?")
+    return _reply(200, out)
+
+
 def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     """The course page and its API, behind a Lambda function URL (payload format 2.0).
 
@@ -879,9 +961,13 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
                                          "can_create", "can_start", "intake"}
     GET  /new                           the page, setting up a course (the intake)
     /intake...                          the in-app intake (_intake_api, intake/web.py)
-    GET  /courses/<course>/lessons      {"course", "title", "feed", "lessons"}: published
-                                         lessons, newest first, with heard flags, from the
-                                         course index (listened.py)
+    GET  /courses/<course>/lessons      {"course", "title", "feed", "lessons", "can_edit"}:
+                                         published lessons, newest first, with heard flags,
+                                         from the course index (listened.py)
+    GET  /c/<course>/settings           the page: the course's settings
+    GET  /courses/<course>/settings     the settings as the form shows them (course_settings)
+    POST /courses/<course>/settings     {lesson, schedule, review, start?, topics?}: save
+                                         (the owner or the admin only); from the next lesson
     POST /courses/<course>/heard        {"lesson": "es-0012", "heard": true}
     GET  /courses/<course>/review       flashcards and their FSRS state (reviews.review_view)
     POST /courses/<course>/reviews      {"reviews": [{"id", "card", "grade", "at",
@@ -941,7 +1027,7 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
                 title = course_cfg(name).feed.title or name
             except ConfigError:
                 continue  # in the map but not deployed (yet)
-            courses.append({"course": name, "title": title})
+            courses.append({"course": name, "title": title, "settings": _can_edit(user, name)})
         me: dict[str, Any] = {
             "email": user["email"],
             "courses": courses,
@@ -964,7 +1050,7 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     if not match:
         return _reply(404, {"error": "not found"})
     name, action = match.group(1), (match.group(2) or "").lstrip("/")
-    if path.startswith("/c/") and method == "GET" and not action:
+    if path.startswith("/c/") and method == "GET" and action in ("", "settings"):
         return _page(headers)
     try:
         cfg = course_cfg(name)
@@ -974,19 +1060,22 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     link_ok = bool(given) and token_ok(
         _memoized(f"token:{cfg.storage.url}:{name}", lambda: read_token(cfg, store)), given
     )
-    if not link_ok:
+    user = None
+    if not link_ok or action == "settings":
         who = _who(event, headers, given)
         user = who["user"]
-        if user is None:
+        if user is None and not link_ok:
             why = who.get("why")
             if not why or why == "signed out":
                 return _reply(401, {"error": "bad or missing token"})
             return _reply(403, {"error": why})
-        if name not in user["courses"]:
+        if user is not None and name not in user["courses"] and not link_ok:
             return _reply(403, {"error": f"{user['email']} can't open {name}"})
         if who.get("via") == "cookie" and method != "GET" and not _same_origin(headers):
             return _reply(403, {"error": "wrong origin"})
 
+    if action == "settings" and method in ("GET", "POST"):
+        return _settings_api(method, name, cfg, event, user)
     if method == "GET" and action == "lessons":
         from .cloud import CAPPED, CAPPED_NOTE, read_status
         from .listened import page_lessons, read_index
@@ -995,6 +1084,7 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         status = _memoized(f"status:{cfg.storage.url}:{name}", lambda: read_status(cfg, store))
         if status.get("status") == CAPPED:
             body["notice"] = CAPPED_NOTE
+        body["can_edit"] = _can_edit(user, name) if user else False
         return _api_get(headers, body)
     if method == "POST" and action == "heard":
         try:

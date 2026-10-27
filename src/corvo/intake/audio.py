@@ -66,22 +66,61 @@ class ProbeAudio:
         return self.cache.characters
 
 
+def probe_voices(cfg: Config) -> list[VoiceRef]:
+    """Every native voice a probe could use, best first: the pool's usable voices for
+    the course's language (female first), or the provider's female_1."""
+    if cfg.tts.provider != POOL:
+        return [probe_voice(cfg)]
+    usable = pool_providers(cfg.tts)[0]
+    options = [v for v in cfg.tts.pool_voices() if v.lang == cfg.lang and v.provider in usable]
+    options.sort(key=lambda v: v.gender != "female")
+    if not options:
+        raise TTSError(f"No usable {cfg.lang} voice in the pool (providers: {sorted(usable)})")
+    return [VoiceRef(provider=v.provider, voice=v.voice) for v in options]
+
+
 class ClipAudio:
     """Probe clips for the web app (intake/web.py): an MP3 to send to the page. The
     TTS cache is shared with the lessons (`remote`, the S3 tts/ prefix), so a clip
-    made once costs nothing again."""
+    made once costs nothing again. If a voice fails (a provider error), the next
+    usable voice says it: a listen probe without sound is no listen probe."""
 
     def __init__(self, cfg: Config, remote=None) -> None:
-        self.voice = probe_voice(cfg)
-        self.cache = ClipCache(cfg.tts, {ROLE: self.voice}, remote=remote)
+        self.voices = probe_voices(cfg)
+        self.voice = self.voices[0]
+        self.tts = cfg.tts
+        self.remote = remote
         self.lang = cfg.lang
+        self._caches: list[ClipCache] = []
+        self.failures: list[str] = []  # "<provider>:<voice>: <error>", for the log
+
+    def _wav(self, text: str) -> Path:
+        import logging
+
+        last: Exception | None = None
+        for voice in [self.voice, *[v for v in self.voices if v != self.voice]]:
+            cache = ClipCache(self.tts, {ROLE: voice}, remote=self.remote)
+            self._caches.append(cache)
+            try:
+                wav = cache.clip(ROLE, self.lang, text, rate=0.9)
+            except Exception as e:
+                last = e
+                self.failures.append(f"{voice.provider}:{voice.voice}: {type(e).__name__}: {e}")
+                logging.getLogger("corvo").warning(
+                    "probe voice %s:%s failed (%s); trying the next", voice.provider, voice.voice, e
+                )
+                continue
+            self.voice = voice  # stick with a voice that works
+            return wav
+        assert last is not None
+        raise last
 
     def mp3(self, text: str) -> bytes:
         import tempfile
 
         from ..audio import clip_to_mp3
 
-        wav = self.cache.clip(ROLE, self.lang, text, rate=0.9)
+        wav = self._wav(text)
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "probe.mp3"
             clip_to_mp3(wav, out, bitrate="64k")
@@ -89,4 +128,8 @@ class ClipAudio:
 
     @property
     def characters(self) -> dict[str, int]:
-        return self.cache.characters
+        out: dict[str, int] = {}
+        for cache in self._caches:
+            for provider, chars in cache.characters.items():
+                out[provider] = out.get(provider, 0) + chars
+        return out

@@ -28,6 +28,7 @@ from .proposal import Proposal, proposal_schema
 ProbeKind = Literal["listen", "say_it", "respond"]
 
 TURN_TOOL = "intake_turn"
+LISTEN_PROBLEM = "Listen probes:"  # starts every _check problem about owed listen probes
 PROPOSAL_TOOL = "course_proposal"
 
 
@@ -84,6 +85,15 @@ class Probe(BaseModel):
     graded_by: str = ""  # "exact", "1 typo", "pinyin", "don't know", "model"
     note: str = ""
     revealed: bool = False  # the learner asked to see a listen/respond text
+    # listen/respond in the web app: True once its clip is made, False if that failed
+    # (the learner reads the text instead); None where nothing tracks it (terminal).
+    audio: bool | None = None
+    injected: bool = False  # the engine added it (the model wouldn't give a listen probe)
+
+    @property
+    def heard(self) -> bool:
+        """A listen probe the learner could hear (or one nobody tracks audio for)."""
+        return self.kind == "listen" and self.audio is not False
 
     def expected(self) -> list[str]:
         return [self.text, *self.accept]
@@ -107,6 +117,10 @@ class AgentTurn(BaseModel):
 class Limits(BaseModel):
     max_turns: int = 20
     max_probes: int = 10
+    # Every intake hears at least this many listen probes before it may end (enforced
+    # in _check, and by injecting one if the model still won't): placement by ear is
+    # what the lessons need, and it's how the learner finds out the app speaks.
+    min_listen: int = 2
 
 
 class IntakeError(RuntimeError):
@@ -119,7 +133,13 @@ class IntakeError(RuntimeError):
 APP_NOTE = (
     "The learner is on their own, in the app on their phone, typing or using the\n"
     "keyboard's dictation (which may garble a word or two: don't hold that against\n"
-    "them). Keep every message to a sentence or two."
+    "them). Keep every message to a sentence or two. The app speaks: each listen or\n"
+    "respond probe comes with a short audio clip and a \u25b6\ufe0e Play button above the\n"
+    "reply box (and a 'Show the words' link to read it instead). Frame those probes\n"
+    "as 'Press \u25b6\ufe0e Play above and tell me what it means.' If they say they can't\n"
+    "hear anything, tell them to press \u25b6\ufe0e Play above the reply box and check the\n"
+    "volume and the silent switch, or tap 'Show the words'. A probe marked 'no sound'\n"
+    "below is one whose clip failed: they read it, so don't call it listening."
 )
 WITH_ALEX = "Alex, who runs the course, may be sitting with\nthe learner and reading along."
 
@@ -222,7 +242,14 @@ def _probe_line(p: Probe) -> str:
     verdict = (
         f" -> {p.verdict} [{p.graded_by}{': ' + p.note if p.note else ''}]" if p.verdict else ""
     )
-    seen = " (asked to see the text)" if p.revealed else ""
+    if p.audio is False:
+        seen = " (no sound: the clip failed, the learner read the text)"
+    elif p.revealed:
+        seen = " (asked to see the text)"
+    else:
+        seen = ""
+    if p.injected:
+        seen += " (added by the engine)"
     return f"P{p.n} {p.point_id} {kind}: {shown}; answer {answer}{seen}{verdict}"
 
 
@@ -259,12 +286,35 @@ class IntakeSession:
         self.edits: list[dict[str, Any]] = []
         self.started_at = datetime.now(UTC).isoformat(timespec="seconds")
         self.done = False
+        self._injecting = False  # the next probe comes from _inject_listen
 
     # -- counters ------------------------------------------------------------------
 
     @property
     def turns_used(self) -> int:
         return sum(m.role == "learner" for m in self.messages)
+
+    @property
+    def min_listen(self) -> int:
+        """Listen probes the talk must include: the app's learner is alone with it (in
+        the terminal Alex sits with them, and there may be no speaker)."""
+        return self.limits.min_listen if self.app else 0
+
+    @property
+    def listens_needed(self) -> int:
+        """Listen probes still owed before the talk may end (min_listen minus the ones
+        asked that the learner could hear)."""
+        return max(0, self.min_listen - sum(p.heard for p in self.probes))
+
+    @property
+    def listens_answered(self) -> int:
+        return sum(p.heard and p.answer is not None for p in self.probes)
+
+    def _room(self) -> int:
+        """Probes this conversation can still fit: the smaller of the two budgets."""
+        turns_left = self.limits.max_turns - self.turns_used
+        probes_left = self.limits.max_probes - len(self.probes)
+        return max(0, min(turns_left, probes_left))
 
     @property
     def pending(self) -> Probe | None:
@@ -376,6 +426,16 @@ class IntakeSession:
                 f"Grade P{to_grade.n} ({to_grade.kind}, {to_grade.point_id}): {expected}; "
                 f"the learner answered {to_grade.answer!r}. Set `grade`.",
             ]
+        needed = self.listens_needed
+        if suggest and needed and not final:
+            heard = self.min_listen - needed
+            lines += [
+                "",
+                f"Listen probes heard so far: {heard} of the {self.min_listen} required "
+                "before you may propose.",
+            ]
+            if self._room() <= needed:
+                lines.append("Budget is tight: this reply must be a listen probe.")
         if not suggest:
             pass
         elif final:
@@ -419,20 +479,24 @@ class IntakeSession:
         system = system_prompt(self.lang, self.learner, self.app)
         schema = AgentReply.model_json_schema()
         problem = ""
+        reply: AgentReply | None = None
         for _ in range(3):
             raw = self._call(system, TURN_TOOL, schema, turns)
             try:
                 reply = AgentReply.model_validate(raw)
             except ValidationError as e:
-                problem = str(e)
+                reply, problem = None, str(e)
             else:
-                problem = self._check(reply, to_grade)
+                problem = self._check(reply, to_grade, final)
                 if not problem:
                     return reply
             turns += [("assistant", raw), ("user", f"Fix this and answer again: {problem}")]
+        if reply is not None and problem.startswith(LISTEN_PROBLEM):
+            # The model won't give the listen probe it owes: the engine asks one itself.
+            return self._inject_listen(reply)
         raise IntakeError(f"the model's turn was invalid three times: {problem}")
 
-    def _check(self, reply: AgentReply, to_grade: Probe | None) -> str:
+    def _check(self, reply: AgentReply, to_grade: Probe | None, final: bool = False) -> str:
         if to_grade and reply.grade is None:
             return f"`grade` is required: grade P{to_grade.n}."
         if reply.action == "probe":
@@ -442,7 +506,41 @@ class IntakeSession:
                 return f"{reply.probe.point_id!r} is not a syllabus id."
             if not reply.probe.text.strip() or not reply.probe.english.strip():
                 return "a probe needs both `text` and `english`."
+        needed, room = self.listens_needed, self._room()
+        if needed and room and not final:
+            probe = reply.probe if reply.action == "probe" else None
+            if reply.action == "propose":
+                return (
+                    f"{LISTEN_PROBLEM} {needed} more listen probe(s) are required before "
+                    "you propose: set action to probe with kind listen."
+                )
+            if room <= needed and (probe is None or probe.kind != "listen"):
+                return (
+                    f"{LISTEN_PROBLEM} only room for {room} more probe(s) and {needed} listen "
+                    "probe(s) are still required: set action to probe with kind listen."
+                )
         return ""
+
+    def _inject_listen(self, reply: AgentReply) -> AgentReply:
+        """A listen probe from the placement's first suggestion (its first example), in
+        place of a reply that wouldn't give one. Keeps the reply's grade."""
+        pid = next(iter(self.placement.suggestions()), self.syllabus.points[0].id)
+        point = self.syllabus.get(pid)
+        text = (point.examples or [point.title])[0]
+        frame = (
+            "Here's a quick listening one: press \u25b6\ufe0e Play above and tell me in "
+            "English what it means."
+            if self.app
+            else "Here's a quick listening one: tell me in English what it means."
+        )
+        spec = ProbeSpec(
+            point_id=pid,
+            kind="listen",
+            text=text,
+            english=f"(an example of {point.title}; judge the meaning from the text)",
+        )
+        self._injecting = True
+        return AgentReply(grade=reply.grade, message=frame, action="probe", probe=spec)
 
     def _next(self, to_grade: Probe | None) -> AgentTurn:
         final = self.turns_used >= self.limits.max_turns
@@ -450,6 +548,7 @@ class IntakeSession:
         if to_grade:
             assert reply.grade is not None
             self._settle(to_grade, Grade(reply.grade.verdict, "model"), reply.grade.note)
+        injected, self._injecting = self._injecting, False
         out_of_probes = len(self.probes) >= self.limits.max_probes
         if final or reply.action == "propose" or (reply.action == "probe" and out_of_probes):
             self.messages.append(Message(role="agent", text=reply.message))
@@ -470,6 +569,7 @@ class IntakeSession:
                 text=spec.text.strip(),
                 english=spec.english.strip(),
                 accept=spec.accept if spec.kind == "say_it" else [],
+                injected=injected,
             )
             self.probes.append(probe)
         self.messages.append(

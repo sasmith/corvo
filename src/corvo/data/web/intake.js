@@ -192,7 +192,8 @@ const Intake = (() => {
     }
     frag.append(answerForm());
     const links = el("div", "intake-links");
-    if (state.progress.turns >= 3) {
+    if (state.progress.turns >= 3 &&
+        state.progress.listens >= (state.progress.min_listen || 0)) {
       const fin = el("button", "link", "Finish now and see my plan");
       fin.type = "button";
       fin.onclick = () => {
@@ -221,8 +222,11 @@ const Intake = (() => {
                   el("div", "hint", "Type it, or tap 🎤 on the keyboard and say it."));
       return card;
     }
-    const ask = p.kind === "listen" ? "Listen. What does it mean? (Answer in English.)"
-      : "Listen, and answer in " + lang + ".";
+    const ask = !p.audio
+      ? (p.kind === "listen" ? "Read this (the sound didn't load). What does it mean? (Answer in English.)"
+        : "Read this (the sound didn't load), and answer in " + lang + ".")
+      : p.kind === "listen" ? "Press ▶︎ Play. What does it mean? (Answer in English.)"
+      : "Press ▶︎ Play, and answer in " + lang + ".";
     card.append(el("div", "ask", ask));
     if (p.audio) {
       const play = el("button", "play", "▶︎ Play");
@@ -377,8 +381,6 @@ const Intake = (() => {
   function renderProposal() {
     const prop = JSON.parse(JSON.stringify(state.proposal));
     const steps = state.syllabus;
-    const suggested = startIndex(state.suggested.known_grammar, steps);
-    let level = startIndex(prop.known_grammar, steps);
     const form = el("form", "plan");
 
     // Why
@@ -386,6 +388,57 @@ const Intake = (() => {
     why.append(el("h2", null, "Your plan"), el("p", null, prop.summary),
                el("p", "rationale", prop.rationale));
     form.append(why);
+
+    const plan = planCards(form, prop, {
+      steps,
+      pickKnown: state.suggested.known_grammar,
+      pickLabel: "Corvo's pick",
+      backLabel: "Back to Corvo's pick",
+    });
+
+    const go = el("button", "start", "Start my course");
+    go.type = "submit";
+    form.append(go, el("p", "hint center", "Your first lesson takes a few minutes to make."));
+    const over = el("button", "link", "Start over");
+    over.type = "button";
+    over.onclick = abandon;
+    form.append(over);
+
+    form.onsubmit = async (ev) => {
+      ev.preventDefault();
+      // The start step decides the known grammar (at Corvo's pick: Corvo's own list).
+      prop.known_grammar = plan.known();
+      go.disabled = true;
+      go.textContent = "Setting up your course…";
+      note("");
+      try {
+        const r = await post("/intake/" + state.id + "/accept", { proposal: prop });
+        location.href = "/c/" + encodeURIComponent(r.course) + "?welcome=1";
+      } catch (e) {
+        go.disabled = false;
+        go.textContent = "Start my course";
+        if (e.status === 0 || e.status === 504) {
+          note("Checking whether it went through…");
+          return load(state.id);
+        }
+        note(e.message);
+      }
+    };
+    box().replaceChildren(form);
+    window.scrollTo(0, 0);
+  }
+
+  // The plan's controls, shared by the intake's plan and a course's settings page:
+  // where to start (a slider over the syllabus), topics, English help, pace and
+  // flashcards. They edit `prop` ({queue, lesson, schedule, review}) in place.
+  // opts: steps (the syllabus), pickKnown (known grammar at the marked step: Corvo's
+  // pick, or where the course is now), pickLabel, backLabel, keep (points that stay
+  // known wherever the start goes: taught in lessons already made).
+  function planCards(form, prop, opts) {
+    const steps = opts.steps;
+    const suggested = startIndex(opts.pickKnown, steps);
+    const keep = new Set(opts.keep || []);
+    let level = opts.start != null ? opts.start : startIndex(prop.known_grammar || opts.pickKnown, steps);
 
     // Level
     const lv = el("div", "card");
@@ -403,18 +456,19 @@ const Intake = (() => {
     ends.append(el("span", null, "Beginner"), el("span", null, steps[steps.length - 1].level));
     const here = el("div", "here");
     const near = el("ol", "steps");
-    const back = el("button", "link", "Back to Corvo's pick");
+    const back = el("button", "link", opts.backLabel);
     back.type = "button";
     back.onclick = () => { range.value = String(Math.min(suggested, steps.length - 1)); update(); };
     lv.append(range, ticks, ends, here, back, near);
     // What counts as known for a start step: everything before it, plus the later
-    // points Corvo thinks are known (skipped, not taught) unless the learner moved the
-    // start back below Corvo's pick (then everything from there on is taught).
-    const agentKnown = state.suggested.known_grammar;
+    // points known at the marked step (skipped, not taught) unless the start moved back
+    // below it (then everything from there on is taught), plus `keep` always.
+    const agentKnown = opts.pickKnown;
     const extrasAfter = (k) => agentKnown.filter((id) => steps.findIndex((s) => s.id === id) > k);
     function knownFor(k) {
       const before = steps.slice(0, k).map((s) => s.id);
-      return k >= suggested ? [...new Set([...before, ...extrasAfter(k)])] : before;
+      const later = k >= suggested ? extrasAfter(k) : [];
+      return [...new Set([...before, ...later, ...keep])];
     }
     function update() {
       level = Number(range.value);
@@ -422,7 +476,7 @@ const Intake = (() => {
       const known = new Set(knownFor(level));
       here.replaceChildren(
         el("div", "pick", "Step " + (level + 1) + " of " + steps.length + " · " + s.level +
-          (level === suggested ? "  ★ Corvo's pick" : "")),
+          (level === suggested ? "  ★ " + opts.pickLabel : "")),
         el("div", "title", s.title),
         el("div", "desc", s.description),
         s.example ? el("div", "example", "e.g. " + s.example) : "",
@@ -434,7 +488,7 @@ const Intake = (() => {
         const li = el("li", k ? "known" : i === level ? "start" : "later");
         li.append(el("span", "mark", k ? "✓" : i === level ? "▶︎" : "·"),
                   el("span", null, (i + 1) + ". " + steps[i].title));
-        if (i === suggested) li.append(el("span", "badge", "Corvo's pick"));
+        if (i === suggested) li.append(el("span", "badge", opts.pickLabel));
         li.onclick = () => { range.value = String(i); update(); };
         near.append(li);
       }
@@ -442,7 +496,8 @@ const Intake = (() => {
       if (skipped.length) {
         const names = skipped.slice(0, 3).map((id) => steps.find((x) => x.id === id).title);
         near.append(el("li", "note", "Lessons will skip " + skipped.length + " later point" +
-          (skipped.length > 1 ? "s" : "") + " Corvo thinks you know already (" +
+          (skipped.length > 1 ? "s" : "") + (opts.keep ? " you know already or have had in a lesson (" :
+          " Corvo thinks you know already (") +
           names.join(", ") + (skipped.length > 3 ? ", …" : "") + ")."));
       }
     }
@@ -452,7 +507,8 @@ const Intake = (() => {
 
     // Topics
     const tp = el("div", "card");
-    tp.append(el("h2", null, "Topics"), el("p", "hint", "What the first lessons are about, first first."));
+    tp.append(el("h2", null, "Topics"), el("p", "hint", opts.topicsHint ||
+      "What the first lessons are about, first first."));
     const chips = el("div", "chips");
     const addRow = el("div", "row");
     const add = el("input");
@@ -547,36 +603,11 @@ const Intake = (() => {
     fc.append(el("div", "label", "A lesson's cards come"), from);
     form.append(fc);
 
-    const go = el("button", "start", "Start my course");
-    go.type = "submit";
-    form.append(go, el("p", "hint center", "Your first lesson takes a few minutes to make."));
-    const over = el("button", "link", "Start over");
-    over.type = "button";
-    over.onclick = abandon;
-    form.append(over);
-
-    form.onsubmit = async (ev) => {
-      ev.preventDefault();
-      // The start step decides the known grammar (at Corvo's pick: Corvo's own list).
-      prop.known_grammar = knownFor(level);
-      go.disabled = true;
-      go.textContent = "Setting up your course…";
-      note("");
-      try {
-        const r = await post("/intake/" + state.id + "/accept", { proposal: prop });
-        location.href = "/c/" + encodeURIComponent(r.course) + "?welcome=1";
-      } catch (e) {
-        go.disabled = false;
-        go.textContent = "Start my course";
-        if (e.status === 0 || e.status === 504) {
-          note("Checking whether it went through…");
-          return load(state.id);
-        }
-        note(e.message);
-      }
+    return {
+      known: () => knownFor(level),
+      start: () => steps[level].id,
+      moved: () => level !== suggested,
     };
-    box().replaceChildren(form);
-    window.scrollTo(0, 0);
   }
 
   function select(label, options, value, onchange) {
@@ -599,5 +630,94 @@ const Intake = (() => {
     return lab;
   }
 
-  return { start };
+  // -- a course's settings (/c/<course>/settings) ------------------------------------------
+  // The plan's controls for a course that exists. Saving writes course.toml (or its
+  // settings) and queues the start point and topics for the next lesson run; lessons
+  // already made stay. Server: aws_lambda._settings_api and course_settings.py.
+
+  async function settings(name) {
+    show("intake");
+    $("title").textContent = "Course settings";
+    document.title = "Corvo: settings";
+    const back = $("back");
+    back.href = "/c/" + encodeURIComponent(name);
+    back.textContent = "‹ Lessons";
+    box().replaceChildren(el("p", "working", "Loading…"));
+    let v;
+    try {
+      v = await call("/courses/" + encodeURIComponent(name) + "/settings");
+    } catch (e) {
+      if (e.status === 401) return signInView();
+      box().replaceChildren(el("p", "working", "Couldn't load the settings: " + e.message));
+      return;
+    }
+    $("title").textContent = v.title;
+    const s = v.settings;
+    const steps = v.syllabus;
+    const prop = {
+      queue: s.topics.map((t) => ({ situation: t, lessons: 1 })),
+      lesson: { ...s.lesson },
+      schedule: { ...s.schedule },
+      review: { ...s.review },
+    };
+    const form = el("form", "plan");
+    const head = el("div", "card why");
+    head.append(el("h2", null, "Course settings"),
+      el("p", null, v.lessons ? "Changes apply from your next lesson. The " + v.lessons +
+        " lesson" + (v.lessons === 1 ? "" : "s") + " already made stay as they are."
+        : "Changes apply from your first lesson."));
+    if (v.pending) head.append(el("p", "rationale",
+      "You changed these recently; the next lesson will pick that up."));
+    if (!v.editable) head.append(el("p", "rationale",
+      "Only the course's owner can change these."));
+    form.append(head);
+    const startAt = steps.findIndex((x) => x.id === s.start);
+    const plan = planCards(form, prop, {
+      steps,
+      pickKnown: v.known,
+      keep: v.taught,
+      start: startAt < 0 ? null : startAt,
+      pickLabel: "Where you are now",
+      backLabel: "Back to where you are now",
+      topicsHint: "What the next lessons are about, first first.",
+    });
+    if (!v.editable) {
+      for (const x of form.querySelectorAll("input, select, button")) x.disabled = true;
+    } else {
+      const go = el("button", "start", "Save");
+      go.type = "submit";
+      form.append(go);
+      form.onsubmit = async (ev) => {
+        ev.preventDefault();
+        go.disabled = true;
+        go.textContent = "Saving…";
+        note("");
+        const body = {
+          lesson: prop.lesson,
+          schedule: prop.schedule,
+          review: prop.review,
+        };
+        const topics = prop.queue.map((q) => q.situation);
+        if (JSON.stringify(topics) !== JSON.stringify(s.topics)) body.topics = topics;
+        if (plan.start() !== s.start) body.start = plan.start();
+        try {
+          const r = await call("/courses/" + encodeURIComponent(name) + "/settings",
+            { method: "POST", body: JSON.stringify(body) });
+          if (body.topics) s.topics = body.topics;
+          if (body.start) s.start = body.start;
+          go.textContent = "Saved ✓";
+          note(r.note);
+          setTimeout(() => { go.textContent = "Save"; go.disabled = false; }, 2500);
+        } catch (e) {
+          go.textContent = "Save";
+          go.disabled = false;
+          note(e.status === 0 ? "You're offline; try again when you're back online." : e.message);
+        }
+      };
+    }
+    box().replaceChildren(form);
+    window.scrollTo(0, 0);
+  }
+
+  return { start, settings };
 })();

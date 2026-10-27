@@ -423,3 +423,50 @@ def test_cli_intake_runs_with_no_audio(courses, monkeypatch):
     assert result.exit_code == 0, result.output
     assert "Say in Spanish" in result.output and "Nothing was written" in result.output
     assert "LLM:" in result.output and "call(s)" in result.output
+
+
+def test_the_app_intake_sends_an_early_proposal_back_for_listen_probes():
+    """In the app, proposing before two listen probes is a fix-this; a model that
+    listens is used as is (nothing injected)."""
+
+    class Eager(ScriptedModel):
+        def __init__(self):
+            super().__init__(listen=False)
+            self.fixes: list[str] = []
+
+        def call(self, **kw):
+            turns = kw["turns"]
+            if kw["name"] == "course_proposal":
+                return super().call(**kw)
+            if len(turns) > 1:  # sent back: give the listen probe it asks for
+                self.fixes.append(turns[-1][1])
+                out = super().call(**{**kw, "turns": turns[:1]})
+                if out["action"] != "probe":
+                    pid = re.search(r"Suggested next probes.*?\n- (\S+)", turns[0][1], re.S).group(
+                        1
+                    )
+                    out = {
+                        **out,
+                        "action": "probe",
+                        "probe": {"point_id": pid, "kind": "say_it", "text": "x", "english": "x"},
+                    }
+                out["probe"] = {**out["probe"], "kind": "listen"}
+                return out
+            out = super().call(**kw)
+            return (
+                {**out, "action": "propose", "probe": None}
+                if "Probes:" in turns[0][1] or out["action"] == "probe"
+                else out
+            )
+
+    model = Eager()
+    s = IntakeSession(lang="es", backend=model, model="fake", app=True)
+    turn = s.start()
+    while not turn.done:
+        turn = s.reply("my best guess" if turn.probe else "travel")
+    listens = [p for p in s.probes if p.kind == "listen"]
+    assert len(listens) == 2 and not any(p.injected for p in listens)
+    assert model.fixes and all("Listen probes:" in f for f in model.fixes)
+    # The terminal intake (Alex sits with the learner) doesn't require them.
+    t = IntakeSession(lang="es", backend=ScriptedModel(), model="fake")
+    assert t.min_listen == 0 and t.listens_needed == 0

@@ -10,7 +10,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from .config import LessonConfig
-from .langs import Language, fold_accents, get_language
+from .langs import Language, get_language
 from .langs.es import BOUND_WORDS as _ES_BOUND_WORDS
 from .schema import (
     NO_CONTEXT,
@@ -683,8 +683,6 @@ def short_clips(timeline: Timeline, lang: str) -> list[tuple[Segment, bool]]:
     for seg in timeline.segments:
         if seg.lang != lang or seg.context.slice_of:
             continue
-        toks = lng.tokens(seg.text)
-        if not toks or len(toks) > lng.short_clip_words:
-            continue
-        out.append((seg, any(fold_accents(t) in lng.english_homographs for t in toks)))
+        if lng.is_short_clip(seg.text):
+            out.append((seg, lng.is_short_homograph(seg.text)))
     return out

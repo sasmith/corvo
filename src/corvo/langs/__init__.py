@@ -104,6 +104,10 @@ class Language:
     english_homographs: frozenset[str] = frozenset()
     short_clip_context: tuple[str, str] = ("", "")
     short_clip_words = 2
+    # Azure voices ({"male": ..., "female": ...}) that say a short clip spelled like an
+    # English word (`is_short_homograph`) instead of the speaker's voice, with SSML
+    # xml:lang set to the voice's locale. [tts] short_homograph_voice overrides it.
+    short_homograph_voice: dict[str, str] = {}
     # Characters that must not appear in English fields (read by the English narrator).
     non_english_marks: frozenset[str] = frozenset("¿¡ñÑ")
     # Default voices by provider (role -> voice) for single-provider mode; a provider
@@ -196,6 +200,17 @@ class Language:
     def tokens(self, text: str) -> list[str]:
         """Normalized words (no punctuation, lowercase), for matching."""
         return [t for t in (self.normalize_token(w) for w in self.words(text)) if t]
+
+    def is_short_clip(self, text: str) -> bool:
+        toks = self.tokens(text)
+        return 0 < len(toks) <= self.short_clip_words
+
+    def is_short_homograph(self, text: str) -> bool:
+        """A clip of `short_clip_words` words or fewer with a word spelled like English
+        ("doctor"), which a multilingual voice may read as English."""
+        return self.is_short_clip(text) and any(
+            fold_accents(t) in self.english_homographs for t in self.tokens(text)
+        )
 
     def folded_tokens(self, text: str) -> set[str]:
         return {fold_accents(t) for t in self.tokens(text)}

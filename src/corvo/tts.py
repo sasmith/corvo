@@ -10,6 +10,7 @@ import base64
 import hashlib
 import io
 import json
+import logging
 import os
 import re
 import shutil
@@ -33,6 +34,7 @@ from .schema import NO_CONTEXT, SpeechContext
 from .storage import Storage, download, upload
 
 SAMPLE_RATE = 24_000
+log = logging.getLogger("corvo")
 
 
 @cache
@@ -215,6 +217,18 @@ class AzureProvider:
             f'<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" '
             f'xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="{locale}">'
             f'<voice name="{voice}"><prosody rate="{pct}">{body}</prosody></voice></speak>'
+        )
+        return self._post(ssml)
+
+    def synthesize_in_locale(self, text: str, voice: str, rate: float) -> bytes:
+        """`text` explicitly in the voice's locale (xml:lang on <speak> and <lang>), for a
+        short word a voice might otherwise read as English ("doctor")."""
+        locale = "-".join(voice.split("-")[:2])
+        pct = f"{round((rate - 1.0) * 100):+d}%"
+        ssml = (
+            f'<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" '
+            f'xml:lang="{locale}"><voice name="{voice}"><lang xml:lang="{locale}">'
+            f'<prosody rate="{pct}">{escape(text)}</prosody></lang></voice></speak>'
         )
         return self._post(ssml)
 
@@ -486,6 +500,7 @@ class ClipCache:
         self.synthesized = 0
         self.hits = 0
         self.characters: dict[str, int] = {}  # sent to each provider, for the cost log
+        self._homograph_failed = False  # Azure failed once: the rest use the cast voices
 
     def _bill(self, provider: TTSProvider, text: str) -> None:
         self.characters[provider.name] = self.characters.get(provider.name, 0) + len(text)
@@ -584,6 +599,10 @@ class ClipCache:
                 tmp.replace(fast)
                 self._store(fast)
             return fast
+        if not terms and not context.slice_of:
+            routed = self._homograph_clip(role, lang, text, rate)
+            if routed is not None:
+                return routed
         provider = self.provider_for(role)
         runs = language_runs(text, lang, terms, term_lang)
         if len(runs) == 1 or not (
@@ -628,6 +647,57 @@ class ClipCache:
                     text_n = raw_text.strip().lstrip(_PUNCT).strip()
                     with wave.open(str(self.clip(role, run_lang, text_n, rate)), "rb") as w:
                         out.writeframes(w.readframes(w.getnframes()))
+        tmp.replace(path)
+        self.synthesized += 1
+        self._store(path)
+        return path
+
+    def homograph_voice(self, role: str, lang: str, text: str) -> str | None:
+        """The Azure voice that says `text` instead of the role's voice: a target-language
+        clip of a word or two spelled like English ("doctor"), which the cast's
+        multilingual voices tend to read as English. Same gender as the role."""
+        if self._homograph_failed:
+            return None
+        voices = self.cfg.homograph_voices(lang)
+        if not voices or not get_language(lang).is_short_homograph(text):
+            return None
+        gender = next((g for g in ("female", "male") if role.startswith(g)), None)
+        return voices.get(gender) if gender else None
+
+    def _homograph_clip(self, role: str, lang: str, text: str, rate: float) -> Path | None:
+        voice = self.homograph_voice(role, lang, text)
+        if voice is None:
+            return None
+        payload = json.dumps(
+            {"provider": "azure", "voice": voice, "lang": lang, "rate": round(rate, 3),
+             "text": text, "explicit_locale": True},
+            sort_keys=True,
+            ensure_ascii=False,
+        )  # fmt: skip
+        folder = Path(self.cfg.cache_dir) / "azure"
+        path = folder / f"{hashlib.sha256(payload.encode()).hexdigest()[:24]}.wav"
+        if self._fetch(path):
+            self.hits += 1
+            return path
+        tmp = path.with_suffix(".tmp.wav")
+        try:
+            if "azure" not in self._providers:
+                self._providers["azure"] = make_provider(self.cfg, "azure")
+            provider = self._providers["azure"]
+            raw = provider.synthesize_in_locale(text, voice, rate)  # type: ignore[attr-defined]
+            self._bill(provider, text)
+            folder.mkdir(parents=True, exist_ok=True)
+            normalize_audio(raw, tmp)
+        except (TTSError, httpx.HTTPError, OSError) as e:
+            # Not worth failing a lesson over: the speaker's own voice says it instead.
+            log.warning(
+                "short homograph %r: Azure %s failed (%s); the speakers' own voices say "
+                "short homographs for the rest of this lesson",
+                text, voice, e,
+            )  # fmt: skip
+            self._homograph_failed = True
+            tmp.unlink(missing_ok=True)
+            return None
         tmp.replace(path)
         self.synthesized += 1
         self._store(path)

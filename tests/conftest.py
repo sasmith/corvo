@@ -14,6 +14,13 @@ def script() -> LessonScript:
 
 
 @pytest.fixture(autouse=True)
+def _no_azure_key(monkeypatch):
+    """Short English-homograph clips go to Azure when a key is set (tts.ClipCache); tests
+    that want Azure set a fake key and a fake endpoint, so no test calls the real one."""
+    monkeypatch.delenv("AZURE_SPEECH_KEY", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def _fresh_lambda_memo():
     """The API Lambda remembers tokens and users for a minute; tests start afresh."""
     from corvo import aws_lambda

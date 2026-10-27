@@ -213,6 +213,15 @@ class TTSConfig(BaseModel):
     voices: dict[str, dict[str, str]] = Field(default_factory=dict)
     openai_model: str = "gpt-4o-mini-tts"
     azure_region: str = "westus2"
+    short_homograph_voice: dict[str, str] | None = Field(
+        default=None,
+        description="Azure voices {male = ..., female = ...} that say a target-language clip "
+        "of one or two words spelled like English ('doctor', 'hotel') so it isn't read as "
+        "English; the speaker's gender picks the voice, and SSML xml:lang is the voice's "
+        "locale. Default: the language's own (es: es-MX Jorge/Dalia; zh: none). {} turns "
+        "it off. Only languages with an English-homograph list use it. If Azure fails, "
+        "the speaker's own voice says the clip and a warning is logged.",
+    )
     elevenlabs_model: str = "eleven_multilingual_v2"
     elevenlabs_low_credits: float = Field(
         default=0.2,
@@ -220,6 +229,16 @@ class TTSConfig(BaseModel):
         "ElevenLabs character quota is left (0 turns it off).",
     )
     kokoro_dir: Path = Path("~/.cache/comenius/kokoro")  # old name kept: already downloaded
+
+    def homograph_voices(self, lang: str) -> dict[str, str]:
+        """Gender -> Azure voice for short English-homograph clips in `lang` ({}: off)."""
+        from .langs import get_language
+
+        lng = get_language(lang)
+        if not lng.english_homographs:
+            return {}
+        own = self.short_homograph_voice
+        return dict(lng.short_homograph_voice if own is None else own)
 
     def voice_map(self, provider: str | None = None, lang: str = "") -> dict[str, str]:
         """Role -> voice for one provider: the language's defaults (else DEFAULT_VOICES),

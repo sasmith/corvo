@@ -46,6 +46,10 @@ cache_dir = ".cache/tts"
 polly_engine = "generative"   # or "neural"
 polly_region = "us-east-1"
 azure_region = "westus2"      # or AZURE_SPEECH_REGION
+# Short target-language clips spelled like English ("doctor", "hotel") are said by an Azure
+# voice of the speaker's gender with xml:lang set, so they aren't read as English.
+# es default below; {} turns it off; other languages (zh) aren't affected.
+# short_homograph_voice = { male = "es-MX-JorgeNeural", female = "es-MX-DaliaNeural" }
 openai_model = "gpt-4o-mini-tts"
 kokoro_dir = "~/.cache/comenius/kokoro"
 

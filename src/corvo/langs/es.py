@@ -135,6 +135,9 @@ class Spanish(Language):
     gender_cue_pool = GENDER_CUES
     english_homographs = ENGLISH_HOMOGRAPHS
     short_clip_context = SHORT_CLIP_CONTEXT
+    # Alex picked these by ear (Whisper heard Dalia 5/5 and Jorge 4/5 as Spanish on
+    # doctor/hotel/hospital/chocolate/normal; the ElevenLabs voice 0/5).
+    short_homograph_voice = {"male": "es-MX-JorgeNeural", "female": "es-MX-DaliaNeural"}
 
     def syllables(self, text: str) -> int:
         return spanish_syllables(text)

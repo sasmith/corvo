@@ -663,8 +663,9 @@ const Intake = (() => {
     const form = el("form", "plan");
     const head = el("div", "card why");
     head.append(el("h2", null, "Course settings"),
-      el("p", null, v.lessons ? "Changes apply from your next lesson. The " + v.lessons +
-        " lesson" + (v.lessons === 1 ? "" : "s") + " already made stay as they are."
+      el("p", null, v.lessons ? "Changes apply from your next lesson. " + (v.lessons === 1
+        ? "The lesson already made stays as it is."
+        : "The " + v.lessons + " lessons already made stay as they are.")
         : "Changes apply from your first lesson."));
     if (v.pending) head.append(el("p", "rationale",
       "You changed these recently; the next lesson will pick that up."));

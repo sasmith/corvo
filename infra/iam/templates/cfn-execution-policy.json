@@ -118,10 +118,7 @@
       "Sid": "AccountsTable",
       "Effect": "Allow",
       "Action": "dynamodb:*",
-      "Resource": [
-        "arn:aws:dynamodb:${REGION}:${ACCOUNT}:table/${NAME}-*",
-        "arn:aws:dynamodb:${REGION}:${ACCOUNT}:table/${NAME}-*/*"
-      ]
+      "Resource": "arn:aws:dynamodb:${REGION}:${ACCOUNT}:table/${NAME}-*"
     },
     {
       "Sid": "AccountsTableList",

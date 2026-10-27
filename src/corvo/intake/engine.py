@@ -180,9 +180,15 @@ def proposal_system(lang: str, learner: str, app: bool = False) -> str:
     lng = get_language(lang)
     who = (
         "The learner sees it as a form and can adjust it before starting; write the\n"
-        'summary and rationale to them ("you"), plainly, without probe numbers.'
+        'summary and rationale to them ("you"), plainly.'
         if app
         else "Alex reviews it before anything is saved."
+    )
+    why = (
+        "2-4 short sentences to the learner: what they know, where lessons start\n"
+        "  and why, quoting a phrase or two they got or missed; no probe numbers."
+        if app
+        else "a few sentences citing probes by number (P1, P2, ...) and what they said."
     )
     return f"""\
 You turn an intake conversation into a course setup for {learner}'s audio {lng.name}
@@ -205,7 +211,7 @@ lessons. {who}
   they want a fixed rhythm ("time", with lessons_per_week); buffer 1-3.
 - review: new_per_day (flashcards; 5-10 for a casual beginner, 20 typical) and
   new_cards_from "listened" (cards after listening) or "published" (study first).
-- rationale: a few sentences citing probes by number (P1, P2, ...) and what they said.
+- rationale: {why}
 """
 
 

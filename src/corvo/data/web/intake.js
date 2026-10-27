@@ -367,11 +367,11 @@ const Intake = (() => {
   const CARDS = [[5, "5"], [10, "10"], [15, "15"], [20, "20"], [30, "30"], [0, "No limit"]];
 
   function startIndex(known, steps) {
-    // The step to start at: just after the last point known.
-    const order = new Map(steps.map((s, i) => [s.id, i]));
-    let last = -1;
-    for (const id of known) last = Math.max(last, order.has(id) ? order.get(id) : -1);
-    return last + 1;
+    // Where lessons start: the first point not known (the planner teaches points in
+    // order, skipping known ones, so this is what the next lesson brings).
+    const have = new Set(known);
+    const i = steps.findIndex((s) => !have.has(s.id));
+    return i < 0 ? steps.length - 1 : i;
   }
 
   function renderProposal() {
@@ -407,11 +407,19 @@ const Intake = (() => {
     back.type = "button";
     back.onclick = () => { range.value = String(Math.min(suggested, steps.length - 1)); update(); };
     lv.append(range, ticks, ends, here, back, near);
-    const gaps = state.suggested.known_grammar.length < suggested
-      ? suggested - state.suggested.known_grammar.length : 0;
+    // What counts as known for a start step: everything before it, plus the later
+    // points Corvo thinks are known (skipped, not taught) unless the learner moved the
+    // start back below Corvo's pick (then everything from there on is taught).
+    const agentKnown = state.suggested.known_grammar;
+    const extrasAfter = (k) => agentKnown.filter((id) => steps.findIndex((s) => s.id === id) > k);
+    function knownFor(k) {
+      const before = steps.slice(0, k).map((s) => s.id);
+      return k >= suggested ? [...new Set([...before, ...extrasAfter(k)])] : before;
+    }
     function update() {
       level = Number(range.value);
       const s = steps[level];
+      const known = new Set(knownFor(level));
       here.replaceChildren(
         el("div", "pick", "Step " + (level + 1) + " of " + steps.length + " · " + s.level +
           (level === suggested ? "  ★ Corvo's pick" : "")),
@@ -422,16 +430,21 @@ const Intake = (() => {
       back.hidden = level === suggested;
       near.replaceChildren();
       for (let i = Math.max(0, level - 2); i <= Math.min(steps.length - 1, level + 3); i++) {
-        const li = el("li", i < level ? "known" : i === level ? "start" : "later");
-        li.append(el("span", "mark", i < level ? "✓" : i === level ? "▶︎" : "·"),
+        const k = known.has(steps[i].id);
+        const li = el("li", k ? "known" : i === level ? "start" : "later");
+        li.append(el("span", "mark", k ? "✓" : i === level ? "▶︎" : "·"),
                   el("span", null, (i + 1) + ". " + steps[i].title));
         if (i === suggested) li.append(el("span", "badge", "Corvo's pick"));
         li.onclick = () => { range.value = String(i); update(); };
         near.append(li);
       }
-      if (level === suggested && gaps)
-        near.append(el("li", "note", "Corvo will also go back over " + gaps +
-          " earlier point" + (gaps > 1 ? "s" : "") + " you weren't sure of."));
+      const skipped = [...known].filter((id) => steps.findIndex((x) => x.id === id) > level);
+      if (skipped.length) {
+        const names = skipped.slice(0, 3).map((id) => steps.find((x) => x.id === id).title);
+        near.append(el("li", "note", "Lessons will skip " + skipped.length + " later point" +
+          (skipped.length > 1 ? "s" : "") + " Corvo thinks you know already (" +
+          names.join(", ") + (skipped.length > 3 ? ", …" : "") + ")."));
+      }
     }
     range.oninput = update;
     update();
@@ -544,10 +557,8 @@ const Intake = (() => {
 
     form.onsubmit = async (ev) => {
       ev.preventDefault();
-      // The slider moved: everything before the chosen step is known. Unmoved: the
-      // agent's own list (which may skip points it wasn't sure of).
-      if (level !== startIndex(state.proposal.known_grammar, steps))
-        prop.known_grammar = steps.slice(0, level).map((s) => s.id);
+      // The start step decides the known grammar (at Corvo's pick: Corvo's own list).
+      prop.known_grammar = knownFor(level);
       go.disabled = true;
       go.textContent = "Setting up your course…";
       note("");

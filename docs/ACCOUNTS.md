@@ -131,6 +131,17 @@ same one `corvo intake` uses); the routes are `/intake…` in `aws_lambda.api`.
 - **App courses on AWS:** their `course.toml` isn't in the image. The Lambdas copy it from
   storage when they need it (`aws_lambda.course_cfg`, re-read at most once a minute), and
   the dispatcher lists them from the `COURSE#` items.
+- **App courses on your machine:** `corvo --course <name> …` (`cloud status`, `state
+  show`, `queue list`, …) fetches a missing `courses/<name>/course.toml` from storage
+  (`config.sync_app_course`). The storage comes from corvo.toml's `[storage] url`, else
+  `CORVO_STORAGE_URL`, else the one `[storage] url` your local courses' course.toml
+  files name (alex-es and learner-es do); the copy gets that `[storage]` added at the end.
+  Its header says where it came from and that storage is the source of truth. Each run
+  checks storage again and updates the copy when the app's settings page changed it.
+  Corvo refuses a copy that was edited locally (make the change in the app, or
+  `aws s3 cp` it to storage, then delete the local file), and keeps using the copy, with a
+  warning, when storage can't be reached. Courses with no fetched-copy header are never
+  touched.
 - **Limits:** `[accounts] max_courses` (default 2) courses per account (the admin has
   none; `corvo accounts max-courses <email> <n>` overrides it for one account); an intake
   untouched for `intake_idle_hours` (24) stops blocking a new one.

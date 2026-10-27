@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import sys
@@ -516,6 +517,147 @@ def course_root(courses_dir: Path, name: str) -> Path:
     return courses_dir / name
 
 
+# A course made in the app (intake/web.py) keeps its course.toml in storage only. A
+# local corvo fetches it into courses/<name>/ (sync_app_course), marked like this so a
+# later run can tell a fetched copy from a hand-made course and re-fetch it.
+_FETCHED = re.compile(r"# corvo: fetched from (\S+) \(sha256 ([0-9a-f]{64})\)\n")
+_FETCHED_NOTE = (
+    "# The copy in storage is the source of truth: the app's settings page edits it, and\n"
+    "# corvo re-fetches it whenever it changes. Don't edit this file: corvo refuses to\n"
+    "# run while it differs from what was fetched (delete it to fetch it again).\n"
+)
+_ADDED = "\n# corvo: added locally (not in storage): the storage this course lives in.\n"
+
+
+def _toml_str(value: str) -> str:
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def _app_storage(shared: dict[str, Any]) -> tuple[dict[str, Any], bool] | None:
+    """Where app-made courses live: corvo.toml's [storage], else CORVO_STORAGE_URL (and
+    CORVO_REGION), else the one [storage] url the local courses' course.toml files
+    share. The flag says whether the fetched copy must carry it (not in corvo.toml)."""
+    storage = shared.get("storage") or {}
+    if storage.get("url"):
+        return storage, False
+    if url := env("STORAGE_URL"):
+        return {"url": url, "region": env("REGION")}, True
+    courses_dir = Path(shared.get("courses_dir", "courses"))
+    found: dict[str, dict[str, Any]] = {}
+    for path in sorted(courses_dir.glob(f"*/{COURSE_FILE}")):
+        try:
+            text = path.read_text(encoding="utf-8")
+            if _FETCHED.match(text):
+                continue
+            own = tomllib.loads(text).get("storage") or {}
+        except (OSError, tomllib.TOMLDecodeError):
+            continue
+        if own.get("url"):
+            found.setdefault(own["url"].rstrip("/"), own)
+    if len(found) == 1:
+        return next(iter(found.values())), True
+    return None
+
+
+def _fetched_body(text: str) -> tuple[str, str, str] | None:
+    """(storage url, sha256, body as fetched) of a fetched course.toml, else None."""
+    m = _FETCHED.match(text)
+    if not m or not text[m.end() :].startswith(_FETCHED_NOTE):
+        return None
+    body = text[m.end() + len(_FETCHED_NOTE) :]
+    if (cut := body.rfind(_ADDED)) >= 0:
+        body = body[:cut]
+    return m.group(1), m.group(2), body
+
+
+def _fetched_text(url: str, data: bytes, storage: dict[str, Any] | None) -> str:
+    body = data.decode("utf-8")
+    text = (
+        f"# corvo: fetched from {url} (sha256 {hashlib.sha256(data).hexdigest()})\n"
+        + _FETCHED_NOTE
+        + body
+    )
+    if storage and "storage" not in tomllib.loads(body):
+        text += (
+            _ADDED
+            + "[storage]\n"
+            + "".join(
+                f"{key} = {_toml_str(str(storage[key]))}\n"
+                for key in ("url", "region", "endpoint_url")
+                if storage.get(key)
+            )
+        )
+    return text
+
+
+def sync_app_course(shared: dict[str, Any], name: str, path: Path) -> None:
+    """Fetch an app-made course's course.toml from storage when there's no local one,
+    and keep a fetched copy in step with storage (the source of truth). A fetched copy
+    that was edited locally is refused rather than silently diverging. Unreachable
+    storage keeps the local copy, with a warning. Not on Lambda (aws_lambda copies
+    course.toml itself)."""
+    if os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+        return
+    from .storage import make_storage
+
+    key = f"courses/{name}/{COURSE_FILE}"
+    if path.exists():
+        text = path.read_bytes().decode("utf-8")  # as written: no newline translation
+        fetched = _fetched_body(text)
+        if fetched is None:
+            return  # a course made locally (corvo course add) or copied by hand
+        url, digest, body = fetched
+        source = f"{url.rstrip('/')}/{key}"
+        if hashlib.sha256(body.encode("utf-8")).hexdigest() != digest:
+            raise ConfigError(
+                f"{path} was edited locally, but it's a copy of {source}, which is the "
+                "source of truth (the app's settings page edits it). Make the change "
+                "there (or `aws s3 cp` your edited file over it), then delete "
+                f"{path} to fetch it again."
+            )
+        try:
+            own = tomllib.loads(text).get("storage") or {}
+        except tomllib.TOMLDecodeError:
+            own = {}
+        storage = {**(shared.get("storage") or {}), **own, "url": url}
+        try:
+            store = make_storage(StorageConfig.model_validate(storage))
+            data = store.get(key) if store else None
+        except Exception as e:  # offline, expired credentials, ...
+            print(f"warning: couldn't check {source} ({e}); using {path}", file=sys.stderr)
+            return
+        if data is None:
+            raise ConfigError(
+                f"Course {name!r} is gone from storage ({source}; deleted with "
+                f"`corvo cloud delete-course`?). Delete {path} if so."
+            )
+        if hashlib.sha256(data).hexdigest() != digest:
+            added = None if (shared.get("storage") or {}).get("url") else storage
+            path.write_bytes(_fetched_text(url, data, added).encode("utf-8"))
+            print(f"note: updated {path} from {source}", file=sys.stderr)
+        return
+
+    found = _app_storage(shared)
+    if found is None:
+        return
+    storage, carry = found
+    try:
+        store = make_storage(StorageConfig.model_validate(storage))
+        data = store.get(key) if store else None
+    except Exception as e:
+        print(f"warning: couldn't look for {name!r} in {storage['url']} ({e})", file=sys.stderr)
+        return
+    if data is None:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(_fetched_text(storage["url"], data, storage if carry else None).encode())
+    print(
+        f"note: fetched {path} from {storage['url'].rstrip('/')}/{key} "
+        "(an app-made course; storage keeps the original)",
+        file=sys.stderr,
+    )
+
+
 def course_config(shared: dict[str, Any], name: str) -> Config:
     """Shared settings, minus per-course ones, overlaid with <courses_dir>/<name>/course.toml.
 
@@ -525,6 +667,7 @@ def course_config(shared: dict[str, Any], name: str) -> Config:
     courses_dir = Path(shared.get("courses_dir", "courses"))
     root = course_root(courses_dir, name)
     path = root / COURSE_FILE
+    sync_app_course(shared, name, path)
     if not path.exists():
         raise ConfigError(f"No course {name!r} ({path} is missing). Run: corvo course add")
     own = _read_toml(path)

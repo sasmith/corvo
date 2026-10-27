@@ -20,6 +20,7 @@ Settings are in `infra/targets.json` under `targets.corvo.domain`:
   "certificate_arn": "arn:aws:acm:us-east-1:…",   // the CorvoCert stack's output
   "dmarc_rua": "admin@example.com",
   "mail_test_recipients": ["admin@example.com"],   // verified while SES is in the sandbox
+  "mail_verified_outside_stack": ["admin@example.com"],  // already an SES identity: the stack skips it
   "enforce_origin": false       // true: the function URL redirects/refuses direct requests
 }
 ```

@@ -46,7 +46,13 @@ if target.domain_name and target.zone_id:
             zone_id=target.zone_id,
             certificate_arn=target.certificate_arn,
             dmarc_rua=d.get("dmarc_rua") or None,
-            mail_test_recipients=tuple(d.get("mail_test_recipients") or ()),
+            # Addresses already verified outside the stack aren't created again: CFN's early
+            # validation refuses an AWS::SES::EmailIdentity that already exists.
+            mail_test_recipients=tuple(
+                a
+                for a in d.get("mail_test_recipients") or ()
+                if a not in set(d.get("mail_verified_outside_stack") or ())
+            ),
             enforce_origin=bool(d.get("enforce_origin")),
         )
 stack = CorvoStack(

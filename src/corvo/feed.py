@@ -15,10 +15,22 @@ from datetime import UTC, datetime
 from email.utils import format_datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 from xml.sax.saxutils import escape
 
 from . import manifest
 from .config import FeedConfig
+
+# Show artwork (itunes:image): Apple wants a 1400-3000 px square RGB image. It is copied
+# next to feed.xml, so each copy of the feed serves its own (scripts/make_icons.py).
+ARTWORK = Path(__file__).resolve().parent / "data" / "web" / "icons" / "artwork-1400.png"
+ARTWORK_NAME = "artwork.png"
+
+
+def site_link(base: str) -> str:
+    """The channel's and episodes' <link>: the home page of the host serving the feed."""
+    u = urlsplit(base)
+    return f"{u.scheme}://{u.netloc}/"
 
 
 def _hms(seconds: float) -> str:
@@ -36,6 +48,7 @@ def feed_xml(
 ) -> str:
     """The RSS. `new_feed_url`: where this feed moved (itunes:new-feed-url), for a copy
     left at an old URL (FeedConfig.mirrors)."""
+    link = site_link(base)
     items: list[str] = []
     for meta in entries:
         lid = meta["id"]
@@ -55,6 +68,7 @@ def feed_xml(
         items.append(
             "    <item>\n"
             f"      <title>{escape(lid)}: {escape(meta['title'])}</title>\n"
+            f"      <link>{escape(link)}</link>\n"
             f'      <guid isPermaLink="false">{escape(cfg.guid_prefix)}-{escape(lid)}</guid>\n'
             f"      <pubDate>{format_datetime(pub)}</pubDate>\n"
             f"      <description><![CDATA[{desc}]]></description>\n"
@@ -75,13 +89,18 @@ def feed_xml(
         '<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">\n'
         "  <channel>\n"
         f"    <title>{escape(cfg.title)}</title>\n"
-        f"    <link>{escape(base)}/</link>\n"
+        f"    <link>{escape(link)}</link>\n"
         f"    <description>{escape(cfg.description)}</description>\n"
         "    <language>en</language>\n"
         f"    <lastBuildDate>{now}</lastBuildDate>\n"
         f"{moved}"
-        f"    <itunes:author>{escape(cfg.author)}</itunes:author>\n"
+        f"    <itunes:author>{escape(cfg.author or 'Corvo')}</itunes:author>\n"
+        f'    <itunes:image href="{escape(base)}/{ARTWORK_NAME}"/>\n'
         "    <itunes:block>Yes</itunes:block>\n"
+        # Required by Apple's feed checks (validators flag their absence); harmless here.
+        "    <itunes:explicit>false</itunes:explicit>\n"
+        '    <itunes:category text="Education">'
+        '<itunes:category text="Language Learning"/></itunes:category>\n'
         "    <itunes:type>serial</itunes:type>\n" + "\n".join(items) + "\n  </channel>\n</rss>\n"
     )
 
@@ -99,6 +118,7 @@ def build_feed(
                 shutil.copy2(lesson_dir / name, site_dir / f"{lid}.{ext}")
         if (lesson_dir / "transcript.txt").exists():
             shutil.copy2(lesson_dir / "transcript.txt", site_dir / f"{lid}.txt")
+    shutil.copy2(ARTWORK, site_dir / ARTWORK_NAME)
     feed = site_dir / "feed.xml"
     feed.write_text(feed_xml(entries, cfg, base, new_feed_url), encoding="utf-8")
     return feed

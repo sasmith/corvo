@@ -73,6 +73,33 @@ def test_feed_xml_announces_a_move_only_when_asked():
     assert f"<itunes:new-feed-url>{SITE}/feeds/{PREFIX}/feed.xml</itunes:new-feed-url>" in channel
 
 
+def test_feed_xml_has_apples_required_channel_tags():
+    import xml.etree.ElementTree as ET
+
+    ch = ET.fromstring(feed_xml(ENTRIES, _feed(), "https://x")).find("channel")
+    assert ch is not None
+    it = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
+    assert ch.findtext(f"{it}explicit") == "false"
+    cat = ch.find(f"{it}category")
+    assert cat is not None and cat.get("text") == "Education"
+    sub = cat.find(f"{it}category")
+    assert sub is not None and sub.get("text") == "Language Learning"
+    img = ch.find(f"{it}image")
+    assert img is not None and img.get("href") == "https://x/artwork.png"
+    assert ch.findtext("link") == "https://x/"
+    assert all(i.findtext("link") == "https://x/" for i in ch.findall("item"))
+
+
+def test_artwork_is_apple_sized_rgb():
+    import struct
+
+    from corvo.feed import ARTWORK
+
+    head = ARTWORK.read_bytes()[:26]
+    w, h, depth, color = struct.unpack(">IIBB", head[16:26])
+    assert (w, h, depth, color) == (1400, 1400, 8, 2)  # square, 8-bit RGB, no alpha
+
+
 @pytest.mark.parametrize("moved", [False, True])
 def test_a_mirror_gets_the_same_episodes_with_its_own_files(moved, tmp_path):
     s3 = S3()

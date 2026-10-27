@@ -21,7 +21,8 @@ INK = (28, 33, 30)
 SS = 4  # supersampling per axis, for smooth edges
 
 
-def _png(size: int, pixels: list[tuple[int, int, int, int]]) -> bytes:
+def _png(size: int, pixels: list[tuple[int, ...]]) -> bytes:
+    """RGBA pixels, or RGB ones (no alpha channel: Apple's podcast artwork rule)."""
     rows = b"".join(
         b"\0" + b"".join(bytes(p) for p in pixels[y * size : (y + 1) * size]) for y in range(size)
     )
@@ -30,7 +31,8 @@ def _png(size: int, pixels: list[tuple[int, int, int, int]]) -> bytes:
         body = kind + data
         return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
 
-    header = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
+    color_type = 6 if len(pixels[0]) == 4 else 2  # RGBA or RGB
+    header = struct.pack(">IIBBBBB", size, size, 8, color_type, 0, 0, 0)
     return (
         b"\x89PNG\r\n\x1a\n"
         + chunk(b"IHDR", header)
@@ -97,16 +99,16 @@ def _in_mark(x: float, y: float, scale: float) -> bool:
     )
 
 
-def draw(size: int, *, rounded: bool, scale: float) -> bytes:
+def draw(size: int, *, rounded: bool, scale: float, ss: int = SS, opaque: bool = False) -> bytes:
     pixels = []
-    n = SS * SS
+    n = ss * ss
     for py in range(size):
         for px in range(size):
             bg = mark = 0
-            for sy in range(SS):
-                for sx in range(SS):
-                    x = (px + (sx + 0.5) / SS) / size
-                    y = (py + (sy + 0.5) / SS) / size
+            for sy in range(ss):
+                for sx in range(ss):
+                    x = (px + (sx + 0.5) / ss) / size
+                    y = (py + (sy + 0.5) / ss) / size
                     if rounded and not _inside_rounded(x, y, 0.2):
                         continue
                     bg += 1
@@ -117,6 +119,8 @@ def draw(size: int, *, rounded: bool, scale: float) -> bytes:
             t = mark / bg
             rgb = tuple(round(g + (w - g) * t) for g, w in zip(PAPER, INK, strict=True))
             pixels.append((*rgb, round(255 * bg / n)))
+    if opaque:
+        pixels = [p[:3] for p in pixels]
     return _png(size, pixels)
 
 
@@ -127,6 +131,8 @@ def main() -> None:
         "icon-512.png": draw(512, rounded=True, scale=1.0),
         "maskable-512.png": draw(512, rounded=False, scale=0.8),
         "apple-touch-icon.png": draw(180, rounded=False, scale=0.9),
+        # Podcast artwork (feed.py: itunes:image): a 1400-3000 px square, RGB, no alpha.
+        "artwork-1400.png": draw(1400, rounded=False, scale=0.8, ss=2, opaque=True),
     }
     for name, data in icons.items():
         (OUT / name).write_bytes(data)

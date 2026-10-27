@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import FeedConfig
-from .feed import build_feed, feed_xml
+from .feed import ARTWORK, ARTWORK_NAME, build_feed, feed_xml
 
 CONTENT_TYPES = {
     ".mp3": "audio/mpeg",
@@ -23,6 +23,7 @@ CONTENT_TYPES = {
     ".apkg": "application/octet-stream",
     ".txt": "text/plain; charset=utf-8",
     ".json": "application/json",
+    ".png": "image/png",
 }
 
 
@@ -164,6 +165,7 @@ def _publish_lessons(
                 result.uploaded.append(put(f"{lid}.{ext}", (lesson_dir / name).read_bytes()))
         clips = sorted((lesson_dir / "media").glob("*.mp3"))
         put_media(cfg, {p.name: p.read_bytes() for p in clips}, client=s3)
+    result.uploaded.append(put(ARTWORK_NAME, ARTWORK.read_bytes()))
     with_audio = [e for e in entries if "lesson.mp3" in e.get("files", {})]
     result.uploaded.append(
         put("feed.xml", feed_xml(with_audio, cfg, base, new_feed_url).encode("utf-8"))

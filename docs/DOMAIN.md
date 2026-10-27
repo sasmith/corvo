@@ -167,3 +167,18 @@ aws sesv2 put-account-details --region us-east-2 --production-access-enabled \
 
 The text is in [`(not kept)`]((not kept)). AWS answers by email to the
 account's address and on the case in Support Center, usually within a day.
+
+**Status (2026-10-26): DENIED.** Submitted 17:03 PT with `(not kept)`; AWS
+denied it the same day, Support case **<support case>**. Alex chose to **stay in the
+sandbox** for now and not reply to the case (it can be reopened later by replying to
+that case in Support Center, or by resubmitting).
+
+While in the sandbox (200 messages a day, 1 a second, verified recipients only):
+
+- Before inviting someone, verify their address: add it to `mail_test_recipients` in
+  `targets.json`, re-apply the site policy (`infra/iam/apply-site-policy.sh corvo`, since
+  the CFN role may only create the listed identities), then `infra/deploy.sh corvo`.
+- The invitee must click the verification link AWS emails them before sign-in codes
+  can reach them.
+- Cognito sign-in codes still go out through Cognito's default sender until the user
+  pool is switched to SES (`login@heycorvo.com`).

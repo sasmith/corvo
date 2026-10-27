@@ -180,5 +180,5 @@ While in the sandbox (200 messages a day, 1 a second, verified recipients only):
   address an SES identity. They must click the verification link AWS emails them before
   sign-in mail can reach them (ACCOUNTS.md, "SES sandbox"). `mail_test_recipients` is
   only for Alex's own test address now.
-- Sign-in mail comes from `login@heycorvo.com` (signin.py). The old Cognito pool's codes
-  still use Cognito's default sender, until the pool is removed.
+- Sign-in mail comes from `login@heycorvo.com` (signin.py). (The old Cognito pool and
+  its default sender are gone.)

@@ -110,14 +110,19 @@ An account **owns** courses (`COURSE#<name>` items). Spend counts toward the own
 courses with no recorded owner belong to `admin_email` (Alex). An account can **open**
 the courses in its `courses` list.
 
-### The old Cognito sign-in (one release)
+### The old Cognito sign-in (removed)
 
-The user pool stays for this release. Pages that hold a Cognito session keep using it
-until it lapses, and `/me` and the course API still accept its ID tokens (`auth.py`). New
-sign-ins use the email link and code. Once Alex has signed in the new way on his Mac and
-his iPhone, a follow-up removes the pool: `_sign_in()` in `infra/stack.py`, `auth.py`,
-`cloud user`, the Cognito parts of `app.js`, and the operator policy's
-`cognito-idp:*` statement.
+Until 2026-10-26 the page signed in with a Cognito user pool's forgot-password code, and
+`corvo cloud user` kept `users/<email>.json`. After Alex signed in the new way on desktop
+Safari (link) and the iPhone home-screen app (code), the pool, its trigger Lambda,
+`auth.py` and `cloud user` were removed. A Cognito ID token is now just a bad bearer
+(401). `users/*.json` stays in storage, read only by `corvo accounts migrate`. Use
+`corvo accounts add|remove` (or an invite) instead of `cloud user`.
+
+The IAM templates (`infra/iam/templates/`) still grant the Cognito actions to the
+CloudFormation execution role and the operator. They're unused now; trimming them is a
+separate IAM batch for Alex (`infra/iam/setup.sh`), checked against the old Comenius
+target first, since the templates serve both.
 
 ## Spending caps
 

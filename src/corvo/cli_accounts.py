@@ -308,6 +308,17 @@ def _known_courses(cfg, store) -> list[str]:
     return sorted(names)
 
 
+def _old_users(store) -> list[dict]:
+    """The old (Cognito) sign-in's users: storage users/<email>.json, {"email", "courses"}."""
+    import json
+
+    out = []
+    for key in store.keys("users/"):
+        if key.endswith(".json") and (data := store.get(key)):
+            out.append(json.loads(data))
+    return sorted(out, key=lambda u: u["email"])
+
+
 @accounts_app.command("migrate")
 def accounts_migrate(
     admin: Annotated[
@@ -319,14 +330,12 @@ def accounts_migrate(
 ) -> None:
     """Copy the old sign-in's users (storage users/*.json) into accounts, and record the
     admin as the owner of every course that has none."""
-    from .auth import list_users
-
     cfg, store, acc = _accounts(config, table)
     admin = (
         admin or AccountsConfig.model_validate(_cloud_settings(cfg).get("accounts", {})).admin_email
     )
     seen: set[str] = set()
-    for u in list_users(store):
+    for u in _old_users(store):
         seen.add(u["email"])
         have = acc.user(u["email"]) or {}
         courses = sorted(set(have.get("courses", [])) | set(u["courses"]))

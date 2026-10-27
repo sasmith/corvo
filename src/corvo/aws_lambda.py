@@ -18,9 +18,6 @@ COMENIUS_<name> (config.env): the Corvo stack sets CORVO_, the old Comenius stac
                 variables, e.g. {"ANTHROPIC_API_KEY": "..."} (worker, and the
                 dispatcher for the ElevenLabs credit check)
 - ALERT_TOPIC   SNS topic for failures and lessons that need review
-- USER_POOL_ID  Cognito user pool for the page's old email sign-in (web only; goes away
-                once everyone signs in the new way)
-- CLIENT_ID     its public app client (web only)
 - ACCOUNTS_TABLE  DynamoDB table of accounts, invites, sign-ins, sessions (accounts.py)
 - SESSION_KEY   key that signs session cookies and bearer tokens (web only)
 - MAIL_FROM, MAIL_CONFIGURATION_SET, PUBLIC_URL   sign-in mail (signin.py)
@@ -460,29 +457,12 @@ def queue_run(name: str, reason: str) -> None:
     )
 
 
-def _cognito_settings() -> dict[str, str] | None:
-    """The old sign-in's user pool: region and public client id (for sessions the page
-    still holds from it; new sign-ins use signin.py)."""
-    pool, client = env("USER_POOL_ID"), env("CLIENT_ID")
-    if not pool or not client:
-        return None
-    return {"region": pool.split("_")[0], "poolId": pool, "clientId": client}
-
-
 def _auth_settings() -> dict[str, Any] | None:
-    """What the page needs to sign in: whether email sign-in is on, the Turnstile site
-    key, and the old Cognito pool (null when gone). None: no sign-in at all."""
-    cognito = _cognito_settings()
-    on = signin() is not None
-    if not on and cognito is None:
+    """What the page needs to sign in: that email sign-in is on, and the Turnstile site
+    key. None: no sign-in at all (only private course links)."""
+    if signin() is None:
         return None
-    return {
-        "signin": on,
-        "turnstile": os.environ.get("TURNSTILE_SITE_KEY") or None,
-        "cognito": cognito,
-        # the old page's keys, so a shell cached before this release keeps working
-        **(cognito or {}),
-    }
+    return {"signin": True, "turnstile": os.environ.get("TURNSTILE_SITE_KEY") or None}
 
 
 _accounts: Any = None
@@ -524,22 +504,6 @@ def signin() -> Any:
             turnstile_secret=os.environ.get("TURNSTILE_SECRET") or None,
         )
     return _signin
-
-
-_verifier: Any = None
-
-
-def verifier() -> Any:
-    """The Cognito token checker for this deployment (keys cached per container)."""
-    global _verifier
-    settings = _auth_settings()
-    if settings is None:
-        return None
-    if _verifier is None or _verifier.pool_id != settings["poolId"]:
-        from .auth import CognitoVerifier
-
-        _verifier = CognitoVerifier(settings["region"], settings["poolId"], settings["clientId"])
-    return _verifier
 
 
 def _shared_store() -> Any:
@@ -594,26 +558,6 @@ def _json_body(event: dict[str, Any]) -> Any:
     return json.loads(raw)
 
 
-def _signed_in(given: str) -> tuple[dict[str, Any] | None, str | None]:
-    """(user record, None) for a valid sign-in token, else (None, why not)."""
-    from .auth import AuthError, user_for
-
-    check = verifier()
-    if check is None:
-        return None, "sign-in isn't set up"
-    try:
-        claims = check.verify(given)
-    except AuthError as e:
-        log.info("rejected sign-in token: %s", e)
-        return None, "signed out"
-    key = f"user:{claims.get('token_use')}:{claims.get('sub')}:{claims.get('email')}"
-    user = _memoized(key, lambda: user_for(_shared_store(), claims))
-    if user is None:
-        log.info("no courses for %s (%s)", claims.get("email"), claims.get("sub"))
-        return None, "no courses for this sign-in"
-    return user, None
-
-
 def _cookies(event: dict[str, Any], headers: dict[str, str]) -> str:
     """The request's cookies as one header (function URLs pass them as a list)."""
     if event.get("cookies"):
@@ -622,9 +566,8 @@ def _cookies(event: dict[str, Any], headers: dict[str, str]) -> str:
 
 
 def _who(event: dict[str, Any], headers: dict[str, str], given: str) -> dict[str, Any]:
-    """Who's asking: {"user", "via" ("session", "cookie" or "cognito"), "why", "cookie"}.
-    A bearer token or the session cookie (signin.py), else an old Cognito ID token."""
-    from .auth import looks_like_jwt
+    """Who's asking: {"user", "via" ("session" or "cookie"), "why", "cookie"}, from a
+    bearer token or the session cookie (signin.py)."""
     from .signin import BEARER_PREFIX, set_cookie
 
     si = signin()
@@ -646,9 +589,6 @@ def _who(event: dict[str, Any], headers: dict[str, str], given: str) -> dict[str
             return out
         if bearer:
             return {"user": None, "why": "signed out"}
-    if looks_like_jwt(given):
-        user, why = _signed_in(given)
-        return {"user": user, "via": "cognito", "why": why}
     return {"user": None, "why": None}
 
 
@@ -755,8 +695,7 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
 
     GETs carry an ETag and answer a matching If-None-Match with 304. API calls carry
     the session cookie, or an Authorization header with a session's bearer token (the
-    home-screen app), an old Cognito ID token (auth.py), or the course's own token
-    from a private link (listened.py).
+    home-screen app), or the course's own token from a private link (listened.py).
     """
     from .cloud import _store
     from .config import ConfigError

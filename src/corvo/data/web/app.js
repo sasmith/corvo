@@ -5,7 +5,6 @@
 //   The code is for the home-screen app, whose storage is separate from Safari's: it
 //   gets a bearer token, kept in localStorage. /join/<invite> is the same form, with
 //   the invite, for someone who has no account yet.
-// - A Cognito session from the old sign-in, until it lapses (one release).
 // - A course's private link, /c/<course>#t=<token>. The fragment is never sent to the
 //   server; it stays in the address so "Add to Home Screen" keeps it, and a copy is
 //   kept in localStorage in case the page is opened without it.
@@ -13,7 +12,7 @@
 // Speed: sw.js serves this shell from its cache, the last episode list and deck are
 // drawn from localStorage at once and then revalidated (If-None-Match → 304), and
 // flashcard audio is played from the Cache API (see "card audio" below).
-// AUTH ({signin, turnstile, cognito} or null) is set by an inline script in index.html.
+// AUTH ({signin, turnstile} or null) is set by an inline script in index.html.
 // This file runs before ts-fsrs.js and review.js (all deferred), so the list paints
 // without waiting for them; flashcards wait for `scriptsReady`.
 
@@ -26,11 +25,9 @@ const course = parts[0] === "c" ? (parts[1] || "") : "";
 const invite = parts[0] === "join" ? (parts[1] || "") : "";
 const linkSignIn = location.pathname === "/auth/link";
 const tokenKey = "comenius-token:" + course;
-const sessionKey = "comenius-session";  // the old Cognito sign-in
 const bearerKey = "corvo-bearer";       // a session's bearer token (the home-screen app)
 const signedInKey = "corvo-signed-in";  // the email last signed in with (cookie or bearer)
 const viewKey = "comenius-view:" + (course || "/");
-const COGNITO = AUTH && (AUTH.cognito || (AUTH.poolId ? AUTH : null));
 
 const $ = (id) => document.getElementById(id);
 const note = (text) => { $("note").textContent = text || ""; };
@@ -39,6 +36,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} },
 };
+store.del("comenius-session");  // the old (Cognito) sign-in's tokens: unused now
 const readJSON = (k) => { try { return JSON.parse(store.get(k) || "null"); } catch (e) { return null; } };
 
 const fromHash = new URLSearchParams(location.hash.slice(1)).get("t");
@@ -65,49 +63,6 @@ async function linkManifest() {
   } catch (e) { /* keep the static one */ }
 }
 linkManifest();
-
-// -- the old Cognito sign-in: sessions it made keep working until they lapse ---------
-
-async function cognito(action, body) {
-  const res = await fetch("https://cognito-idp." + COGNITO.region + ".amazonaws.com/", {
-    method: "POST",
-    headers: {
-      "content-type": "application/x-amz-json-1.1",
-      "x-amz-target": "AWSCognitoIdentityProviderService." + action,
-    },
-    body: JSON.stringify({ ClientId: COGNITO.clientId, ...body }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const err = new Error(data.message || ("HTTP " + res.status));
-    err.code = (data.__type || "").split("#").pop();
-    throw err;
-  }
-  return data;
-}
-
-function session() { return readJSON(sessionKey); }
-
-// A valid Cognito ID token, refreshed if it's about to expire; null when there's none.
-// Throws when it can't tell (offline): the session is kept for later.
-async function idToken() {
-  const s = session();
-  if (!s || !COGNITO) return null;
-  if (s.id && s.expires - Date.now() > 60000) return s.id;
-  try {
-    const r = await cognito("InitiateAuth", {
-      AuthFlow: "REFRESH_TOKEN_AUTH",
-      AuthParameters: { REFRESH_TOKEN: s.refresh },
-    });
-    const a = r.AuthenticationResult;
-    const kept = { ...s, id: a.IdToken, expires: Date.now() + (a.ExpiresIn || 3600) * 1000 };
-    store.set(sessionKey, JSON.stringify(kept));
-    return kept.id;
-  } catch (e) {
-    if (e.code === "NotAuthorizedException") { store.del(sessionKey); return null; }
-    throw e;
-  }
-}
 
 // -- email sign-in (signin.py) ----------------------------------------------------------
 
@@ -216,7 +171,6 @@ $("code-form").onsubmit = async (ev) => {
 function signedIn(email, bearer) {
   store.set(signedInKey, email);
   if (bearer) store.set(bearerKey, bearer);
-  store.del(sessionKey);  // the new sign-in replaces an old Cognito one
 }
 
 // The emailed link opens /auth/link?t=…; the page posts the token (so a mail scanner
@@ -250,15 +204,12 @@ const LINK_FAILED =
 $("other-email").onclick = () => { note(""); show("email"); };
 
 $("signout").onclick = async () => {
-  const s = session();
   const bearer = store.get(bearerKey);
-  store.del(sessionKey);
   store.del(bearerKey);
   store.del(signedInKey);
   for (const k of Object.keys(localStorage)) {
     if (k.startsWith("comenius-view:")) store.del(k);  // cached lists are per sign-in
   }
-  if (s && s.refresh && COGNITO) cognito("RevokeToken", { Token: s.refresh }).catch(() => {});
   try {
     await fetch("/auth/signout", {
       method: "POST",
@@ -280,7 +231,7 @@ function show(view) {
   $("review-open").hidden = view !== "list" || !course || !deck;
   $("subscribe").hidden = view !== "list" || !course || !$("feed-url").value;
   $("refresh").hidden = view !== "list" || !course;
-  const known = !!(store.get(signedInKey) || store.get(bearerKey) || session());
+  const known = !!(store.get(signedInKey) || store.get(bearerKey));
   $("signout").hidden = !known || view === "email" || view === "code";
   $("back").hidden = !(course && known);
   if (view === "email") loadTurnstile();
@@ -298,29 +249,23 @@ function signInView(message) {
   $("email-hint").textContent = invite
     ? "You've been invited. Enter your email, and we'll send you a link and a code to sign in."
     : "We'll email you a link and a 6-digit code from login@heycorvo.com.";
-  const s = session();
-  const last = store.get(signedInKey) || (s && s.email);
+  const last = store.get(signedInKey);
   if (last && !$("email").value) $("email").value = last;
   show("email");
   note(message || "");
 }
 
 // The credentials to try for this request, best first: a link token in the address,
-// the app's bearer token, the session cookie (no header), an old Cognito session, then
-// a link token remembered from an earlier visit.
-async function credentials() {
+// the app's bearer token, the session cookie (no header), then a link token remembered
+// from an earlier visit.
+function credentials() {
   const out = [];
-  let offline = false;
   if (course && fromHash) out.push(fromHash);
   const bearer = store.get(bearerKey);
   if (bearer) out.push(bearer);
   out.push(null);  // the cookie
-  try {
-    const id = await idToken();
-    if (id) out.push(id);
-  } catch (e) { offline = true; }
   if (linkToken && linkToken !== fromHash) out.push(linkToken);
-  return { tries: out, offline };
+  return out;
 }
 
 function failure(message, status) {
@@ -332,7 +277,7 @@ function failure(message, status) {
 // GET or POST the API. With `etag`, a 304 comes back as {notModified: true}; otherwise
 // {body, etag}. A network failure has status 0.
 async function request(path, options = {}) {
-  const { tries } = await credentials();
+  const tries = credentials();
   let last;
   for (const cred of tries) {
     const headers = { "content-type": "application/json" };

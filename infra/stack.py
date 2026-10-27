@@ -24,7 +24,6 @@ from aws_cdk import aws_cloudfront as cloudfront
 from aws_cdk import aws_cloudfront_origins as origins
 from aws_cdk import aws_cloudwatch as cw
 from aws_cdk import aws_cloudwatch_actions as cw_actions
-from aws_cdk import aws_cognito as cognito
 from aws_cdk import aws_dynamodb as dynamodb
 from aws_cdk import aws_ecr_assets as ecr_assets
 from aws_cdk import aws_iam as iam
@@ -106,20 +105,6 @@ function handler(event) {
     headers: { location: { value: "https://APEX" + req.uri + qs } },
   };
 }
-"""
-
-# Cognito "custom message" trigger: the forgot-password code is the page's sign-in code.
-SIGN_IN_EMAIL = """
-def handler(event, context):
-    if event["triggerSource"] == "CustomMessage_ForgotPassword":
-        code = event["request"]["codeParameter"]
-        event["response"]["emailSubject"] = "Your BRAND sign-in code"
-        event["response"]["emailMessage"] = (
-            f"Your sign-in code for your BRAND lessons is <b>{code}</b>.<br><br>"
-            "It works for one hour. If you didn't ask for it, you can ignore this email."
-            "SITE_LINK"
-        )
-    return event
 """
 
 
@@ -294,8 +279,6 @@ class CorvoStack(Stack):
         queue.grant_send_messages(dispatcher)
         alerts.grant_publish(dispatcher)
 
-        pool, client = self._sign_in()
-
         # Accounts, invites, sign-in tokens, sessions, rate limits and suppressed
         # addresses (src/corvo/accounts.py). Kept if the stack goes: accounts outlive it.
         accounts = dynamodb.Table(
@@ -318,7 +301,7 @@ class CorvoStack(Stack):
             accounts.grant_read_data(fn)
 
         # The learner's page and its small API (aws_lambda.api), on a function URL. Two
-        # ways in: email sign-in (Cognito ID token + users/<email>.json, auth.py), or a
+        # ways in: email sign-in (a session cookie or bearer token, signin.py), or a
         # course's private link /c/<course>#t=<token> (the token in storage).
         web = lambda_.DockerImageFunction(
             self,
@@ -331,8 +314,6 @@ class CorvoStack(Stack):
                 **env,
                 **env_vars(
                     QUEUE_URL=queue.queue_url,
-                    USER_POOL_ID=pool.user_pool_id,
-                    CLIENT_ID=client.user_pool_client_id,
                     # TURNSTILE_SITE_KEY / TURNSTILE_SECRET for the sign-in form
                     SECRET_ARN=secret.secret_arn,
                 ),
@@ -407,8 +388,6 @@ class CorvoStack(Stack):
         CfnOutput(self, "DispatcherName", value=dispatcher.function_name)
         CfnOutput(self, "WorkerName", value=worker.function_name)
         CfnOutput(self, "WebUrl", value=web_url.url)
-        CfnOutput(self, "UserPoolId", value=pool.user_pool_id)
-        CfnOutput(self, "UserPoolClientId", value=client.user_pool_client_id)
         CfnOutput(self, "AccountsTable", value=accounts.table_name)
 
         if site:
@@ -697,68 +676,6 @@ class CorvoStack(Stack):
         CfnOutput(self, "MailFrom", value=site.mail_from)
         CfnOutput(self, "MailConfigurationSet", value=config_set.configuration_set_name)
         CfnOutput(self, "MailEventsTopic", value=mail_events.topic_arn)
-
-    def _sign_in(self) -> tuple[cognito.UserPool, cognito.UserPoolClient]:
-        """Email sign-in for the page, with Cognito's own email sender (no SES, no domain).
-
-        Cognito only sends passwordless EMAIL_OTP codes through SES, so the page uses the
-        code Cognito *can* email with its default sender: the forgot-password code. The
-        page confirms it with a fresh random password and signs in with that password
-        once; nobody ever knows or types a password. Lite tier (free for <10k monthly
-        users); the default sender allows about 50 emails a day. Users are added only by
-        `corvo cloud user add` (AdminCreateUser + a random password, so the account
-        is confirmed and can receive codes).
-        """
-        # Word the emailed code as a sign-in code rather than a password reset.
-        text = SIGN_IN_EMAIL.replace("BRAND", self._brand)
-        if self._site_cfg:
-            url = self._site_cfg.url
-            link = f"<br><br>Your lessons: <a href='{url}'>{url.removeprefix('https://')}</a>"
-            text = text.replace("SITE_LINK", link)
-        else:  # the code unchanged, so a stack without a site doesn't update it
-            text = text.replace('\n            "SITE_LINK"', "")
-        message = lambda_.Function(
-            self,
-            "SignInEmail",
-            runtime=lambda_.Runtime.PYTHON_3_12,
-            architecture=lambda_.Architecture.ARM_64,
-            handler="index.handler",
-            code=lambda_.Code.from_inline(text),
-            memory_size=128,
-            timeout=Duration.seconds(5),
-            log_group=self._logs("SignInEmail"),
-            description=f"{self._brand.lower()}: wording of the emailed sign-in code",
-        )
-        pool = cognito.UserPool(
-            self,
-            "Learners",
-            feature_plan=cognito.FeaturePlan.LITE,
-            self_sign_up_enabled=False,
-            sign_in_aliases=cognito.SignInAliases(email=True),
-            sign_in_case_sensitive=False,
-            auto_verify=cognito.AutoVerifiedAttrs(email=True),
-            standard_attributes=cognito.StandardAttributes(
-                email=cognito.StandardAttribute(required=True, mutable=True)
-            ),
-            account_recovery=cognito.AccountRecovery.EMAIL_ONLY,
-            mfa=cognito.Mfa.OFF,
-            email=cognito.UserPoolEmail.with_cognito(),
-            lambda_triggers=cognito.UserPoolTriggers(custom_message=message),
-            deletion_protection=False,
-            removal_policy=RemovalPolicy.DESTROY,  # users are re-made with the CLI
-        )
-        client = pool.add_client(
-            "Page",
-            generate_secret=False,  # a public client: the page runs in the browser
-            auth_flows=cognito.AuthFlow(user_password=True),
-            disable_o_auth=True,  # no hosted UI
-            prevent_user_existence_errors=True,
-            enable_token_revocation=True,
-            id_token_validity=Duration.hours(1),
-            access_token_validity=Duration.hours(1),
-            refresh_token_validity=Duration.days(30),
-        )
-        return pool, client
 
     def _logs(self, name: str) -> logs.LogGroup:
         return logs.LogGroup(

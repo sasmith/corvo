@@ -26,7 +26,7 @@ Alex's existing podcast feed stays where subscribers have it, in the old account
 |------------------|---------------------------------------------------|----------|
 | `corvo-admin`    | IAM Identity Center, permission set `CorvoAdmin` (AdministratorAccess) | `setup.sh`, `budget.sh`, anything else admin; Alex approves each batch |
 | `corvo-deploy`   | role `corvo-deployer` (CorvoDeploy), from corvo-admin | `infra/deploy.sh corvo` |
-| `corvo-operator` | role `corvo-operator` (CorvoOperator), from corvo-admin | local `corvo --course …` on S3 storage, `load_keys.py`, `cloud user`, invoking runs |
+| `corvo-operator` | role `corvo-operator` (CorvoOperator), from corvo-admin | local `corvo --course …` on S3 storage, `load_keys.py`, `invite` / `accounts`, invoking runs |
 | `old-admin`     | old account, role `admin` with MFA                | old-account admin: the feed bucket policy, pausing the old schedule, teardown |
 | `old-account`  | old account, IAM user `alex`                      | reading the old data bucket |
 
@@ -80,7 +80,7 @@ Creates `CorvoBoundary`, `CorvoCfnExecution`, `CorvoDeploy`, `CorvoOperator`, th
 infra/deploy.sh corvo
 AWS_PROFILE=corvo-operator uv run python infra/load_keys.py --target corvo \
   ANTHROPIC_API_KEY ELEVENLABS_API_KEY AZURE_SPEECH_KEY      # the keys the old secret has
-AWS_PROFILE=corvo-operator CORVO_STACK=Corvo uv run corvo cloud user add admin@example.com --course alex-es
+AWS_PROFILE=corvo-operator CORVO_STACK=Corvo uv run corvo accounts migrate   # (was: cloud user add)
 ```
 
 Confirm the SNS subscription email for the new account's alerts.

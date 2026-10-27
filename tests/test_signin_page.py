@@ -57,7 +57,7 @@ const loc = {
 };
 const mem = {};
 global.window = global;
-global.AUTH = { signin: true, turnstile: null, cognito: null };
+global.AUTH = { signin: true, turnstile: null };
 global.location = loc;
 global.history = { replaceState(_s, _t, u) { const n = new URL(u, url); url.href = n.href; } };
 global.localStorage = {
@@ -75,9 +75,11 @@ global.setInterval = () => 0;
 global.Audio = function () { return stub(); };
 global.fetch = async (u, opts = {}) => {
   const path = new URL(u, url).pathname;
-  calls.push({ path, method: opts.method || "GET", body: opts.body ? JSON.parse(opts.body) : null });
-  const [status, body] = replies[path] || [404, { error: "not found" }];
-  return { ok: status < 400, status, headers: { get: () => null }, json: async () => body };
+  const body = opts.body ? JSON.parse(opts.body) : null;
+  calls.push({ path, method: opts.method || "GET", body });
+  const [status, reply] = replies[path] || [404, { error: "not found" }];
+  return { ok: status < 400, status, headers: { get: () => null },
+           json: async () => reply };
 };
 eval(fs.readFileSync(web + "/app.js", "utf8"));
 setTimeout(() => {
@@ -106,8 +108,10 @@ needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="needs node
 def test_link_page_posts_the_token_and_signs_in():
     out = run_page(
         "https://heycorvo.com/auth/link?t=tok123",
-        {"/auth/link": [200, {"email": "a@example.com", "next": "/c/alex-es"}],
-         "/me": [401, {"error": "sign in"}]},
+        {
+            "/auth/link": [200, {"email": "a@example.com", "next": "/c/alex-es"}],
+            "/me": [401, {"error": "sign in"}],
+        },
     )
     first = out["calls"][0]
     assert first == {"path": "/auth/link", "method": "POST", "body": {"t": "tok123"}}
@@ -138,6 +142,7 @@ def test_link_page_without_a_token_does_not_fall_back_silently():
 
 @needs_node
 def test_home_page_still_loads_the_list():
-    out = run_page("https://heycorvo.com/", {"/me": [200, {"email": "a@example.com", "courses": []}]})
+    me = {"email": "a@example.com", "courses": []}
+    out = run_page("https://heycorvo.com/", {"/me": [200, me]})
     assert [c["path"] for c in out["calls"]][:1] == ["/me"]
     assert "/auth/link" not in [c["path"] for c in out["calls"]]

@@ -543,6 +543,28 @@ def test_page_settings_name_the_sign_in(site, monkeypatch):
     assert settings["signin"] is True and settings["turnstile"] == "0x4AAA-site"
 
 
+def test_an_old_cognito_token_signs_nobody_in(site):
+    """The Cognito pool is gone: an ID token from it (a JWT) is just a bad bearer."""
+    req, *_ = site
+    jwt_like = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ4In0.c2ln"
+    assert req("GET", "/me", bearer=jwt_like)[0] == 401
+    assert req("GET", "/courses/alex-es/lessons", bearer=jwt_like)[0] == 401
+    _, page, _ = req("GET", "/")
+    settings = json.loads(page.split("const AUTH = ")[1].split(";")[0])
+    assert set(settings) == {"signin", "turnstile"}  # no pool, no client id
+
+
+def test_without_sign_in_only_course_links_work(web, monkeypatch):  # noqa: F811
+    from corvo import aws_lambda
+
+    call, tokens, *_ = web
+    monkeypatch.delenv("COMENIUS_ACCOUNTS_TABLE", raising=False)
+    monkeypatch.setattr(aws_lambda, "_signin", None)
+    assert "const AUTH = null;" in call("GET", "/")[1]
+    assert call("GET", "/me")[0] == 401
+    assert call("GET", "/courses/alex-es/lessons", tokens["alex-es"])[0] == 200
+
+
 def test_course_link_tokens_still_work(site, web):  # noqa: F811
     req, *_ = site
     _, tokens, *_ = web
@@ -629,7 +651,6 @@ def test_invite_cli(table, tmp_path, monkeypatch):
 def test_migrate_maps_existing_courses_to_alex(table, tmp_path, monkeypatch):
     from typer.testing import CliRunner
 
-    from corvo.auth import write_user
     from corvo.cli import app
     from corvo.storage import S3Storage
 
@@ -641,7 +662,10 @@ def test_migrate_maps_existing_courses_to_alex(table, tmp_path, monkeypatch):
         (tmp_path / "courses" / name).mkdir(parents=True)
         (tmp_path / "courses" / name / "course.toml").write_text('lang = "es"\n')
     store = S3Storage(BUCKET, "data", client=boto3.client("s3", region_name=REGION))
-    write_user(store, "admin@example.com", ["alex-es", "alex-zh"], sub="abc")
+    store.put(
+        "users/admin@example.com.json",
+        json.dumps({"email": "admin@example.com", "courses": ["alex-es", "alex-zh"]}).encode(),
+    )
     out = CliRunner().invoke(app, ["accounts", "migrate", "--table", TABLE])
     assert out.exit_code == 0, out.output
     acc = Accounts(table)

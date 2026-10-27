@@ -29,8 +29,7 @@ module-name = ["corvo", "comenius"]
 
 [dependency-groups]
 dev = [
-    "moto[cognitoidp,s3,secretsmanager,sns,sqs]>=5.2.4",
-    "pyjwt[crypto]>=2.10",
+    "moto[dynamodb,s3,secretsmanager,sns,sqs]>=5.2.4",
     "pytest>=9.1.1",
     "ruff>=0.17.1",
 ]
@@ -42,8 +41,7 @@ infra = [
 [project.optional-dependencies]
 kokoro = ["kokoro-onnx>=0.4"]
 aws = [
-    "boto3>=1.35",          # S3 publishing and Polly voices
-    "pyjwt[crypto]>=2.10",  # the lesson page's sign-in tokens (auth.py)
+    "boto3>=1.35",  # S3 publishing, Polly voices, accounts (DynamoDB), sign-in mail (SES)
 ]
 
 [project.scripts]

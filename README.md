@@ -315,28 +315,19 @@ logged under `events/`.
 #### Email sign-in
 
 The page also has an email sign-in, so one home-screen app covers all of someone's
-courses. Open `<WebUrl>/` (no course, no token), enter your email, then the 6-digit code
-that arrives from `no-reply@verificationemail.com`. The page keeps you signed in (refresh
-tokens last 30 days) and lists the courses your email opens. Course links keep working
-alongside.
+courses. Open `<WebUrl>/` (no course, no token) and enter your email: one message from
+`login@heycorvo.com` holds a link (signs in whichever browser opens it) and a 6-digit
+code (for the home-screen app). Sessions roll for 30 days. Accounts are invite-only and
+live in DynamoDB; course links keep working alongside.
 
 ```sh
-uv run corvo cloud user add admin@example.com --course alex-es --course alex-zh
-uv run corvo cloud user list
-uv run corvo cloud user remove admin@example.com --course alex-zh   # or no --course: all
+uv run corvo invite create --email learner@example.com --note Sam   # → heycorvo.com/join/<code>
+uv run corvo accounts list
+uv run corvo accounts add admin@example.com --course alex-es    # or remove / signout
 ```
 
-Run these as an operator (an IAM user with ComeniusOperator, e.g. `AWS_PROFILE=old-account`),
-not the deploy role: `comenius-deployer` can't read the data bucket. A course in someone's map
-that isn't deployed yet (no `[storage] url`) is left off their list until it is.
-
-It's a Cognito user pool (Lite tier, free under 10,000 monthly users) with Cognito's own
-email sender: no SES, no domain, about 50 emails a day. Cognito's passwordless email
-codes (EMAIL_OTP) need SES, so the page uses the code Cognito sends for "forgot
-password": it confirms the code with a random password made on the phone and signs in
-with it once. Nobody ever sets or types a password, and there's no sign-up. Who sees
-which course is `data/users/<email>.json`; the `Web` Lambda checks each ID token against
-the pool's signing keys, issuer, client id, and expiry (`src/corvo/auth.py`).
+Run these as `AWS_PROFILE=corvo-operator`. The full runbook (sign-in, invites, the SES
+sandbox, rate limits, spending caps) is [docs/ACCOUNTS.md](docs/ACCOUNTS.md).
 
 #### When a voice service runs out of credits
 

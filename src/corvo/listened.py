@@ -186,11 +186,26 @@ def read_index(cfg: Config, store: Storage) -> dict[str, Any]:
     return write_index(cfg, store)
 
 
+# The feed's title names the show in podcast apps ("Corvo: Spanish"); inside the app the
+# brand is already on screen, so pages show the course's own name ("Spanish").
+_BRANDS = ("Corvo:", "Comenius:")
+
+
+def app_title(cfg: Config) -> str:
+    """The course's name for the app: its feed title without a "Corvo: " prefix."""
+    title = (cfg.feed.title or "").strip()
+    for brand in _BRANDS:
+        if title.lower().startswith(brand.lower()):
+            title = title[len(brand) :].strip()
+            break
+    return title or cfg.course or ""
+
+
 def page_lessons(cfg: Config, index: dict[str, Any]) -> dict[str, Any]:
     """GET .../lessons: the course's title and private feed URL with its lessons."""
     return {
         "course": cfg.course,
-        "title": cfg.feed.title or cfg.course,
+        "title": app_title(cfg),
         "feed": feed_url(cfg),
         "lessons": index["lessons"],
     }

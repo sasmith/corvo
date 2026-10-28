@@ -981,7 +981,7 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     """
     from .cloud import _store
     from .config import ConfigError
-    from .listened import read_token, token_ok
+    from .listened import app_title, read_token, token_ok
 
     _setup()
     http = event.get("requestContext", {}).get("http", {})
@@ -1024,7 +1024,7 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         courses = []
         for name in user["courses"]:
             try:
-                title = course_cfg(name).feed.title or name
+                title = app_title(course_cfg(name))
             except ConfigError:
                 continue  # in the map but not deployed (yet)
             courses.append({"course": name, "title": title, "settings": _can_edit(user, name)})

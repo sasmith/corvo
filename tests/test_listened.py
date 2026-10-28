@@ -250,6 +250,22 @@ def test_course_index_follows_publishing_and_listened_marks(aws):
     assert view["feed"] == f"{base}/feed.xml" and view["title"] == "Sam"
 
 
+@pytest.mark.parametrize(
+    "feed_title, shown",
+    [
+        ("Comenius: Spanish", "Spanish"),
+        ("Corvo: Chinese (alex-zh)", "Chinese (alex-zh)"),
+        ("corvo:Spanish", "Spanish"),
+        ("Spanish for Sam", "Spanish for Sam"),
+        ("Corvo:", "learner-es"),
+        ("", "learner-es"),
+    ],
+)
+def test_the_app_shows_a_course_by_its_own_name(feed_title, shown):
+    cfg = Config(course="learner-es", feed=FeedConfig(title=feed_title))
+    assert listened.app_title(cfg) == shown
+
+
 def _raw(aws_lambda, method, path, token=None, body=None, **headers):
     hdrs = dict(headers)
     if token:

@@ -639,9 +639,7 @@ const Intake = (() => {
     show("intake");
     $("title").textContent = "Course settings";
     document.title = "Corvo: settings";
-    const back = $("back");
-    back.href = "/c/" + encodeURIComponent(name);
-    back.textContent = "‹ Lessons";
+    setBack("/c/" + encodeURIComponent(name), "Lessons");
     box().replaceChildren(el("p", "working", "Loading…"));
     let v;
     try {

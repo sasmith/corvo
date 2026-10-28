@@ -167,7 +167,7 @@ def test_a_full_intake_through_the_api_makes_a_course(app, fake_generate):  # no
     )  # now the course's
     status, me, _ = req("GET", "/me", bearer=pat)
     assert [c["course"] for c in me["courses"]] == [name] and me["intake"] is None
-    assert me["courses"][0]["title"] == "Corvo: Spanish"
+    assert me["courses"][0]["title"] == "Spanish"  # the feed's "Corvo: " prefix dropped
     assert req("GET", "/intake", bearer=pat)[1]["intake"] is None
     # Accepting again is harmless.
     assert req("POST", f"/intake/{iid}/accept", {"proposal": edited}, bearer=pat)[1]["already"]

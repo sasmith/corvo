@@ -240,9 +240,31 @@ function show(view) {
   $("settings-link").hidden = view !== "list" || !course || !canEdit;
   const known = !!(store.get(signedInKey) || store.get(bearerKey));
   $("signout").hidden = !known || view === "email" || view === "code";
+  const who = store.get(signedInKey);
+  $("menu-who").textContent = who ? "Signed in as " + who : "";
+  $("menu-who").hidden = !who || $("signout").hidden;
+  $("menu").hidden = $("refresh").hidden && $("signout").hidden;
+  if ($("menu").hidden) $("menu").open = false;
   $("back").hidden = !((course || intakePage) && known);
   if (view === "email") loadTurnstile();
 }
+
+// The header's back link: a chevron and a label (hidden on the narrowest screens).
+function setBack(href, label) {
+  $("back").href = href;
+  $("back").querySelector(".label").textContent = label;
+}
+
+// The header's ⋯ menu (Refresh, Sign out) closes on a choice, a tap outside, or Escape.
+document.addEventListener("click", (ev) => {
+  const menu = $("menu");
+  if (menu.open && (!menu.contains(ev.target) || ev.target.closest(".menu-pop button"))) {
+    menu.open = false;
+  }
+});
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && $("menu").open) $("menu").open = false;
+});
 
 function signInView(message) {
   $("title").textContent = invite ? "Welcome to Corvo" : "Sign in";
@@ -314,6 +336,16 @@ async function call(path, options) { return (await request(path, options)).body;
 
 function minutes(s) { return s ? Math.round(s / 60) + " min" : ""; }
 
+// "2026-10-24" → "Oct 24" (this year) or "Oct 24, 2025", in the reader's locale.
+function friendlyDate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+  if (!m) return iso || "";
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const opts = { month: "short", day: "numeric" };
+  if (d.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
+  try { return d.toLocaleDateString(undefined, opts); } catch (e) { return iso; }
+}
+
 function renderCourses(data) {
   $("title").textContent = "Your courses";
   document.title = "Corvo";
@@ -355,9 +387,9 @@ function renderCourses(data) {
     row.append(a);
     if (c.settings) {
       const gear = document.createElement("a");
-      gear.className = "gear";
+      gear.className = "gear icon";
       gear.href = "/c/" + encodeURIComponent(c.course) + "/settings";
-      gear.textContent = "⚙︎";
+      gear.innerHTML = $("settings-link").innerHTML;  // the header's ⚙︎ icon
       gear.setAttribute("aria-label", "Settings for " + c.title);
       gear.title = "Course settings";
       row.append(gear);
@@ -411,24 +443,45 @@ function renderLessons(data) {
       : '<li class="empty">No lessons yet.</li>';
     return;
   }
+  // Next up: the earliest lesson not yet marked Listened (the list is newest first).
+  const nextUp = () => {
+    let next = null;
+    for (const x of data.lessons) if (!x.heard) next = x;
+    return next;
+  };
+  const marks = new Map();  // lesson id → its <li>
+  const markNext = () => {
+    const next = nextUp();
+    for (const [id, li] of marks) {
+      const on = !!next && id === next.id;
+      li.classList.toggle("next", on);
+      li.querySelector(".next-tag").hidden = !on;
+    }
+  };
   for (const l of data.lessons) {
     const li = document.createElement("li");
-    li.className = l.heard ? "heard" : "";
+    li.className = "lesson" + (l.heard ? " heard" : "");
     li.innerHTML =
-      '<div class="top"><div class="info"><div class="title"></div><div class="meta"></div></div>' +
+      '<div class="top"><div class="info"><div class="next-tag" hidden>Next up</div>' +
+      '<div class="title"></div><div class="meta"></div></div>' +
       '<button class="toggle" type="button"></button></div>';
+    marks.set(l.id, li);
     li.querySelector(".title").textContent = l.title;
     const meta = li.querySelector(".meta");
-    meta.textContent = [l.date, minutes(l.duration_s)].filter(Boolean).join(" · ");
+    for (const bit of [friendlyDate(l.date), minutes(l.duration_s)]) {
+      if (bit) meta.append(el("span", null, bit));
+    }
     if (l.pdf) {
       const a = document.createElement("a");
       a.href = l.pdf; a.textContent = "PDF"; a.target = "_blank"; a.rel = "noreferrer";
+      a.setAttribute("aria-label", "PDF of " + l.title);
       meta.append(a);
     }
     const button = li.querySelector(".toggle");
     const showHeard = (heard) => {
       button.textContent = heard ? "✓ Listened" : "Listened?";
       button.classList.toggle("on", heard);
+      button.setAttribute("aria-pressed", heard ? "true" : "false");
       li.classList.toggle("heard", heard);
     };
     showHeard(l.heard);
@@ -440,6 +493,7 @@ function renderLessons(data) {
         const r = await call("/courses/" + course + "/heard",
           { method: "POST", body: JSON.stringify({ lesson: l.id, heard }) });
         l.heard = heard;
+        markNext();
         const cached = readJSON(viewKey);  // keep the saved list in step
         if (cached) { cached.data = data; store.set(viewKey, JSON.stringify(cached)); }
         note(r.queued ? "Thanks! A new lesson will be ready in a few minutes." : "");
@@ -454,6 +508,7 @@ function renderLessons(data) {
     };
     list.append(li);
   }
+  markNext();
 }
 
 function paint(data) {

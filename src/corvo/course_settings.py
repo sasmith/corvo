@@ -38,6 +38,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .config import COURSE_FILE, Config
 from .intake.proposal import LessonSettings, ReviewSettings, ScheduleSettings
 from .intake.setup import set_keys
+from .listened import app_title
 from .state import LearnerState
 from .storage import Storage, download
 from .syllabus import load_syllabus
@@ -159,7 +160,7 @@ def view(
             topics = pending["topics"]
     return {
         "course": cfg.course,
-        "title": cfg.feed.title or cfg.course,
+        "title": app_title(cfg),
         "lang": cfg.lang,
         "editable": editable,
         "settings": {

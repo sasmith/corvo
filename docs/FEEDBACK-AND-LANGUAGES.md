@@ -54,8 +54,10 @@ is wrong), learner told on the page ("changed from your next lesson"), and Alex 
   whitelist `check_change`, apply/undo through `course_settings.save`, the email), routes in
   `aws_lambda` (`POST /feedback`, `GET /feedback/<id>`, `/admin/feedback`,
   `/admin/api/feedback[/<id>/approve|reject|edit|undo]`), `cli_feedback.py`, the page in
-  `data/web/app.js` (💬 on rows, the header's 💬 for the course, ⋯ → Send feedback, a small
-  in-app player whose position fills the form) and `data/web/admin.js`.
+  `data/web/app.js` (💬 on rows, the header's 💬 for the course, ⋯ → Send feedback; the
+  position is typed, or filled from an in-app `<audio data-lesson>` if one is playing — the
+  page has no player since "Play here" was dropped in e4fad17, so that's for later) and
+  `data/web/admin.js`.
 - Infra: a `FeedbackTriage` Lambda (same image, `corvo.aws_lambda.feedback_triage`), started by
   the Web Lambda for each new item and swept every 10 minutes (`FeedbackSweep`) for anything
   missed or an email that failed. It mails Alex from `feedback@heycorvo.com` with Reply-To the

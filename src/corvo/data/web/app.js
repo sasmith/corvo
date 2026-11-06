@@ -445,7 +445,6 @@ function renderLessons(data) {
   $("settings-link").hidden = !canEdit;
   renderSubscribe(data.feed);
   renderNotes(data.feedback_notes || []);
-  lessonsById = new Map(data.lessons.map((x) => [x.id, x]));
   if (welcome && data.feed) $("subscribe").open = true;  // a course just made: subscribe first
   const list = $("list");
   list.replaceChildren();
@@ -481,24 +480,13 @@ function renderLessons(data) {
       '<div class="row-actions"></div>' +
       '<button class="toggle" type="button"></button></div>';
     marks.set(l.id, li);
-    li.dataset.lesson = l.id;
-    li.classList.toggle("playing", playing === l.id);
     li.querySelector(".title").textContent = l.title;
-    const actions = li.querySelector(".row-actions");
-    if (l.audio) {
-      const playB = el("button", "icon", "▶︎");
-      playB.type = "button";
-      playB.setAttribute("aria-label", "Play " + l.title + " here");
-      playB.title = "Play here";
-      playB.onclick = () => playLesson(l);
-      actions.append(playB);
-    }
     const talk = el("button", "icon", "💬");
     talk.type = "button";
     talk.setAttribute("aria-label", "Feedback on " + l.title);
     talk.title = "Feedback on this lesson";
     talk.onclick = () => openFeedback({ lesson: l });
-    actions.append(talk);
+    li.querySelector(".row-actions").append(talk);
     const meta = li.querySelector(".meta");
     for (const bit of [friendlyDate(l.date), minutes(l.duration_s)]) {
       if (bit) meta.append(el("span", null, bit));
@@ -550,41 +538,23 @@ function paint(data) {
   if (perf.paint == null) perf.paint = performance.now();
 }
 
-// -- the in-app player and feedback (feedback.py; POST /feedback) ----------------------
-// ▶︎ on a lesson row plays its episode in a bar at the bottom; 💬 (on a row, in the
-// player, or the header's for the course) and ⋯ → Send feedback open one form. With
-// the player open on that lesson, the position is filled in from it. After sending,
-// the page asks a few times what became of it (an automatic settings change shows).
+// -- feedback (feedback.py; POST /feedback) ---------------------------------------------
+// 💬 on a lesson row (that lesson, with an optional position), the header's 💬 (this
+// course) and ⋯ → Send feedback (general) open one form. The position is filled in from
+// an in-app player when one is playing that lesson (an <audio data-lesson="<id>">; the
+// page has none today: lessons are heard in podcast apps). After sending, the page asks
+// a few times what became of it, so an automatic settings change shows at once.
 
-let playing = null;  // the lesson id in the player
-let lessonsById = new Map();
 const CHIPS = [["language", "Language"], ["voices", "Voices"], ["difficulty", "Too hard / too easy"],
   ["content", "Content"], ["feature", "Feature request"], ["bug", "Bug"], ["other", "Other"]];
 const notesKey = "corvo-notes-seen:" + course;
 
-function playLesson(l) {
-  const audio = $("player-audio");
-  if (playing !== l.id) {
-    audio.src = l.audio;
-    playing = l.id;
-    $("player-title").textContent = l.title;
+function playerPosition(lessonId) {
+  for (const a of document.querySelectorAll("audio[data-lesson]")) {
+    if (a.dataset.lesson === lessonId && a.currentTime > 0) return a.currentTime;
   }
-  $("player").hidden = false;
-  for (const li of document.querySelectorAll("#list > li.lesson")) {
-    li.classList.toggle("playing", li.dataset.lesson === playing);
-  }
-  audio.play().catch(() => {});
+  return null;
 }
-$("player-close").onclick = () => {
-  const audio = $("player-audio");
-  audio.pause();
-  $("player").hidden = true;
-  for (const li of document.querySelectorAll("#list > li.playing")) li.classList.remove("playing");
-};
-$("player-feedback").onclick = () => {
-  const l = lessonsById.get(playing);
-  if (l) openFeedback({ lesson: l });
-};
 
 function mmss(s) {
   s = Math.max(0, Math.floor(s));
@@ -617,8 +587,8 @@ function openFeedback(target) {
   $("fb-text").value = "";
   $("fb-text").disabled = false;
   $("fb-pos-row").hidden = !l;
-  const audio = $("player-audio");
-  $("fb-pos").value = l && playing === l.id && audio.currentTime > 0 ? mmss(audio.currentTime) : "";
+  const at = l ? playerPosition(l.id) : null;
+  $("fb-pos").value = at != null ? mmss(at) : "";
   $("fb-result").hidden = true;
   $("fb-send").hidden = false;
   $("fb-send").disabled = false;

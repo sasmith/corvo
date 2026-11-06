@@ -358,6 +358,55 @@ class CorvoStack(Stack):
         triage.grant_invoke(web)
         web.add_environment(env_prefix + "FEEDBACK_FUNCTION", triage.function_name)
         self._triage = triage
+
+        # Language requests (src/corvo/langreq.py): the Web Lambda records a Tier 1
+        # request and starts this one; it drafts the pack, runs the voice, speech-to-text
+        # and test-lesson gates in stages, and hands on to a fresh invocation of itself
+        # when a stage wouldn't fit in what's left. The feedback sweep restarts a build
+        # that stalled.
+        langbuild = lambda_.DockerImageFunction(
+            self,
+            "LangBuild",
+            code=lambda_.DockerImageCode.from_image_asset(
+                **image, cmd=[f"{pkg}.aws_lambda.lang_build"]
+            ),
+            architecture=lambda_.Architecture.ARM_64,
+            memory_size=3008,  # renders a whole test lesson, like the worker
+            ephemeral_storage_size=Size.gibibytes(2),
+            timeout=Duration.minutes(15),
+            retry_attempts=0,  # a stage that fails is retried by the build itself
+            environment={
+                **env,
+                **env_vars(SECRET_ARN=secret.secret_arn, LANGBUILD_SELF="1"),
+                **accounts_env,
+            },
+            log_group=self._logs("LangBuild"),
+            description=f"{pkg}: build a requested language pack and run its gates",
+        )
+        bucket.grant_read_write(langbuild)  # langreqs/, langs/, syllabus/
+        secret.grant_read(langbuild)  # Anthropic, Azure and ElevenLabs keys
+        accounts.grant_read_write_data(langbuild)
+        alerts.grant_publish(langbuild)
+        langbuild.add_to_role_policy(
+            iam.PolicyStatement(actions=["polly:SynthesizeSpeech"], resources=["*"])
+        )
+        # It starts itself again for the next stage. Its own ARN in its own policy would
+        # be a dependency cycle, so the statement names the stack's LangBuild functions.
+        langbuild.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["lambda:InvokeFunction"],
+                resources=[
+                    f"arn:aws:lambda:{self.region}:{self.account}:function:"
+                    f"{self.stack_name}-LangBuild*"
+                ],
+            )
+        )
+        for fn in (web, triage):
+            langbuild.grant_invoke(fn)
+            fn.add_environment(env_prefix + "LANGBUILD_FUNCTION", langbuild.function_name)
+        # (A failed build's feedback item is emailed by the next feedback sweep: LangBuild
+        # starting FeedbackTriage itself would make a dependency cycle with the above.)
+        self._langbuild = langbuild
         sweep_role = iam.Role(
             self,
             "FeedbackSweepRole",
@@ -416,6 +465,7 @@ class CorvoStack(Stack):
             ("WorkerErrors", worker.metric_errors(period=Duration.hours(1))),
             ("WebErrors", web.metric_errors(period=Duration.hours(1))),
             ("FeedbackTriageErrors", triage.metric_errors(period=Duration.hours(1))),
+            ("LangBuildErrors", langbuild.metric_errors(period=Duration.hours(1))),
             (
                 "DeadLetters",
                 dlq.metric_approximate_number_of_messages_visible(period=Duration.hours(1)),
@@ -447,7 +497,7 @@ class CorvoStack(Stack):
                 bucket,
                 web,
                 web_url,
-                [web, worker, dispatcher, triage],
+                [web, worker, dispatcher, triage, langbuild],
                 alerts,
                 alert_email,
                 image=image,
@@ -531,18 +581,20 @@ class CorvoStack(Stack):
             )
         )
         web.add_to_role_policy(iam.PolicyStatement(actions=["ses:GetAccount"], resources=["*"]))
-        # Feedback mail to Alex, from feedback@<domain> (aws_lambda.feedback_mailer).
-        self._triage.add_to_role_policy(
-            iam.PolicyStatement(
-                actions=["ses:SendEmail"],
-                resources=[
-                    f"{identity_arn}/*",
-                    f"arn:aws:ses:{self.region}:{self.account}:configuration-set/"
-                    f"{self.stack_name}-Mail",
-                ],
-                conditions={"StringEquals": {"ses:FromAddress": f"feedback@{site.domain}"}},
+        # Feedback mail to Alex, from feedback@<domain> (aws_lambda.feedback_mailer); the
+        # language builds send their "in beta" notice the same way.
+        for sender in (self._triage, self._langbuild):
+            sender.add_to_role_policy(
+                iam.PolicyStatement(
+                    actions=["ses:SendEmail"],
+                    resources=[
+                        f"{identity_arn}/*",
+                        f"arn:aws:ses:{self.region}:{self.account}:configuration-set/"
+                        f"{self.stack_name}-Mail",
+                    ],
+                    conditions={"StringEquals": {"ses:FromAddress": f"feedback@{site.domain}"}},
+                )
             )
-        )
         for fn in functions:
             fn.add_environment(self._env_prefix + "PUBLIC_URL", site.url)
             fn.add_environment(self._env_prefix + "MAIL_FROM", site.mail_from)

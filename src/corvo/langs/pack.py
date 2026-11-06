@@ -25,7 +25,8 @@ from __future__ import annotations
 import json
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from functools import cache
 from importlib import resources
 from typing import Any, Literal, Protocol
@@ -300,8 +301,27 @@ def _timed_read(key: str, read: Callable[[_Store], Any]) -> Any:
     return value
 
 
+_overlay: dict[str, bytes] = {}  # rel -> data, in this process only (overlaid())
+
+
+@contextmanager
+def overlaid(files: dict[str, bytes]) -> Iterator[None]:
+    """Read these files (`langs/<code>.json`, `syllabus/<name>.yaml`) as if they were in
+    storage, in this process only, while the block runs: how a drafted pack is tried
+    (langgen.py) before anyone else can see it."""
+    saved = dict(_overlay)
+    _overlay.update(files)
+    try:
+        yield
+    finally:
+        _overlay.clear()
+        _overlay.update(saved)
+
+
 def storage_data(rel: str) -> bytes | None:
     """`<rel>` from storage (cached), or None."""
+    if rel in _overlay:
+        return _overlay[rel]
     return _timed_read(rel, lambda s: s.get(rel))
 
 
@@ -334,7 +354,13 @@ def storage_codes() -> list[str]:
             if k.endswith(".json") and "/" not in k[len(STORE_PREFIX) :]
         )
 
-    return [c for c in (_timed_read(STORE_PREFIX, read) or []) if c != DEFAULT]
+    stored = set(_timed_read(STORE_PREFIX, read) or [])
+    stored |= {
+        k[len(STORE_PREFIX) : -len(".json")]
+        for k in _overlay
+        if k.startswith(STORE_PREFIX) and k.endswith(".json")
+    }
+    return sorted(c for c in stored if c != DEFAULT)
 
 
 def _merge(base: dict[str, Any], own: dict[str, Any]) -> dict[str, Any]:

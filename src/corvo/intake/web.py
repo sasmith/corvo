@@ -37,18 +37,24 @@ from typing import Any
 from pydantic import ValidationError
 
 from ..config import AccountsConfig
-from ..langs import LANG_NAMES, get_language
+from ..langs import get_language
 from ..syllabus import load_syllabus
 from .engine import IntakeSession, Limits, Probe
 
 log = logging.getLogger("corvo")
 
 
-def languages() -> dict[str, str]:
-    """The picker: code -> name of every enabled language pack (langs/pack.py)."""
+def languages(email: str | None = None, admin: bool = False) -> dict[str, str]:
+    """The picker: code -> name of every enabled language pack (langs/pack.py), plus
+    the beta packs `email` asked for (langreq.py), or every beta pack for the admin."""
     from ..langs.pack import all_packs
 
-    return {p.code: p.label for p in all_packs() if p.status == "enabled"}
+    out = {}
+    for p in all_packs():
+        mine = p.status == "beta" and (admin or (email is not None and p.requester == email))
+        if p.status == "enabled" or mine:
+            out[p.code] = p.label + (" (beta)" if p.status == "beta" else "")
+    return out
 
 
 BUSY_SECONDS = 150  # a request's hold on an intake; longer than the Web Lambda's timeout
@@ -193,6 +199,14 @@ class IntakeService:
                 "most it can have. Ask Alex if you'd like another.",
             )
 
+    def _offered(self, user: dict[str, Any]) -> dict[str, str]:
+        """The languages this account may start an intake in."""
+        email = user["email"]
+        admin = email == self.settings.admin_email or bool(
+            (self.accounts.user(email) or {}).get("admin")
+        )
+        return languages(email, admin)
+
     def can_start(self, user: dict[str, Any]) -> bool:
         if not user.get("can_create"):
             return False
@@ -225,7 +239,7 @@ class IntakeService:
         out: dict[str, Any] = {
             "id": intake_id,
             "lang": s.lang,
-            "language": languages().get(s.lang, LANG_NAMES.get(s.lang, s.lang)),
+            "language": get_language(s.lang).pack.label,
             "status": status,
             "busy": float(item.get("busy_until") or 0) > self.now(),
             "messages": [
@@ -262,7 +276,7 @@ class IntakeService:
         return {
             "intake": current,
             "can_start": self.can_start(user),
-            "languages": [{"lang": k, "name": v} for k, v in languages().items()],
+            "languages": [{"lang": k, "name": v} for k, v in self._offered(user).items()],
         }
 
     # -- the conversation --------------------------------------------------------------
@@ -271,7 +285,7 @@ class IntakeService:
         if not user.get("can_create"):
             raise IntakeHTTPError(403, "this account can't make courses")
         lang = str(body.get("lang") or "")
-        if lang not in (offered := languages()):
+        if lang not in (offered := self._offered(user)):
             raise IntakeHTTPError(400, f"lang must be one of {sorted(offered)}")
         name = " ".join(str(body.get("name") or "").split())[:40]
         self._check_course_limit(user)

@@ -7,6 +7,11 @@
                                          check, then put it in storage (langs/<code>.json,
                                          syllabus/<name>.yaml): live within a minute,
                                          no redeploy
+    corvo langs set-status <code> enabled|beta|disabled
+                                         a storage pack's status (e.g. a requested
+                                         language Alex has listened to: enabled)
+    corvo langs requests                 language requests from the app (langreq.py)
+    corvo langs request <id>             one request and its gate report
 
 `list`, `show` and `push` use the storage of the course or corvo.toml (--config,
 --course): for the deployment, run them as an operator with its storage.
@@ -122,3 +127,80 @@ def langs_push(path: Path, syllabus: SyllabusOpt = None, config: ConfigOpt = Non
         name = p.syllabus or p.code
         store.put(f"syllabus/{name}.yaml", syllabus.read_bytes())
         typer.echo(f"pushed syllabus/{name}.yaml ({len(syl.points)} points)")
+
+
+@langs_app.command("set-status")
+def langs_set_status(
+    code: str,
+    status: Annotated[str, typer.Argument(help="enabled, beta or disabled.")],
+    requester: Annotated[
+        str | None, typer.Option(help="For beta: who may pick it (default: as it is).")
+    ] = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Change a storage pack's status: `enabled` offers it to everyone, `beta` to its
+    requester, `disabled` to no one. Live within a minute, no redeploy."""
+    from .langs import pack
+
+    store = _use_storage(config)
+    raw = store.get(f"langs/{code}.json") if store is not None else None
+    if raw is None:
+        typer.echo(f"No langs/{code}.json in storage (bundled packs change with a deploy).",
+                   err=True)  # fmt: skip
+        raise typer.Exit(1)
+    if status not in ("enabled", "beta", "disabled"):
+        typer.echo("status: enabled, beta or disabled", err=True)
+        raise typer.Exit(1)
+    data = json.loads(raw)
+    data["status"] = status
+    if requester is not None:
+        data["requester"] = requester
+    try:
+        p = pack.parse_pack(data, code)
+    except ValueError as e:
+        typer.echo(f"That wouldn't validate: {e}", err=True)
+        raise typer.Exit(1) from None
+    store.put(f"langs/{code}.json", json.dumps(data, ensure_ascii=False, indent=2).encode())
+    typer.echo(f"langs/{code}.json: {_summary(p)}")
+
+
+@langs_app.command("requests")
+def langs_requests(
+    table: Annotated[str | None, typer.Option(help="The accounts table.")] = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Language requests from the app (langreq.py), newest first."""
+    from .cli_accounts import _accounts
+    from .langreq import classification
+
+    _, _, acc = _accounts(config, table)
+    for r in acc.langreqs():
+        c = classification(r)
+        stage = f" at {r['stage']}" if r.get("status") == "building" and r.get("stage") else ""
+        fb = f" feedback {r['feedback']}" if r.get("feedback") else ""
+        typer.echo(
+            f"{r['id']}  {r['status']}{stage}  T{r.get('tier')}  {c.label} ({c.locale or '?'})  "
+            f"{r['email']}  ${float(r.get('cost_usd') or 0):.2f}{fb}"
+        )
+
+
+@langs_app.command("request")
+def langs_request_show(
+    request_id: str,
+    table: Annotated[str | None, typer.Option(help="The accounts table.")] = None,
+    config: ConfigOpt = None,
+) -> None:
+    """One request: its record and, once the build ended, the gate report."""
+    from .cli_accounts import _accounts
+    from .langreq import key, report_text
+
+    _, store, acc = _accounts(config, table)
+    r = acc.langreq(request_id)
+    if r is None:
+        typer.echo(f"No request {request_id}.", err=True)
+        raise typer.Exit(1)
+    typer.echo(json.dumps(r, ensure_ascii=False, indent=2, default=str))
+    raw = store.get(key(request_id, "report.json")) if store is not None else None
+    if raw:
+        typer.echo("")
+        typer.echo(report_text(json.loads(raw), None))

@@ -737,9 +737,10 @@ def _course_taken(name: str) -> bool:
     )
 
 
-def _account_verdict(email: str) -> Any:
+def _account_verdict(email: str, extra: float = 0.0) -> Any:
     """Whether an account is under its monthly cap (None if that can't be read: the
-    intake goes on, as lessons do, rather than stop over bookkeeping)."""
+    intake goes on, as lessons do, rather than stop over bookkeeping). `extra`: the
+    expected cost of what's about to start (a language build), which must fit too."""
     from .config import AccountsConfig, SpendConfig
     from .spend import account_verdict, alert_once, month_of, owners_or_default, read_spend
 
@@ -753,8 +754,10 @@ def _account_verdict(email: str) -> Any:
         month = month_of()
         owners = owners_or_default(accounts.owners(), names, admin)
         spend = read_spend(store, names, owners, month, accounts.intake_spend(month))
-        v = account_verdict(spend, email, caps, (accounts.user(email) or {}).get("cap_usd"))
-        if not v.ok:
+        v = account_verdict(
+            spend, email, caps, (accounts.user(email) or {}).get("cap_usd"), extra=extra
+        )
+        if not v.ok and not extra:  # with `extra` the cap may not be reached yet
             alert_once(store, v, month, alert)
         return v
     except Exception:
@@ -1128,7 +1131,8 @@ def _feedback_notes(name: str) -> list[dict[str, Any]]:
 
 def feedback_triage(event: dict[str, Any] | None = None, context: Any = None) -> dict[str, Any]:
     """The FeedbackTriage Lambda: {"id": ...} from the Web Lambda for a new item, or {}
-    from the schedule (every item still to triage or email)."""
+    from the schedule (every item still to triage or email, and any language build that
+    stalled)."""
     _setup()
     event = event or {}
     svc = feedback_service(triage=True)
@@ -1141,7 +1145,148 @@ def feedback_triage(event: dict[str, Any] | None = None, context: Any = None) ->
         except Exception as e:
             log.exception("feedback %s failed", feedback_id)
             done[feedback_id] = f"error: {type(e).__name__}"
+    if not event.get("id") and env("LANGBUILD_FUNCTION"):
+        try:
+            done["langreqs"] = langreq_service().sweep()
+        except Exception:
+            log.exception("sweeping language builds failed")
     return done
+
+
+# -- language requests (langreq.py) -------------------------------------------------------
+
+_LANGS = re.compile(
+    r"^/langs(?:/request(?:/(\d{8}-[a-z0-9]{8})(?:/file/([a-z0-9.-]{1,40}))?)?)?/?$"
+)
+
+
+def langreq_backend(llm: Any) -> Any:
+    """The LLM for drafting packs and the test lesson (tests swap in a scripted one)."""
+    from .llm import make_backend
+
+    return make_backend(llm)
+
+
+def langreq_voices(data: dict[str, Any]) -> Any:
+    """Azure and ElevenLabs for the voice gates (tests swap in fakes)."""
+    from .langreq import real_voices
+
+    return real_voices(data)
+
+
+def _invoke_langbuild(request_id: str) -> None:
+    """Start (or carry on) a language build in the LangBuild Lambda, asynchronously."""
+    name = env("LANGBUILD_FUNCTION") or (
+        os.environ.get("AWS_LAMBDA_FUNCTION_NAME") if env("LANGBUILD_SELF") else None
+    )
+    if not name:
+        log.warning("no LangBuild function here; build %s waits", request_id)
+        return
+    import boto3
+
+    boto3.client("lambda", region_name=env("REGION")).invoke(
+        FunctionName=name, InvocationType="Event", Payload=json.dumps({"id": request_id})
+    )
+
+
+def _put_feedback_now(item: dict[str, Any]) -> None:
+    """A feedback item for Alex (F1's queue), emailed now rather than at the next sweep."""
+    accounts_table().put_feedback(item)
+    try:
+        _invoke_triage(item["id"])
+    except Exception:
+        log.exception("starting the email of feedback %s failed; the sweep will", item["id"])
+
+
+def langreq_service(*, build: bool = False) -> Any:
+    """The language requests (langreq.py). build=True: with the model, the voice
+    services and the mail (the LangBuild Lambda)."""
+    from .config import LLMConfig
+    from .langreq import LanguageRequests
+
+    data = shared()
+    llm = LLMConfig.model_validate(data.get("llm", {}))
+    return LanguageRequests(
+        accounts=accounts_table(),
+        store=_shared_store(),
+        shared=data,
+        backend=(lambda: langreq_backend(llm)) if build else None,
+        model=llm.model,
+        voices=langreq_voices(data) if build else None,
+        spend_ok=_account_verdict,
+        start_build=_invoke_langbuild,
+        put_feedback=_put_feedback_now,
+        mailer=feedback_mailer() if build else None,
+        admin_email=_admin_email(),
+        public_url=(env("PUBLIC_URL") or "").rstrip("/") or None,
+    )
+
+
+def _langs_api(
+    method: str, path: str, event: dict[str, Any], headers: dict[str, str], given: str
+) -> dict[str, Any]:
+    """GET  /langs                          {catalog, requests, limits}: the request form
+    POST /langs/request                  {name, dialect}: ask for a language
+    GET  /langs/request/<id>             the request: status, stage, message
+    GET  /langs/request/<id>/file/<f>    lesson.mp3, lesson.pdf, transcript.txt,
+                                          report.json, pack.json, syllabus.yaml,
+                                          voice-<n>.mp3 (the requester's, or the admin)
+    """
+    from .langreq import LangRequestError
+
+    who, error = _user_or_reply(event, headers, given, method)
+    if error:
+        return error
+    if accounts_table() is None:
+        return _reply(404, {"error": "accounts aren't set up here"})
+    m = _LANGS.match(path)
+    if not m:
+        return _reply(404, {"error": "not found"})
+    request_id, fname = m.groups()
+    user = who["user"]
+    svc = langreq_service()
+    try:
+        if path.rstrip("/") == "/langs":
+            if method != "GET":
+                return _reply(405, {"error": "method not allowed"})
+            out = svc.overview(user)
+        elif request_id is None:
+            if method != "POST":
+                return _reply(405, {"error": "method not allowed"})
+            try:
+                body = _json_body(event)
+            except ValueError:
+                return _reply(400, {"error": "expected JSON"})
+            out = svc.request(user, body)
+        elif method != "GET":
+            return _reply(405, {"error": "method not allowed"})
+        elif fname:
+            data, ctype = svc.file(user, request_id, fname)
+            return _reply(200, data, ctype, "private, max-age=300")
+        else:
+            out = svc.view(user, request_id)
+    except LangRequestError as e:
+        return _reply(e.status, e.body)
+    reply = _reply(200, out)
+    if who.get("cookie"):
+        reply["cookies"] = [who["cookie"]]
+    return reply
+
+
+def lang_build(event: dict[str, Any] | None = None, context: Any = None) -> dict[str, Any]:
+    """The LangBuild Lambda: {"id": ...} runs (or carries on) one language build."""
+    _setup()
+    event = event or {}
+    if not event.get("id"):
+        return {"error": "no id"}
+
+    def remaining() -> float:
+        if context is None:
+            return 900.0
+        return context.get_remaining_time_in_millis() / 1000 - 20
+
+    svc = langreq_service(build=True)
+    return {"id": event["id"], "status": svc.run(event["id"], remaining)}
 
 
 def _via_cdn(headers: dict[str, str]) -> bool:
@@ -1250,6 +1395,7 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
                                          "can_create", "can_start", "intake"}
     GET  /new                           the page, setting up a course (the intake)
     /intake...                          the in-app intake (_intake_api, intake/web.py)
+    /langs...                           language requests (_langs_api, langreq.py)
     GET  /courses/<course>/lessons      {"course", "title", "feed", "lessons", "can_edit"}:
                                          published lessons, newest first, with heard flags,
                                          from the course index (listened.py)
@@ -1293,6 +1439,8 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         )
     if path.rstrip("/") == "/intake" or path.startswith("/intake/"):
         return _intake_api(method, path, event, headers, given)
+    if path.rstrip("/") == "/langs" or path.startswith("/langs/"):
+        return _langs_api(method, path, event, headers, given)
     if path.rstrip("/") == "/feedback" or path.startswith("/feedback/"):
         return _feedback_api(method, path, event, headers, given)
     if method == "GET" and _ADMIN_PAGE.match(path):

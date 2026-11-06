@@ -180,14 +180,20 @@ def verdict(
 
 
 def account_verdict(
-    spend: Spend, email: str, cfg: SpendConfig, account_cap: float | None = None
+    spend: Spend,
+    email: str,
+    cfg: SpendConfig,
+    account_cap: float | None = None,
+    extra: float = 0.0,
 ) -> Verdict:
-    """Whether an account may spend more this month (an in-app intake has no course yet)."""
-    if spend.total >= cfg.total_monthly_usd:
+    """Whether an account may spend more this month (an in-app intake has no course yet).
+    `extra`: what the next piece of work is expected to cost (a language request), which
+    must fit under the caps too."""
+    if spend.total + extra >= cfg.total_monthly_usd:
         return Verdict(False, "total", spend.total, cfg.total_monthly_usd)
     cap = cfg.account_monthly_usd if account_cap is None else account_cap
     spent = spend.account(email)
-    if spent >= cap:
+    if spent + extra >= cap:
         return Verdict(False, "account", spent, cap, email)
     return Verdict(True, owner=email)
 

@@ -167,3 +167,67 @@ byte-identical to before.
 - **Tier 2** (ja, ko, ar, ru, hi, …): needs code (tokenizer, romanizer, RTL/fonts); queued for
   Alex as a request.
 - Beta feedback flows into F1's queue with `kind=content` and the pack as the target.
+
+### As built (2026-11-06)
+- **Picker**: `/new` lists the enabled packs plus the beta packs the account asked for
+  (marked "(beta)"; the admin sees every beta pack), `intake/web.py languages()`. Under
+  it, "Don't see yours? Request it": a language name (suggestions from the catalog), then
+  a dialect from the language's list, or another one typed in. A build in progress shows
+  as a card with its stage and polls `GET /langs/request/<id>` every 5 s; when it ends
+  the picker reloads with the new language picked.
+- **Tiers** (`langs/catalog.py`): a plain table of ~50 languages with code, ISO 639-3
+  code, script, spaces, what code they'd need, and dialects (label, locale, a suggested
+  ElevenLabs accent tag, an acoustic accent check where one exists). Tier 1 = Latin script,
+  spaces, nothing needed (fr, it, pt, de, nl, sv, pl, tr, id, …). Tier 2 = anything that
+  needs a tokenizer (ja, zh, th, and vi, whose spaces split syllables), a romanizer, RTL
+  (ar, he, fa, ur) or another script and fonts (ru, el, hi, ko, …), and any language or
+  dialect not in the table. Tier 2 becomes a feedback item, kind `feature`, `for_alex`
+  (shown on /admin/feedback and emailed at once), at no cost. So is a second dialect of a
+  language Corvo already has (one pack per language code), or someone else's beta.
+- **Build** (`langreq.py`, `langgen.py`; the `LangBuild` Lambda, 15 minutes, 3 GB): the
+  Web Lambda records `LANGREQ#<id>` and invokes it asynchronously. Stages, each saved to
+  `langreqs/<id>/build.json` before the next: `draft_pack` (the model writes word
+  lists, build-up words, function words, gender cues, English look-alikes, the short-clip
+  carrier, the generator's prompt snippets rewritten from the Spanish ones with examples
+  in the language, an accent tag if the dialect needs one, a test sentence; code
+  assembles the pack, which must `parse_pack`), `draft_syllabus` (~60 points in es.yaml's
+  shape and CEFR levels, validated by `Syllabus`, sent back with the errors up to twice),
+  `voices` (Azure REST `voices/list` for the locale: up to 3 per gender, plain neural
+  voices before Multilingual ones, no HD previews; the ElevenLabs account's voices
+  verified for the language, the dialect's locale first: up to 2 per gender, Eleven v4
+  turbo with the accent tag), `listen`, `lesson_generate`, `lesson_render`, `finish`. A
+  stage starts only with enough of the invocation left (`STAGE_SECONDS`); otherwise the
+  function invokes itself and carries on. A stage that raises is retried in a new
+  invocation (3 times); the 10-minute feedback sweep restarts a build untouched for 20
+  minutes, and gives up after 3 restarts.
+- **Gates** (all must pass): `schema` (pack and syllabus validate), `synthesizes` (every
+  candidate says the test sentence; failures are listed), `language` (ElevenLabs
+  speech-to-text, scribe_v1: the language heard must be the requested one at p ≥ 0.8 and
+  ≥ 60% of the sentence's words heard back; voices that fail are dropped, and the gate
+  needs a female and a male voice left), `accent` (where the dialect has an acoustic
+  check: `seseo` for Latin American Spanish, c/z hiss against s hiss on an aligned Eleven
+  clip, ratio ≥ 0.5; the original measurement script didn't survive, so this is a
+  re-implementation, unit-tested on synthetic signals only; European French, Italian and
+  most dialects have no check and pass as "n/a"), `lesson` (a first lesson planned from
+  the new syllabus, generated with the drafted prompts through the usual checks and
+  review, `validate`d, then rendered to MP3 and PDF with the pack's voices and the
+  deployment's narrators; at least a minute long). Every voice's clip, the test lesson
+  (MP3, PDF, transcript), the pack, the syllabus and `report.json` stay under
+  `langreqs/<id>/`, served to the requester and the admin at
+  `/langs/request/<id>/file/<name>`.
+- **Pass**: `langs/<code>.json` (status `beta`, `requester`) and `syllabus/<code>.yaml` go
+  to storage, so the requester's picker has it within a minute (at once in the build's
+  container); Alex gets an email from feedback@ with the gate report and links (a notice:
+  "nothing to approve"). **Fail**: a feedback item, kind `content`, `for_alex`, with the
+  report in its details (emailed by the next feedback sweep, within 10 minutes); nothing
+  is offered.
+- **Cost and limits**: a build must fit under the account's monthly cap with $4 to spare
+  (`langgen.EST_USD`; 402 otherwise) and stops at $6 (`MAX_BUILD_USD`, the `budget` gate).
+  What it really cost (model calls, characters per voice service, speech-to-text seconds)
+  is on the request and counts against the account (`Accounts.intake_spend` adds
+  `LANGREQ#` items). One build at a time per account (409), three requests a month
+  (429, Tier 2 included).
+- New languages have no syllable counter, so no speed targets for the final listen, and no
+  English-homograph Azure voice unless the gate kept an Azure voice of each gender.
+- CLI: `corvo langs requests`, `corvo langs request <id>` (record and gate report),
+  `corvo langs set-status <code> enabled|beta|disabled` (what Alex runs after listening).

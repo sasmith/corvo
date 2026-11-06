@@ -15,6 +15,8 @@ const Intake = (() => {
   let player = null;
   let proposing = false;
   let draft = "";          // the answer being sent
+  let langInfo = null;     // GET /langs: the request form's catalog, my requests, limits
+  let langTimer = null;    // polling a language being built
 
   const box = () => $("intake");
   const PHASE_CHAT = "Getting to know you";
@@ -28,6 +30,7 @@ const Intake = (() => {
   async function start() {
     header();
     show("intake");
+    clearTimeout(langTimer);
     box().replaceChildren(el("p", "empty", "Loading…"));
     try {
       const r = await call("/intake");
@@ -38,6 +41,7 @@ const Intake = (() => {
           "This account can't set up another course here. Ask Alex if you'd like one."));
         return;
       }
+      try { langInfo = await call("/langs"); } catch (e) { langInfo = null; }
       renderStart();
     } catch (e) {
       if (e.status === 401) return signInView();
@@ -49,8 +53,10 @@ const Intake = (() => {
 
   // -- 1. the language ---------------------------------------------------------------
 
-  function renderStart() {
+  function renderStart(pick) {
     const form = el("form", "intake-start");
+    const building = langInfo && (langInfo.requests || []).find((q) => q.status === "building");
+    if (building) form.append(requestCard(building));
     form.append(el("p", "lead",
       "A short chat, about ten minutes: a few questions about you, then a few quick ones " +
       "in the language to find your level. Then you'll see a plan you can adjust before " +
@@ -61,11 +67,18 @@ const Intake = (() => {
       const id = "lang-" + l.lang;
       const lab = el("label", "choice");
       const r = el("input");
-      r.type = "radio"; r.name = "lang"; r.value = l.lang; r.id = id; r.checked = i === 0;
+      r.type = "radio"; r.name = "lang"; r.value = l.lang; r.id = id;
+      r.checked = pick ? l.lang === pick : i === 0;
       lab.append(r, " " + l.name);
       langs.append(lab);
     });
     form.append(langs);
+    if (langInfo && !building) {
+      const ask = el("button", "link", "Don't see yours? Request it");
+      ask.type = "button";
+      ask.onclick = renderRequest;
+      form.append(ask);
+    }
     const nameLabel = el("label", null, "What should Corvo call you? (optional)");
     nameLabel.htmlFor = "intake-name";
     const name = el("input");
@@ -91,6 +104,118 @@ const Intake = (() => {
       }
     };
     box().replaceChildren(form);
+  }
+
+  // -- "Don't see yours? Request it" (langreq.py) -----------------------------------------
+
+  function requestCard(q) {
+    const card = el("div", "card langreq");
+    card.append(el("h2", null, q.language));
+    card.append(el("p", null, q.message));
+    if (q.status === "building") {
+      const bar = el("div", "bar");
+      const fill = el("div", "fill");
+      fill.style.width = Math.round(100 * ((q.step || 1) - 0.5) / (q.steps || 7)) + "%";
+      bar.append(fill);
+      card.append(bar);
+      card.append(el("p", "hint", (q.stage_text || "Starting") + "…"));
+      clearTimeout(langTimer);
+      langTimer = setTimeout(() => pollRequest(q.id), 5000);
+    }
+    return card;
+  }
+
+  async function pollRequest(id) {
+    if ($("intake").hidden) return;
+    try {
+      const q = await call("/langs/request/" + id);
+      if (q.status === "building") {
+        const old = box().querySelector(".langreq");
+        if (old) old.replaceWith(requestCard(q)); else langTimer = setTimeout(() => pollRequest(id), 5000);
+        return;
+      }
+      await start();  // the picker now has it (beta), or the request went to Alex
+      if (q.status === "beta" && q.lang) {
+        const r = box().querySelector(`input[name=lang][value="${q.lang}"]`);
+        if (r) r.checked = true;
+      }
+      note(q.message);
+    } catch (e) {
+      langTimer = setTimeout(() => pollRequest(id), 10000);
+    }
+  }
+
+  function renderRequest() {
+    const form = el("form", "intake-start");
+    form.append(el("p", "lead",
+      "Tell Corvo which language you'd like. Many languages written in the Latin " +
+      "alphabet can be built for you now (" + ((langInfo && langInfo.expected) ||
+      "about 10 minutes") + "); others need Alex to add something first, and he'll be told."));
+    const nameLabel = el("label", null, "Language");
+    nameLabel.htmlFor = "req-name";
+    const name = el("input");
+    name.id = "req-name"; name.maxLength = 60; name.required = true;
+    name.setAttribute("list", "req-langs"); name.autocomplete = "off";
+    const list = el("datalist");
+    list.id = "req-langs";
+    const catalog = (langInfo && langInfo.catalog) || [];
+    for (const c of catalog) { const o = el("option"); o.value = c.name; list.append(o); }
+    const dialectLabel = el("label", null, "Which kind? (dialect or region)");
+    dialectLabel.htmlFor = "req-dialect";
+    const dialect = el("select");
+    dialect.id = "req-dialect";
+    const other = el("input");
+    other.placeholder = "e.g. Québécois, Brazilian"; other.maxLength = 60; other.hidden = true;
+    function fillDialects() {
+      const c = catalog.find((x) => x.name.toLowerCase() === name.value.trim().toLowerCase());
+      dialect.replaceChildren();
+      for (const d of (c ? c.dialects : [])) {
+        const o = el("option", null, d); o.value = d; dialect.append(o);
+      }
+      const o = el("option", null, c ? "Another one…" : "Say which (optional)");
+      o.value = ""; dialect.append(o);
+      other.hidden = dialect.value !== "";
+    }
+    name.oninput = fillDialects;
+    dialect.onchange = () => { other.hidden = dialect.value !== ""; };
+    fillDialects();
+    form.append(nameLabel, name, list, dialectLabel, dialect, other);
+    const limits = langInfo && langInfo.limits;
+    if (limits) {
+      form.append(el("p", "hint", "Requests this month: " + limits.this_month + " of " +
+        limits.per_month + ". Building one uses about $4 of this account's monthly allowance."));
+    }
+    const go = el("button", null, "Request it");
+    go.type = "submit";
+    const back = el("button", "link", "Back");
+    back.type = "button";
+    back.onclick = () => renderStart();
+    form.append(go, back);
+    form.onsubmit = async (ev) => {
+      ev.preventDefault();
+      go.disabled = true;
+      note("Sending…");
+      try {
+        const q = await post("/langs/request",
+          { name: name.value.trim(), dialect: dialect.value || other.value.trim() });
+        note("");
+        langInfo = await call("/langs");
+        if (q.status === "building") return renderStart();
+        box().replaceChildren(requestCard(q));
+        const ok = el("button", null, "Back to the languages");
+        ok.type = "button"; ok.onclick = () => start();
+        box().append(ok);
+      } catch (e) {
+        go.disabled = false;
+        if (e.status === 409 && e.body && e.body.lang) {
+          note(e.message);
+          return renderStart(e.body.lang);
+        }
+        note(e.message);
+      }
+    };
+    box().replaceChildren(form);
+    name.focus();
   }
 
   // -- talking to the server ----------------------------------------------------------

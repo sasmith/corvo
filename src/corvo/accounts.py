@@ -383,7 +383,8 @@ class Accounts:
 
     def intake_spend(self, month: str) -> dict[str, float]:
         """What intakes started in `month` (YYYY-MM, UTC) and not turned into a course
-        have cost, per account. An accepted intake's cost is in its course's cost log."""
+        have cost, per account. An accepted intake's cost is in its course's cost log.
+        Language requests (langreq.py) count here too: their cost is in no course's log."""
         from datetime import UTC, datetime
 
         out: dict[str, float] = {}
@@ -393,7 +394,60 @@ class Accounts:
             if datetime.fromtimestamp(i["created"], UTC).strftime("%Y-%m") != month:
                 continue
             out[i["email"]] = out.get(i["email"], 0.0) + float(i.get("cost_usd") or 0)
+        for r in self._scan("LANGREQ#"):
+            if datetime.fromtimestamp(r["created"], UTC).strftime("%Y-%m") != month:
+                continue
+            out[r["email"]] = out.get(r["email"], 0.0) + float(r.get("cost_usd") or 0)
         return out
+
+    # -- language requests (langreq.py) ------------------------------------------------
+    #
+    # LANGREQ#<id> / LANGREQ: who asked for which language and dialect, its tier, the
+    # build's status and stage, what it cost, and the feedback item it became for Alex.
+
+    def put_langreq(self, item: dict[str, Any]) -> None:
+        self.table.put_item(
+            Item=_dyn({**item, "pk": f"LANGREQ#{item['id']}", "sk": "LANGREQ"}),
+            ConditionExpression="attribute_not_exists(pk)",
+        )
+
+    def langreq(self, request_id: str) -> dict[str, Any] | None:
+        return self._get(f"LANGREQ#{request_id}", "LANGREQ")
+
+    def langreqs(self, email: str | None = None) -> list[dict[str, Any]]:
+        """Language requests (one account's, or all), newest first."""
+        found = [r for r in self._scan("LANGREQ#") if email is None or r["email"] == email]
+        return sorted(found, key=lambda r: r["created"], reverse=True)
+
+    def update_langreq(
+        self, request_id: str, *, expect_busy_before: int | None = None, **fields: Any
+    ) -> bool:
+        """Set fields (and `updated`). `expect_busy_before`: only if the build isn't
+        claimed (busy_until earlier than this); False if it is."""
+        fields = {**fields, "updated": self._clock()}
+        names = {f"#{k}": k for k in fields}
+        values = {f":{k}": _dyn(v) for k, v in fields.items()}
+        cond = "attribute_exists(pk)"
+        if expect_busy_before is not None:
+            cond += " AND (attribute_not_exists(#busy) OR #busy < :before)"
+            names["#busy"] = "busy_until"
+            values[":before"] = expect_busy_before
+        try:
+            self.table.update_item(
+                Key={"pk": f"LANGREQ#{request_id}", "sk": "LANGREQ"},
+                UpdateExpression="SET " + ", ".join(f"#{k} = :{k}" for k in fields),
+                ConditionExpression=cond,
+                ExpressionAttributeNames=names,
+                ExpressionAttributeValues=values,
+            )
+        except Exception as e:
+            if self._failed(e):
+                return False
+            raise
+        return True
+
+    def delete_langreq(self, request_id: str) -> None:
+        self.table.delete_item(Key={"pk": f"LANGREQ#{request_id}", "sk": "LANGREQ"})
 
     # -- invites -------------------------------------------------------------------------
 

@@ -334,6 +334,50 @@ class CorvoStack(Stack):
         )
         web_url = web.add_function_url(auth_type=lambda_.FunctionUrlAuthType.NONE)
 
+        # In-app feedback (src/corvo/feedback.py): the Web Lambda stores an item and
+        # starts this one on it; it asks the model for proposals, applies whitelisted
+        # course settings, and emails Alex. A schedule every 10 minutes picks up any item
+        # an invocation missed (and retries failed emails).
+        triage = lambda_.DockerImageFunction(
+            self,
+            "FeedbackTriage",
+            code=lambda_.DockerImageCode.from_image_asset(
+                **image, cmd=[f"{pkg}.aws_lambda.feedback_triage"]
+            ),
+            architecture=lambda_.Architecture.ARM_64,
+            memory_size=1024,
+            timeout=Duration.minutes(3),
+            environment={**env, **env_vars(SECRET_ARN=secret.secret_arn), **accounts_env},
+            log_group=self._logs("FeedbackTriage"),
+            description=f"{pkg}: triage learners' feedback, apply whitelisted settings",
+        )
+        bucket.grant_read_write(triage)  # course settings, notes, the lessons' timelines
+        secret.grant_read(triage)  # ANTHROPIC_API_KEY
+        accounts.grant_read_write_data(triage)
+        alerts.grant_publish(triage)
+        triage.grant_invoke(web)
+        web.add_environment(env_prefix + "FEEDBACK_FUNCTION", triage.function_name)
+        self._triage = triage
+        sweep_role = iam.Role(
+            self,
+            "FeedbackSweepRole",
+            assumed_by=iam.ServicePrincipal("scheduler.amazonaws.com"),
+        )
+        triage.grant_invoke(sweep_role)
+        scheduler.CfnSchedule(
+            self,
+            "FeedbackSweep",
+            description=f"{pkg}: triage or email any feedback an invocation missed",
+            schedule_expression="rate(10 minutes)",
+            flexible_time_window=scheduler.CfnSchedule.FlexibleTimeWindowProperty(mode="OFF"),
+            target=scheduler.CfnSchedule.TargetProperty(
+                arn=triage.function_arn,
+                role_arn=sweep_role.role_arn,
+                input="{}",
+                retry_policy=scheduler.CfnSchedule.RetryPolicyProperty(maximum_retry_attempts=0),
+            ),
+        )
+
         invoke_role = iam.Role(
             self,
             "SchedulerRole",
@@ -371,6 +415,7 @@ class CorvoStack(Stack):
             ("DispatcherErrors", dispatcher.metric_errors(period=Duration.hours(1))),
             ("WorkerErrors", worker.metric_errors(period=Duration.hours(1))),
             ("WebErrors", web.metric_errors(period=Duration.hours(1))),
+            ("FeedbackTriageErrors", triage.metric_errors(period=Duration.hours(1))),
             (
                 "DeadLetters",
                 dlq.metric_approximate_number_of_messages_visible(period=Duration.hours(1)),
@@ -402,7 +447,7 @@ class CorvoStack(Stack):
                 bucket,
                 web,
                 web_url,
-                [web, worker, dispatcher],
+                [web, worker, dispatcher, triage],
                 alerts,
                 alert_email,
                 image=image,
@@ -486,6 +531,18 @@ class CorvoStack(Stack):
             )
         )
         web.add_to_role_policy(iam.PolicyStatement(actions=["ses:GetAccount"], resources=["*"]))
+        # Feedback mail to Alex, from feedback@<domain> (aws_lambda.feedback_mailer).
+        self._triage.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["ses:SendEmail"],
+                resources=[
+                    f"{identity_arn}/*",
+                    f"arn:aws:ses:{self.region}:{self.account}:configuration-set/"
+                    f"{self.stack_name}-Mail",
+                ],
+                conditions={"StringEquals": {"ses:FromAddress": f"feedback@{site.domain}"}},
+            )
+        )
         for fn in functions:
             fn.add_environment(self._env_prefix + "PUBLIC_URL", site.url)
             fn.add_environment(self._env_prefix + "MAIL_FROM", site.mail_from)

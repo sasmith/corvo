@@ -26,6 +26,8 @@ const invite = parts[0] === "join" ? (parts[1] || "") : "";
 const linkSignIn = location.pathname === "/auth/link";
 const intakePage = parts[0] === "new" && parts.length === 1;  // setting up a course (intake.js)
 const settingsPage = !!course && parts[2] === "settings";  // a course's settings (intake.js)
+const adminPage = parts[0] === "admin" && parts[1] === "feedback";  // Alex's inbox (admin.js)
+let isAdmin = false;  // from GET /me: may open the feedback inbox
 let canEdit = false;  // may change this course's settings (from GET .../lessons)
 const welcome = new URLSearchParams(location.search).has("welcome");  // just made (intake.js)
 const tokenKey = "comenius-token:" + course;
@@ -41,6 +43,8 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch (e) {} },
 };
 store.del("comenius-session");  // the old (Cognito) sign-in's tokens: unused now
+const adminKey = "corvo-admin";  // "1": the signed-in account is the admin (from /me)
+isAdmin = store.get(adminKey) === "1";
 const readJSON = (k) => { try { return JSON.parse(store.get(k) || "null"); } catch (e) { return null; } };
 
 const fromHash = new URLSearchParams(location.hash.slice(1)).get("t");
@@ -212,6 +216,7 @@ $("signout").onclick = async () => {
   const bearer = store.get(bearerKey);
   store.del(bearerKey);
   store.del(signedInKey);
+  store.del(adminKey);
   for (const k of Object.keys(localStorage)) {
     if (k.startsWith("comenius-view:")) store.del(k);  // cached lists are per sign-in
   }
@@ -234,18 +239,22 @@ function show(view) {
   $("code-form").hidden = view !== "code";
   $("list").hidden = view !== "list";
   $("intake").hidden = view !== "intake";
+  $("admin").hidden = view !== "admin";
   $("review-open").hidden = view !== "list" || !course || !deck;
   $("subscribe").hidden = view !== "list" || !course || !$("feed-url").value;
   $("refresh").hidden = view !== "list" || !course;
   $("settings-link").hidden = view !== "list" || !course || !canEdit;
+  $("feedback-course").hidden = view !== "list" || !course;
   const known = !!(store.get(signedInKey) || store.get(bearerKey));
   $("signout").hidden = !known || view === "email" || view === "code";
+  $("feedback-open").hidden = !known || view === "email" || view === "code";
+  $("admin-link").hidden = !isAdmin || view === "admin";
   const who = store.get(signedInKey);
   $("menu-who").textContent = who ? "Signed in as " + who : "";
   $("menu-who").hidden = !who || $("signout").hidden;
-  $("menu").hidden = $("refresh").hidden && $("signout").hidden;
+  $("menu").hidden = $("refresh").hidden && $("signout").hidden && $("feedback-open").hidden;
   if ($("menu").hidden) $("menu").open = false;
-  $("back").hidden = !((course || intakePage) && known);
+  $("back").hidden = !((course || intakePage || adminPage) && known);
   if (view === "email") loadTurnstile();
 }
 
@@ -352,6 +361,9 @@ function renderCourses(data) {
   const list = $("list");
   list.replaceChildren();
   if (data.email) store.set(signedInKey, data.email);
+  isAdmin = !!data.admin;
+  store.set(adminKey, isAdmin ? "1" : "");
+  $("fb-notes").hidden = true;
   // Setting up a course (intake.js): carry on with one, or start one if allowed.
   const setup = (first) => {
     const li = document.createElement("li");
@@ -432,6 +444,8 @@ function renderLessons(data) {
   $("settings-link").href = "/c/" + encodeURIComponent(course) + "/settings";
   $("settings-link").hidden = !canEdit;
   renderSubscribe(data.feed);
+  renderNotes(data.feedback_notes || []);
+  lessonsById = new Map(data.lessons.map((x) => [x.id, x]));
   if (welcome && data.feed) $("subscribe").open = true;  // a course just made: subscribe first
   const list = $("list");
   list.replaceChildren();
@@ -464,9 +478,27 @@ function renderLessons(data) {
     li.innerHTML =
       '<div class="top"><div class="info"><div class="next-tag" hidden>Next up</div>' +
       '<div class="title"></div><div class="meta"></div></div>' +
+      '<div class="row-actions"></div>' +
       '<button class="toggle" type="button"></button></div>';
     marks.set(l.id, li);
+    li.dataset.lesson = l.id;
+    li.classList.toggle("playing", playing === l.id);
     li.querySelector(".title").textContent = l.title;
+    const actions = li.querySelector(".row-actions");
+    if (l.audio) {
+      const playB = el("button", "icon", "▶︎");
+      playB.type = "button";
+      playB.setAttribute("aria-label", "Play " + l.title + " here");
+      playB.title = "Play here";
+      playB.onclick = () => playLesson(l);
+      actions.append(playB);
+    }
+    const talk = el("button", "icon", "💬");
+    talk.type = "button";
+    talk.setAttribute("aria-label", "Feedback on " + l.title);
+    talk.title = "Feedback on this lesson";
+    talk.onclick = () => openFeedback({ lesson: l });
+    actions.append(talk);
     const meta = li.querySelector(".meta");
     for (const bit of [friendlyDate(l.date), minutes(l.duration_s)]) {
       if (bit) meta.append(el("span", null, bit));
@@ -516,6 +548,167 @@ function paint(data) {
   if (course) renderLessons(data); else renderCourses(data);
   show("list");
   if (perf.paint == null) perf.paint = performance.now();
+}
+
+// -- the in-app player and feedback (feedback.py; POST /feedback) ----------------------
+// ▶︎ on a lesson row plays its episode in a bar at the bottom; 💬 (on a row, in the
+// player, or the header's for the course) and ⋯ → Send feedback open one form. With
+// the player open on that lesson, the position is filled in from it. After sending,
+// the page asks a few times what became of it (an automatic settings change shows).
+
+let playing = null;  // the lesson id in the player
+let lessonsById = new Map();
+const CHIPS = [["language", "Language"], ["voices", "Voices"], ["difficulty", "Too hard / too easy"],
+  ["content", "Content"], ["feature", "Feature request"], ["bug", "Bug"], ["other", "Other"]];
+const notesKey = "corvo-notes-seen:" + course;
+
+function playLesson(l) {
+  const audio = $("player-audio");
+  if (playing !== l.id) {
+    audio.src = l.audio;
+    playing = l.id;
+    $("player-title").textContent = l.title;
+  }
+  $("player").hidden = false;
+  for (const li of document.querySelectorAll("#list > li.lesson")) {
+    li.classList.toggle("playing", li.dataset.lesson === playing);
+  }
+  audio.play().catch(() => {});
+}
+$("player-close").onclick = () => {
+  const audio = $("player-audio");
+  audio.pause();
+  $("player").hidden = true;
+  for (const li of document.querySelectorAll("#list > li.playing")) li.classList.remove("playing");
+};
+$("player-feedback").onclick = () => {
+  const l = lessonsById.get(playing);
+  if (l) openFeedback({ lesson: l });
+};
+
+function mmss(s) {
+  s = Math.max(0, Math.floor(s));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(r).padStart(2, "0");
+}
+
+let fbTarget = null, fbChip = null, fbPoll = null;
+function openFeedback(target) {
+  // target: {lesson} (a lesson of this course), {course: true}, or {} (general)
+  fbTarget = target;
+  fbChip = null;
+  clearTimeout(fbPoll);
+  const l = target.lesson;
+  $("fb-title").textContent = l ? "Feedback on " + l.title
+    : target.course ? "Feedback on " + ($("title").textContent || "this course") : "Send feedback";
+  const chips = $("fb-chips");
+  chips.replaceChildren();
+  for (const [value, label] of CHIPS) {
+    const b = el("button", null, label);
+    b.type = "button";
+    b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", "false");
+    b.onclick = () => {
+      fbChip = fbChip === value ? null : value;
+      for (const x of chips.children) x.setAttribute("aria-checked", String(x === b && !!fbChip));
+    };
+    chips.append(b);
+  }
+  $("fb-text").value = "";
+  $("fb-text").disabled = false;
+  $("fb-pos-row").hidden = !l;
+  const audio = $("player-audio");
+  $("fb-pos").value = l && playing === l.id && audio.currentTime > 0 ? mmss(audio.currentTime) : "";
+  $("fb-result").hidden = true;
+  $("fb-send").hidden = false;
+  $("fb-send").disabled = false;
+  $("fb-cancel").textContent = "Cancel";
+  $("menu").open = false;
+  const d = $("feedback");
+  if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+  $("fb-text").focus();
+}
+function closeFeedback() {
+  clearTimeout(fbPoll);
+  const d = $("feedback");
+  if (d.close) d.close(); else d.removeAttribute("open");
+}
+$("fb-cancel").onclick = closeFeedback;
+$("feedback-open").onclick = () => openFeedback({});
+$("feedback-course").onclick = () => openFeedback({ course: true });
+$("admin-link").onclick = () => { location.href = "/admin/feedback"; };
+
+function fbResult(text) {
+  $("fb-result").textContent = text;
+  $("fb-result").hidden = false;
+}
+
+$("feedback-form").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const text = $("fb-text").value.trim();
+  if (!text) return;
+  const t = fbTarget || {};
+  const body = { text, chip: fbChip || undefined, page: location.pathname };
+  if (course && (t.lesson || t.course)) body.course = course;
+  if (t.lesson) {
+    body.lesson = t.lesson.id;
+    if ($("fb-pos").value.trim()) body.position = $("fb-pos").value.trim();
+  }
+  $("fb-send").disabled = true;
+  try {
+    const r = await call("/feedback", { method: "POST", body: JSON.stringify(body) });
+    $("fb-text").disabled = true;
+    $("fb-send").hidden = true;
+    $("fb-cancel").textContent = "Close";
+    fbResult(r.message);
+    pollFeedback(r.id, 0);
+  } catch (e) {
+    $("fb-send").disabled = false;
+    fbResult(e.status === 0 ? "You're offline; try again when you're back online."
+      : e.status === 401 ? "Sign in first (⋯ → Sign out, then sign in), or use your course link."
+      : "Couldn't send that: " + e.message);
+  }
+};
+
+// The model takes a few seconds; ask up to ~45 s whether anything was changed.
+function pollFeedback(id, n) {
+  if (n > 15) return;
+  fbPoll = setTimeout(async () => {
+    try {
+      const r = await call("/feedback/" + id);
+      if (r.done) {
+        fbResult(r.message);
+        if (r.applied && r.applied.length && course) start();  // shows the note
+        return;
+      }
+    } catch (e) {
+      if (e.status === 401 || e.status === 404) return;  // a private link: no follow-up
+    }
+    pollFeedback(id, n + 1);
+  }, 3000);
+}
+
+// Notes on the course page: "From your feedback, changed from your next lesson: ...".
+function renderNotes(notes) {
+  const box = $("fb-notes");
+  const seen = new Set(readJSON(notesKey) || []);
+  box.replaceChildren();
+  for (const n of notes) {
+    if (seen.has(n.id)) continue;
+    const p = el("p", null, n.text);
+    const x = el("button", null, "×");
+    x.type = "button";
+    x.setAttribute("aria-label", "Dismiss");
+    x.onclick = () => {
+      seen.add(n.id);
+      store.set(notesKey, JSON.stringify([...seen].slice(-20)));
+      p.remove();
+      box.hidden = !box.children.length;
+    };
+    p.append(x);
+    box.append(p);
+  }
+  box.hidden = !box.children.length;
 }
 
 
@@ -958,4 +1151,5 @@ if ("serviceWorker" in navigator) {
 if (linkSignIn) finishLink();
 else if (intakePage) scriptsReady.then(() => Intake.start());
 else if (settingsPage) scriptsReady.then(() => Intake.settings(course));
+else if (adminPage) scriptsReady.then(() => Admin.start(parts[2] || null));
 else start();

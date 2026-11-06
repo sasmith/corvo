@@ -680,6 +680,33 @@ const Intake = (() => {
       backLabel: "Back to where you are now",
       topicsHint: "What the next lessons are about, first first.",
     });
+    const speech = { ...(s.speech || { buildup_rate: 0.9, max_tempo: 1.1 }) };
+    const excluded = new Set((s.voices || {}).exclude || []);
+    {
+      const sp = el("div", "card");
+      sp.append(el("h2", null, "Speech speed"));
+      sp.append(select("Line by line", [[0.7, "Much slower"], [0.75, "Slower"], [0.8, "A bit slower"],
+        [0.85, "A little slower"], [0.9, "Normal"], [0.95, "A little faster"], [1, "Natural speed"]],
+        speech.buildup_rate, (x) => { speech.buildup_rate = x; }));
+      sp.append(select("Last listen", [[1, "At the voices' own speed"], [1.05, "A little faster"],
+        [1.1, "Faster, toward native"], [1.15, "Fastest"]],
+        speech.max_tempo, (x) => { speech.max_tempo = x; }));
+      form.append(sp);
+    }
+    if ((v.voice_pool || []).length) {
+      const vc = el("div", "card");
+      vc.append(el("h2", null, "Voices"), el("p", "hint",
+        "Untick a voice you'd rather not hear; lessons cast from the others."));
+      for (const voice of v.voice_pool) {
+        const lab = el("label", "toggle-row");
+        const cb = el("input");
+        cb.type = "checkbox"; cb.checked = !excluded.has(voice.ref);
+        cb.onchange = () => { if (cb.checked) excluded.delete(voice.ref); else excluded.add(voice.ref); };
+        lab.append(el("span", null, voice.name + " · " + voice.gender), cb);
+        vc.append(lab);
+      }
+      form.append(vc);
+    }
     if (!v.editable) {
       for (const x of form.querySelectorAll("input, select, button")) x.disabled = true;
     } else {
@@ -696,6 +723,12 @@ const Intake = (() => {
           schedule: prop.schedule,
           review: prop.review,
         };
+        // Speech and voices only when changed, so a course keeps following the defaults.
+        if (JSON.stringify(speech) !== JSON.stringify(s.speech)) body.speech = speech;
+        const ex = [...excluded].sort();
+        if (JSON.stringify(ex) !== JSON.stringify([...((s.voices || {}).exclude || [])].sort())) {
+          body.voices = { exclude: ex };
+        }
         const topics = prop.queue.map((q) => q.situation);
         if (JSON.stringify(topics) !== JSON.stringify(s.topics)) body.topics = topics;
         if (plan.start() !== s.start) body.start = plan.start();
@@ -704,6 +737,8 @@ const Intake = (() => {
             { method: "POST", body: JSON.stringify(body) });
           if (body.topics) s.topics = body.topics;
           if (body.start) s.start = body.start;
+          if (body.speech) s.speech = { ...body.speech };
+          if (body.voices) s.voices = { exclude: [...body.voices.exclude] };
           go.textContent = "Saved ✓";
           note(r.note);
           setTimeout(() => { go.textContent = "Save"; go.disabled = false; }, 2500);

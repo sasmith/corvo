@@ -206,6 +206,13 @@ class TTSConfig(BaseModel):
         default_factory=list, description="Voices added to `pool` (keeps the defaults)."
     )
 
+    exclude_voices: list[str] = Field(
+        default_factory=list,
+        description="'provider:voice' entries pool mode never casts for this course (the "
+        "settings page, or a learner's feedback). Ignored for a role it would leave without "
+        "any voice.",
+    )
+
     def pool_voices(self) -> list[PoolVoice]:
         return self.pool + self.extra_voices
 

@@ -1362,4 +1362,7 @@ def cloud_index(config: ConfigOpt = None) -> None:
     typer.echo(f"{cfg.course}: {len(index['lessons'])} lesson(s), {heard} marked Listened")
 
 
-from . import cli_accounts  # noqa: E402,F401  (registers invite, accounts, spend)
+from . import (  # noqa: E402  (registers the commands defined there)
+    cli_accounts,  # noqa: F401  (invite, accounts, spend)
+    cli_feedback,  # noqa: F401  (feedback)
+)

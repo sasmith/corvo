@@ -397,6 +397,7 @@ JS = "text/javascript; charset=utf-8"
 STATIC = {
     "/app.js": ("app.js", JS),
     "/intake.js": ("intake.js", JS),
+    "/admin.js": ("admin.js", JS),
     "/review.js": ("review.js", JS),
     "/ts-fsrs.js": ("ts-fsrs.js", JS),
     "/sw.js": ("sw.js", JS),
@@ -855,6 +856,287 @@ def _intake_api(
     return reply
 
 
+# -- in-app feedback (feedback.py) ------------------------------------------------------
+
+_FEEDBACK = re.compile(r"^/feedback(?:/([0-9a-f-]{20,40}))?/?$")
+_ADMIN_PAGE = re.compile(r"^/admin/feedback(?:/[0-9a-f-]{20,40})?/?$")
+_ADMIN_API = re.compile(
+    r"^/admin/api/feedback(?:/([0-9a-f-]{20,40})(?:/(approve|reject|edit|undo))?)?/?$"
+)
+
+
+def _admin_email() -> str | None:
+    from .config import AccountsConfig
+
+    return AccountsConfig.model_validate(shared().get("accounts", {})).admin_email
+
+
+def _is_admin(user: dict[str, Any] | None) -> bool:
+    """The admin: [accounts] admin_email, or an account with the admin flag."""
+    if not user:
+        return False
+    email = user["email"]
+    admin = _admin_email()
+    if admin and email == admin:
+        return True
+    accounts = accounts_table()
+    if accounts is None:
+        return False
+    return _memoized(f"admin:{email}", lambda: bool((accounts.user(email) or {}).get("admin")))
+
+
+def feedback_backend(llm: Any) -> Any:
+    """The LLM for feedback triage: the API backend (tests swap in a scripted one)."""
+    from .llm import make_backend
+
+    return make_backend(llm)
+
+
+def feedback_mailer() -> Any:
+    """SES for Alex's feedback emails, from feedback@<the site's domain>."""
+    from .signin import Mailer
+
+    sender = env("FEEDBACK_FROM")
+    if not sender and (mail_from := env("MAIL_FROM")):
+        sender = "feedback@" + mail_from.split("@", 1)[1]
+    site = (env("PUBLIC_URL") or "").rstrip("/")
+    if not sender:
+        return None
+    return Mailer(sender, site, env("MAIL_CONFIGURATION_SET"), region=env("REGION"))
+
+
+def _invoke_triage(feedback_id: str) -> None:
+    """Start the FeedbackTriage Lambda on one new item (asynchronously)."""
+    name = env("FEEDBACK_FUNCTION")
+    if not name:
+        return
+    import boto3
+
+    boto3.client("lambda", region_name=env("REGION")).invoke(
+        FunctionName=name, InvocationType="Event", Payload=json.dumps({"id": feedback_id})
+    )
+
+
+def feedback_service(*, triage: bool = False) -> Any:
+    """The feedback service (feedback.py) for this deployment. triage=True: with the
+    model and the mail (the FeedbackTriage Lambda)."""
+    from .cloud import _store
+    from .config import LLMConfig
+    from .feedback import FeedbackService
+
+    data = shared()
+    llm = LLMConfig.model_validate(data.get("llm", {}))
+
+    def bundled(name: str) -> str | None:
+        path = BUNDLE / "courses" / name / COURSE_FILE
+        return path.read_text(encoding="utf-8") if path.exists() else None
+
+    def refresh(name: str) -> Config:
+        forget(name)
+        return course_cfg(name)
+
+    def forget(name: str) -> None:
+        for key in (f"course-toml:{name}", f"course-overlay:{name}", f"feedback-notes:{name}"):
+            _memo.pop(key, None)
+
+    return FeedbackService(
+        accounts=accounts_table(),
+        shared=_shared_store(),
+        course=refresh,
+        bundled=bundled,
+        state_store=_store,
+        can_edit=lambda email, name: _can_edit({"email": email}, name),
+        backend=(lambda: feedback_backend(llm)) if triage else None,
+        model=llm.model,
+        mailer=feedback_mailer() if triage else None,
+        admin_email=_admin_email(),
+        public_url=(env("PUBLIC_URL") or "").rstrip("/") or None,
+        invoke=None if triage else _invoke_triage,
+        changed=forget,
+    )
+
+
+def _user_or_reply(event: dict[str, Any], headers: dict[str, str], given: str, method: str):
+    """(who, None) for a signed-in request, else (None, the error reply)."""
+    who = _who(event, headers, given)
+    if who["user"] is None:
+        why = who.get("why")
+        if not why or why == "signed out":
+            return None, _reply(401, {"error": "sign in first"})
+        return None, _reply(403, {"error": why})
+    if who.get("via") == "cookie" and method != "GET" and not _same_origin(headers):
+        return None, _reply(403, {"error": "wrong origin"})
+    return who, None
+
+
+def _feedback_api(
+    method: str, path: str, event: dict[str, Any], headers: dict[str, str], given: str
+) -> dict[str, Any]:
+    """POST /feedback        {text, chip?, course?, lesson?, position?, page?}: send one
+                              (signed in, or with a course's private link for that course)
+    GET  /feedback/<id>      the sender's own item: status and what was changed
+    """
+    from .feedback import FeedbackError
+
+    if accounts_table() is None:
+        return _reply(404, {"error": "feedback isn't set up here"})
+    m = _FEEDBACK.match(path)
+    if not m:
+        return _reply(404, {"error": "not found"})
+    feedback_id = m.group(1)
+    svc = feedback_service()
+    if method == "POST" and feedback_id is None:
+        try:
+            body = _json_body(event)
+        except ValueError:
+            return _reply(400, {"error": "expected JSON"})
+        who = _who(event, headers, given)
+        user, link_course = who["user"], None
+        if user is None and isinstance(body, dict) and body.get("course") and given:
+            from .cloud import _store
+            from .config import ConfigError
+            from .listened import read_token, token_ok
+
+            name = str(body["course"])
+            try:
+                cfg = course_cfg(name)
+                store = _store(cfg)
+                if token_ok(
+                    _memoized(f"token:{cfg.storage.url}:{name}", lambda: read_token(cfg, store)),
+                    given,
+                ):
+                    link_course = name
+            except ConfigError:
+                pass
+        if user is None and link_course is None:
+            return _reply(401, {"error": "sign in first"})
+        if who.get("via") == "cookie" and not _same_origin(headers):
+            return _reply(403, {"error": "wrong origin"})
+        try:
+            item = svc.capture(
+                user,
+                body,
+                link_course=link_course,
+                agent=headers.get("user-agent", ""),
+                app_version=shell_version(),
+            )
+        except FeedbackError as e:
+            return _reply(e.status, e.body)
+        return _reply(200, svc.learner_view(item))
+    if method == "GET" and feedback_id:
+        who, error = _user_or_reply(event, headers, given, method)
+        if error:
+            return error
+        item = svc.accounts.feedback(feedback_id)
+        if item is None or item.get("email") != who["user"]["email"]:
+            return _reply(404, {"error": "no such feedback"})
+        return _reply(200, svc.learner_view(item))
+    return _reply(405, {"error": "method not allowed"})
+
+
+def _admin_api(
+    method: str, path: str, event: dict[str, Any], headers: dict[str, str], given: str
+) -> dict[str, Any]:
+    """Alex's view of feedback (admin only):
+    GET  /admin/api/feedback                 {items, stats, outbox}
+    GET  /admin/api/feedback/<id>            one item
+    POST /admin/api/feedback/<id>/approve    {proposal}
+    POST /admin/api/feedback/<id>/reject     {proposal, note?}
+    POST /admin/api/feedback/<id>/edit       {proposal, fields: {summary, details, kind, changes}}
+    POST /admin/api/feedback/<id>/undo       {proposal?, force?}
+    """
+    from .feedback import FeedbackError
+
+    who, error = _user_or_reply(event, headers, given, method)
+    if error:
+        return error
+    user = who["user"]
+    if not _is_admin(user):
+        return _reply(403, {"error": "only the admin can see feedback"})
+    if accounts_table() is None:
+        return _reply(404, {"error": "feedback isn't set up here"})
+    m = _ADMIN_API.match(path)
+    if not m:
+        return _reply(404, {"error": "not found"})
+    feedback_id, action = m.groups()
+    svc = feedback_service()
+    try:
+        if action is None:
+            if method != "GET":
+                return _reply(405, {"error": "method not allowed"})
+            if feedback_id:
+                return _reply(200, {"item": svc._load(feedback_id)})
+            return _reply(
+                200,
+                {
+                    "items": svc.accounts.feedback_items(),
+                    "stats": svc.stats(),
+                    "outbox": svc.accounts.outbox(),
+                },
+            )
+        if method != "POST":
+            return _reply(405, {"error": "method not allowed"})
+        try:
+            body = _json_body(event)
+            if not isinstance(body, dict):
+                raise ValueError
+        except ValueError:
+            return _reply(400, {"error": "expected a JSON object"})
+        by = user["email"]
+        n = body.get("proposal")
+        if action == "approve":
+            item = svc.approve(feedback_id, n, by)
+        elif action == "reject":
+            item = svc.reject(feedback_id, n, by, str(body.get("note") or ""))
+        elif action == "edit":
+            item = svc.edit(feedback_id, n, by, body.get("fields") or {})
+        else:
+            item = svc.undo(feedback_id, by, n, force=bool(body.get("force")))
+    except FeedbackError as e:
+        return _reply(e.status, e.body)
+    except ValueError as e:
+        return _reply(400, {"error": str(e)})
+    log.info("feedback %s: %s by %s", feedback_id, action, user["email"])
+    return _reply(200, {"item": item})
+
+
+def _feedback_notes(name: str) -> list[dict[str, Any]]:
+    """The course page's notes about settings feedback changed (feedback.py)."""
+    try:
+        store = _shared_store()
+        if store is None:
+            return []
+
+        def read() -> list[dict[str, Any]]:
+            from .feedback import FeedbackService
+
+            svc = FeedbackService(None, store, None, None, None, None)  # type: ignore[arg-type]
+            return [{"id": n["id"], "at": n["at"], "text": n["text"]} for n in svc.notes(name)]
+
+        return _memoized(f"feedback-notes:{name}", read)
+    except Exception:
+        log.exception("reading %s's feedback notes failed", name)
+        return []
+
+
+def feedback_triage(event: dict[str, Any] | None = None, context: Any = None) -> dict[str, Any]:
+    """The FeedbackTriage Lambda: {"id": ...} from the Web Lambda for a new item, or {}
+    from the schedule (every item still to triage or email)."""
+    _setup()
+    event = event or {}
+    svc = feedback_service(triage=True)
+    ids = [event["id"]] if event.get("id") else svc.pending()
+    done: dict[str, Any] = {}
+    for feedback_id in ids:
+        try:
+            item = svc.process(feedback_id)
+            done[feedback_id] = item["status"] if item else "missing"
+        except Exception as e:
+            log.exception("feedback %s failed", feedback_id)
+            done[feedback_id] = f"error: {type(e).__name__}"
+    return done
+
+
 def _via_cdn(headers: dict[str, str]) -> bool:
     import hmac
 
@@ -1004,6 +1286,12 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         )
     if path.rstrip("/") == "/intake" or path.startswith("/intake/"):
         return _intake_api(method, path, event, headers, given)
+    if path.rstrip("/") == "/feedback" or path.startswith("/feedback/"):
+        return _feedback_api(method, path, event, headers, given)
+    if method == "GET" and _ADMIN_PAGE.match(path):
+        return _page(headers)  # admin.js asks /admin/api/feedback, which checks the admin
+    if path.startswith("/admin/api/"):
+        return _admin_api(method, path, event, headers, given)
     if path.rstrip("/") in ("/me", "/courses"):
         who = _who(event, headers, given)
         user = who["user"]
@@ -1033,6 +1321,7 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
             "courses": courses,
             "can_create": bool(user.get("can_create")),
             "via": who.get("via"),
+            "admin": _is_admin(user),
         }
         if user.get("can_create"):
             try:
@@ -1085,6 +1374,7 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         if status.get("status") == CAPPED:
             body["notice"] = CAPPED_NOTE
         body["can_edit"] = _can_edit(user, name) if user else False
+        body["feedback_notes"] = _feedback_notes(name)
         return _api_get(headers, body)
     if method == "POST" and action == "heard":
         try:

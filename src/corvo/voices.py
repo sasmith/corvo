@@ -85,7 +85,12 @@ def cast_for(
         return {role: VoiceRef(provider=name, voice=voices[role]) for role in _roles(script)}
 
     usable = available if available is not None else pool_providers(cfg)[0]
-    narrator = next((n for n in cfg.narrators if n.split(":")[0] in usable), None)
+    excluded = set(cfg.exclude_voices)
+    narrators = [n for n in cfg.narrators if n.split(":")[0] in usable]
+    # An excluded narrator is skipped unless it's the only one left.
+    narrator = next(
+        (n for n in narrators if n not in excluded), narrators[0] if narrators else None
+    )
     if narrator is None:
         raise TTSError(f"No narrator available from {cfg.narrators}")
     prov, voice = narrator.split(":", 1)
@@ -102,6 +107,11 @@ def cast_for(
             if v.provider in usable and v.lang == script.lang and v.gender == gender
             and v not in taken
         ]  # fmt: skip
+        if excluded:
+            # The course's excluded voices (feedback, settings) are left out, unless that
+            # would leave the role with no voice at all.
+            kept = [v for v in options if f"{v.provider}:{v.voice}" not in excluded]
+            options = kept or options
         if not options:
             raise TTSError(
                 f"No available {gender} {script.lang} voice in the pool for {role} "

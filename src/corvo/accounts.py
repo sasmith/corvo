@@ -713,6 +713,103 @@ class Accounts:
     def unsuppress(self, email: str) -> None:
         self.table.delete_item(Key={"pk": f"SUPPRESS#{normalize_email(email)}", "sk": "SUPPRESS"})
 
+    # -- feedback (feedback.py) -------------------------------------------------------------
+    #
+    # FEEDBACK#<id> / FEEDBACK: one learner's message and everything decided about it.
+    # Never deleted (no method here deletes one). FBSTAT#<key> / FBSTAT: how often
+    # feedback auto-applied a setting key. OUTBOX#<id> / OUTBOX: an approved content,
+    # bug or feature proposal waiting to become a Kanban card (Alex's Mac polls them).
+
+    def put_feedback(self, item: dict[str, Any]) -> None:
+        self.table.put_item(
+            Item=_dyn({**item, "pk": f"FEEDBACK#{item['id']}", "sk": "FEEDBACK"}),
+            ConditionExpression="attribute_not_exists(pk)",
+        )
+
+    def feedback(self, feedback_id: str) -> dict[str, Any] | None:
+        return self._get(f"FEEDBACK#{feedback_id}", "FEEDBACK")
+
+    def feedback_items(self) -> list[dict[str, Any]]:
+        """Every feedback item, newest first."""
+        return sorted(self._scan("FEEDBACK#"), key=lambda i: i["created"], reverse=True)
+
+    def update_feedback(
+        self, feedback_id: str, *, expect: dict[str, Any] | None = None, **fields: Any
+    ) -> bool:
+        """Set fields on an item that exists. `expect`: {field: value} it must have now
+        (False if it doesn't: someone else changed it)."""
+        names = {f"#{k}": k for k in fields}
+        values = {f":{k}": _dyn(v) for k, v in fields.items()}
+        cond = ["attribute_exists(pk)"]
+        for k, v in (expect or {}).items():
+            names[f"#e_{k}"] = k
+            values[f":e_{k}"] = _dyn(v)
+            cond.append(f"#e_{k} = :e_{k}")
+        try:
+            self.table.update_item(
+                Key={"pk": f"FEEDBACK#{feedback_id}", "sk": "FEEDBACK"},
+                UpdateExpression="SET " + ", ".join(f"#{k} = :{k}" for k in fields),
+                ConditionExpression=" AND ".join(cond),
+                ExpressionAttributeNames=names,
+                ExpressionAttributeValues=values,
+            )
+        except Exception as e:
+            if self._failed(e):
+                return False
+            raise
+        return True
+
+    def count_applied(self, key: str, email: str, course: str, direction: str, n: int = 1) -> None:
+        """One auto-apply (n=1) or undo (n=-1) of a setting key, for `corvo feedback stats`."""
+        field = "applied" if n > 0 else "undone"
+        expr = f"ADD {field} :one, learners :e, courses :c"
+        values: dict[str, Any] = {":one": 1, ":e": {email or "?"}, ":c": {course or "?"}}
+        if direction and n > 0:
+            expr += ", #d :one"
+        self.table.update_item(
+            Key={"pk": f"FBSTAT#{key}", "sk": "FBSTAT"},
+            UpdateExpression=expr + " SET #k = :k",
+            ExpressionAttributeNames={
+                "#k": "key",
+                **({"#d": direction} if direction and n > 0 else {}),
+            },
+            ExpressionAttributeValues={**values, ":k": key},
+        )
+
+    def feedback_stats(self) -> list[dict[str, Any]]:
+        return sorted(self._scan("FBSTAT#"), key=lambda i: -int(i.get("applied", 0)))
+
+    def put_outbox(self, entry: dict[str, Any]) -> bool:
+        """Queue an approved proposal (once: False if it's already there)."""
+        try:
+            self.table.put_item(
+                Item=_dyn({**entry, "pk": f"OUTBOX#{entry['id']}", "sk": "OUTBOX"}),
+                ConditionExpression="attribute_not_exists(pk)",
+            )
+        except Exception as e:
+            if self._failed(e):
+                return False
+            raise
+        return True
+
+    def outbox(self) -> list[dict[str, Any]]:
+        return sorted(self._scan("OUTBOX#"), key=lambda i: i["created"])
+
+    def update_outbox(self, entry_id: str, **fields: Any) -> bool:
+        try:
+            self.table.update_item(
+                Key={"pk": f"OUTBOX#{entry_id}", "sk": "OUTBOX"},
+                UpdateExpression="SET " + ", ".join(f"#{k} = :{k}" for k in fields),
+                ConditionExpression="attribute_exists(pk)",
+                ExpressionAttributeNames={f"#{k}": k for k in fields},
+                ExpressionAttributeValues={f":{k}": _dyn(v) for k, v in fields.items()},
+            )
+        except Exception as e:
+            if self._failed(e):
+                return False
+            raise
+        return True
+
 
 def invite_usable(item: dict[str, Any], now: int) -> bool:
     return not item.get("revoked") and item["used"] < item["uses"] and item["expires"] > now

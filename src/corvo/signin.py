@@ -215,6 +215,30 @@ class Mailer:
             kwargs["ConfigurationSetName"] = self.configuration_set
         self.ses().send_email(**kwargs)
 
+    def send_feedback(
+        self, to: str, subject: str, text: str, html: str, reply_to: str | None = None
+    ) -> str:
+        """A feedback item to Alex (feedback.render_email), from `sender`; Reply goes to
+        the learner."""
+        kwargs: dict[str, Any] = {
+            "FromEmailAddress": f"Corvo feedback <{self.sender}>",
+            "Destination": {"ToAddresses": [to]},
+            "Content": {
+                "Simple": {
+                    "Subject": {"Data": subject[:200], "Charset": "UTF-8"},
+                    "Body": {
+                        "Text": {"Data": text, "Charset": "UTF-8"},
+                        "Html": {"Data": html, "Charset": "UTF-8"},
+                    },
+                }
+            },
+        }
+        if reply_to:
+            kwargs["ReplyToAddresses"] = [reply_to]
+        if self.configuration_set:
+            kwargs["ConfigurationSetName"] = self.configuration_set
+        return self.ses().send_email(**kwargs).get("MessageId", "")
+
 
 def sign_in_message(site: str, link: str, code: str) -> tuple[str, str, str]:
     from html import escape

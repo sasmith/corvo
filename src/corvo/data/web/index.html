@@ -274,6 +274,74 @@
                          color: var(--on-accent); margin-top: 16px; }
   #intake button.start:disabled { opacity: .6; }
   #intake .center { text-align: center; }
+
+  /* lesson rows: play in the app, and 💬 feedback on the lesson */
+  .row-actions { display: flex; gap: 2px; align-items: center; flex: none; }
+  .row-actions .icon { width: 40px; height: 40px; color: var(--muted); }
+  #list > li.playing { border-color: var(--accent); }
+  #fb-notes { margin: 8px 0 0; display: grid; gap: 8px; }
+  #fb-notes p { margin: 0; padding: 12px 40px 12px 16px; border-radius: var(--radius); position: relative;
+                background: var(--soft); border: 1px solid var(--line); font-size: 15px; }
+  #fb-notes button { position: absolute; right: 4px; top: 4px; width: 36px; height: 36px; border: 0;
+                     background: none; color: var(--muted); font-size: 20px; }
+  #player { position: sticky; bottom: 0; z-index: 10; background: var(--card);
+            border-top: 1px solid var(--line); box-shadow: var(--shadow);
+            padding: 8px var(--gutter-r) calc(8px + env(safe-area-inset-bottom)) var(--gutter-l); }
+  #player .player-in { max-width: var(--col); margin: 0 auto; }
+  #player .player-title { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden;
+                          text-overflow: ellipsis; }
+  #player audio { width: 100%; margin: 4px 0; }
+  .player-row { display: flex; justify-content: space-between; }
+  .small-link { background: none; border: 0; color: var(--accent); font-size: 15px; padding: 8px 4px;
+                min-height: 40px; }
+  dialog#feedback { width: min(560px, calc(100vw - 24px)); border: 1px solid var(--line);
+                    border-radius: var(--radius); background: var(--card); color: var(--ink);
+                    padding: 0; box-shadow: var(--shadow); }
+  dialog#feedback::backdrop { background: rgba(0, 0, 0, .35); }
+  dialog#feedback form { margin: 0; border: 0; }
+  dialog#feedback h2 { font-size: 20px; margin: 0 0 4px; }
+  dialog#feedback textarea { width: 100%; font: inherit; font-size: 17px; padding: 10px 12px;
+                             border-radius: 10px; border: 1px solid var(--line); background: var(--bg);
+                             color: var(--ink); resize: vertical; margin-top: 8px; }
+  .fb-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+  .fb-chips button { border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+                     border-radius: 999px; padding: 6px 12px; font-size: 15px; min-height: 36px; }
+  .fb-chips button[aria-checked="true"] { background: var(--accent); border-color: var(--accent);
+                                          color: var(--on-accent); }
+  .fb-pos { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .fb-pos label { margin: 0; font-weight: 400; }
+  .fb-pos input { width: 96px !important; font-size: 17px !important; padding: 6px 10px !important; }
+  .fb-pos .hint { margin: 0; }
+  .fb-result { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--soft);
+               font-size: 15px; }
+  .fb-buttons { display: flex; gap: 8px; }
+  .fb-buttons button { flex: 1; }
+  .fb-buttons button.secondary { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
+  .sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* Alex's feedback inbox (admin.js) */
+  #admin .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  #admin .filters button { border: 1px solid var(--line); background: var(--card); color: var(--ink);
+                           border-radius: 999px; padding: 6px 12px; font-size: 15px; }
+  #admin .filters button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #admin .fb { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+               padding: 12px 16px; margin: 8px 0; }
+  #admin .fb.focus { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+  #admin .fb .head { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  #admin .fb .status { font-weight: 600; color: var(--accent); }
+  #admin .fb .text { margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #admin .fb .seg, #admin .fb .sum { font-size: 15px; color: var(--muted); margin: 4px 0; }
+  #admin .prop { border-top: 1px solid var(--line); padding: 8px 0; font-size: 15px; }
+  #admin .prop .k { font-weight: 600; }
+  #admin .prop ul { margin: 4px 0; padding-left: 20px; }
+  #admin .prop .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  #admin .prop .btns button { border: 1px solid var(--accent); background: none; color: var(--accent);
+                              border-radius: 8px; padding: 4px 12px; font-size: 15px; }
+  #admin .prop textarea { width: 100%; font: 13px/1.4 ui-monospace, monospace; min-height: 120px;
+                          background: var(--bg); color: var(--ink); border: 1px solid var(--line);
+                          border-radius: 8px; padding: 8px; }
+  #admin table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  #admin td { border-top: 1px solid var(--line); padding: 4px; vertical-align: top; }
 </style>
 </head>
 <body>
@@ -282,12 +350,15 @@
   <a id="back" class="back" href="/" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span class="label">Courses</span></a>
   <h1 id="title">Corvo</h1>
   <div class="actions">
+    <button id="feedback-course" class="icon" type="button" hidden aria-label="Feedback on this course" title="Feedback on this course"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
     <a id="settings-link" class="icon" href="#" hidden aria-label="Course settings" title="Course settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
     <details id="menu" class="menu" hidden>
       <summary class="icon" aria-label="More" title="More"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg></summary>
       <div class="menu-pop" role="menu">
         <p class="who" id="menu-who" hidden></p>
         <button id="refresh" type="button" role="menuitem" hidden>Refresh</button>
+        <button id="feedback-open" type="button" role="menuitem" hidden>Send feedback</button>
+        <button id="admin-link" type="button" role="menuitem" hidden>Feedback inbox</button>
         <button id="signout" type="button" role="menuitem" hidden>Sign out</button>
       </div>
     </details>
@@ -295,6 +366,7 @@
 </header>
 <p id="note"></p>
 <p id="notice" hidden></p>
+<div id="fb-notes" hidden></div>
 <form id="email-form" hidden>
   <label for="email">Your email</label>
   <input id="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" required>
@@ -332,7 +404,40 @@
 </section>
 <ul id="list"></ul>
 <section id="intake" hidden></section>
+<section id="admin" hidden></section>
 </div>
+<!-- The in-app player: a lesson's episode, so feedback can say where in it. -->
+<div id="player" hidden>
+  <div class="player-in">
+    <div class="player-title" id="player-title"></div>
+    <audio id="player-audio" controls preload="none"></audio>
+    <div class="player-row">
+      <button id="player-feedback" type="button" class="small-link">💬 Feedback here</button>
+      <button id="player-close" type="button" class="small-link">Close</button>
+    </div>
+  </div>
+</div>
+<dialog id="feedback">
+  <form id="feedback-form" method="dialog">
+    <h2 id="fb-title">Send feedback</h2>
+    <p class="hint">Alex reads every message. Settings like speed or English help may
+      change by themselves from your next lesson; you'll see it here.</p>
+    <div class="fb-chips" id="fb-chips" role="radiogroup" aria-label="What it's about"></div>
+    <label for="fb-text" class="sr">Your feedback</label>
+    <textarea id="fb-text" rows="4" maxlength="2000" required
+              placeholder="What's on your mind? (The keyboard's 🎤 works too.)"></textarea>
+    <div id="fb-pos-row" class="fb-pos" hidden>
+      <label for="fb-pos">At about</label>
+      <input id="fb-pos" type="text" inputmode="numeric" placeholder="4:30" maxlength="8">
+      <span class="hint">in the lesson (optional)</span>
+    </div>
+    <p id="fb-result" class="fb-result" hidden></p>
+    <div class="fb-buttons">
+      <button type="button" id="fb-cancel" class="secondary">Cancel</button>
+      <button type="submit" id="fb-send">Send</button>
+    </div>
+  </form>
+</dialog>
 <section id="review" hidden>
   <div id="rv-top">
     <button id="rv-done" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Done</button>
@@ -345,6 +450,7 @@
 <script>const AUTH = /*AUTH*/null;  // {signin, turnstile}, filled in by the server</script>
 <script src="/app.js" defer></script>
 <script src="/intake.js" defer></script>
+<script src="/admin.js" defer></script>
 <script src="/ts-fsrs.js" defer></script>
 <script src="/review.js" defer></script>
 </body>

@@ -47,9 +47,56 @@ log = logging.getLogger("corvo")
 
 OVERLAY_FILE = "settings.json"
 PENDING_FILE = "settings-pending.json"
-SECTIONS = ("lesson", "schedule", "review")
+SECTIONS = ("lesson", "schedule", "review", "tts")
 MAX_TOPICS = 8
 NOTE = "Saved. The changes apply from your next lesson; lessons already made stay as they are."
+
+# Speech speed bounds (the settings page's choices, and what feedback may set).
+BUILDUP_RATE = (0.7, 1.0)  # [lesson] buildup_rate: the line-by-line part (0.9 default)
+MAX_TEMPO = (1.0, 1.15)  # [lesson] max_tempo: the final listen's speed-up (1.0 = none)
+MAX_EXCLUDED = 12
+
+# The deployed pool's ElevenLabs voices (infra/corvo.cloud.toml) by id, for people.
+ELEVENLABS_NAMES = {
+    "CwhRBWXzGAHq8TQ4Fs17": "Roger",
+    "EXAVITQu4vr4xnSDxMaL": "Sarah",
+    "IKne3meq5aSn9XLyUdCD": "Charlie",
+    "XrExE9yKIg1WjnnlVkGX": "Matilda",
+    "bIHbv24MWmeRgasZH58o": "Will",
+    "cjVigY5qzO86Huf0OWal": "Eric",
+}
+
+
+class SpeechSettings(BaseModel):
+    """How fast the voices speak: the build-up and the final 'Listen again'."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    buildup_rate: float = Field(
+        ge=BUILDUP_RATE[0], le=BUILDUP_RATE[1], description="Line-by-line speed (0.9 default)."
+    )
+    max_tempo: float = Field(
+        ge=MAX_TEMPO[0], le=MAX_TEMPO[1], description="Final listen speed-up cap (1.0 = none)."
+    )
+
+
+class VoiceSettings(BaseModel):
+    """Voices this course never casts ('provider:voice')."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    exclude: list[str] = Field(default_factory=list, max_length=MAX_EXCLUDED)
+
+    @field_validator("exclude")
+    @classmethod
+    def _refs(cls, refs: list[str]) -> list[str]:
+        import re
+
+        out = list(dict.fromkeys(r.strip() for r in refs if r.strip()))
+        bad = [r for r in out if not re.fullmatch(r"[a-z]{2,16}:[A-Za-z0-9_.-]{1,64}", r)]
+        if bad:
+            raise ValueError(f"not provider:voice: {bad}")
+        return out
 
 
 class CourseSettings(BaseModel):
@@ -60,6 +107,8 @@ class CourseSettings(BaseModel):
     lesson: LessonSettings
     schedule: ScheduleSettings
     review: ReviewSettings
+    speech: SpeechSettings | None = Field(None, description="Speech speed; None: unchanged.")
+    voices: VoiceSettings | None = Field(None, description="Excluded voices; None: unchanged.")
     start: str | None = Field(None, description="Syllabus id lessons go on from.")
     topics: list[str] | None = Field(None, description="Situations wanted, first first.")
 
@@ -79,9 +128,13 @@ class CourseSettings(BaseModel):
 def toml_values(s: CourseSettings | dict[str, Any]) -> dict[str, dict[str, Any]]:
     """The course.toml keys a save sets, by section."""
     data = s.model_dump() if isinstance(s, BaseModel) else s
-    out = {k: dict(data[k]) for k in SECTIONS if k in data}
+    out = {k: dict(data[k]) for k in ("lesson", "schedule", "review") if data.get(k)}
     if out.get("schedule", {}).get("pacing") == "heard":
         out["schedule"].pop("lessons_per_week", None)  # only used by time pacing
+    if data.get("speech"):
+        out.setdefault("lesson", {}).update(data["speech"])
+    if data.get("voices") is not None:
+        out["tts"] = {"exclude_voices": list(data["voices"]["exclude"])}
     return out
 
 
@@ -179,9 +232,15 @@ def view(
                 "new_per_day": cfg.review.new_per_day,
                 "new_cards_from": cfg.review.new_cards_from,
             },
+            "speech": {
+                "buildup_rate": cfg.lesson.buildup_rate,
+                "max_tempo": cfg.lesson.max_tempo,
+            },
+            "voices": {"exclude": list(cfg.tts.exclude_voices)},
             "start": start,
             "topics": topics,
         },
+        "voice_pool": pool_voices(cfg),
         "known": sorted(known, key=_order(cfg.lang)),
         "taught": sorted(st["taught"], key=_order(cfg.lang)),
         "lessons": st["lessons"],
@@ -193,6 +252,38 @@ def view(
 def _order(lang: str):
     order = {p.id: n for n, p in enumerate(load_syllabus(lang).points)}
     return lambda pid: order.get(pid, len(order))
+
+
+def pool_voices(cfg: Config) -> list[dict[str, Any]]:
+    """The course language's pool voices ({ref, name, gender, excluded}), for the page."""
+    if cfg.tts.provider != "pool":
+        return []
+    out = []
+    for v in cfg.tts.pool_voices():
+        if v.lang != cfg.lang:
+            continue
+        ref = f"{v.provider}:{v.voice}"
+        out.append(
+            {
+                "ref": ref,
+                "name": voice_name(ref),
+                "gender": v.gender,
+                "excluded": ref in cfg.tts.exclude_voices,
+            }
+        )
+    return out
+
+
+def voice_name(ref: str) -> str:
+    """A voice's name for people: 'azure:es-MX-DaliaNeural' -> 'Dalia (azure)'."""
+    import re
+
+    provider, _, voice = ref.partition(":")
+    name = ELEVENLABS_NAMES.get(voice, voice)
+    m = re.fullmatch(r"[a-z]{2}-[A-Z]{2}-(\w+?)(?:Multilingual)?Neural", name)
+    if m:
+        name = m.group(1)
+    return f"{name} ({provider})"
 
 
 # -- saving ------------------------------------------------------------------------------
@@ -224,6 +315,11 @@ def save(
     """Write the save (see the module doc). `bundled_text`: the image's course.toml for
     a deployed course (its keys go to the overlay); None for an app-made course."""
     values = toml_values(s)
+    if s.voices is not None:
+        pool = {v["ref"] for v in pool_voices(cfg)}
+        unknown = [r for r in s.voices.exclude if r not in pool and r not in cfg.tts.exclude_voices]
+        if unknown:
+            raise ValueError(f"not voices of this course's pool: {unknown}")
     if bundled_text is None:
         key = cfg.storage_key(COURSE_FILE)
         old = shared.get(key)
@@ -232,9 +328,21 @@ def save(
         shared.put(key, with_values(old.decode("utf-8"), values).encode("utf-8"))
         where = key
     else:
-        with_values(bundled_text, values)  # it must still make a valid course
+        # Keys an earlier save set (the speech speed, excluded voices) stay unless this
+        # save sets them again.
         where = cfg.storage_key(OVERLAY_FILE)
-        shared.put(where, json.dumps(values, indent=1).encode())
+        raw = shared.get(where)
+        try:
+            earlier = json.loads(raw) if raw else {}
+        except ValueError:
+            earlier = {}
+        merged = {
+            section: {**(earlier.get(section) or {}), **values.get(section, {})}
+            for section in SECTIONS
+            if earlier.get(section) or values.get(section)
+        }
+        with_values(bundled_text, merged)  # it must still make a valid course
+        shared.put(where, json.dumps(merged, indent=1).encode())
     at = (now or datetime.now(UTC)).isoformat(timespec="seconds")
     if s.start is not None or s.topics is not None:
         key = cfg.storage_key(PENDING_FILE)

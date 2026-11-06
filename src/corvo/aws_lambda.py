@@ -1321,8 +1321,9 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
             "courses": courses,
             "can_create": bool(user.get("can_create")),
             "via": who.get("via"),
-            "admin": _is_admin(user),
         }
+        if _is_admin(user):
+            me["admin"] = True  # the page offers the feedback inbox
         if user.get("can_create"):
             try:
                 acc = accounts_table()

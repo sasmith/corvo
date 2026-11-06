@@ -184,6 +184,10 @@ class FakeVoices:
                 voice_id="noFrench", name="Pat", labels={"gender": "male"},
                 verified_languages=[{"language": "de"}],
             ),
+            ElevenLabsVoice(
+                voice_id="chen", name="Chen Mandarin", labels={"gender": "female",
+                "language": "zh"}, verified_languages=[{"language": "fr", "locale": "fr-FR"}],
+            ),
         ]  # fmt: skip
         self.heard: dict[str, dict] = {}
         self.fail_synth: set[str] = set()
@@ -196,7 +200,8 @@ class FakeVoices:
                 raise RuntimeError("voice not found")
             return _wav(), len(text)
 
-        def stt(wav):
+        def stt(wav, locale):
+            assert locale == "fr-FR"
             ref = self.synthesized[len(self._stt_seen)]
             self._stt_seen.append(ref)
             default = {"language": "fra", "probability": 0.99, "text": FR_DRAFT["test_sentence"]}
@@ -209,6 +214,7 @@ class FakeVoices:
             synth=synth,
             synth_aligned=lambda voice, lang, text, tag: (_wav(), [0.0] * len(text), len(text)),
             stt=stt,
+            preferred={"roger": {"stability": 0.3}},
         )
 
 
@@ -313,7 +319,7 @@ def run_all(env, request_id):
 # -- a Tier 1 build that passes -------------------------------------------------------------
 
 
-def test_french_passes_the_gates_and_is_beta_for_its_requester(langs, fake_lesson):
+def test_french_passes_the_gates_and_is_beta_for_its_requester(langs, fake_lesson, monkeypatch):
     from corvo.langs import pack
 
     req, acc, store = langs["req"], langs["acc"], langs["store"]
@@ -348,6 +354,7 @@ def test_french_passes_the_gates_and_is_beta_for_its_requester(langs, fake_lesso
         "elevenlabs:sarah",
         "elevenlabs:roger",
     ]  # fmt: skip  (plain voices first; no HD preview, no fr-CA Azure voice, no German Eleven)
+    assert fr.voices.pool[-1].settings == {"stability": 0.3}  # Roger keeps his settings
     assert fr.voices.defaults["azure"]["female_1"] == "fr-FR-DeniseNeural"
     homograph = {"male": "fr-FR-HenriNeural", "female": "fr-FR-DeniseNeural"}
     assert fr.voices.short_homograph == homograph
@@ -380,6 +387,16 @@ def test_french_passes_the_gates_and_is_beta_for_its_requester(langs, fake_lesso
     status, body, _ = req("GET", "/intake", bearer=langs["sam"])
     assert "fr" not in [lang["lang"] for lang in body["languages"]]
     assert req("POST", "/intake", {"lang": "fr"}, bearer=langs["sam"])[0] == 400
+    from corvo import aws_lambda
+    from tests.test_intake import ScriptedModel
+    from tests.test_intake_web import FakeClips
+
+    monkeypatch.setattr(aws_lambda, "intake_backend", lambda llm: ScriptedModel())
+    monkeypatch.setattr(aws_lambda, "intake_audio", lambda data, store, lang: FakeClips())
+    status, intake, _ = req("POST", "/intake", {"lang": "fr"}, bearer=langs["pat"])
+    assert status == 200, intake
+    assert intake["lang"] == "fr" and intake["language"] == "French (European)"
+    assert intake["messages"][0]["role"] == "agent"
 
     # The test lesson and the report are Pat's to fetch (and Alex's), not Sam's.
     status, data, _ = req("GET", f"/langs/request/{rid}/file/lesson.mp3", bearer=langs["pat"])

@@ -32,7 +32,7 @@ import logging
 import secrets
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
@@ -114,7 +114,9 @@ class Voices:
     synth: Callable[[str, str, str, str, str], tuple[bytes, int]]
     # Eleven only: (voice, lang, text, tag) -> (WAV, each character's start s, billed)
     synth_aligned: Callable[[str, str, str, str], tuple[bytes, list[float], int]]
-    stt: Callable[[bytes], dict[str, Any]]
+    stt: Callable[[bytes, str], dict[str, Any]]  # (WAV, locale) -> {language, probability, text}
+    # ElevenLabs voices the deployment already casts: voice id -> settings (stability)
+    preferred: dict[str, dict[str, float]] = field(default_factory=dict)
 
 
 def real_voices(shared: dict[str, Any]) -> Voices:
@@ -127,9 +129,14 @@ def real_voices(shared: dict[str, Any]) -> Voices:
 
     tts = TTSConfig.model_validate(shared.get("tts", {}))
     region = os.environ.get("AZURE_SPEECH_REGION", tts.azure_region)
+    preferred = {v.voice: dict(v.settings) for v in tts.extra_voices if v.provider == "elevenlabs"}
 
     def eleven(lang: str, tag: str) -> ElevenLabsProvider:
-        return ElevenLabsProvider(tts.elevenlabs_model, accent_tags={lang: tag} if tag else {})
+        return ElevenLabsProvider(
+            tts.elevenlabs_model,
+            accent_tags={lang: tag} if tag else {},
+            voice_settings={k: v for k, v in preferred.items() if v},
+        )
 
     def synth(provider: str, voice: str, lang: str, text: str, tag: str) -> tuple[bytes, int]:
         if provider == "azure":
@@ -151,7 +158,11 @@ def real_voices(shared: dict[str, Any]) -> Voices:
         eleven_list=elevenlabs_voices,
         synth=synth,
         synth_aligned=aligned,
-        stt=langgen.elevenlabs_stt,
+        # Azure, not ElevenLabs: the deployment's ElevenLabs key may not transcribe.
+        stt=lambda wav, locale: langgen.azure_stt(
+            wav, locale, region, _require_env("AZURE_SPEECH_KEY")
+        ),
+        preferred=preferred,
     )
 
 
@@ -577,7 +588,10 @@ class LanguageRequests:
             notes.append(f"Azure voices/list failed: {type(e).__name__}: {e}"[:200])
         try:
             candidates += langgen.pick_elevenlabs(
-                self.voices.eleven_list(c.code), c, langgen.MAX_PER_GENDER["elevenlabs"]
+                self.voices.eleven_list(c.code),
+                c,
+                langgen.MAX_PER_GENDER["elevenlabs"],
+                self.voices.preferred,
             )
         except Exception as e:
             notes.append(f"ElevenLabs voices failed: {type(e).__name__}: {e}"[:200])
@@ -591,6 +605,7 @@ class LanguageRequests:
                 "gender": cand.gender,
                 "locale": cand.accent,
                 "name": cand.name,
+                "settings": cand.settings,
                 "ref": cand.ref,
             }
             try:
@@ -625,7 +640,7 @@ class LanguageRequests:
                 continue
             wav = self.store.get(key(item["id"], "voices", f"{r['n']}.wav")) or b""
             try:
-                heard = self.voices.stt(wav)
+                heard = self.voices.stt(wav, c.locale)
                 costs.stt_seconds += langgen.wav_seconds(wav)
                 ok, why = langgen.judge_listen(heard, sentence, c)
                 r["stt"] = {**heard, "ok": ok, "why": why}
@@ -856,6 +871,8 @@ def with_voices(pack: dict[str, Any], kept: list[dict[str, Any]]) -> dict[str, A
         v = {"provider": r["provider"], "voice": r["voice"], "gender": r["gender"]}
         if r.get("locale"):
             v["accent"] = r["locale"]
+        if r.get("settings"):
+            v["settings"] = r["settings"]
         pool.append(v)
     azure = {g: [r["voice"] for r in kept if r["provider"] == "azure" and r["gender"] == g]
              for g in ("female", "male")}  # fmt: skip

@@ -194,17 +194,23 @@ byte-identical to before.
   shape and CEFR levels, validated by `Syllabus`, sent back with the errors up to twice),
   `voices` (Azure REST `voices/list` for the locale: up to 3 per gender, plain neural
   voices before Multilingual ones, no HD previews; the ElevenLabs account's voices
-  verified for the language, the dialect's locale first: up to 2 per gender, Eleven v4
-  turbo with the accent tag), `listen`, `lesson_generate`, `lesson_render`, `finish`. A
+  verified for the language, the deployment's own Eleven voices (with their settings)
+  first, then the dialect's locale, leaving out voices native to a third language: up to
+  2 per gender, Eleven v4 turbo with the accent tag), `listen`, `lesson_generate`,
+  `lesson_render`, `finish`. A
   stage starts only with enough of the invocation left (`STAGE_SECONDS`); otherwise the
   function invokes itself and carries on. A stage that raises is retried in a new
   invocation (3 times); the 10-minute feedback sweep restarts a build untouched for 20
   minutes, and gives up after 3 restarts.
 - **Gates** (all must pass): `schema` (pack and syllabus validate), `synthesizes` (every
-  candidate says the test sentence; failures are listed), `language` (ElevenLabs
-  speech-to-text, scribe_v1: the language heard must be the requested one at p ≥ 0.8 and
-  ≥ 60% of the sentence's words heard back; voices that fail are dropped, and the gate
-  needs a female and a male voice left), `accent` (where the dialect has an acoustic
+  candidate says the test sentence; failures are listed), `language` (speech-to-text with
+  language identification: Azure fast transcription choosing among the requested locale,
+  en-US, es-ES, fr-FR, it-IT, de-DE and pt-BR. The language heard must be the requested
+  one, with recognition confidence ≥ 0.6, and ≥ 60% of the sentence's words heard back.
+  Azure rather than ElevenLabs or Whisper: the deployment's ElevenLabs key has no
+  speech_to_text permission and there's no OpenAI key; `langgen.elevenlabs_stt` is there
+  if that changes. Voices that fail are dropped, and the gate needs a female and a male
+  voice left), `accent` (where the dialect has an acoustic
   check: `seseo` for Latin American Spanish, c/z hiss against s hiss on an aligned Eleven
   clip, ratio ≥ 0.5; the original measurement script didn't survive, so this is a
   re-implementation, unit-tested on synthetic signals only; European French, Italian and

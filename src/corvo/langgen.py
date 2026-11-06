@@ -50,7 +50,7 @@ EST_USD = 4.0  # what one build is assumed to cost when checking the cap beforeh
 MAX_BUILD_USD = 6.0  # a build that has spent this much stops (and goes to Alex)
 SYLLABUS_POINTS = 60
 MAX_DRAFT_TRIES = 3
-STT_MIN_PROBABILITY = 0.8
+STT_MIN_PROBABILITY = 0.6  # Azure's recognition confidence (~0.97 for a native voice)
 STT_MIN_WORDS = 0.6  # share of the sentence's words heard back
 MAX_PER_GENDER = {"azure": 3, "elevenlabs": 2}
 NARRATOR = "en-US-AndrewMultilingualNeural"
@@ -370,6 +370,7 @@ class Candidate:
     gender: str
     accent: str = ""
     name: str = ""  # a person's label (ElevenLabs "Roger")
+    settings: dict[str, float] = field(default_factory=dict)  # e.g. ElevenLabs stability
 
     @property
     def ref(self) -> str:
@@ -405,30 +406,95 @@ def pick_azure(voices: list[dict[str, Any]], locale: str, per_gender: int) -> li
     return out
 
 
-def pick_elevenlabs(voices: list[Any], c: Classification, per_gender: int) -> list[Candidate]:
-    """Account voices verified for the language (voices.elevenlabs_voices), the
-    dialect's locale first."""
+def pick_elevenlabs(
+    voices: list[Any],
+    c: Classification,
+    per_gender: int,
+    preferred: dict[str, dict[str, float]] | None = None,
+) -> list[Candidate]:
+    """Account voices verified for the language (voices.elevenlabs_voices): the ones the
+    deployment already casts (`preferred`: voice id -> its settings) first, then the
+    dialect's locale first. A voice native to a third language (labels.language neither
+    English nor this one, e.g. a Mandarin voice verified for French) is left out: it
+    would carry that accent."""
+    preferred = preferred or {}
     scored = []
     for v in voices:
         spoken = v.speaks(c.code)
-        gender = str((v.labels or {}).get("gender") or "").lower()
-        if spoken is None or gender not in ("female", "male"):
+        labels = v.labels or {}
+        gender = str(labels.get("gender") or "").lower()
+        native = str(labels.get("language") or "en").lower()
+        if spoken is None or gender not in ("female", "male") or native not in ("en", c.code):
             continue
         same_locale = (spoken.locale or "").lower() == c.locale.lower()
-        scored.append((not same_locale, v.name, gender, v.voice_id, spoken.locale or ""))
+        scored.append((v.voice_id not in preferred, not same_locale, v.name, gender, v.voice_id))
     scored.sort()
     out: list[Candidate] = []
     for gender in ("female", "male"):
-        same = [s for s in scored if s[2] == gender][:per_gender]
-        out += [Candidate("elevenlabs", s[3], gender, c.locale, s[1]) for s in same]
+        same = [s for s in scored if s[3] == gender][:per_gender]
+        out += [
+            Candidate("elevenlabs", s[4], gender, c.locale, s[2], dict(preferred.get(s[4], {})))
+            for s in same
+        ]
     return out
 
 
 # -- 4. listening: speech-to-text and accent checks ----------------------------------------
 
 
+def azure_stt(wav: bytes, locale: str, region: str, key: str) -> dict[str, Any]:
+    """Azure fast transcription with language identification among `locale` and a few
+    others (English and the big Latin-script languages): {language (the locale it
+    heard), probability (its recognition confidence), text}."""
+    import time as _time
+
+    import httpx
+
+    base = locale.split("-")[0]
+    others = [loc for loc in STT_LOCALES if loc.split("-")[0] != base]
+    definition = {"locales": [locale, *others], "profanityFilterMode": "None"}
+    for attempt in range(1, 6):  # 429: the resource's rate limit clears in seconds
+        r = httpx.post(
+            f"https://{region}.api.cognitive.microsoft.com/speechtotext/transcriptions:transcribe",
+            params={"api-version": "2024-11-15"},
+            headers={"Ocp-Apim-Subscription-Key": key},
+            files={"audio": ("clip.wav", wav, "audio/wav")},
+            data={"definition": json.dumps(definition)},
+            timeout=120,
+        )
+        if r.status_code != 429 or attempt == 5:
+            break
+        try:
+            wait = float(r.headers.get("Retry-After", ""))
+        except ValueError:
+            wait = 2.0**attempt
+        _time.sleep(min(max(wait, 1.0), 30.0))
+    if r.status_code != 200:
+        raise RuntimeError(f"Azure speech-to-text {r.status_code}: {r.text[:300]}")
+    data = r.json()
+    phrases = data.get("phrases") or []
+    seconds: dict[str, float] = {}
+    for p in phrases:
+        loc = str(p.get("locale") or "")
+        seconds[loc] = seconds.get(loc, 0.0) + float(p.get("durationMilliseconds") or 1)
+    heard = max(seconds, key=lambda k: seconds[k]) if seconds else ""
+    conf = [float(p.get("confidence") or 0) for p in phrases if p.get("locale") == heard]
+    text = " ".join(str(p.get("text") or "") for p in data.get("combinedPhrases") or [])
+    return {
+        "language": heard,
+        "probability": round(sum(conf) / len(conf), 3) if conf else 0.0,
+        "text": text,
+    }
+
+
+# Languages Azure's language identification chooses among, besides the requested one.
+STT_LOCALES = ("en-US", "es-ES", "fr-FR", "it-IT", "de-DE", "pt-BR")
+
+
 def elevenlabs_stt(audio: bytes, filename: str = "clip.wav") -> dict[str, Any]:
-    """ElevenLabs speech-to-text (scribe_v1): {language, probability, text}."""
+    """ElevenLabs speech-to-text (scribe_v1): {language, probability, text}. Not used by
+    default: the deployment's ElevenLabs key has no speech_to_text permission (checked
+    2026-11-06), so the gate uses azure_stt."""
     import httpx
 
     from .tts import ELEVENLABS_API, _require_env
@@ -570,7 +636,7 @@ class Costs:
     tts: dict[str, int] = field(default_factory=dict)  # provider -> characters billed
     stt_seconds: float = 0.0
 
-    STT_USD_PER_HOUR = 0.40  # ElevenLabs scribe
+    STT_USD_PER_HOUR = 1.0  # Azure speech-to-text, standard (errs high)
 
     def add_tts(self, chars: dict[str, int]) -> None:
         for p, n in chars.items():

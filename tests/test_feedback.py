@@ -540,6 +540,8 @@ def test_the_admin_page_and_api_are_admin_only(fbapp):
     status, out, _ = f["req"]("GET", "/admin/api/feedback", bearer=f["admin"])
     assert status == 200 and out["items"][0]["text"] == "hello"
     assert "stats" in out and "outbox" in out
+    assert f["req"]("GET", "/me", bearer=f["admin"])[1]["admin"] is True  # the ⋯ inbox link
+    assert "admin" not in f["req"]("GET", "/me", bearer=f["pat"])[1]
     # An account with the admin flag is the admin too; a learner reading another's item isn't.
     f["acc"].put_user("ops@example.com", [], admin=True)
     assert f["req"]("GET", "/admin/api/feedback", bearer=f["login"]("ops@example.com"))[0] == 200

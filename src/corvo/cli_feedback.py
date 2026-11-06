@@ -22,7 +22,7 @@ from typing import Annotated, Any, NoReturn
 import typer
 
 from .cli import ConfigOpt, app
-from .cli_accounts import TableOpt, _accounts, _when
+from .cli_accounts import CLOUD_SETTINGS, TableOpt, _accounts, _when
 
 feedback_app = typer.Typer(no_args_is_help=True, help="Learners' in-app feedback and decisions.")
 app.add_typer(feedback_app, name="feedback")
@@ -41,7 +41,12 @@ def _service(config: Path | None, table: str | None) -> Any:
 
     cfg, store, acc = _accounts(config, table)
     found = config or find_config()
-    base = shared_settings(found) if found else {}
+    # The courses as the Lambdas see them: the deployed shared settings (the voice pool,
+    # [llm]) when run from the repo, with this machine's storage.
+    base = shared_settings(CLOUD_SETTINGS) if CLOUD_SETTINGS.exists() else {}
+    if not base and found:
+        base = shared_settings(found)
+    base.setdefault("storage", cfg.storage.model_dump(mode="json", exclude_none=True))
     courses_dir = Path(base.get("courses_dir", "courses"))
 
     def bundled(name: str) -> str | None:

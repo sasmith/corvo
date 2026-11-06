@@ -641,11 +641,19 @@ def test_a_throwaway_copy_of_a_course_and_a_test_session(fbapp, tmp_path, monkey
     )
     here = tmp_path / "cli"
     here.mkdir()
-    monkeypatch.chdir(here)
     (here / "corvo.toml").write_text(
         f'[storage]\nurl = "s3://{BUCKET}/data"\nregion = "{REGION}"\n'
     )
-    run = CliRunner().invoke
+    lambda_dir = Path.cwd()  # the in-process Lambdas keep their course copies here
+
+    def run(*args, **kwargs):
+        # The CLI from its own directory, as on Alex's Mac (not the Lambdas' work dir).
+        monkeypatch.chdir(here)
+        try:
+            return CliRunner().invoke(*args, **kwargs)
+        finally:
+            monkeypatch.chdir(lambda_dir)
+
     tmp = "throwaway@example.com"
     out = run(cli, ["cloud", "copy-course", src, "f1-test", "--owner", tmp, "--table", TABLE])
     assert out.exit_code == 0, out.output
@@ -668,6 +676,24 @@ def test_a_throwaway_copy_of_a_course_and_a_test_session(fbapp, tmp_path, monkey
     assert signin_mod.from_bearer(KEY, token)
     lessons = f["req"]("GET", "/courses/f1-test/lessons", bearer=token)[1]
     assert [x["id"] for x in lessons["lessons"]] == ["es-0001"]
+
+    # The live check's steps, on the copy: "too fast" auto-applies, the real CLI (not
+    # patched) shows it and undoes it.
+    f["script"]["reply"] = reply(settings(("speech.buildup_rate", 0.8)))
+    out = send(f, {"course": "f1-test", "lesson": "es-0001", "text": "too fast", "position": 5},
+               bearer=token)  # fmt: skip
+    assert out[0] == 200, out
+    fid = out[1]["id"]
+    assert triage(f, fid) == {fid: fb.AUTO}
+    copied = lambda: tomllib.loads(f["store"].get("courses/f1-test/course.toml").decode())  # noqa: E731
+    assert copied()["lesson"]["buildup_rate"] == 0.8
+    shown = run(cli, ["feedback", "show", fid, "--table", TABLE])
+    assert shown.exit_code == 0 and "Line-by-line speed: 0.9 → 0.8" in shown.output, shown.output
+    assert run(cli, ["feedback", "list", "--table", TABLE]).output.count(fid) == 1
+    undone = run(cli, ["feedback", "undo", fid, "--table", TABLE])
+    assert undone.exit_code == 0, undone.output
+    assert copied()["lesson"]["buildup_rate"] == 0.9
+    assert "1 undone" in run(cli, ["feedback", "stats", "--table", TABLE]).output
 
     assert run(cli, ["cloud", "delete-course", "f1-test", "--yes", "--table", TABLE]).exit_code == 0
     assert run(cli, ["accounts", "remove", tmp, "--table", TABLE]).exit_code == 0

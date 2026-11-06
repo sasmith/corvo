@@ -11,14 +11,12 @@ from dataclasses import dataclass
 from typing import Literal
 
 from .langs import fold_accents, get_language
-from .langs.es import ARTICLES as ARTICLES_ES
-from .langs.es import FUNCTION_WORDS as FUNCTION_WORDS_ES
 from .schema import LessonScript, LessonSpec, SubstitutionDrill, TranslationDrill
 from .syllabus import load_syllabus
 
 Severity = Literal["error", "warning"]
 
-__all__ = ["ARTICLES_ES", "FUNCTION_WORDS_ES", "Issue", "validate_script"]
+__all__ = ["Issue", "validate_script"]
 
 
 @dataclass

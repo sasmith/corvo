@@ -1,14 +1,15 @@
 """Everything that depends on the target language, behind one interface.
 
-Each supported language is a `Language` subclass in its own module (es.py, zh.py),
-chosen by a lesson's `lang` code ("es", "zh", or a dialect such as "zh-CN"). It
-covers how text is split into words and joined back, punctuation, syllable counting
-and native speech rate, the words that can't be cut off in a build-up, function
-words assumed known, the noun drill (Spanish noun genders, Chinese measure words),
-the generator's prompt fragments, and default voices.
+A language is a pack (pack.py: data/langs/<code>.json, or storage's copy) plus the
+code hooks the pack names (hooks.py: tokenizer, script, romanizer, syllable
+counter, level scale). `get_language` turns a lesson's `lang` code ("es", "zh", or a
+dialect such as "zh-CN") into a `Language`: how text is split into words and joined
+back, punctuation, syllable counting and native speech rate, the words that can't be
+cut off in a build-up, function words assumed known, the noun drill (Spanish noun
+genders, Chinese measure words), the generator's prompt fragments, and default voices.
 
-Other codes get `Language`, the space-separated default (no syllable counting, no
-bound words), with the Spanish-style prompts the generator always used.
+A code without a pack gets default.json: space-separated words, no syllable counting,
+no bound words, and the Spanish-style prompts the generator always used.
 
 This package imports nothing else from corvo, so any module can use it.
 """
@@ -18,9 +19,12 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
-from functools import cache
 
-# Names used in narration ("Now say these in Spanish.") and deck names.
+from . import hooks
+from .pack import LanguagePack, default_pack, load_pack
+
+# Names used in narration ("Now say these in Spanish.") and deck names, for codes
+# without a pack (a pack has its own `name`).
 LANG_NAMES = {
     "es": "Spanish",
     "fr": "French",
@@ -53,130 +57,83 @@ class NounDrill:
     pdf_label: str  # caption under each drill in the PDF
 
 
-GENDER_DRILL = NounDrill(
-    mode="gender",
-    spec_field="gender_drills",
-    prompt_label="gender",
-    chapter="Noun genders",
-    signpost="Now swap in a new noun. Say the new sentence, with the right article, "
-    "before you hear it.",
-    pdf_label="Noun genders: give the article",
-)
-
-# Prompt pieces every language shares; see generate.system_prompt.
 _STRIP_LATIN = re.compile(r"[¿¡?!.,;:…\"“”«»()]")
 _SENTENCE_LATIN = re.compile(r"[^.?!…]+[.?!…]+|[^.?!…]+$")
 
 
 class Language:
-    """A language written with spaces between words (the default)."""
+    """A language from its pack. Its own methods are the "spaces" tokenizer and the
+    "latin" script; get_language adds the hooks a pack names in front."""
 
-    code = ""
-    default_dialect = ""
-    noun_drill: NounDrill = GENDER_DRILL
-    # Syllables per second of native read speech, and the default target for the
-    # final "Listen again" (None: no syllable counter, so no speed-up).
-    native_syllables_per_s: float | None = None
-    final_listen_syllables_per_s: float = 7.0
     has_pinyin = False
-    # Words that lean on the next word; a build-up fragment never starts right after one.
-    bound_words: frozenset[str] = frozenset()
-    # Words a build-up fragment never starts with (coordinating conjunctions, bare
-    # prepositions: "y dos grados", "de tú"), unless they open a `fixed_starts` phrase.
-    no_start_words: frozenset[str] = frozenset()
-    fixed_starts: frozenset[str] = frozenset()  # e.g. "por favor"
-    # A build-up step is skipped when the next one only adds one of these in front
-    # ("puedes hablarme de tú" before "Y puedes hablarme de tú.").
-    step_lead_words: frozenset[str] = frozenset()
-    # Number words, and the word joining tens and units ("treinta y dos"): a fragment
-    # never starts inside a number.
-    number_words: frozenset[str] = frozenset()
-    tens_words: frozenset[str] = frozenset()
-    number_joiner: str = ""
-    # Function words assumed known from lesson one (known-vocabulary check).
-    function_words: frozenset[str] = frozenset()
-    # Nouns with a surprising gender ("el mapa"), rotated through gender drills.
-    gender_cue_pool: tuple[str, ...] = ()
-    # Words spelled like English ones (accents folded), which a multilingual voice may
-    # read as English when said alone; and the (previous, next) text given as context to
-    # target-language clips of `short_clip_words` words or fewer so they're voiced in
-    # this language. Empty: no carrier.
-    english_homographs: frozenset[str] = frozenset()
-    short_clip_context: tuple[str, str] = ("", "")
-    short_clip_words = 2
-    # Azure voices ({"male": ..., "female": ...}) that say a short clip spelled like an
-    # English word (`is_short_homograph`) instead of the speaker's voice, with SSML
-    # xml:lang set to the voice's locale. [tts] short_homograph_voice overrides it.
-    short_homograph_voice: dict[str, str] = {}
-    # Characters that must not appear in English fields (read by the English narrator).
-    non_english_marks: frozenset[str] = frozenset("¿¡ñÑ")
-    # Default voices by provider (role -> voice) for single-provider mode; a provider
-    # missing here falls back to config.DEFAULT_VOICES.
-    default_voices: dict[str, dict[str, str]] = {}
-    # LessonSpec fields whose default differs for this language.
-    spec_defaults: dict[str, object] = {}
+    pdf_fonts: list[str] | None = None
+    pdf_target_fonts: list[str] | None = None
+    pdf_word_note = ""
 
-    # -- prompt fragments (generate.py) ------------------------------------------
-    prompt_new_words = (
-        "- The new words: only words the learner is meeting for the first time. Give the "
-        "dictionary lemma, and `form` when the dialog uses an inflected form "
-        '(lemma "costar", form "cuesta").\n'
-    )
-    prompt_text_extra = ""
-    prompt_drills = (
-        "- Substitution drills. Each has a short model sentence taken from or close to the "
-        "dialog, and cues in the target language. Every answer is a full sentence with "
-        "everything adjusted to agree (gender, number, articles, adjectives, verb forms). "
-        "Use a different model sentence for each drill. Two kinds:\n"
-        '  - mode "gender" (noun-gender practice): the model has one noun with an article or '
-        "determiner that shows gender. Each cue is a BARE singular noun with no article "
-        '("carro", never "el carro"); the answer puts it into the MODEL sentence with the '
-        "right article and agreement. Mix masculine and feminine about evenly. If the request "
-        "lists gender cues (nouns whose gender is easy to get wrong), use each of them as a "
-        "cue; otherwise don't reach for such exceptions. Cue nouns may be any common, concrete "
-        "nouns at the learner's level; they don't count toward the new-word budget.\n"
-        '  - mode "progressive": each cue changes ONE element of the PREVIOUS answer (the '
-        "first cue changes the model), so the sentence drifts step by step. Vary the part "
-        'of speech: a verb given as its infinitive (cue "querer" turns "Tengo una '
-        'bicicleta." into "Quiero una bicicleta."), a noun ("gato" -> "Quiero un gato."), a '
-        'determiner or quantifier ("algunos" -> "Quiero algunos gatos."), a subject '
-        'pronoun ("nosotros" -> "Queremos algunos gatos."), an adjective, a possessive, a '
-        "number. Every answer must be a natural sentence.\n"
-        "  - Subject pronouns, in every substitution drill: follow the model sentence. If the "
-        'model leaves the subject implicit ("Somos maestros."), no answer states a subject '
-        'pronoun; a pronoun cue changes only the verb ("ustedes" -> "Son maestros."). If the '
-        'model states its subject ("El señor es maestro."), every answer states one ("yo" -> '
-        '"Yo soy maestro."). Never mix the two styles within a drill; use both styles across '
-        "the lesson's drills.\n"
-    )
-    prompt_english_only = (
-        "- title, setting, translations, glosses, grammar_note and prompt_en are English "
-        "only: an English narrator voice reads them aloud. No ¿ ¡ ñ or target-language "
-        "words in them except unavoidable names.\n"
-    )
-    prompt_names = (
-        "- Speaker names in English text are pronounced natively automatically. If English "
-        "text uses any other target-language word (a place, a dish), list it in "
-        "`foreign_terms` exactly as written so it's pronounced natively too.\n"
-    )
-    # What the native-speaker review checks, after naturalness and grammar.
-    review_checks = (
-        "agreement errors in drill answers, translation accuracy, register consistency "
-        '(tú vs usted), and level-appropriateness. In "progressive" substitution drills '
-        "each cue changes the PREVIOUS answer (the first changes the model); check every "
-        'step. In "gender" drills check every article. Within each substitution drill, answers '
-        "must handle subject pronouns the same way as the model sentence: all implicit if the "
-        "model's subject is implicit, all stated if it is stated; flag a drill that mixes them as "
-        "an error. "
-    )
-
-    def __init__(self, code: str = "") -> None:
-        if code:
-            self.code = code
+    def __init__(self, code: str = "", pack: LanguagePack | None = None) -> None:
+        if pack is None:
+            pack = default_pack(code, LANG_NAMES.get(code, code))
+        self.pack = pack
+        self.code = code or pack.code
+        self.default_dialect = pack.dialect
+        self.noun_drill = NounDrill(**pack.noun_drill.model_dump())
+        # Syllables per second of native read speech, and the default target for the
+        # final "Listen again" (None: no syllable counter, so no speed-up).
+        self.native_syllables_per_s = pack.speech.native_syllables_per_s
+        self.final_listen_syllables_per_s = pack.speech.final_listen_syllables_per_s
+        b = pack.buildup
+        # Words that lean on the next word; a build-up fragment never starts right after one.
+        self.bound_words = pack.words(b.bound_words)
+        # Words a build-up fragment never starts with (coordinating conjunctions, bare
+        # prepositions: "y dos grados", "de tú"), unless they open a `fixed_starts` phrase.
+        self.no_start_words = pack.words(b.no_start_words)
+        self.fixed_starts = pack.words(b.fixed_starts)
+        # A build-up step is skipped when the next one only adds one of these in front
+        # ("puedes hablarme de tú" before "Y puedes hablarme de tú.").
+        self.step_lead_words = pack.words(b.step_lead_words)
+        # Number words, and the word joining tens and units ("treinta y dos"): a fragment
+        # never starts inside a number. Scripts without spaces: numeral characters.
+        self.number_words = pack.words(b.number_words)
+        self.tens_words = pack.words(b.tens_words)
+        self.number_joiner = b.number_joiner
+        self.numeral_chars = frozenset(b.numeral_chars)
+        # Function words assumed known from lesson one (known-vocabulary check).
+        self.function_words = frozenset(pack.function_words)
+        # Nouns with a surprising gender ("el mapa"), rotated through gender drills.
+        self.gender_cue_pool = tuple(pack.gender_cue_pool)
+        # Words spelled like English ones (accents folded), which a multilingual voice may
+        # read as English when said alone; and the (previous, next) text given as context
+        # to target-language clips of `short_clip_words` words or fewer so they're voiced
+        # in this language. Empty: no carrier.
+        self.english_homographs = frozenset(pack.short_clips.english_homographs)
+        self.short_clip_context = tuple(pack.short_clips.context)
+        self.short_clip_words = pack.short_clips.max_words
+        # Azure voices ({"male": ..., "female": ...}) that say a short clip spelled like an
+        # English word (`is_short_homograph`) instead of the speaker's voice, with SSML
+        # xml:lang set to the voice's locale. [tts] short_homograph_voice overrides it.
+        self.short_homograph_voice = dict(pack.voices.short_homograph)
+        # Characters that must not appear in English fields (read by the English narrator).
+        self.non_english_marks = frozenset(pack.non_english_marks)
+        # Default voices by provider (role -> voice) for single-provider mode; a provider
+        # missing here falls back to config.DEFAULT_VOICES.
+        self.default_voices = {p: dict(v) for p, v in pack.voices.defaults.items()}
+        # LessonSpec fields whose default differs for this language.
+        self.spec_defaults = dict(pack.spec_defaults)
+        # Prompt fragments (generate.py), and what the native-speaker review checks
+        # after naturalness and grammar.
+        p = pack.prompts
+        self.prompt_new_words = p.new_words
+        self.prompt_text_extra = p.text_extra
+        self.prompt_drills = p.drills
+        self.prompt_english_only = p.english_only
+        self.prompt_names = p.names
+        self.review_checks = p.review_checks
+        self._syllables = hooks.SYLLABLE_COUNTERS.get(pack.hooks.syllables or "")
+        self._level_scale = hooks.LEVEL_SCALES.get(pack.hooks.level_scale or "")
 
     @property
     def name(self) -> str:
-        return LANG_NAMES.get(self.code, self.code)
+        return self.pack.name or LANG_NAMES.get(self.code, self.code)
 
     # -- words -------------------------------------------------------------------
 
@@ -249,7 +206,14 @@ class Language:
     # -- build-up cut points -------------------------------------------------------
 
     def inside_number(self, words: list[str], i: int) -> bool:
-        """Whether a cut before words[i] splits a number ("treinta y | dos")."""
+        """Whether a cut before words[i] splits a number ("treinta y | dos"; or, with
+        numeral characters, "三十|二" as jieba may cut it)."""
+        if self.numeral_chars:
+            if i <= 0 or i >= len(words):
+                return False
+            prev, cur = self.strip_punct(words[i - 1]), self.strip_punct(words[i])
+            numeral = self.numeral_chars
+            return bool(prev and cur) and set(prev) <= numeral and set(cur) <= numeral
         if not self.number_words or i <= 0 or i >= len(words):
             return False
         norm = [self.normalize_token(w) for w in words]
@@ -303,7 +267,7 @@ class Language:
 
     def syllables(self, text: str) -> int | None:
         """Syllables in `text`, or None if this language has no counter."""
-        return None
+        return self._syllables(text) if self._syllables else None
 
     # -- checks ----------------------------------------------------------------------
 
@@ -316,7 +280,17 @@ class Language:
 
     def noun_cue_error(self, cue: str) -> tuple[str, str] | None:
         """(issue code, message) if a noun-drill cue isn't a bare noun, else None."""
-        return None
+        rule = self.pack.noun_cue
+        if rule is None:
+            return None
+        reject = self.pack.words(rule.reject)
+        if rule.leading == "word":
+            toks = self.tokens(cue)
+            bad = bool(toks) and toks[0] in reject
+        else:
+            bare = "".join(self.strip_punct(cue).split()).lower()
+            bad = bool(bare) and bare[0] in reject
+        return (rule.issue, rule.message.replace("{cue}", repr(cue))) if bad else None
 
     def script_issues(self, script) -> list[tuple[str, str, str]]:
         """Language-specific checks: (severity, code, message)."""
@@ -328,22 +302,45 @@ class Language:
 
     def vocabulary_note(self, band: str) -> str:
         """What vocabulary to assume beyond the known-words list, from a syllabus band."""
-        return ""
+        return self._level_scale(band) if self._level_scale else ""
 
     def course_toml_lesson(self) -> str:
         """[lesson] lines a new course in this language starts with."""
-        return ""
+        return self.pack.course_toml_lesson
+
+    def ruby(self, text: str, pinyin: str = "") -> list[tuple[str, str]]:
+        """(characters, reading) pieces for the PDF; only with a romanizer."""
+        raise NotImplementedError(f"{self.code} has no romanizer")
 
 
-@cache
+_classes: dict[tuple[str, str, str], type[Language]] = {}
+_languages: dict[str, tuple[LanguagePack | None, Language]] = {}
+
+
+def _language_class(pack: LanguagePack) -> type[Language]:
+    """Language with the pack's tokenizer, script and romanizer mixins in front."""
+    h = pack.hooks
+    key = (h.tokenizer, h.script, h.romanizer or "")
+    if key not in _classes:
+        bases = [
+            *([hooks.ROMANIZERS[h.romanizer]] if h.romanizer else []),
+            hooks.SCRIPTS[h.script],
+            hooks.TOKENIZERS[h.tokenizer],
+            Language,
+        ]
+        name = "Language_" + "_".join(k for k in key if k)
+        _classes[key] = type(name, tuple(bases), {})
+    return _classes[key]
+
+
 def get_language(lang: str) -> Language:
+    """The Language for a code or dialect. The same object while its pack is unchanged
+    (pack.py caches storage reads)."""
     code = base_code(lang)
-    if code == "es":
-        from .es import Spanish
-
-        return Spanish()
-    if code == "zh":
-        from .zh import Chinese
-
-        return Chinese()
-    return Language(code)
+    pack = load_pack(code)
+    hit = _languages.get(code)
+    if hit is not None and hit[0] is pack:
+        return hit[1]
+    lng = _language_class(pack)(code, pack) if pack is not None else Language(code)
+    _languages[code] = (pack, lng)
+    return lng

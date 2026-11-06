@@ -4,7 +4,8 @@ Lesson data goes in as JSON via sys.inputs, so lesson text is never parsed as
 Typst markup (no escaping issues with *, #, _, etc.).
 
 Chinese uses the bundled Noto Sans SC (data/fonts) and prints pinyin above each
-character of the dialog (ruby), from the lesson's pinyin where it lines up.
+character of the dialog (ruby), from the lesson's pinyin where it lines up: the
+fonts come from the language's script hook, the ruby from its romanizer (langs/).
 """
 
 from __future__ import annotations
@@ -19,10 +20,6 @@ from .langs import get_language
 from .schema import LessonScript, SubstitutionDrill, TranslationDrill
 
 FONTS = resources.files("corvo.data") / "fonts"
-# Latin text keeps Typst's default serif; characters it lacks come from Noto Sans SC.
-CJK_FONTS = ["Libertinus Serif", "Noto Sans SC"]
-# Chinese text itself (and its pinyin) is all Noto Sans SC, full-width punctuation included.
-TARGET_FONTS = ["Noto Sans SC"]
 
 TEMPLATE = r"""
 #let d = json(bytes(sys.inputs.data))
@@ -149,14 +146,13 @@ def _data(script: LessonScript) -> str:
         "translation": [t.model_dump() for t in trans],
         "review": [r.model_dump() for r in script.review],
     }
+    if lng.pdf_fonts:
+        payload["fonts"] = lng.pdf_fonts
+        payload["target_fonts"] = lng.pdf_target_fonts
     if lng.has_pinyin:
-        from .langs.zh import ruby
-
-        payload["fonts"] = CJK_FONTS
-        payload["target_fonts"] = TARGET_FONTS
-        payload["word_note"] = "Pinyin"
+        payload["word_note"] = lng.pdf_word_note
         for entry, line in zip(payload["dialog"], script.dialog, strict=True):
-            entry["ruby"] = ruby(line.text, line.pinyin or "")
+            entry["ruby"] = lng.ruby(line.text, line.pinyin or "")
         for entry, word in zip(payload["new_words"], script.new_words, strict=True):
             entry["form"] = word.pinyin or ""
     return json.dumps(payload, ensure_ascii=False)

@@ -6,8 +6,6 @@ file is teaching order; `requires` must point at earlier entries.
 
 from __future__ import annotations
 
-from functools import cache
-from importlib import resources
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -91,7 +89,20 @@ class Syllabus(BaseModel):
         return ready[:n]
 
 
-@cache
+_parsed: dict[bytes, Syllabus] = {}
+
+
 def load_syllabus(lang: str) -> Syllabus:
-    text = resources.files("corvo.data.syllabus").joinpath(f"{lang}.yaml").read_text("utf-8")
-    return Syllabus.model_validate(load_yaml(text))
+    """The syllabus a language's pack names (`syllabus`, else its code):
+    data/syllabus/<name>.yaml, storage's copy over the bundled one, as for packs."""
+    from .langs import base_code
+    from .langs.pack import data_file, load_pack
+
+    pack = load_pack(base_code(lang))
+    name = pack.syllabus if pack is not None and pack.syllabus else lang
+    raw = data_file(f"syllabus/{name}.yaml")
+    if raw is None:
+        raise FileNotFoundError(f"no syllabus data/syllabus/{name}.yaml for {lang!r}")
+    if raw not in _parsed:
+        _parsed[raw] = Syllabus.model_validate(load_yaml(raw.decode("utf-8")))
+    return _parsed[raw]

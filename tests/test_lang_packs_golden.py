@@ -202,7 +202,7 @@ def snapshot(lang: str, tmp_path: Path) -> dict:
     out["homograph_voices"] = cfg.tts.homograph_voices(lang)
     out["accent_tags"] = cfg.tts.elevenlabs_accent_tags
     out["pool"] = [v.model_dump(mode="json") for v in cfg.tts.pool]
-    out["intake_languages"] = web.LANGUAGES
+    out["intake_languages"] = web.languages()
     out["deck"] = get_language(lang).name
     return out
 

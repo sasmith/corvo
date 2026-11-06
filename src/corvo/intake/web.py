@@ -43,7 +43,14 @@ from .engine import IntakeSession, Limits, Probe
 
 log = logging.getLogger("corvo")
 
-LANGUAGES = {"es": "Spanish", "zh": "Chinese (Mandarin)"}
+
+def languages() -> dict[str, str]:
+    """The picker: code -> name of every enabled language pack (langs/pack.py)."""
+    from ..langs.pack import all_packs
+
+    return {p.code: p.label for p in all_packs() if p.status == "enabled"}
+
+
 BUSY_SECONDS = 150  # a request's hold on an intake; longer than the Web Lambda's timeout
 MAX_TEXT = 1000  # characters in one reply
 ID = re.compile(r"^[A-Za-z0-9_-]{8,32}$")
@@ -218,7 +225,7 @@ class IntakeService:
         out: dict[str, Any] = {
             "id": intake_id,
             "lang": s.lang,
-            "language": LANGUAGES.get(s.lang, LANG_NAMES.get(s.lang, s.lang)),
+            "language": languages().get(s.lang, LANG_NAMES.get(s.lang, s.lang)),
             "status": status,
             "busy": float(item.get("busy_until") or 0) > self.now(),
             "messages": [
@@ -255,7 +262,7 @@ class IntakeService:
         return {
             "intake": current,
             "can_start": self.can_start(user),
-            "languages": [{"lang": k, "name": v} for k, v in LANGUAGES.items()],
+            "languages": [{"lang": k, "name": v} for k, v in languages().items()],
         }
 
     # -- the conversation --------------------------------------------------------------
@@ -264,8 +271,8 @@ class IntakeService:
         if not user.get("can_create"):
             raise IntakeHTTPError(403, "this account can't make courses")
         lang = str(body.get("lang") or "")
-        if lang not in LANGUAGES:
-            raise IntakeHTTPError(400, f"lang must be one of {sorted(LANGUAGES)}")
+        if lang not in (offered := languages()):
+            raise IntakeHTTPError(400, f"lang must be one of {sorted(offered)}")
         name = " ".join(str(body.get("name") or "").split())[:40]
         self._check_course_limit(user)
         self._check_caps(user["email"])

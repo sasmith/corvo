@@ -11,7 +11,6 @@ from dataclasses import dataclass, field
 
 from .config import LessonConfig
 from .langs import Language, get_language
-from .langs.es import BOUND_WORDS as _ES_BOUND_WORDS
 from .schema import (
     NO_CONTEXT,
     Chapter,
@@ -87,9 +86,6 @@ def _sentence_starts(words: list[str], lng: Language) -> list[int]:
             starts.append(i + 1)
     return starts
 
-
-# Words that lean on the word after them, by language (see langs/).
-BOUND_WORDS: dict[str, frozenset[str]] = {"es": _ES_BOUND_WORDS}
 
 _INNER_PUNCT = set(",;:¿¡?!.…，、；：？！。")
 

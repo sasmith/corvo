@@ -12,8 +12,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-# Spanish, and the fallback for other languages; a language can supply its own
-# (langs/zh.py has Chinese ones).
+# A provider's voices for a language whose pack names none for it (data/langs/; es.json
+# has these same Spanish ones, the voices every language had before packs).
 DEFAULT_VOICES: dict[str, dict[str, str]] = {
     # Offline, robotic, free. For pipeline testing and pacing experiments.
     "espeak": {
@@ -72,49 +72,26 @@ class PoolVoice(BaseModel):
     )
 
 
-# Native voices from the paid providers: Latin American Spanish and Mainland Mandarin.
-# Kokoro and OpenAI are left out by default: they can carry a non-native accent.
-DEFAULT_POOL = [
-    PoolVoice(provider="polly", voice="Mia", lang="es", gender="female", accent="es-MX"),
-    PoolVoice(provider="polly", voice="Andres", lang="es", gender="male", accent="es-MX"),
-    PoolVoice(provider="polly", voice="Lupe", lang="es", gender="female", accent="es-US"),
-    PoolVoice(provider="polly", voice="Pedro", lang="es", gender="male", accent="es-US"),
-    PoolVoice(
-        provider="azure", voice="es-MX-DaliaNeural", lang="es", gender="female", accent="es-MX"
-    ),
-    PoolVoice(
-        provider="azure", voice="es-MX-JorgeNeural", lang="es", gender="male", accent="es-MX"
-    ),
-    PoolVoice(
-        provider="azure", voice="es-MX-RenataNeural", lang="es", gender="female", accent="es-MX"
-    ),
-    PoolVoice(
-        provider="azure", voice="es-MX-LibertoNeural", lang="es", gender="male", accent="es-MX"
-    ),
-    PoolVoice(
-        provider="azure", voice="es-US-PalomaNeural", lang="es", gender="female", accent="es-US"
-    ),
-    PoolVoice(
-        provider="azure", voice="es-US-AlonsoNeural", lang="es", gender="male", accent="es-US"
-    ),
-    # Mandarin: Azure zh-CN neural voices. Xiaoyi is left out (hard to follow, Alex
-    # 2026-10-27), and so is Polly's Zhiyu; it stays the voice of single-provider Polly.
-    *(
-        PoolVoice(
-            provider="azure", voice=f"zh-CN-{name}Neural", lang="zh", gender=g, accent="zh-CN"
-        )
-        for name, g in (
-            ("Xiaoxiao", "female"),
-            ("Xiaochen", "female"),
-            ("Xiaohan", "female"),
-            ("Xiaomeng", "female"),
-            ("Xiaorui", "female"),
-            ("Yunxi", "male"),
-            ("Yunjian", "male"),
-            ("Yunyang", "male"),
-        )
-    ),
-]
+def default_pool() -> list[PoolVoice]:
+    """Every pack's native voices (data/langs/<code>.json voices.pool), packs in code
+    order; disabled packs left out. Kokoro and OpenAI aren't in them: they can carry a
+    non-native accent."""
+    from .langs.pack import all_packs
+
+    return [
+        PoolVoice(lang=p.code, **v.model_dump())
+        for p in all_packs()
+        if p.status != "disabled"
+        for v in p.voices.pool
+    ]
+
+
+def default_accent_tags() -> dict[str, str]:
+    """Language -> the ElevenLabs accent tag its pack names (voices.elevenlabs_accent_tag)."""
+    from .langs.pack import all_packs
+
+    return {p.code: tag for p in all_packs() if (tag := p.voices.elevenlabs_accent_tag)}
+
 
 # English narrator, first available wins. Kept stable across lessons on purpose.
 DEFAULT_NARRATORS = [
@@ -199,7 +176,7 @@ class TTSConfig(BaseModel):
         "lesson's speakers from `pool` across providers.",
     )
     pool: list[PoolVoice] = Field(
-        default_factory=lambda: list(DEFAULT_POOL),
+        default_factory=default_pool,
         description="Voices pool mode casts from. Setting it replaces the default list.",
     )
     extra_voices: list[PoolVoice] = Field(
@@ -247,10 +224,10 @@ class TTSConfig(BaseModel):
         "faster; it has no speed setting, so Corvo time-stretches its clips instead.",
     )
     elevenlabs_accent_tags: dict[str, str] = Field(
-        default_factory=lambda: {"es": "[Mexican accent]"},
+        default_factory=default_accent_tags,
         description="Language -> audio tag put before the text for ElevenLabs models that take "
         "tags (Eleven v4). Without it v4 often says c/z the Spain way ('th'); the courses are "
-        "Latin American Spanish. {} turns it off.",
+        "Latin American Spanish. Default: each language pack's tag. {} turns it off.",
     )
     elevenlabs_native_pace: float | None = Field(
         default=None,

@@ -5,10 +5,11 @@ import httpx
 from corvo import tts
 from corvo.config import LessonConfig
 from corvo.langs import get_language
-from corvo.langs.es import SHORT_CLIP_CONTEXT
 from corvo.schema import ReviewItem, SpeechContext
 from corvo.sequence import build_timeline, short_clips
 from corvo.tts import ElevenLabsProvider
+
+SHORT_CLIP_CONTEXT = get_language("es").short_clip_context
 
 COGNATES = ["doctor", "hotel", "hospital", "taxi", "chocolate", "normal"]
 

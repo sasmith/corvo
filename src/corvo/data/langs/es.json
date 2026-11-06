@@ -1,0 +1,109 @@
+{
+  "code": "es",
+  "name": "Spanish",
+  "status": "enabled",
+  "dialect": "es-MX",
+  "syllabus": "es",
+  "hooks": {
+    "tokenizer": "spaces",
+    "script": "latin",
+    "syllables": "spanish"
+  },
+  "speech": {
+    "native_syllables_per_s": 7.8,
+    "final_listen_syllables_per_s": 7.0
+  },
+  "word_lists": {
+    "articles": ["el", "la", "los", "las", "un", "una", "unos", "unas"],
+    "bound": ["me", "te", "se", "lo", "la", "le", "nos", "os", "los", "las", "les", "el", "un", "una", "unos", "unas", "al", "del", "mi", "mis", "tu", "tus", "su", "sus", "nuestro", "nuestra", "nuestros", "nuestras", "vuestro", "vuestra", "vuestros", "vuestras", "no"],
+    "conjunctions": ["y", "e", "o", "u", "ni", "pero", "sino"],
+    "prepositions": ["a", "ante", "bajo", "con", "contra", "de", "desde", "durante", "en", "entre", "hacia", "hasta", "para", "por", "según", "sin", "sobre", "tras"],
+    "tens": ["treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"]
+  },
+  "buildup": {
+    "bound_words": ["@bound", "@prepositions"],
+    "no_start_words": ["@conjunctions", "@prepositions"],
+    "step_lead_words": ["@conjunctions", "@articles"],
+    "fixed_starts": ["por favor", "por supuesto", "por cierto", "de nada", "de acuerdo", "con permiso", "sin embargo", "a veces", "en serio"],
+    "number_words": ["@tens", "un", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte", "veintiuno", "veintiún", "veintiuna", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho", "veintinueve", "cien", "ciento", "doscientos", "doscientas", "trescientos", "trescientas", "cuatrocientos", "cuatrocientas", "quinientos", "quinientas", "seiscientos", "seiscientas", "setecientos", "setecientas", "ochocientos", "ochocientas", "novecientos", "novecientas", "mil", "millón", "millones"],
+    "tens_words": ["@tens"],
+    "number_joiner": "y"
+  },
+  "function_words": ["a", "al", "con", "de", "del", "el", "en", "la", "las", "lo", "los", "mi", "mis", "no", "o", "para", "pero", "por", "que", "qué", "quién", "su", "sus", "te", "tu", "tú", "un", "una", "unos", "unas", "y", "ya", "yo", "me", "se", "le", "les", "nos", "es", "son", "está", "están", "hay", "muy", "sí", "bien"],
+  "noun_cue": {
+    "leading": "word",
+    "reject": ["@articles"],
+    "issue": "gender_cue_has_article",
+    "message": "gender drill cue {cue} must be a bare noun, without an article"
+  },
+  "gender_cue_pool": ["el día", "la mano", "el mapa", "la foto", "el problema", "la moto", "el idioma", "la radio", "el tema", "la flor", "el sistema", "la sal", "el planeta", "la luz", "el clima", "la leche", "el programa", "la calle", "el sofá", "la noche", "el agua", "la carne", "el lápiz", "la gente", "el árbol", "la clase", "el reloj", "la canción", "el avión", "la ciudad", "el pan", "la llave", "el papel", "la nariz"],
+  "short_clips": {
+    "english_homographs": ["a", "actor", "animal", "area", "auto", "bar", "base", "cable", "cafe", "canal", "capital", "central", "cereal", "chef", "chocolate", "civil", "club", "collar", "color", "come", "con", "control", "cruel", "dental", "doctor", "drama", "error", "final", "fin", "general", "gas", "gel", "golf", "hamster", "hospital", "hotel", "horrible", "humor", "idea", "ideal", "industrial", "internet", "jaguar", "legal", "local", "mama", "mango", "mar", "me", "menu", "metal", "mental", "mineral", "moral", "motor", "natural", "no", "normal", "once", "opera", "original", "pan", "papa", "par", "piano", "pie", "pin", "plan", "plural", "popular", "radio", "rural", "sandwich", "simple", "sin", "social", "sofa", "solar", "son", "sub", "taxi", "terrible", "total", "tractor", "tropical", "union", "usual", "van", "virus", "vital"],
+    "context": ["Muy bien. Ahora vamos a repasar algunas palabras en español. La siguiente palabra es:", "Muy bien. Ahora, la siguiente palabra en español."],
+    "max_words": 2
+  },
+  "voices": {
+    "defaults": {
+      "espeak": {
+        "narrator": "en-us",
+        "female_1": "es-419+f3",
+        "male_1": "es-419+m3",
+        "female_2": "es-419+f4",
+        "male_2": "es-419+m4"
+      },
+      "azure": {
+        "narrator": "en-US-AndrewMultilingualNeural",
+        "female_1": "es-MX-DaliaNeural",
+        "male_1": "es-MX-JorgeNeural",
+        "female_2": "es-MX-RenataNeural",
+        "male_2": "es-MX-LibertoNeural"
+      },
+      "openai": {
+        "narrator": "alloy",
+        "female_1": "nova",
+        "male_1": "onyx",
+        "female_2": "shimmer",
+        "male_2": "echo"
+      },
+      "kokoro": {
+        "narrator": "af_heart",
+        "female_1": "ef_dora",
+        "male_1": "em_alex",
+        "female_2": "ef_dora",
+        "male_2": "em_santa"
+      },
+      "polly": {
+        "narrator": "Ruth",
+        "female_1": "Mia",
+        "male_1": "Andres",
+        "female_2": "Lupe",
+        "male_2": "Pedro"
+      },
+      "elevenlabs": {}
+    },
+    "pool": [
+      {"provider": "polly", "voice": "Mia", "gender": "female", "accent": "es-MX"},
+      {"provider": "polly", "voice": "Andres", "gender": "male", "accent": "es-MX"},
+      {"provider": "polly", "voice": "Lupe", "gender": "female", "accent": "es-US"},
+      {"provider": "polly", "voice": "Pedro", "gender": "male", "accent": "es-US"},
+      {"provider": "azure", "voice": "es-MX-DaliaNeural", "gender": "female", "accent": "es-MX"},
+      {"provider": "azure", "voice": "es-MX-JorgeNeural", "gender": "male", "accent": "es-MX"},
+      {"provider": "azure", "voice": "es-MX-RenataNeural", "gender": "female", "accent": "es-MX"},
+      {"provider": "azure", "voice": "es-MX-LibertoNeural", "gender": "male", "accent": "es-MX"},
+      {"provider": "azure", "voice": "es-US-PalomaNeural", "gender": "female", "accent": "es-US"},
+      {"provider": "azure", "voice": "es-US-AlonsoNeural", "gender": "male", "accent": "es-US"}
+    ],
+    "short_homograph": {
+      "male": "es-MX-JorgeNeural",
+      "female": "es-MX-DaliaNeural"
+    },
+    "elevenlabs_accent_tag": "[Mexican accent]"
+  },
+  "notes": {
+    "speech": "Read speech, Pellegrino, Coupé & Marsico (2011).",
+    "buildup": "bound: object pronouns, articles and contractions, possessives, and \"no\": starting a fragment right after one cuts it off (\"me llamo Laura\" -> \"llamo Laura\"). A fragment never starts with a conjunction or simple preposition (\"y dos grados\", \"o tarjeta\", \"de tú\", \"a mi casa\"), nor right after a preposition (\"hablarme de | tú\"), unless it opens a fixed_starts phrase.",
+    "gender_cue_pool": "Nouns whose gender a learner is likely to get wrong: -a nouns that are masculine, -o nouns that are feminine, -e and consonant endings, and el agua (feminine, but el in the singular). The planner gives each lesson's gender drill one or two of these (LessonSpec.gender_cues), ones that haven't been drilled recently.",
+    "short_clips": "Said alone (a one- or two-word clip), a multilingual voice tends to read english_homographs as English (\"doctor\"), so short clips can get the context as ElevenLabs previous_text/next_text (heard, not spoken). With it a lone \"doctor\" comes out Spanish; measured on three voices with Whisper language ID (P(en) from ~0.97 to under 0.3, like native voices). `corvo timeline --short-clips` lists a lesson's.",
+    "voices": "defaults are also config.DEFAULT_VOICES, the fallback for a pack without a provider's voices. Kokoro has one Spanish female voice (ef_dora). Polly ids are ASCII (Andres, not Andrés). ElevenLabs voice ids are account-specific: set them in corvo.toml. The pool leaves Kokoro and OpenAI out: they can carry a non-native accent. short_homograph: Alex picked these by ear (Whisper heard Dalia 5/5 and Jorge 4/5 as Spanish on doctor/hotel/hospital/chocolate/normal; the ElevenLabs voice 0/5). The accent tag: without it Eleven v4 often says c/z the Spain way ('th'); the courses are Latin American Spanish."
+  }
+}

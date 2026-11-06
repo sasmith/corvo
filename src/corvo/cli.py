@@ -1365,4 +1365,5 @@ def cloud_index(config: ConfigOpt = None) -> None:
 from . import (  # noqa: E402  (registers the commands defined there)
     cli_accounts,  # noqa: F401  (invite, accounts, spend)
     cli_feedback,  # noqa: F401  (feedback)
+    cli_langs,  # noqa: F401  (langs)
 )

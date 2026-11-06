@@ -107,7 +107,44 @@
   "code": "es",
   "course_toml_lesson": "",
   "default_dialect": "es-MX",
-  "default_voices": {},
+  "default_voices": {
+   "azure": {
+    "female_1": "es-MX-DaliaNeural",
+    "female_2": "es-MX-RenataNeural",
+    "male_1": "es-MX-JorgeNeural",
+    "male_2": "es-MX-LibertoNeural",
+    "narrator": "en-US-AndrewMultilingualNeural"
+   },
+   "elevenlabs": {},
+   "espeak": {
+    "female_1": "es-419+f3",
+    "female_2": "es-419+f4",
+    "male_1": "es-419+m3",
+    "male_2": "es-419+m4",
+    "narrator": "en-us"
+   },
+   "kokoro": {
+    "female_1": "ef_dora",
+    "female_2": "ef_dora",
+    "male_1": "em_alex",
+    "male_2": "em_santa",
+    "narrator": "af_heart"
+   },
+   "openai": {
+    "female_1": "nova",
+    "female_2": "shimmer",
+    "male_1": "onyx",
+    "male_2": "echo",
+    "narrator": "alloy"
+   },
+   "polly": {
+    "female_1": "Mia",
+    "female_2": "Lupe",
+    "male_1": "Andres",
+    "male_2": "Pedro",
+    "narrator": "Ruth"
+   }
+  },
   "english_homographs": [
    "a",
    "actor",

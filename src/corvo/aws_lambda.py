@@ -90,6 +90,13 @@ def _setup() -> None:
         for key, value in json.loads(secret).items():
             if value:
                 os.environ[key] = str(value)
+    if env("STORAGE_URL"):
+        from .langs.pack import use_store
+
+        # Language packs and syllabi in storage (langs/, syllabus/ under the storage root,
+        # i.e. s3://<bucket>/data/langs/) override the bundled ones; read lazily, cached
+        # for a minute (langs/pack.py).
+        use_store(_shared_store)
     _ready = True
 
 

@@ -1,0 +1,35 @@
+{
+  "notes": {
+    "what": "What a pack leaves out, and the whole pack of a code without one: space-separated words, no syllable counter, no bound words, a gender drill, and the Spanish-style prompts the generator always used. hooks, speech, short_clips and prompts merge key by key; every other key a pack has replaces this one's."
+  },
+  "code": "",
+  "name": "",
+  "status": "disabled",
+  "hooks": {
+    "tokenizer": "spaces",
+    "script": "latin"
+  },
+  "speech": {
+    "final_listen_syllables_per_s": 7.0
+  },
+  "noun_drill": {
+    "mode": "gender",
+    "spec_field": "gender_drills",
+    "prompt_label": "gender",
+    "chapter": "Noun genders",
+    "signpost": "Now swap in a new noun. Say the new sentence, with the right article, before you hear it.",
+    "pdf_label": "Noun genders: give the article"
+  },
+  "short_clips": {
+    "max_words": 2
+  },
+  "non_english_marks": "¿¡ñÑ",
+  "prompts": {
+    "new_words": "- The new words: only words the learner is meeting for the first time. Give the dictionary lemma, and `form` when the dialog uses an inflected form (lemma \"costar\", form \"cuesta\").\n",
+    "text_extra": "",
+    "drills": "- Substitution drills. Each has a short model sentence taken from or close to the dialog, and cues in the target language. Every answer is a full sentence with everything adjusted to agree (gender, number, articles, adjectives, verb forms). Use a different model sentence for each drill. Two kinds:\n  - mode \"gender\" (noun-gender practice): the model has one noun with an article or determiner that shows gender. Each cue is a BARE singular noun with no article (\"carro\", never \"el carro\"); the answer puts it into the MODEL sentence with the right article and agreement. Mix masculine and feminine about evenly. If the request lists gender cues (nouns whose gender is easy to get wrong), use each of them as a cue; otherwise don't reach for such exceptions. Cue nouns may be any common, concrete nouns at the learner's level; they don't count toward the new-word budget.\n  - mode \"progressive\": each cue changes ONE element of the PREVIOUS answer (the first cue changes the model), so the sentence drifts step by step. Vary the part of speech: a verb given as its infinitive (cue \"querer\" turns \"Tengo una bicicleta.\" into \"Quiero una bicicleta.\"), a noun (\"gato\" -> \"Quiero un gato.\"), a determiner or quantifier (\"algunos\" -> \"Quiero algunos gatos.\"), a subject pronoun (\"nosotros\" -> \"Queremos algunos gatos.\"), an adjective, a possessive, a number. Every answer must be a natural sentence.\n  - Subject pronouns, in every substitution drill: follow the model sentence. If the model leaves the subject implicit (\"Somos maestros.\"), no answer states a subject pronoun; a pronoun cue changes only the verb (\"ustedes\" -> \"Son maestros.\"). If the model states its subject (\"El señor es maestro.\"), every answer states one (\"yo\" -> \"Yo soy maestro.\"). Never mix the two styles within a drill; use both styles across the lesson's drills.\n",
+    "english_only": "- title, setting, translations, glosses, grammar_note and prompt_en are English only: an English narrator voice reads them aloud. No ¿ ¡ ñ or target-language words in them except unavoidable names.\n",
+    "names": "- Speaker names in English text are pronounced natively automatically. If English text uses any other target-language word (a place, a dish), list it in `foreign_terms` exactly as written so it's pronounced natively too.\n",
+    "review_checks": "agreement errors in drill answers, translation accuracy, register consistency (tú vs usted), and level-appropriateness. In \"progressive\" substitution drills each cue changes the PREVIOUS answer (the first changes the model); check every step. In \"gender\" drills check every article. Within each substitution drill, answers must handle subject pronouns the same way as the model sentence: all implicit if the model's subject is implicit, all stated if it is stated; flag a drill that mixes them as an error. "
+  }
+}

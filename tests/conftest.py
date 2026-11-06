@@ -28,3 +28,14 @@ def _fresh_lambda_memo():
     aws_lambda._memo.clear()
     yield
     aws_lambda._memo.clear()
+
+
+@pytest.fixture(autouse=True)
+def _bundled_language_packs():
+    """Language packs come from the package unless a test registers a store (the Lambda's
+    _setup does); no store outlives its test."""
+    from corvo.langs import pack
+
+    pack.use_store(None)
+    yield
+    pack.use_store(None)

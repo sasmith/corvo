@@ -294,3 +294,27 @@ def test_schedule_enabled_is_never_inherited(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     cfg = load_config(None, "c1")
     assert cfg.schedule.enabled is False and cfg.schedule.buffer == 3
+
+
+def test_lambdas_read_language_packs_from_storage(lambda_env):
+    """A pack put in the bucket (data/langs/<code>.json) is live without a redeploy."""
+    from corvo.langs import get_language
+    from corvo.langs.pack import pack_source
+
+    aws_lambda, _, _ = lambda_env
+    s3 = boto3.client("s3", region_name=REGION)
+    fr = {
+        "code": "fr",
+        "name": "French",
+        "status": "enabled",
+        "dialect": "fr-FR",
+        "voices": {
+            "pool": [{"provider": "azure", "voice": "fr-FR-DeniseNeural", "gender": "female"}]
+        },
+    }
+    s3.put_object(Bucket=BUCKET, Key="data/langs/fr.json", Body=json.dumps(fr).encode())
+    aws_lambda.shared()  # the container's setup registers the bucket for packs
+    assert get_language("fr").default_dialect == "fr-FR" and pack_source("fr") == "storage"
+    assert pack_source("es") == "package"  # nothing in storage: the bundled copy
+    cfg = aws_lambda.course_cfg("learner-es")
+    assert "fr-FR-DeniseNeural" in {v.voice for v in cfg.tts.pool}

@@ -400,6 +400,10 @@ def test_french_passes_the_gates_and_is_beta_for_its_requester(langs, fake_lesso
 
     # The test lesson and the report are Pat's to fetch (and Alex's), not Sam's.
     status, data, _ = req("GET", f"/langs/request/{rid}/file/lesson.mp3", bearer=langs["pat"])
+    assert status == 302  # a presigned S3 link: an MP3 is bigger than a Lambda reply may be
+    status, data, _ = req("GET", f"/langs/request/{rid}/file/lesson.pdf", bearer=langs["pat"])
+    assert status == 200 and data
+    status, data, _ = req("GET", f"/langs/request/{rid}/file/voice-0.mp3", bearer=langs["pat"])
     assert status == 200 and data
     assert req("GET", f"/langs/request/{rid}/file/lesson.mp3", bearer=langs["sam"])[0] == 404
     assert req("GET", f"/langs/request/{rid}/file/nope.txt", bearer=langs["pat"])[0] == 404

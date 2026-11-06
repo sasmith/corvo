@@ -1262,6 +1262,10 @@ def _langs_api(
             return _reply(405, {"error": "method not allowed"})
         elif fname:
             data, ctype = svc.file(user, request_id, fname)
+            if ctype == "redirect":
+                reply = _reply(302, "", "text/plain; charset=utf-8")
+                reply["headers"]["location"] = data
+                return reply
             return _reply(200, data, ctype, "private, max-age=300")
         else:
             out = svc.view(user, request_id)

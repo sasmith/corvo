@@ -174,6 +174,13 @@ class S3Storage:
     def delete(self, key: str) -> None:
         self.s3.delete_object(Bucket=self.bucket, Key=self._key(key))
 
+    def presigned_url(self, key: str, seconds: int = 3600) -> str:
+        """A GET link to the object that works for `seconds` without credentials (for
+        files bigger than a Lambda reply may be, e.g. a lesson's MP3)."""
+        return self.s3.generate_presigned_url(
+            "get_object", Params={"Bucket": self.bucket, "Key": self._key(key)}, ExpiresIn=seconds
+        )
+
     def keys(self, prefix: str = "") -> list[str]:
         strip = len(self.prefix) + 1 if self.prefix else 0
         found = []

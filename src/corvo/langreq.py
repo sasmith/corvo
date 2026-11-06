@@ -847,9 +847,11 @@ class LanguageRequests:
         "syllabus.yaml": ("", "syllabus.yaml", "text/plain; charset=utf-8"),
     }
 
-    def file(self, user: dict[str, Any], request_id: str, name: str) -> tuple[bytes, str]:
+    def file(self, user: dict[str, Any], request_id: str, name: str) -> tuple[bytes | str, str]:
         """GET /langs/request/<id>/file/<name>: the test lesson and the report (the
-        requester's own request, or any for the admin); voice-<n>.mp3: a voice's clip."""
+        requester's own request, or any for the admin); voice-<n>.mp3: a voice's clip.
+        Returns (data, content type), or (a presigned URL, "redirect") for the lesson's
+        MP3, which is bigger than a Lambda reply may be."""
         item = self._mine(user, request_id)
         data, ctype = None, "application/octet-stream"
         if name.startswith("voice-") and name.endswith(".mp3") and name[6:-4].isdigit():
@@ -857,7 +859,11 @@ class LanguageRequests:
             ctype = "audio/mpeg"
         elif name in self.FILES:
             folder, fname, ctype = self.FILES[name]
-            data = self.store.get(key(item["id"], *([folder] if folder else []), fname))
+            k = key(item["id"], *([folder] if folder else []), fname)
+            presign = getattr(self.store, "presigned_url", None)
+            if name == "lesson.mp3" and callable(presign) and self.store.exists(k):
+                return presign(k), "redirect"
+            data = self.store.get(k)
         if data is None:
             raise LangRequestError(404, "no such file")
         return data, ctype

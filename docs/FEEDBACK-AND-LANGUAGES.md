@@ -90,6 +90,71 @@ from storage at runtime, with code hooks only for tokenizers (jieba), romanizers
 script/font needs. es and zh become the first packs; tests prove lessons and timelines are
 byte-identical to before.
 
+### As built (2026-11-06)
+- **Packs**: `src/corvo/data/langs/<code>.json` (`es.json`, `zh.json`), validated by
+  `langs/pack.py` (pydantic, unknown keys rejected). `default.json` is what a pack leaves
+  out and the whole pack of a code without one (the old `Language` defaults: space-separated
+  words, a gender drill, the Spanish-style prompts). `hooks`, `speech`, `short_clips` and
+  `prompts` merge key by key over it; every other key replaces it. A pack holds: `code`,
+  `name`, `picker_name`, `status` (`enabled` / `beta` / `disabled`), `requester` (required for
+  beta), `dialect`, `syllabus` (names `data/syllabus/<name>.yaml`, default the code), `hooks`,
+  `speech` (native and final-listen syllables/s), `word_lists` (named lists that other fields
+  use as `"@name"`), `buildup` (bound words, no-start words, fixed starts, step lead words,
+  numbers, numeral characters), `function_words`, `noun_drill`, `noun_cue` (what makes a cue
+  not bare), `gender_cue_pool`, `short_clips` (English homographs, the carrier context),
+  `non_english_marks`, `voices` (single-provider `defaults`, the `pool`, `short_homograph`,
+  `elevenlabs_accent_tag`), `spec_defaults`, `prompts` (the generator snippets and
+  `review_checks`), `course_toml_lesson`, and `notes` (for people; not read).
+- **Hooks** (`langs/hooks.py`): tokenizers `spaces` / `jieba`, scripts `latin` / `han`
+  (punctuation, sentence ends, matching, English-field checks, PDF fonts), romanizer `pinyin`
+  (checks, PDF ruby), syllable counters `spanish` / `han`, level scale `hsk` (the vocabulary
+  note). Tokenizer, script and romanizer are mixins `get_language` puts in front of
+  `Language`; the code is in `langs/es.py` and `langs/zh.py`.
+- **Storage**: `langs/<code>.json` and `syllabus/<name>.yaml` under the storage root
+  (deployed: `s3://<bucket>/data/langs/…`) override the bundled copies, and a code only in
+  storage is a new language. The Lambdas register the store in `_setup`; reads are cached
+  for 60 s, so a pushed pack is live within a minute with no redeploy. A storage pack that
+  doesn't validate is skipped with a warning (the bundled one is used). The local CLI uses
+  the bundled packs, except `corvo langs`.
+- The default voice pool and ElevenLabs accent tags are built from the packs (every pack
+  that isn't disabled); the intake's language picker lists the `enabled` ones (beta packs
+  are for L2 to offer to their requester).
+- **Equivalence**: `tests/test_lang_packs_golden.py` pins, for es, zh and a code without a
+  pack, the language object, its behavior on every string of the fixture lesson, the system,
+  review and spec prompts and the tool schema, a planned spec, three timelines built with a
+  fake TTS that records every clip request (text, voice, rate, context), the build-up
+  fragments, validation, the PDF's data and the voice settings. The goldens were written
+  before the refactor; the only change after it is es's `default_voices` attribute, which is
+  now the pack's own copy of the same voices (`voice_map` output is unchanged). An espeak
+  render of both fixtures was also byte-identical (timeline, transcript, MP3, PDF data).
+- CLI: `corvo langs list | show <code> | check <pack.json> [--syllabus f.yaml] |
+  push <pack.json> [--syllabus f.yaml]` (`list`, `show` and `push` use the configured
+  storage).
+
+### How to add a language pack
+1. Copy `src/corvo/data/langs/es.json` (a Latin-script language with spaces) to
+   `<code>.json`. Set `code`, `name`, `dialect`, and `status`: `beta` with the `requester`'s
+   email while it's being tried, `enabled` to offer it to everyone, `disabled` to keep it
+   off the picker.
+2. Replace the data: `word_lists` and `buildup` (words a build-up fragment must not be cut
+   after or start with, numbers), `function_words`, `gender_cue_pool`, `noun_cue` (or `null`),
+   `short_clips` (English look-alikes and a carrier sentence), and `voices` (Azure/Polly/
+   ElevenLabs voices per role, a `pool` of native voices, an `elevenlabs_accent_tag`). Leave
+   out `prompts` to use the default ones, or override single snippets (`review_checks` is
+   the usual one). Write `notes` for whoever reads it next.
+3. Name the hooks: `{"tokenizer": "spaces", "script": "latin"}` and a `syllables` counter if
+   one exists (without one there are no speed targets). A language that needs new code (a
+   tokenizer like jieba, a romanizer, right-to-left text or other fonts) needs a hook added in
+   `src/corvo/langs/hooks.py` first: that is a code change and a deploy.
+4. Write the syllabus, `data/syllabus/<code>.yaml`, in the shape of `es.yaml` (ids
+   `<code>.<level>.<name>`, levels in order, `requires` pointing back).
+5. `corvo langs check <code>.json --syllabus <code>.yaml`. Then either commit both under
+   `src/corvo/data/` (shipped with the next deploy), or push them to storage with no deploy:
+   `AWS_PROFILE=<operator> corvo --course <a course with the deployment's storage> langs push
+   <code>.json --syllabus <code>.yaml`, and `corvo langs list` to see it (`(storage)`).
+6. Try it: a course with `lang = "<code>"`, a lesson generated and rendered
+   (`corvo validate`, `corvo timeline --short-clips`), and listen.
+
 ## L2. Pack generation and in-app requests
 - The language picker lists enabled packs; "Don't see yours? Request it".
 - **Tier 1** (Latin script with spaces: fr, it, pt, de, nl, sv, …): an agent drafts the pack

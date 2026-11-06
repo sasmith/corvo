@@ -375,7 +375,9 @@ shows each provider's health, the credits left, and the last quota alert.
 
 ### Chinese (Mandarin, simplified)
 
-Languages are modules in `src/corvo/langs/` (`es.py`, `zh.py`), chosen by a course's
+Languages are packs: data in `src/corvo/data/langs/` (`es.json`, `zh.json`; storage can
+override them or add new ones, see docs/FEEDBACK-AND-LANGUAGES.md § L1) plus code hooks in
+`src/corvo/langs/` (jieba, pinyin), chosen by a course's
 `lang`. A Chinese course works like a Spanish one, with these differences:
 
 - Lines are split into words with jieba (punctuation stays on the word before it), so

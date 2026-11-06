@@ -49,6 +49,38 @@ is wrong), learner told on the page ("changed from your next lesson"), and Alex 
 - Approved `content` / `bug` / `feature` proposals go to an outbox; a Hermes cron on Alex's Mac
   turns outbox entries into Kanban cards (the cloud never touches the board).
 
+### As built (2026-11-06)
+- Code: `src/corvo/feedback.py` (capture, segment resolution, triage prompt and schema, the
+  whitelist `check_change`, apply/undo through `course_settings.save`, the email), routes in
+  `aws_lambda` (`POST /feedback`, `GET /feedback/<id>`, `/admin/feedback`,
+  `/admin/api/feedback[/<id>/approve|reject|edit|undo]`), `cli_feedback.py`, the page in
+  `data/web/app.js` (💬 on rows, the header's 💬 for the course, ⋯ → Send feedback, a small
+  in-app player whose position fills the form) and `data/web/admin.js`.
+- Infra: a `FeedbackTriage` Lambda (same image, `corvo.aws_lambda.feedback_triage`), started by
+  the Web Lambda for each new item and swept every 10 minutes (`FeedbackSweep`) for anything
+  missed or an email that failed. It mails Alex from `feedback@heycorvo.com` with Reply-To the
+  learner. No IAM change was needed: the boundary already allows SES from `*@<domain>`,
+  Corvo-* invokes and the table.
+- The model is `[llm] model` (Opus in `infra/corvo.cloud.toml`) on the API backend; the long
+  system prompt is the cached prefix and the item goes in the user turn as JSON (data, not
+  instructions). Each item records the call's tokens (cache reads included) and cost.
+- Whitelist keys: `lesson.{line_translations,introduce_new_words,guideposts,pause_multiplier}`,
+  `schedule.{pacing,buffer,lessons_per_week}`, `review.{new_per_day,new_cards_from}`, `start`,
+  `topics`, `speech.buildup_rate` (0.7–1.0), `speech.max_tempo` (1.0–1.15) and
+  `voices.exclude` (a voice of the course's pool; `[tts] exclude_voices`, which casting skips).
+  The settings page shows speech speed and voices too. Auto-apply also needs: the item's own
+  course (the model can't name one), a learner who may change its settings (owner or admin;
+  a shared course's other listeners and private-link senders go to Alex), and fewer than six
+  automatic changes to that course in a day. Alex's Approve goes through the same whitelist.
+- Learners see the result in the form (it polls `GET /feedback/<id>`) and a note on the course
+  page (`courses/<c>/web/feedback-notes.json`, 30 days, dismissable).
+- Outbox: `corvo feedback outbox --json` lists queued entries (`id`, `kind`, `title`, `body`
+  with the evidence); after making a card, `corvo feedback outbox-done <id> --card <task>`.
+  The Hermes cron that does this on Alex's Mac isn't built yet.
+- Trying it on copies of real data: `corvo cloud copy-course <src> <dst> --owner <email>`
+  (schedule off, its own feed), `corvo accounts test-session <email>` (a bearer token for the
+  page), then `corvo cloud delete-course <dst> --yes` and `corvo accounts remove <email>`.
+
 ## L1. Language packs (refactor)
 A language becomes a **pack**: data (word lists, voices per provider, accent tag, short-clip
 context, prompt snippets, review checks, dialect defaults, syllabus) in a JSON/YAML file loaded

@@ -16,6 +16,11 @@ check expiry themselves, since TTL deletion can lag by hours).
     SESSION#<sha256(token)>    SESSION   a signed-in browser or app (30 days, rolling)
     RATE#<scope>#<key>#<slot>  RATE      a counter for rate limits (expires with its slot)
     SUPPRESS#<email>           SUPPRESS  an address that bounced or complained (SES events)
+    FEEDBACK#<id>              FEEDBACK  a learner's in-app feedback and its decisions
+                                         (feedback.py; never deleted)
+    FBSTAT#<setting key>       FBSTAT    how often feedback auto-applied that setting
+    OUTBOX#<feedback id>-<n>   OUTBOX    an approved content/bug/feature proposal, for a
+                                         Kanban card (`corvo feedback outbox --json`)
 
 Secrets (link tokens, session tokens, invite codes) are stored only as SHA-256 hashes;
 codes as a hash salted with their sign-in's random id. Comparisons use
@@ -734,24 +739,41 @@ class Accounts:
         return sorted(self._scan("FEEDBACK#"), key=lambda i: i["created"], reverse=True)
 
     def update_feedback(
-        self, feedback_id: str, *, expect: dict[str, Any] | None = None, **fields: Any
+        self,
+        feedback_id: str,
+        *,
+        expect: dict[str, Any] | None = None,
+        missing: tuple[str, ...] = (),
+        **fields: Any,
     ) -> bool:
-        """Set fields on an item that exists. `expect`: {field: value} it must have now
-        (False if it doesn't: someone else changed it)."""
+        """Set fields (None: remove) on an item that exists. `expect`: {field: value} it
+        must have now, `missing`: fields it mustn't have (False if not: someone else
+        changed it)."""
+        sets = {k: v for k, v in fields.items() if v is not None}
+        drops = [k for k, v in fields.items() if v is None]
         names = {f"#{k}": k for k in fields}
-        values = {f":{k}": _dyn(v) for k, v in fields.items()}
+        values = {f":{k}": _dyn(v) for k, v in sets.items()}
         cond = ["attribute_exists(pk)"]
         for k, v in (expect or {}).items():
             names[f"#e_{k}"] = k
             values[f":e_{k}"] = _dyn(v)
             cond.append(f"#e_{k} = :e_{k}")
+        for k in missing:
+            names[f"#m_{k}"] = k
+            cond.append(f"attribute_not_exists(#m_{k})")
+        expr = ""
+        if sets:
+            expr += "SET " + ", ".join(f"#{k} = :{k}" for k in sets)
+        if drops:
+            expr += " REMOVE " + ", ".join(f"#{k}" for k in drops)
+        kwargs: dict[str, Any] = {"ExpressionAttributeValues": values} if values else {}
         try:
             self.table.update_item(
                 Key={"pk": f"FEEDBACK#{feedback_id}", "sk": "FEEDBACK"},
-                UpdateExpression="SET " + ", ".join(f"#{k} = :{k}" for k in fields),
+                UpdateExpression=expr.strip(),
                 ConditionExpression=" AND ".join(cond),
                 ExpressionAttributeNames=names,
-                ExpressionAttributeValues=values,
+                **kwargs,
             )
         except Exception as e:
             if self._failed(e):

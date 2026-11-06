@@ -250,6 +250,27 @@ def test_the_schedule_triages_what_was_missed(fbapp):
     assert not f["acc"].outbox()  # only once Alex approves
 
 
+def test_a_failed_email_is_sent_again_by_the_sweep(fbapp):
+    f = fbapp
+    real = f["mail"].send_feedback
+    calls = []
+
+    def flaky(*a, **k):
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuntimeError("SES throttled")
+        return real(*a, **k)
+
+    f["mail"].send_feedback = flaky
+    fid = send(f, {"text": "thanks!"})[1]["id"]
+    triage(f, fid)
+    item = f["acc"].feedback(fid)
+    assert "emailed_at" not in item and item["email_attempts"] == 1
+    assert triage(f) == {fid: fb.CLOSED}  # the sweep
+    assert f["acc"].feedback(fid)["emailed_at"] and len(f["mail"].sent) == 1
+    assert triage(f) == {}
+
+
 def test_a_failed_triage_still_reaches_alex(fbapp, monkeypatch):
     from corvo import aws_lambda
 
@@ -598,6 +619,60 @@ def test_a_deployed_courses_overlay_keeps_earlier_keys(fbapp):
 
 
 # -- the CLI ---------------------------------------------------------------------------------
+
+
+def test_a_throwaway_copy_of_a_course_and_a_test_session(fbapp, tmp_path, monkeypatch):
+    import boto3
+
+    from corvo import signin as signin_mod
+    from corvo.cli import app as cli
+    from tests.test_accounts import TABLE
+    from tests.test_listened import BUCKET, REGION
+
+    f = fbapp
+    src = f["course"]
+    prefix = tomllib.loads(f["store"].get(f"courses/{src}/course.toml").decode())["feed"]["prefix"]
+    s3 = boto3.client("s3", region_name=REGION)
+    s3.put_object(Bucket=BUCKET, Key=f"{prefix}/es-0001.mp3", Body=b"ID3")
+    entry = {"id": "es-0001", "title": "At the market", "files": {"lesson.mp3": 3}}
+    f["store"].put(f"courses/{src}/out/manifest.json", json.dumps({"lessons": [entry]}).encode())
+    boto3.client("secretsmanager", region_name=REGION).create_secret(
+        Name="corvo/session-key", SecretString=KEY
+    )
+    here = tmp_path / "cli"
+    here.mkdir()
+    monkeypatch.chdir(here)
+    (here / "corvo.toml").write_text(
+        f'[storage]\nurl = "s3://{BUCKET}/data"\nregion = "{REGION}"\n'
+    )
+    run = CliRunner().invoke
+    tmp = "throwaway@example.com"
+    out = run(cli, ["cloud", "copy-course", src, "f1-test", "--owner", tmp, "--table", TABLE])
+    assert out.exit_code == 0, out.output
+    copy = tomllib.loads(f["store"].get("courses/f1-test/course.toml").decode())
+    assert copy["schedule"]["enabled"] is False and copy["feed"]["prefix"] != prefix
+    assert f["acc"].owners()["f1-test"] == tmp and f["acc"].user(tmp)["courses"] == ["f1-test"]
+    assert f["store"].get("courses/f1-test/out/es-0001/timeline.json")
+    new = copy["feed"]["prefix"]
+    assert s3.get_object(Bucket=BUCKET, Key=f"{new}/es-0001.mp3")["Body"].read() == b"ID3"
+    assert (
+        run(
+            cli, ["cloud", "copy-course", src, "f1-test", "--owner", tmp, "--table", TABLE]
+        ).exit_code
+        == 1
+    )
+
+    out = run(cli, ["accounts", "test-session", tmp, "--table", TABLE])
+    assert out.exit_code == 0, out.output
+    token = out.output.strip()
+    assert signin_mod.from_bearer(KEY, token)
+    lessons = f["req"]("GET", "/courses/f1-test/lessons", bearer=token)[1]
+    assert [x["id"] for x in lessons["lessons"]] == ["es-0001"]
+
+    assert run(cli, ["cloud", "delete-course", "f1-test", "--yes", "--table", TABLE]).exit_code == 0
+    assert run(cli, ["accounts", "remove", tmp, "--table", TABLE]).exit_code == 0
+    assert f["req"]("GET", "/me", bearer=token)[0] == 401
+    assert not f["store"].keys("courses/f1-test/")
 
 
 def test_the_cli_lists_shows_applies_undoes_and_prints_stats_and_the_outbox(fbapp, monkeypatch):

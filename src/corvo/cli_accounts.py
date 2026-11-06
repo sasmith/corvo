@@ -6,6 +6,7 @@ These act on the cloud deployment with the operator profile: the accounts table
 
 from __future__ import annotations
 
+import json
 import re
 import time
 from datetime import UTC, datetime
@@ -272,6 +273,32 @@ def accounts_remove(
     _, _, acc = _accounts(config, table)
     acc.delete_user(email)
     typer.echo(f"Removed {email}.")
+
+
+@accounts_app.command("test-session")
+def accounts_test_session(
+    email: Annotated[str, typer.Argument(help="An existing account (e.g. a throwaway one).")],
+    secret: Annotated[
+        str, typer.Option(help="The stack's session-key secret.")
+    ] = "corvo/session-key",
+    table: TableOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Print a bearer token signed in as `email`, for trying the deployed app as that
+    account without its mail (the page keeps it in localStorage "corvo-bearer"). It
+    lasts like any session; `corvo accounts signout` or `remove` ends it."""
+    import boto3
+
+    from .signin import bearer
+
+    cfg, _, acc = _accounts(config, table)
+    if acc.user(email) is None:
+        typer.echo(f"No account {email}.")
+        raise typer.Exit(1)
+    key = boto3.client("secretsmanager", region_name=cfg.storage.region).get_secret_value(
+        SecretId=secret
+    )["SecretString"]
+    typer.echo(bearer(key, acc.create_session(email, "test", "corvo accounts test-session")))
 
 
 @accounts_app.command("signout")
@@ -595,3 +622,90 @@ def cloud_delete_course(
         )
     acc.delete_course(name)
     typer.echo(f"Deleted {name}. (Lambdas drop their copy of its course.toml within a minute.)")
+
+
+@cloud_app.command("copy-course")
+def cloud_copy_course(
+    src: Annotated[str, typer.Argument(help="The course to copy (deployed or app-made).")],
+    dst: Annotated[str, typer.Argument(help="The new course's name.")],
+    owner: Annotated[str, typer.Option(help="Its owner (an account; made if missing).")],
+    lessons: Annotated[int, typer.Option(help="Its newest published lessons to copy.")] = 1,
+    table: TableOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """A throwaway copy of a course, for trying things on copies of real data: its
+    course.toml (as an app-made course, schedule off, its own private feed) and its
+    newest lessons (timeline, meta, script, MP3; no learner state). Delete it with
+    `corvo cloud delete-course <dst> --yes`."""
+    import secrets
+    import tomllib
+    from urllib.parse import urlsplit
+
+    import boto3
+
+    from .accounts import normalize_email
+    from .config import COURSE_NAME, Config
+    from .intake.setup import set_keys
+
+    cfg, store, acc = _accounts(config, table)
+    owner = normalize_email(owner)
+    if not COURSE_NAME.fullmatch(dst):
+        typer.echo(f"{dst!r} isn't a course name.")
+        raise typer.Exit(1)
+    if dst in acc.owners() or store.exists(f"courses/{dst}/{COURSE_FILE}"):
+        typer.echo(f"{dst} exists already.")
+        raise typer.Exit(1)
+    local = Path("courses") / src / COURSE_FILE
+    raw = local.read_text(encoding="utf-8") if local.exists() else None
+    if raw is None:
+        data = store.get(f"courses/{src}/{COURSE_FILE}")
+        if data is None:
+            typer.echo(f"No course {src}.")
+            raise typer.Exit(1)
+        raw = data.decode("utf-8")
+    old = tomllib.loads(raw)
+    feed = old.get("feed", {})
+    if feed.get("mirrors"):
+        typer.echo(f"{src} publishes to mirrors; copy one without.")
+        raise typer.Exit(1)
+    bucket = feed.get("bucket") or (cfg.storage.url or "").removeprefix("s3://").split("/")[0]
+    prefix = "feeds/" + secrets.token_urlsafe(16)
+    site = urlsplit(feed.get("base_url") or "")
+    values: dict[str, Any] = {
+        "prefix": prefix,
+        "title": f"Test copy of {src}",
+        "guid_prefix": f"corvo-{dst}",
+    }
+    if site.netloc:
+        values["base_url"] = f"{site.scheme}://{site.netloc}/{prefix}"
+    text = set_keys(raw, "feed", values)
+    text = set_keys(text, "schedule", {"enabled": False})
+    text = f"# A test copy of {src} (corvo cloud copy-course); delete when done.\n" + text
+    Config.model_validate(tomllib.loads(text))
+    manifest_raw = store.get(f"courses/{src}/out/manifest.json")
+    entries = json.loads(manifest_raw)["lessons"] if manifest_raw else []
+    keep = sorted((e for e in entries if "lesson.mp3" in e.get("files", {})), key=lambda e: e["id"])
+    keep = keep[-lessons:] if lessons > 0 else []
+    s3 = boto3.client("s3", region_name=feed.get("region") or cfg.storage.region)
+    for e in keep:
+        for name in ("meta.json", "timeline.json", "script.json", "transcript.txt"):
+            body = store.get(f"courses/{src}/out/{e['id']}/{name}")
+            if body is not None:
+                store.put(f"courses/{dst}/out/{e['id']}/{name}", body)
+        if feed.get("prefix"):
+            s3.copy_object(
+                Bucket=bucket,
+                Key=f"{prefix}/{e['id']}.mp3",
+                CopySource={"Bucket": bucket, "Key": f"{feed['prefix'].strip('/')}/{e['id']}.mp3"},
+            )
+    store.put(f"courses/{dst}/out/manifest.json", json.dumps({"lessons": keep}).encode())
+    store.put(f"courses/{dst}/{COURSE_FILE}", text.encode("utf-8"))
+    if acc.user(owner) is None:
+        acc.put_user(owner, [dst])
+    else:
+        acc.add_course(owner, dst)
+    acc.set_owner(dst, owner, source="app")
+    typer.echo(
+        f"{dst}: a copy of {src} with {len(keep)} lesson(s) ({', '.join(e['id'] for e in keep)}), "
+        f"owned by {owner}, schedule off. Delete with: corvo cloud delete-course {dst} --yes"
+    )

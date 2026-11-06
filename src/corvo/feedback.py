@@ -578,6 +578,11 @@ class FeedbackService:
         """Email Alex about the item (once; a failure is retried by the schedule)."""
         if self.mailer is None or not self.admin_email:
             return False
+        # Claim the send (the sweep and an invocation may both get here).
+        if not self.accounts.update_feedback(
+            item["id"], missing=("emailed_at",), emailed_at=int(self.now())
+        ):
+            return False
         subject, text, page = render_email(item, self.public_url)
         try:
             self.mailer.send_feedback(
@@ -586,10 +591,11 @@ class FeedbackService:
         except Exception:
             log.exception("emailing feedback %s failed", item["id"])
             self.accounts.update_feedback(
-                item["id"], email_attempts=int(item.get("email_attempts", 0)) + 1
+                item["id"],
+                emailed_at=None,
+                email_attempts=int(item.get("email_attempts", 0)) + 1,
             )
             return False
-        self.accounts.update_feedback(item["id"], emailed_at=int(self.now()))
         return True
 
     def pool(self, cfg: Config) -> list[dict[str, Any]]:

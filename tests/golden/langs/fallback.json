@@ -1,0 +1,723 @@
+{
+ "language": {
+  "bound_words": [],
+  "code": "fr",
+  "course_toml_lesson": "",
+  "default_dialect": "",
+  "default_voices": {},
+  "english_homographs": [],
+  "final_listen_syllables_per_s": 7.0,
+  "fixed_starts": [],
+  "function_words": [],
+  "gender_cue_pool": [],
+  "has_pinyin": false,
+  "name": "French",
+  "native_syllables_per_s": null,
+  "no_start_words": [],
+  "non_english_marks": [
+   "¡",
+   "¿",
+   "Ñ",
+   "ñ"
+  ],
+  "noun_drill": {
+   "chapter": "Noun genders",
+   "mode": "gender",
+   "pdf_label": "Noun genders: give the article",
+   "prompt_label": "gender",
+   "signpost": "Now swap in a new noun. Say the new sentence, with the right article, before you hear it.",
+   "spec_field": "gender_drills"
+  },
+  "number_joiner": "",
+  "number_words": [],
+  "prompt_drills": "- Substitution drills. Each has a short model sentence taken from or close to the dialog, and cues in the target language. Every answer is a full sentence with everything adjusted to agree (gender, number, articles, adjectives, verb forms). Use a different model sentence for each drill. Two kinds:\n  - mode \"gender\" (noun-gender practice): the model has one noun with an article or determiner that shows gender. Each cue is a BARE singular noun with no article (\"carro\", never \"el carro\"); the answer puts it into the MODEL sentence with the right article and agreement. Mix masculine and feminine about evenly. If the request lists gender cues (nouns whose gender is easy to get wrong), use each of them as a cue; otherwise don't reach for such exceptions. Cue nouns may be any common, concrete nouns at the learner's level; they don't count toward the new-word budget.\n  - mode \"progressive\": each cue changes ONE element of the PREVIOUS answer (the first cue changes the model), so the sentence drifts step by step. Vary the part of speech: a verb given as its infinitive (cue \"querer\" turns \"Tengo una bicicleta.\" into \"Quiero una bicicleta.\"), a noun (\"gato\" -> \"Quiero un gato.\"), a determiner or quantifier (\"algunos\" -> \"Quiero algunos gatos.\"), a subject pronoun (\"nosotros\" -> \"Queremos algunos gatos.\"), an adjective, a possessive, a number. Every answer must be a natural sentence.\n  - Subject pronouns, in every substitution drill: follow the model sentence. If the model leaves the subject implicit (\"Somos maestros.\"), no answer states a subject pronoun; a pronoun cue changes only the verb (\"ustedes\" -> \"Son maestros.\"). If the model states its subject (\"El señor es maestro.\"), every answer states one (\"yo\" -> \"Yo soy maestro.\"). Never mix the two styles within a drill; use both styles across the lesson's drills.\n",
+  "prompt_english_only": "- title, setting, translations, glosses, grammar_note and prompt_en are English only: an English narrator voice reads them aloud. No ¿ ¡ ñ or target-language words in them except unavoidable names.\n",
+  "prompt_names": "- Speaker names in English text are pronounced natively automatically. If English text uses any other target-language word (a place, a dish), list it in `foreign_terms` exactly as written so it's pronounced natively too.\n",
+  "prompt_new_words": "- The new words: only words the learner is meeting for the first time. Give the dictionary lemma, and `form` when the dialog uses an inflected form (lemma \"costar\", form \"cuesta\").\n",
+  "prompt_text_extra": "",
+  "review_checks": "agreement errors in drill answers, translation accuracy, register consistency (tú vs usted), and level-appropriateness. In \"progressive\" substitution drills each cue changes the PREVIOUS answer (the first changes the model); check every step. In \"gender\" drills check every article. Within each substitution drill, answers must handle subject pronouns the same way as the model sentence: all implicit if the model's subject is implicit, all stated if it is stated; flag a drill that mixes them as an error. ",
+  "short_clip_context": [
+   "",
+   ""
+  ],
+  "short_clip_words": 2,
+  "short_homograph_voice": {},
+  "spec_defaults": {},
+  "step_lead_words": [],
+  "tens_words": [],
+  "vocabulary_note": {
+   "": "",
+   "A1": "",
+   "HSK1": "",
+   "HSK2": "",
+   "HSK3": "",
+   "HSK4": "",
+   "HSK6": ""
+  }
+ },
+ "probe": [
+  {
+   "can_start": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "contains": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "ends": [
+    [
+     false,
+     false,
+     false
+    ],
+    [
+     false,
+     false,
+     false
+    ],
+    [
+     false,
+     false,
+     false
+    ],
+    [
+     false,
+     false,
+     false
+    ],
+    [
+     true,
+     false,
+     false
+    ]
+   ],
+   "folded": [
+    "dos",
+    "pesos",
+    "son",
+    "treinta",
+    "y"
+   ],
+   "has_word": true,
+   "homograph": false,
+   "inside_number": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "join": "Son treinta y dos pesos.",
+   "mentions": false,
+   "native_term": true,
+   "non_english": false,
+   "noun_cue_error": null,
+   "offsets": [
+    0,
+    4,
+    12,
+    14,
+    18
+   ],
+   "sentences": [
+    "Son treinta y dos pesos."
+   ],
+   "short": false,
+   "strip": "Son treinta y dos pesos",
+   "syllables": null,
+   "text": "Son treinta y dos pesos.",
+   "tokens": [
+    "son",
+    "treinta",
+    "y",
+    "dos",
+    "pesos"
+   ],
+   "unknown": [
+    "dos",
+    "pesos",
+    "son",
+    "treinta",
+    "y"
+   ],
+   "words": [
+    "Son",
+    "treinta",
+    "y",
+    "dos",
+    "pesos."
+   ]
+  },
+  {
+   "can_start": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "contains": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "ends": [
+    [
+     false,
+     false,
+     false
+    ],
+    [
+     false,
+     true,
+     false
+    ],
+    [
+     false,
+     false,
+     false
+    ],
+    [
+     true,
+     false,
+     false
+    ]
+   ],
+   "folded": [
+    "ciento",
+    "favor",
+    "por",
+    "veinte"
+   ],
+   "has_word": true,
+   "homograph": false,
+   "inside_number": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "join": "Ciento veinte, por favor.",
+   "mentions": false,
+   "native_term": true,
+   "non_english": false,
+   "noun_cue_error": null,
+   "offsets": [
+    0,
+    7,
+    15,
+    19
+   ],
+   "sentences": [
+    "Ciento veinte, por favor."
+   ],
+   "short": false,
+   "strip": "Ciento veinte por favor",
+   "syllables": null,
+   "text": "Ciento veinte, por favor.",
+   "tokens": [
+    "ciento",
+    "veinte",
+    "por",
+    "favor"
+   ],
+   "unknown": [
+    "ciento",
+    "favor",
+    "por",
+    "veinte"
+   ],
+   "words": [
+    "Ciento",
+    "veinte,",
+    "por",
+    "favor."
+   ]
+  },
+  {
+   "can_start": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "contains": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "ends": [
+    [
+     false,
+     false,
+     false
+    ],
+    [
+     false,
+     false,
+     false
+    ],
+    [
+     false,
+     false,
+     false
+    ],
+    [
+     false,
+     false,
+     false
+    ],
+    [
+     true,
+     false,
+     false
+    ]
+   ],
+   "folded": [
+    "de",
+    "hablarme",
+    "puedes",
+    "tu",
+    "y"
+   ],
+   "has_word": true,
+   "homograph": false,
+   "inside_number": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "join": "Y puedes hablarme de tú.",
+   "mentions": false,
+   "native_term": true,
+   "non_english": false,
+   "noun_cue_error": null,
+   "offsets": [
+    0,
+    2,
+    9,
+    18,
+    21
+   ],
+   "sentences": [
+    "Y puedes hablarme de tú."
+   ],
+   "short": false,
+   "strip": "Y puedes hablarme de tú",
+   "syllables": null,
+   "text": "Y puedes hablarme de tú.",
+   "tokens": [
+    "y",
+    "puedes",
+    "hablarme",
+    "de",
+    "tú"
+   ],
+   "unknown": [
+    "de",
+    "hablarme",
+    "puedes",
+    "tú",
+    "y"
+   ],
+   "words": [
+    "Y",
+    "puedes",
+    "hablarme",
+    "de",
+    "tú."
+   ]
+  },
+  {
+   "can_start": [
+    true
+   ],
+   "contains": [
+    true,
+    false
+   ],
+   "ends": [
+    [
+     false,
+     false,
+     false
+    ]
+   ],
+   "folded": [
+    "doctor"
+   ],
+   "has_word": true,
+   "homograph": false,
+   "inside_number": [
+    false
+   ],
+   "join": "doctor",
+   "mentions": true,
+   "native_term": true,
+   "non_english": false,
+   "noun_cue_error": null,
+   "offsets": [
+    0
+   ],
+   "sentences": [
+    "doctor"
+   ],
+   "short": true,
+   "strip": "doctor",
+   "syllables": null,
+   "text": "doctor",
+   "tokens": [
+    "doctor"
+   ],
+   "unknown": [
+    "doctor"
+   ],
+   "words": [
+    "doctor"
+   ]
+  },
+  {
+   "can_start": [
+    true,
+    true
+   ],
+   "contains": [
+    true,
+    true,
+    false
+   ],
+   "ends": [
+    [
+     false,
+     false,
+     false
+    ],
+    [
+     false,
+     false,
+     false
+    ]
+   ],
+   "folded": [
+    "el",
+    "hotel"
+   ],
+   "has_word": true,
+   "homograph": false,
+   "inside_number": [
+    false,
+    false
+   ],
+   "join": "el hotel",
+   "mentions": true,
+   "native_term": true,
+   "non_english": false,
+   "noun_cue_error": null,
+   "offsets": [
+    0,
+    3
+   ],
+   "sentences": [
+    "el hotel"
+   ],
+   "short": true,
+   "strip": "el hotel",
+   "syllables": null,
+   "text": "el hotel",
+   "tokens": [
+    "el",
+    "hotel"
+   ],
+   "unknown": [
+    "el",
+    "hotel"
+   ],
+   "words": [
+    "el",
+    "hotel"
+   ]
+  },
+  {
+   "can_start": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "contains": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "ends": [
+    [
+     false,
+     true,
+     false
+    ],
+    [
+     true,
+     false,
+     false
+    ],
+    [
+     false,
+     false,
+     true
+    ],
+    [
+     true,
+     false,
+     false
+    ]
+   ],
+   "folded": [
+    "dijo",
+    "hola",
+    "que",
+    "tal"
+   ],
+   "has_word": true,
+   "homograph": false,
+   "inside_number": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "join": "«Hola», dijo. ¿Qué tal?",
+   "mentions": false,
+   "native_term": true,
+   "non_english": true,
+   "noun_cue_error": null,
+   "offsets": [
+    0,
+    8,
+    14,
+    19
+   ],
+   "sentences": [
+    "«Hola», dijo.",
+    "¿Qué tal?"
+   ],
+   "short": false,
+   "strip": "Hola dijo Qué tal",
+   "syllables": null,
+   "text": "«Hola», dijo. ¿Qué tal?",
+   "tokens": [
+    "hola",
+    "dijo",
+    "qué",
+    "tal"
+   ],
+   "unknown": [
+    "dijo",
+    "hola",
+    "qué",
+    "tal"
+   ],
+   "words": [
+    "«Hola»,",
+    "dijo.",
+    "¿Qué",
+    "tal?"
+   ]
+  },
+  {
+   "can_start": [
+    true,
+    true
+   ],
+   "contains": [
+    true,
+    true,
+    false
+   ],
+   "ends": [
+    [
+     false,
+     false,
+     false
+    ],
+    [
+     false,
+     false,
+     false
+    ]
+   ],
+   "folded": [
+    "el",
+    "mapa"
+   ],
+   "has_word": true,
+   "homograph": false,
+   "inside_number": [
+    false,
+    false
+   ],
+   "join": "el mapa",
+   "mentions": true,
+   "native_term": true,
+   "non_english": false,
+   "noun_cue_error": null,
+   "offsets": [
+    0,
+    3
+   ],
+   "sentences": [
+    "el mapa"
+   ],
+   "short": true,
+   "strip": "el mapa",
+   "syllables": null,
+   "text": "el mapa",
+   "tokens": [
+    "el",
+    "mapa"
+   ],
+   "unknown": [
+    "el",
+    "mapa"
+   ],
+   "words": [
+    "el",
+    "mapa"
+   ]
+  },
+  {
+   "can_start": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "contains": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "ends": [
+    [
+     false,
+     false,
+     false
+    ],
+    [
+     false,
+     false,
+     false
+    ],
+    [
+     false,
+     false,
+     false
+    ],
+    [
+     false,
+     false,
+     false
+    ],
+    [
+     false,
+     false,
+     false
+    ],
+    [
+     false,
+     false,
+     false
+    ],
+    [
+     true,
+     false,
+     false
+    ]
+   ],
+   "folded": [
+    "hermanos",
+    "laura",
+    "llamo",
+    "me",
+    "no",
+    "tengo",
+    "y"
+   ],
+   "has_word": true,
+   "homograph": false,
+   "inside_number": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "join": "Me llamo Laura y no tengo hermanos.",
+   "mentions": false,
+   "native_term": true,
+   "non_english": false,
+   "noun_cue_error": null,
+   "offsets": [
+    0,
+    3,
+    9,
+    15,
+    17,
+    20,
+    26
+   ],
+   "sentences": [
+    "Me llamo Laura y no tengo hermanos."
+   ],
+   "short": false,
+   "strip": "Me llamo Laura y no tengo hermanos",
+   "syllables": null,
+   "text": "Me llamo Laura y no tengo hermanos.",
+   "tokens": [
+    "me",
+    "llamo",
+    "laura",
+    "y",
+    "no",
+    "tengo",
+    "hermanos"
+   ],
+   "unknown": [
+    "hermanos",
+    "laura",
+    "llamo",
+    "me",
+    "no",
+    "tengo",
+    "y"
+   ],
+   "words": [
+    "Me",
+    "llamo",
+    "Laura",
+    "y",
+    "no",
+    "tengo",
+    "hermanos."
+   ]
+  }
+ ],
+ "review": "You are a native-speaker editor and language teacher reviewing a short lesson for learners. Check the target-language text for: naturalness in the stated dialect (would a native speaker actually say this?), grammatical correctness, agreement errors in drill answers, translation accuracy, register consistency (tú vs usted), and level-appropriateness. In \"progressive\" substitution drills each cue changes the PREVIOUS answer (the first changes the model); check every step. In \"gender\" drills check every article. Within each substitution drill, answers must handle subject pronouns the same way as the model sentence: all implicit if the model's subject is implicit, all stated if it is stated; flag a drill that mixes them as an error. Report only real problems. Use severity \"error\" for anything wrong or clearly unnatural that should be fixed before a learner memorizes it; \"minor\" for stylistic nitpicks.\n",
+ "system": "You write short audio language lessons in the tradition of the FSI courses and Pimsleur, for an adult learner who studies while running or driving. You produce content only; separate code decides pacing, build-up, repetition, and recall.\n\nWrite:\n- A short, natural, everyday dialog between two speakers in the target dialect. Spoken register; the kind of exchange a person really has. Prefer short lines.\n- An English translation of each line (natural English, not word-for-word).\n- Each line's `chunks`: the line cut into the short phrases a speaker says in one breath (2-5 words each, or a lone interjection), in order, punctuation attached, so that the chunks joined with single spaces (no spaces in Chinese) give the line back exactly. Learners build the line up from these, so cut where a speaker would pause: \"Sí, | hace treinta y dos grados.\" or \"Mañana llueve | y hace veinte grados.\" Never cut inside a number, a name, or a set phrase.\n- The new words: only words the learner is meeting for the first time. Give the dictionary lemma, and `form` when the dialog uses an inflected form (lemma \"costar\", form \"cuesta\").\n- A brief grammar note in English (3-5 sentences) on the lesson's grammar points.\n- Substitution drills. Each has a short model sentence taken from or close to the dialog, and cues in the target language. Every answer is a full sentence with everything adjusted to agree (gender, number, articles, adjectives, verb forms). Use a different model sentence for each drill. Two kinds:\n  - mode \"gender\" (noun-gender practice): the model has one noun with an article or determiner that shows gender. Each cue is a BARE singular noun with no article (\"carro\", never \"el carro\"); the answer puts it into the MODEL sentence with the right article and agreement. Mix masculine and feminine about evenly. If the request lists gender cues (nouns whose gender is easy to get wrong), use each of them as a cue; otherwise don't reach for such exceptions. Cue nouns may be any common, concrete nouns at the learner's level; they don't count toward the new-word budget.\n  - mode \"progressive\": each cue changes ONE element of the PREVIOUS answer (the first cue changes the model), so the sentence drifts step by step. Vary the part of speech: a verb given as its infinitive (cue \"querer\" turns \"Tengo una bicicleta.\" into \"Quiero una bicicleta.\"), a noun (\"gato\" -> \"Quiero un gato.\"), a determiner or quantifier (\"algunos\" -> \"Quiero algunos gatos.\"), a subject pronoun (\"nosotros\" -> \"Queremos algunos gatos.\"), an adjective, a possessive, a number. Every answer must be a natural sentence.\n  - Subject pronouns, in every substitution drill: follow the model sentence. If the model leaves the subject implicit (\"Somos maestros.\"), no answer states a subject pronoun; a pronoun cue changes only the verb (\"ustedes\" -> \"Son maestros.\"). If the model states its subject (\"El señor es maestro.\"), every answer states one (\"yo\" -> \"Yo soy maestro.\"). Never mix the two styles within a drill; use both styles across the lesson's drills.\n- Translation groups. Each group drills one structure (`pattern`, in English, e.g. \"need to + verb\") with several English prompts that vary the subject, verb, object, and polarity (affirmative, negative, question) while keeping the structure. Start from dialog lines, then recombine. The first answer is the most natural one; add alternates only if common.\n\nRules:\n- title, setting, translations, glosses, grammar_note and prompt_en are English only: an English narrator voice reads them aloud. No ¿ ¡ ñ or target-language words in them except unavoidable names.\n- Stay inside the vocabulary and grammar described in the request. Use the learner's known words freely; introduce new words only within the budget.\n- Give speakers voice_role values from: female_1, male_1, female_2, male_2. Never narrator.\n- Speaker names in English text are pronounced natively automatically. If English text uses any other target-language word (a place, a dish), list it in `foreign_terms` exactly as written so it's pronounced natively too.\n"
+}

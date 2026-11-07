@@ -1110,6 +1110,87 @@ def _admin_api(
     return _reply(200, {"item": item})
 
 
+# -- the feedback outbox for the Hermes cron on Alex's Mac ------------------------------
+#
+# A service token, not a sign-in: the cron runs unattended and the admin's SSO session
+# lapses daily. The token reads the outbox and acks entries, nothing else: no other
+# route accepts it (it isn't a session token), and these two routes accept nothing else.
+# The secret holds only its SHA-256 (OUTBOX_TOKEN_SHA256, comma-separated for a
+# rotation); the token itself lives in Alex's macOS keychain. Revoke: drop the key from
+# the secret (warm containers re-read it within MEMO_SECONDS).
+
+OUTBOX_TOKEN_PREFIX = "cvo_outbox_"
+_OUTBOX = re.compile(r"^/admin/feedback/outbox(?:/([0-9a-f-]{20,48})/ack)?/?$")
+_CARD = re.compile(r"^t_[0-9a-z]{4,40}$")
+
+
+def _outbox_token_hashes() -> list[str]:
+    raw = os.environ.get("OUTBOX_TOKEN_SHA256", "")
+    if arn := env("SECRET_ARN"):
+        try:
+            import boto3
+
+            secret = boto3.client("secretsmanager").get_secret_value(SecretId=arn)
+            raw = json.loads(secret["SecretString"]).get("OUTBOX_TOKEN_SHA256", "")
+        except Exception:  # fail closed: no token works until the secret reads again
+            log.exception("outbox token: can't read the secret")
+            return []
+    return [h.strip().lower() for h in str(raw or "").split(",") if len(h.strip()) == 64]
+
+
+def _outbox_token_ok(given: str) -> bool:
+    import hashlib
+    import hmac
+
+    if not given.startswith(OUTBOX_TOKEN_PREFIX) or len(given) < len(OUTBOX_TOKEN_PREFIX) + 32:
+        return False
+    digest = hashlib.sha256(given.encode()).hexdigest()
+    hashes = _memoized("outbox-token-hashes", _outbox_token_hashes)
+    return any(hmac.compare_digest(digest, h) for h in hashes)
+
+
+def _outbox_api(method: str, path: str, event: dict[str, Any], given: str) -> dict[str, Any]:
+    """The Hermes cron's view of the outbox (the service token only):
+    GET  /admin/feedback/outbox[?all=1]     {outbox: [queued entries (every entry with all)]}
+    POST /admin/feedback/outbox/<id>/ack    {card: "t_..."}: mark it carded, once
+                                            (200 {acked} / {already}; 409 another card)
+    """
+    import time
+
+    if not _outbox_token_ok(given):
+        return _reply(401, {"error": "outbox token required"})
+    accounts = accounts_table()
+    if accounts is None:
+        return _reply(404, {"error": "feedback isn't set up here"})
+    m = _OUTBOX.match(path)
+    if not m:
+        return _reply(404, {"error": "not found"})
+    entry_id = m.group(1)
+    if entry_id is None:
+        if method != "GET":
+            return _reply(405, {"error": "method not allowed"})
+        every = "all=1" in (event.get("rawQueryString") or "").split("&")
+        entries = [e for e in accounts.outbox() if every or e.get("status") == "queued"]
+        return _reply(200, {"outbox": entries})
+    if method != "POST":
+        return _reply(405, {"error": "method not allowed"})
+    try:
+        body = _json_body(event)
+    except ValueError:
+        body = None
+    card = body.get("card") if isinstance(body, dict) else None
+    if not isinstance(card, str) or not _CARD.match(card):
+        return _reply(400, {"error": 'expected {"card": "t_..."}'})
+    result = accounts.ack_outbox(entry_id, card, int(time.time()))
+    if result == "missing":
+        return _reply(404, {"error": f"no outbox entry {entry_id}"})
+    if result == "conflict":
+        entry = accounts.outbox_entry(entry_id) or {}
+        return _reply(409, {"error": "already carded", "card": entry.get("card")})
+    log.info("outbox %s: carded %s (%s)", entry_id, card, result)
+    return _reply(200, {"id": entry_id, "card": card, result: True})
+
+
 def _feedback_notes(name: str) -> list[dict[str, Any]]:
     """The course page's notes about settings feedback changed (feedback.py)."""
     try:
@@ -1400,6 +1481,8 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     GET  /new                           the page, setting up a course (the intake)
     /intake...                          the in-app intake (_intake_api, intake/web.py)
     /langs...                           language requests (_langs_api, langreq.py)
+    /admin/feedback/outbox...           the Hermes cron's outbox read + ack, with the outbox
+                                         service token only (_outbox_api)
     GET  /courses/<course>/lessons      {"course", "title", "feed", "lessons", "can_edit"}:
                                          published lessons, newest first, with heard flags,
                                          from the course index (listened.py)
@@ -1447,6 +1530,8 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         return _langs_api(method, path, event, headers, given)
     if path.rstrip("/") == "/feedback" or path.startswith("/feedback/"):
         return _feedback_api(method, path, event, headers, given)
+    if path.rstrip("/") == "/admin/feedback/outbox" or path.startswith("/admin/feedback/outbox/"):
+        return _outbox_api(method, path, event, given)
     if method == "GET" and _ADMIN_PAGE.match(path):
         return _page(headers)  # admin.js asks /admin/api/feedback, which checks the admin
     if path.startswith("/admin/api/"):

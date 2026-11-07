@@ -886,6 +886,35 @@ class Accounts:
             raise
         return True
 
+    def outbox_entry(self, entry_id: str) -> dict[str, Any] | None:
+        return self._get(f"OUTBOX#{entry_id}", "OUTBOX")
+
+    def ack_outbox(self, entry_id: str, card: str, at: int) -> str:
+        """Mark a queued entry as carded with `card`, exactly once: "acked"; "already"
+        if it already names this card (a retried ack); "conflict" if it names another
+        card; "missing" if there's no such entry."""
+        try:
+            self.table.update_item(
+                Key={"pk": f"OUTBOX#{entry_id}", "sk": "OUTBOX"},
+                UpdateExpression="SET #s = :carded, #c = :card, carded_at = :at",
+                ConditionExpression="attribute_exists(pk) AND #s = :queued",
+                ExpressionAttributeNames={"#s": "status", "#c": "card"},
+                ExpressionAttributeValues={
+                    ":carded": "carded",
+                    ":card": card,
+                    ":at": at,
+                    ":queued": "queued",
+                },
+            )
+        except Exception as e:
+            if not self._failed(e):
+                raise
+            entry = self.outbox_entry(entry_id)
+            if entry is None:
+                return "missing"
+            return "already" if entry.get("card") == card else "conflict"
+        return "acked"
+
 
 def invite_usable(item: dict[str, Any], now: int) -> bool:
     return not item.get("revoked") and item["used"] < item["uses"] and item["expires"] > now

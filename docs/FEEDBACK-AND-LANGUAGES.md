@@ -76,12 +76,64 @@ is wrong), learner told on the page ("changed from your next lesson"), and Alex 
   automatic changes to that course in a day. Alex's Approve goes through the same whitelist.
 - Learners see the result in the form (it polls `GET /feedback/<id>`) and a note on the course
   page (`courses/<c>/web/feedback-notes.json`, 30 days, dismissable).
-- Outbox: `corvo feedback outbox --json` lists queued entries (`id`, `kind`, `title`, `body`
-  with the evidence); after making a card, `corvo feedback outbox-done <id> --card <task>`.
-  The Hermes cron that does this on Alex's Mac isn't built yet.
+- Outbox: `corvo feedback outbox --json` lists queued entries (`id`, `kind`, `summary`,
+  `title`, `body` with the evidence, `course`, `lesson`); after making a card,
+  `corvo feedback outbox-done <id> --card <task>`. The Hermes cron below does this on its own.
 - Trying it on copies of real data: `corvo cloud copy-course <src> <dst> --owner <email>`
   (schedule off, its own feed), `corvo accounts test-session <email>` (a bearer token for the
   page), then `corvo cloud delete-course <dst> --yes` and `corvo accounts remove <email>`.
+
+### Outbox cron: approved proposals become blocked Kanban cards (2026-11-06)
+- **What runs**: the no-agent Hermes cron `corvo-feedback-outbox` (job CRON_ID, every 15m,
+  deliver `local`, so its lines land in Alex's desktop chat) runs
+  `~/.hermes/scripts/corvo_feedback_outbox.py`, a copy of
+  `scripts/hermes/corvo_feedback_outbox.py` (cron scripts must live in `~/.hermes/scripts/`;
+  symlinks out of it are refused, so re-copy after editing). Stdlib only.
+- **Each run**: `GET https://heycorvo.com/admin/feedback/outbox` with the service token; for
+  each queued entry, `hermes kanban create "[feedback] <summary>" --assignee default
+  --initial-status blocked --idempotency-key corvo-feedback-<entry id> --workspace
+  dir:~/code/comenius` (body: the proposal, the evidence — learner, course, lesson and
+  position, text, resolved segment with role, voice and rate, device — the
+  `/admin/feedback/<id>` link and the repo pointers), then `hermes kanban block <card> --kind
+  needs_input "Approved feedback proposal — unblock to start"` (types the untyped initial
+  block in place, so the board and the blocked panel show the reason), a `local`
+  (notify+wake, the `kanban_create` default) and a `tui` subscription for Alex's desktop
+  session (`CORVO_NOTIFY_SESSION`, default `20261022_223813_386e7a`; new subscriptions start
+  caught up, so they report only what happens next), and last `POST
+  /admin/feedback/outbox/<id>/ack {"card": "t_…"}`. One line per card filed
+  (`Filed t_… (blocked): [feedback] …`); nothing when there's nothing new. Never triage:
+  nothing dispatches or spends until Alex unblocks the card.
+- **Exactly once**: the idempotency key makes a rerun get the same card back, and the ack is
+  conditional (`queued` → `carded`): a retried ack with the same card is a no-op (`already`),
+  another card is a 409 and the first stays. A run that dies between create and ack just
+  finishes next time. (If Alex archives a card before its ack lands, the key no longer
+  matches and the next run files a fresh one.)
+- **Failures** (site down, token refused, the board busy) go to stderr and stay quiet; the
+  4th failed run in a row (an hour) prints one line, once per streak
+  (`~/.hermes/cache/corvo-feedback-outbox/failures.json`).
+- **Credentials: a service token, not SSO.** The cron must work while the corvo-admin SSO
+  session has lapsed (daily), so it doesn't use `corvo-operator`. The Web Lambda's
+  `/admin/feedback/outbox` routes (`_outbox_api` in `aws_lambda.py`) take only
+  `Authorization: Bearer cvo_outbox_…`; no other route accepts that token (it isn't a session
+  token), and these routes accept nothing else (an admin session gets 401). It reads queued
+  entries (`?all=1`: carded too) and acks, nothing more: no feedback items, no approvals.
+  Chosen over a scoped IAM user because an access key is long-lived AWS credentials on disk
+  that would need its own DynamoDB condition policy on `OUTBOX#*` keys and a second code path
+  (the CLI's boto3); the token is one revocable string, the server holds only its hash, and
+  it travels the same CloudFront path as the page.
+  - The `corvo/api-keys` secret holds only `OUTBOX_TOKEN_SHA256` (comma-separated during a
+    rotation); the token is in Alex's login keychain (service `corvo-outbox-token`, account
+    `corvo`). The Web Lambda re-reads the hash from the secret every minute (`MEMO_SECONDS`),
+    so revoking needs no deploy, and it fails closed if the secret can't be read.
+  - `AWS_PROFILE=corvo-admin uv run python infra/outbox_token.py new|check|revoke [--keep-old]`
+    makes the token (straight into the keychain via `security -i` on stdin: never in argv,
+    output or chat) and sets the hash; `check` compares them; `revoke` drops the hash and the
+    keychain item.
+- Tests: `tests/test_feedback_outbox.py` (the token reads the outbox and opens no other
+  read or write route, sessions can't use the outbox routes, ack exactly-once, rotation and
+  revocation via the secret, and the script end to end against an HTTP server in front of the
+  real handler with a fake `hermes`: one blocked card per entry, the arguments, silence,
+  a crash between create and ack, failure streaks).
 
 ## L1. Language packs (refactor)
 A language becomes a **pack**: data (word lists, voices per provider, accent tag, short-clip

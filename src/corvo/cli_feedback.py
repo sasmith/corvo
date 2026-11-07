@@ -269,8 +269,9 @@ def feedback_outbox_done(
     import time
 
     svc = _service(config, table)
-    if not svc.accounts.update_outbox(
-        entry, status="carded", card=card, carded_at=int(time.time())
-    ):
+    result = svc.accounts.ack_outbox(entry, card, int(time.time()))
+    if result == "missing":
         _fail(ValueError(f"no outbox entry {entry}"))
+    if result == "conflict":
+        _fail(ValueError(f"{entry} is already carded as another card"))
     typer.echo(f"{entry}: carded {card}".rstrip())

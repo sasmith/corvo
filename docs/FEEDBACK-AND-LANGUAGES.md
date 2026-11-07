@@ -296,3 +296,58 @@ byte-identical to before.
   English-homograph Azure voice unless the gate kept an Azure voice of each gender.
 - CLI: `corvo langs requests`, `corvo langs request <id>` (record and gate report),
   `corvo langs set-status <code> enabled|beta|disabled` (what Alex runs after listening).
+
+## Japanese: the first Tier 2 language (2026-11-06)
+Alex asked for a Japanese course. Japanese needs code, so its hooks were written first
+(`src/corvo/langs/ja.py`, registered in `langs/hooks.py`), then its pack went through the
+L2 gates with `corvo langs build`.
+
+- **Tokenizer `fugashi`**: MeCab through fugashi with the UniDic-lite dictionary. Chosen
+  over SudachiPy + sudachidict_core: ~250 MB installed against ~200 MB, but the tagger
+  loads in ~0.3 s against ~0.6 s, and Sudachi read 何時 as *itsu*. It's imported only
+  when Japanese text is first split, so other languages' Lambdas don't pay for it.
+  **Words are bunsetsu**: a content word with the particles, auxiliaries, suffixes and
+  punctuation that lean on it (私は | 東京に | 住んでいます。). Rules (`_starts_phrase`):
+  particles, auxiliaries and suffixes never start a phrase; a dependent verb (いる,
+  ください, なる, する after a noun) stays with a te-form, ば or a noun; a dependent adjective
+  (ない, ほしい, いい) with a verb or adjective; formal nouns (こと, もの, ところ, …) with
+  the clause before; nouns and numbers compound (日本語, 東京駅, 三時半) except after an
+  adverbial noun (今日); a prefix (お茶) and an opening bracket go with what follows.
+  So a build-up fragment can only start at a phrase: never inside a word, never between
+  a verb and its endings, never on a particle (and `can_start` also refuses a lone
+  dependent verb glued to the phrase before: ありがとう|ございます). Bound words:
+  この/その/あの/どの/こんな/… (a fragment never starts at 本 in この本は). Since a word is
+  a phrase, the pack sets `buildup.short_line_words` 1 and `min_fragment_words` 1 (new
+  pack fields; es and zh keep 3 and 2): 住んでいます → 東京に住んでいます → the line.
+- **Script `japanese`**: kanji, hiragana and katakana; full-width punctuation; matching
+  without spaces and by dictionary form (食べる in 食べました); no kana or kanji in English
+  fields; `folded_tokens` without accent folding (it would strip dakuten). PDF: Noto Sans
+  JP (a JIS X 0208 subset, `data/fonts/`), Typst's Japanese line breaking, and ruby
+  pieces cut per character with kinsoku (no line starts with 。」ー or a small kana).
+- **Romanizer `furigana`**: the generator writes every dialog line and new word in
+  Hepburn romaji (the `pinyin` field, with a Japanese description in the tool schema).
+  Furigana come from the tokenizer's readings, except where the romaji spells a kanji
+  word another way (私 *watashi* where UniDic says *watakushi*, 日本 *nihon*, 三本 *sanbon*):
+  `align_romaji` lines the romaji up with the morphs (long vowels written either way,
+  っ across words) and the romaji wins. Validation: missing romaji is an error, romaji
+  that doesn't spell the line a warning. The pack's new `reading` section toggles the
+  PDF's ruby (furigana) and romaji line; both on. The intake grades typed romaji or kana
+  against the reading (`reading_key`; zh's typed pinyin moved behind the same methods).
+- **Syllables `mora`**: kana of the reading; small ゃゅょぁぃぅぇぉ join the kana before;
+  っ, ん and ー count. Native read speech ~7.8 mora/s; the final listen aims at 7.0.
+- **Level scale `jlpt`**: Jonathan Waller's JLPT N5–N1 lists (CC BY; `data/jlpt/`, via
+  stephenmk/yomitan-jlpt-vocab) for the vocabulary note (“Assume the learner knows the
+  JLPT N5 vocabulary…”) and `ja.jlpt_level`. Syllabus bands N5 → N3 (`syllabus.band_rank`
+  orders JLPT bands downward).
+- **Counter drills**: the measure-word drill mode, labelled “Counters” (本, 枚, 匹, 人, 冊,
+  台, 杯 and the つ series, with their sound changes); the PDF takes a pack's own drill
+  caption where it differs from the template's.
+- **Build** (`corvo langs build <pack.json> --requester … --test-sentence …`;
+  `LanguageRequests.seeded`): a hand-written pack skips `draft_pack`; the rest is the L2
+  pipeline. `langgen.SYLLABUS_GUIDES["ja"]` replaces the CEFR rules (60–80 points, JLPT
+  bands, polite before plain, the topics to cover) and shows zh.yaml as the model.
+  `words_heard` compares characters for scripts without spaces. `LOANWORD_CHECKS["ja"]`
+  has every voice say コーヒー、テレビ、ホテル、レストラン, which speech-to-text must hear as
+  ja-JP (the analogue of the English look-alikes: a multilingual voice could read a short
+  katakana word the English way). A hand-written pack keeps its own Azure casting when
+  every voice of it passed.

@@ -51,6 +51,9 @@ MAX_BUILD_USD = 6.0  # a build that has spent this much stops (and goes to Alex)
 SYLLABUS_POINTS = 60
 MAX_DRAFT_TRIES = 3
 STT_MIN_PROBABILITY = 0.6  # Azure's recognition confidence (~0.97 for a native voice)
+# Where Azure's confidence runs lower for every voice: Japanese scores 0.43-0.45 even for
+# its own ja-JP neural voices with a near-perfect transcript (measured 2026-11-06).
+STT_MIN_PROBABILITY_BY_LANG = {"ja": 0.3}
 STT_MIN_WORDS = 0.6  # share of the sentence's words heard back
 MAX_PER_GENDER = {"azure": 3, "elevenlabs": 2}
 NARRATOR = "en-US-AndrewMultilingualNeural"
@@ -637,7 +640,8 @@ def judge_listen(stt: dict[str, Any], sentence: str, c: Classification) -> tuple
     share = words_heard(sentence, stt.get("text", ""))
     ok_lang = language_matches(stt.get("language", ""), c)
     prob = float(stt.get("probability") or 0)
-    ok = ok_lang and prob >= STT_MIN_PROBABILITY and share >= STT_MIN_WORDS
+    floor = STT_MIN_PROBABILITY_BY_LANG.get(c.code, STT_MIN_PROBABILITY)
+    ok = ok_lang and prob >= floor and share >= STT_MIN_WORDS
     why = f"heard {stt.get('language') or '?'} (p={prob:.2f}), {share:.0%} of the words"
     return ok, why
 

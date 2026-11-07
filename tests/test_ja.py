@@ -145,6 +145,8 @@ def test_romaji_from_the_tokenizer():
     assert ja.romaji("雨が降っているので、家にいます。") == "Ame ga futte iru node, ie ni imasu."
     assert ja.romaji("ちょっと待ってください。") == "Chotto matte kudasai."
     assert ja.romaji("お茶を一杯ください。") == "Ocha o ippai kudasai."
+    assert ja.romaji("こんにちは。") == "Konnichiwa."  # said wa, spelled は
+    assert ja.align_romaji("こんにちは。隣の佐藤です。", "Konnichiwa. Tonari no Satō desu.")
     assert ja.kana_romaji("きんえん") == "kin'en"
     assert ja.kana_romaji("ケーキ") == "kēki" and ja.kana_romaji("じゃあ") == "jaa"
 
@@ -324,6 +326,16 @@ def test_pdf_reading_toggles(ja_script, monkeypatch):
 # -- grading typed answers (the intake) -------------------------------------------------------
 
 
+def test_the_picker_offers_japanese_in_beta_to_alex_only():
+    from corvo.intake import engine, web
+
+    assert web.languages("admin@example.com")["ja"] == "Japanese (beta)"
+    assert "ja" not in web.languages("someone@example.com") and "ja" not in web.languages()
+    system = engine.system_prompt("ja", "Alex", app=True)
+    assert "typed romaji or kana is matched automatically" in system
+    assert "[N5] Greetings and set phrases" in system  # placement over the JLPT bands
+
+
 def test_typed_romaji_and_kana_answers_match():
     from corvo.intake.grading import grade_target
 
@@ -388,7 +400,7 @@ class FakeJaVoices:
             ref, text = said[-1]
             if ref in self.english and text == langgen.LOANWORD_CHECKS["ja"]:
                 return {"language": "en-US", "probability": 0.8, "text": "coffee, TV, hotel"}
-            return {"language": "ja-JP", "probability": 0.95, "text": text}
+            return {"language": "ja-JP", "probability": 0.44, "text": text}  # as Azure says
 
         return langreq.Voices(
             azure_list=lambda locale: AZURE_JA,

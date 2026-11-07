@@ -332,21 +332,27 @@ _VOWEL_OF = {k: v[-1] for k, v in {**_MONO, **_DIGRAPHS}.items() if v[-1] in "ai
 
 
 def _long_marked(kana: str, pron: str) -> str:
-    """The reading (hiragana) with ー where the pronunciation has a long vowel spelled
-    with a vowel kana (とうきょう, pron トーキョー -> とーきょー), except ei and ii, which
-    Hepburn keeps (せんせい, ちいさい)."""
+    """The reading (hiragana) as said: the pronunciation's kana where it differs from the
+    spelling (こんにちは -> こんにちわ), with ー for a long vowel spelled with a vowel kana
+    (とうきょう, pron トーキョー -> とーきょー), except ei and ii, which Hepburn keeps
+    (せんせい, ちいさい)."""
     kana, pron = hiragana(kana), hiragana(pron)
     if len(kana) != len(pron):
         return kana
     out = []
     for k, p in zip(kana, pron, strict=True):
+        if p != "ー":
+            out.append(p)
+            continue
         prev = _VOWEL_OF.get(out[-1], "") if out else ""
-        if p == "ー" and k in "あいうえお" and prev:
+        if k == "ー":
+            out.append("ー")
+        elif k in "あいうえお" and prev:
             v = _MONO[k]
-            if v == prev and v not in "i" or (prev == "o" and v == "u"):
-                out.append("ー")
-                continue
-        out.append(k)
+            long = v == prev and v != "i" or (prev == "o" and v == "u")
+            out.append("ー" if long else k)
+        else:
+            out.append(k)
     return "".join(out)
 
 

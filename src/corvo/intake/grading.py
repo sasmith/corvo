@@ -2,7 +2,8 @@
 
 A target-language answer that matches an expected one up to accents, case,
 punctuation, spacing and a small typo is correct without asking the model. For
-Chinese, toneless pinyin typed for the expected characters also matches. Anything
+Chinese, toneless pinyin typed for the expected characters also matches; for Japanese,
+romaji or kana typed for the expected kanji and kana (their reading). Anything
 else that isn't an obvious "don't know" goes to the model, which may know another
 right answer (a dropped pronoun, a synonym). Meanings given in English, and replies
 to questions, are always the model's call.

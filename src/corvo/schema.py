@@ -370,6 +370,11 @@ class LessonSpec(BaseModel):
         description="Earlier syllabus points for the review translation groups.",
     )
     review_groups: int = Field(0, description="Translation groups of kind review.")
+    taught_points: list[str] = Field(
+        default_factory=list,
+        description="Syllabus points taught before this lesson (planned specs): drills, "
+        "response answers above all, may use these and today's points, nothing later.",
+    )
     response_items: tuple[int, int] = Field(
         (4, 6), description="Questions per response group (one group per kind)."
     )

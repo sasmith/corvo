@@ -326,6 +326,35 @@ def test_the_prompt_asks_for_the_planned_drills_and_the_schema_has_their_types()
     assert legacy_modes == ["simple", "gender", "progressive"]
 
 
+def test_response_drills_stay_within_the_taught_points():
+    """ja-0002's response drills invented prices (三百円) before the prices point: the
+    generator and the reviewer are told what was taught, and to use nothing later."""
+    from corvo import generate
+    from corvo.generate import Generator
+
+    system = generate.system_prompt("es", planned=True)
+    assert "nothing from later points" in system
+    assert "no numbers, prices, times or dates before the points that teach them" in system
+    assert "prices or times before their points" in generate.review_system("es", planned=True)
+    spec = _spec(taught_points=["es.a1.ser_identity"])
+    prompt = generate.spec_prompt(spec)
+    assert "Grammar points already taught" in prompt and "es.a1.ser_identity (" in prompt
+    seen = []
+
+    class Backend:
+        def call(self, **kw):
+            seen.append(kw["turns"][0][1])
+            return {"issues": []}
+
+    script = LessonScript.model_validate_json(
+        (ROOT / "fixtures/lessons/es-0001.json").read_text("utf-8")
+    )
+    Generator(LLMConfig(), backend=Backend()).review(script, spec)
+    assert "Grammar points already taught" in seen[0]
+    Generator(LLMConfig(), backend=Backend()).review(script, _spec())
+    assert "No grammar points were taught before" in seen[1]
+
+
 def test_the_reviewer_is_told_what_is_deliberate_review():
     """The native-speaker review saw noun review items as untaught material and made the
     generator drop them; it's told they're deliberate, and doesn't see the plan fields."""

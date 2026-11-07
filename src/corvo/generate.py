@@ -92,7 +92,11 @@ _FSI_DRILLS = (
     '`answer` that uses the lesson\'s structure: never a bare yes or no ("Sí.", '
     '"No."), always the sentence ("Sí, vivo en Monterrey.", "No, no vivo en '
     'Monterrey."). `cue` (optional) is a short target-language hint for an information '
-    "answer (a place, a time).\n"
+    "answer (a place, a time). Questions, answers and cues use only words and structures "
+    "from this lesson's dialog, the known words, and the grammar points already taught "
+    "(listed in the request) plus today's: nothing from later points. In particular no "
+    "numbers, prices, times or dates before the points that teach them; when an answer "
+    "needs content, take it from the dialog.\n"
     '  - translation kind "variation": English variants of one target-language `model` '
     "sentence (put it in `model`), each changing a word or two of it; answers are the "
     "varied target sentences.\n"
@@ -130,7 +134,10 @@ _FSI_REVIEW = (
     "agreement. In response drills check that each answer is a natural full sentence that "
     "really answers its question (yes for yes_no, no for answer_no). In transformation "
     "drills check that each answer is its given sentence in the target form with nothing "
-    "else changed. "
+    "else changed. Flag (as an error) any response-drill question, answer or cue that "
+    "uses words or structures beyond the lesson's dialog, its new words and the grammar "
+    "points already taught plus today's (listed before the lesson), such as numbers, "
+    "prices or times before their points. "
 )
 
 
@@ -328,6 +335,18 @@ def _noun_list(spec: LessonSpec) -> str:
     return ", ".join(out)
 
 
+def _taught_line(spec: LessonSpec) -> str:
+    """The grammar points taught before this lesson, which bound what drills may use."""
+    if not spec.taught_points:
+        return ""
+    syllabus = load_syllabus(spec.lang)
+    named = [f"{g} ({syllabus.get(g).title})" if g in syllabus else g for g in spec.taught_points]
+    return (
+        "Grammar points already taught (drills, response answers above all, may use these "
+        "and today's points, nothing later): " + "; ".join(named) + "."
+    )
+
+
 def _plan_prompt(spec: LessonSpec) -> str:
     """The drills of an FSI plan, one numbered line each, then the translation groups."""
     lng = get_language(spec.lang)
@@ -388,8 +407,10 @@ def _plan_prompt(spec: LessonSpec) -> str:
             f'structures and {n_review} of kind "review", one on each of these earlier '
             f"points: {'; '.join(named[:n_review])}"
         )
+    taught = _taught_line(spec)
     return (
-        "Drills: write exactly these, in this order:\n"
+        (taught + "\n\n" if taught else "")
+        + "Drills: write exactly these, in this order:\n"
         + "\n".join(f"{n}. {line}" for n, line in enumerate(lines, 1))
         + f"\n{groups}."
     )
@@ -408,6 +429,7 @@ _LATER_SPEC_FIELDS: dict[str, Any] = {
     "review_groups": 0,
     "response_items": [4, 6],
     "transformation_items": [6, 10],
+    "taught_points": [],
 }
 
 
@@ -444,6 +466,8 @@ def _review_context(spec: LessonSpec) -> str:
             f"These nouns are deliberate {label} review cues, rotated across lessons by the "
             f"planner; they needn't be in the dialog or the new words: {_noun_list(spec)}."
         )
+    taught = _taught_line(spec)
+    lines.append(taught or "No grammar points were taught before this lesson's.")
     if spec.review_points and spec.review_groups:
         lines.append(
             "The review translation groups drill earlier lessons' points on purpose: "

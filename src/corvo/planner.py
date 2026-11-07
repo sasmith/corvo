@@ -184,5 +184,8 @@ def _plan_fsi_drills(spec, state, cfg, syllabus, known, recall) -> LessonSpec:
             "translation_patterns": groups,
             "review_groups": min(review_groups, len(earlier)),
             "review_points": earlier[:review_groups],
+            "taught_points": [
+                p.id for p in syllabus.points if p.id in known and p.id not in spec.grammar_points
+            ],
         }
     )

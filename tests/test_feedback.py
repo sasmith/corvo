@@ -525,6 +525,53 @@ def test_edit_approve_reject_and_the_outbox(fbapp):
     assert len(f["acc"].outbox()) == 2
 
 
+def test_approve_and_start_or_hold_with_a_note_and_done(fbapp):
+    """The two approve buttons store their mode (and Alex's note) on the proposal and its
+    outbox entry; `done` records what shipped."""
+    f = fbapp
+    f["script"]["reply"] = reply(
+        {"kind": "bug", "summary": "Play didn't work", "details": "iPhone"},
+        {"kind": "feature", "summary": "Verb cards", "details": "Flashcards for verbs"},
+        {"kind": "content", "summary": "mapa again", "details": "el mapa 3 times"},
+    )  # fmt: skip
+    fid = send(f, {"text": "play broke; verb cards; mapa again"})[1]["id"]
+    triage(f, fid)
+    url = f"/admin/api/feedback/{fid}"
+    post = lambda action, body: f["req"]("POST", url + "/" + action, body, bearer=f["admin"])  # noqa: E731
+    assert post("approve", {"proposal": 0, "mode": "later"})[0] == 400
+    assert post("approve", {"proposal": 0, "note": ["x"]})[0] == 400
+    status, out, _ = post("approve", {"proposal": 0, "note": "  check Safari too  "})
+    assert status == 200  # no mode: start, the default button
+    status, out, _ = post("approve", {"proposal": 1, "mode": "hold"})
+    assert status == 200
+    p0, p1 = out["item"]["proposals"][:2]
+    assert (p0["mode"], p0["note"], p1["mode"]) == ("start", "check Safari too", "hold")
+    assert "note" not in p1
+    assert out["item"]["history"][-1]["detail"] == f"to the outbox ({fid}-1, hold)"
+    box = {e["id"]: e for e in f["acc"].outbox()}
+    assert (box[f"{fid}-0"]["mode"], box[f"{fid}-0"]["note"]) == ("start", "check Safari too")
+    assert box[f"{fid}-1"]["mode"] == "hold" and "note" not in box[f"{fid}-1"]
+    # Done: only an approved outbox proposal, with a note; again corrects the note.
+    from corvo import aws_lambda
+
+    svc = aws_lambda.feedback_service()
+    with pytest.raises(fb.FeedbackError):
+        svc.done(fid, 2, "worker", "shipped")  # not approved
+    with pytest.raises(fb.FeedbackError):
+        svc.done(fid, 0, "worker", "  ")
+    item = svc.done(fid, 0, "worker", "Fixed in abc1234")
+    p = item["proposals"][0]
+    assert p["status"] == fb.P_DONE and p["done"]["note"] == "Fixed in abc1234"
+    assert item["history"][-1]["action"] == "done" and item["status"] == fb.FOR_ALEX
+    assert f["acc"].outbox_entry(f"{fid}-0")["done"]["note"] == "Fixed in abc1234"
+    assert svc.done(fid, 0, "worker", "Fixed in abc1235")["proposals"][0]["done"]["note"] == (
+        "Fixed in abc1235"
+    )
+    # The page can't mark done (the worker's CLI does), and done proposals can't be undone.
+    assert post("done", {"proposal": 0})[0] == 404
+    assert post("undo", {"proposal": 0})[0] == 409
+
+
 def test_the_admin_page_and_api_are_admin_only(fbapp):
     f = fbapp
     send(f, {"text": "hello"})
@@ -723,12 +770,22 @@ def test_the_cli_lists_shows_applies_undoes_and_prints_stats_and_the_outbox(fbap
     assert "speech.buildup_rate (Line-by-line speed): 1× across 1 learner, 1 course (down 1)" in (
         out.output
     )
-    assert run(cli, ["feedback", "apply", feat, "0"]).exit_code == 0
+    assert run(cli, ["feedback", "apply", feat, "0", "--hold", "--note", "after the release"]
+               ).exit_code == 0  # fmt: skip
     out = run(cli, ["feedback", "outbox", "--json"])
     (entry,) = json.loads(out.output)
     assert entry["kind"] == "feature" and entry["feedback"] == feat
+    assert (entry["mode"], entry["note"]) == ("hold", "after the release")
     assert run(cli, ["feedback", "outbox-done", entry["id"], "--card", "t_1"]).exit_code == 0
     assert json.loads(run(cli, ["feedback", "outbox", "--json"]).output) == []
+    # The card's worker marks it shipped; the note is required.
+    assert run(cli, ["feedback", "done", feat, "0"]).exit_code != 0
+    out = run(cli, ["feedback", "done", feat, "0", "--note", "Verb cards in abc1234"])
+    assert out.exit_code == 0, out.output
+    p = f["acc"].feedback(feat)["proposals"][0]
+    assert p["status"] == fb.P_DONE and p["done"]["note"] == "Verb cards in abc1234"
+    assert "done [0] Verb cards in abc1234" in run(cli, ["feedback", "show", feat]).output
+    assert run(cli, ["feedback", "done", fid, "0", "--note", "x"]).exit_code == 1  # settings
     assert run(cli, ["feedback", "undo", fid]).exit_code == 0
     assert toml(f)["lesson"]["buildup_rate"] == 0.9
     out = run(cli, ["feedback", "reject", fid, "0"])

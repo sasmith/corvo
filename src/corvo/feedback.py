@@ -66,7 +66,12 @@ NEW, TRIAGING, FOR_ALEX, AUTO, CLOSED = "new", "triaging", "for_alex", "auto_app
 # Proposal status
 P_AUTO, P_ALEX, P_APPROVED = "auto_applied", "for_alex", "approved"
 P_REJECTED, P_UNDONE, P_ACK = "rejected", "undone", "acknowledged"
+P_DONE = "done"  # an approved outbox proposal that shipped (`corvo feedback done`)
 OUTBOX_KINDS = ("content", "bug", "feature", "voice")
+# How an approved outbox proposal becomes a card: "start" (ready: a worker picks it up)
+# or "hold" (blocked until Alex unblocks it). NOTE_MAX: Alex's note for the worker.
+MODES = ("start", "hold")
+NOTE_MAX = 2000
 
 _ID = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{6}$")
 _LESSON = re.compile(r"^[a-z]{2,3}-\d{4}$")
@@ -936,10 +941,18 @@ class FeedbackService:
         )
         return item
 
-    def approve(self, feedback_id: str, n: int, by: str) -> dict[str, Any]:
+    def approve(
+        self, feedback_id: str, n: int, by: str, mode: str = "start", note: str = ""
+    ) -> dict[str, Any]:
         """Alex says yes. A settings or course-voice proposal is applied (through the
         same whitelist: approving can't set an admin flag or a cap either); content, bug,
-        feature and pool-voice proposals go to the outbox."""
+        feature and pool-voice proposals go to the outbox, with `mode` ("start": the
+        cron makes a ready card; "hold": a blocked one) and Alex's `note` for the worker."""
+        if mode not in MODES:
+            raise FeedbackError(400, f"mode: one of {', '.join(MODES)}")
+        if not isinstance(note, str):
+            raise FeedbackError(400, "note: text")
+        note = note.strip()[:NOTE_MAX]
         item = self._load(feedback_id)
         p = self._proposal(item, n)
         if p["status"] not in (P_ALEX, P_REJECTED):
@@ -965,11 +978,30 @@ class FeedbackService:
             detail = "; ".join(describe(a) for a in applied) or "already set that way"
         else:
             p["status"] = P_APPROVED
-            entry = outbox_entry(item, p, int(self.now()))
+            p["mode"] = mode
+            if note:
+                p["note"] = note
+            entry = outbox_entry(item, p, int(self.now()), mode=mode, note=note)
             self.accounts.put_outbox(entry)
             p["outbox"] = entry["id"]
-            detail = f"to the outbox ({entry['id']})"
+            detail = f"to the outbox ({entry['id']}, {mode})" + (f": {note}" if note else "")
         return self._save(item, by, "approved", detail, n)
+
+    def done(self, feedback_id: str, n: int, by: str, note: str) -> dict[str, Any]:
+        """The card's worker shipped an approved outbox proposal: record what shipped
+        (`note`: the change and its commit) so /admin/feedback shows the outcome. Run
+        again with a new note to correct it."""
+        if not isinstance(note, str) or not note.strip():
+            raise FeedbackError(400, "note: what shipped (the change and its commit)")
+        note = note.strip()[:NOTE_MAX]
+        item = self._load(feedback_id)
+        p = self._proposal(item, n)
+        if p["status"] not in (P_APPROVED, P_DONE) or not p.get("outbox"):
+            raise FeedbackError(409, f"proposal {n} is {p['status']}, not an approved card")
+        p["status"] = P_DONE
+        p["done"] = {"at": int(self.now()), "by": by, "note": note}
+        self.accounts.update_outbox(p["outbox"], done=p["done"])
+        return self._save(item, by, "done", note, n)
 
     def reject(self, feedback_id: str, n: int, by: str, note: str = "") -> dict[str, Any]:
         item = self._load(feedback_id)
@@ -1109,8 +1141,12 @@ def stats_line(s: dict[str, Any]) -> str:
     return line
 
 
-def outbox_entry(item: dict[str, Any], p: dict[str, Any], now: int) -> dict[str, Any]:
-    """An approved proposal as a Kanban card's material (the cloud never touches the board)."""
+def outbox_entry(
+    item: dict[str, Any], p: dict[str, Any], now: int, mode: str = "hold", note: str = ""
+) -> dict[str, Any]:
+    """An approved proposal as a Kanban card's material (the cloud never touches the board).
+    `body` is all of it as text; `details`, `text` (the learner's own words, which the card
+    fences as untrusted) and `evidence` are its parts, for the cron."""
     kind = p["kind"] if p["kind"] != "voice" else "content"
     title = f"corvo feedback ({kind}): {p['summary'] or item['text'][:80]}"
     seg = item.get("segment")
@@ -1127,7 +1163,7 @@ def outbox_entry(item: dict[str, Any], p: dict[str, Any], now: int) -> dict[str,
         )
     if item.get("agent"):
         evidence.append(f"Device: {item['agent']}  App: {item.get('app_version', '')}")
-    return {
+    entry = {
         "id": f"{item['id']}-{p['n']}",
         "feedback": item["id"],
         "proposal": p["n"],
@@ -1137,9 +1173,16 @@ def outbox_entry(item: dict[str, Any], p: dict[str, Any], now: int) -> dict[str,
         "lesson": item.get("lesson"),
         "title": title[:200],
         "body": "\n".join([p.get("details") or p["summary"], "", *evidence])[:4000],
+        "details": (p.get("details") or p["summary"] or "")[:2000],
+        "text": item["text"][:4000],
+        "evidence": [e for e in evidence if not e.startswith("Text: ")],
+        "mode": mode,
         "created": now,
         "status": "queued",
     }
+    if note:
+        entry["note"] = note
+    return entry
 
 
 # -- Alex's email ----------------------------------------------------------------------------

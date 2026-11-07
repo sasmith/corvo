@@ -2,8 +2,12 @@
 
     corvo feedback list [--status for_alex] [--course c]
     corvo feedback show <id>
-    corvo feedback apply <id> <proposal>        approve: apply a settings proposal, or
-                                                queue a content/bug/feature one
+    corvo feedback apply <id> <proposal> [--hold] [--note …]
+                                                approve: apply a settings proposal, or
+                                                queue a content/bug/feature one (the
+                                                cron files a ready card; --hold: blocked)
+    corvo feedback done <id> <proposal> --note "<what shipped, commit>"
+                                                the card's worker: it shipped
     corvo feedback reject <id> <proposal>
     corvo feedback undo <id> [--proposal n] [--force]
     corvo feedback stats                        auto-applies per setting key
@@ -166,19 +170,44 @@ def feedback_show(
 def feedback_apply(
     feedback_id: str,
     proposal: int,
+    hold: Annotated[
+        bool, typer.Option("--hold", help="File the card blocked (default: ready, it starts).")
+    ] = False,
+    note: Annotated[str, typer.Option(help="Context for the worker, put on the card.")] = "",
     table: TableOpt = None,
     config: ConfigOpt = None,
 ) -> None:
     """Approve a proposal: apply a settings one (whitelisted keys only), or put a
-    content/bug/feature one in the outbox."""
+    content/bug/feature one in the outbox (the cron files a ready card, or a blocked
+    one with --hold)."""
     from .feedback import FeedbackError
 
     svc = _service(config, table)
     try:
-        item = svc.approve(feedback_id, proposal, ME)
+        item = svc.approve(feedback_id, proposal, ME, "hold" if hold else "start", note)
     except (FeedbackError, ValueError) as e:
         _fail(e)
     typer.echo(f"{feedback_id} [{proposal}]: {item['history'][-1].get('detail', 'approved')}")
+
+
+@feedback_app.command("done")
+def feedback_done(
+    feedback_id: str,
+    proposal: int,
+    note: Annotated[str, typer.Option(help="What shipped, and the commit.")],
+    table: TableOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Mark an approved content/bug/feature proposal as shipped (its card's worker runs
+    this last), so /admin/feedback shows the outcome."""
+    from .feedback import FeedbackError
+
+    svc = _service(config, table)
+    try:
+        svc.done(feedback_id, proposal, ME, note)
+    except FeedbackError as e:
+        _fail(e)
+    typer.echo(f"{feedback_id} [{proposal}]: done")
 
 
 @feedback_app.command("reject")

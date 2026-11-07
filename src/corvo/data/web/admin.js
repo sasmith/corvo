@@ -1,7 +1,9 @@
 "use strict";
 // Alex's feedback inbox: /admin/feedback (and /admin/feedback/<id> from an email's link,
 // which marks that item). Every item learners sent, its status, the resolved segment,
-// the model's proposals and what was auto-applied, with Approve / Edit / Reject / Undo.
+// the model's proposals and what was auto-applied, with Approve (for proposals that become
+// Kanban cards: Approve & start / Approve, hold, plus a note for the worker) / Edit /
+// Reject / Undo.
 // Server: aws_lambda._admin_api (admin only) and feedback.py. Uses app.js's helpers.
 
 const Admin = (() => {
@@ -123,16 +125,34 @@ const Admin = (() => {
         " (" + r.reason + ")"));
     }
     if (p.reason && !p.refused) ul.append(el("li", "sum", p.reason));
-    if (p.outbox) ul.append(el("li", "sum", "outbox: " + p.outbox));
+    if (p.outbox) ul.append(el("li", "sum", "outbox: " + p.outbox + (p.mode ? " (" + p.mode + ")" : "")));
+    if (p.note) ul.append(el("li", "sum", "your note: " + p.note));
+    if (p.done) ul.append(el("li", null, "shipped " + when(p.done.at) + ": " + p.done.note));
     if (ul.children.length) d.append(ul);
     const btns = el("div", "btns");
-    const button = (label, fn) => {
-      const b = el("button", null, label);
+    const button = (label, fn, cls) => {
+      const b = el("button", cls || null, label);
       b.type = "button";
       b.onclick = fn;
       btns.append(b);
     };
-    if (p.status === "for_alex" || p.status === "rejected") button("Approve", () => act(i, "approve", { proposal: p.n }));
+    // Content, bug, feature and pool-voice proposals become Kanban cards: "Approve & start"
+    // files a ready card (a worker picks it up), "Approve, hold" a blocked one. Settings
+    // and course-voice proposals apply at once.
+    const carded = !["settings", "voice"].includes(p.kind) || p.voice_scope === "pool";
+    if (p.status === "for_alex" || p.status === "rejected") {
+      if (carded) {
+        const ctx = el("textarea", "note");
+        ctx.rows = 2;
+        ctx.placeholder = "Context for the worker (optional)";
+        d.append(ctx);
+        const approve = (mode) => act(i, "approve", { proposal: p.n, mode, note: ctx.value });
+        button("Approve & start", () => approve("start"), "primary");
+        button("Approve, hold", () => approve("hold"));
+      } else {
+        button("Approve", () => act(i, "approve", { proposal: p.n }));
+      }
+    }
     if (["for_alex", "rejected", "acknowledged"].includes(p.status)) button("Edit", () => edit(d, i, p));
     if (p.status === "for_alex" || p.status === "acknowledged") button("Reject", () => {
       const why = prompt("Reject: a note for the record (optional)") ;
@@ -205,8 +225,9 @@ const Admin = (() => {
     const t = el("table");
     for (const e of data.outbox) {
       const tr = el("tr");
-      tr.append(el("td", null, e.status), el("td", null, e.kind), el("td", null, e.title),
-        el("td", null, e.card || ""));
+      tr.append(el("td", null, e.status + (e.mode ? " · " + e.mode : "")), el("td", null, e.kind),
+        el("td", null, e.title), el("td", null, e.card || ""),
+        el("td", null, e.done ? "shipped: " + e.done.note : ""));
       t.append(tr);
     }
     c.append(el("div", "sum", queued.length + " waiting"), t);

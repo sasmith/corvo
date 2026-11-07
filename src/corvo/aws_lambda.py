@@ -1050,7 +1050,7 @@ def _admin_api(
     """Alex's view of feedback (admin only):
     GET  /admin/api/feedback                 {items, stats, outbox}
     GET  /admin/api/feedback/<id>            one item
-    POST /admin/api/feedback/<id>/approve    {proposal}
+    POST /admin/api/feedback/<id>/approve    {proposal, mode?: start|hold, note?}
     POST /admin/api/feedback/<id>/reject     {proposal, note?}
     POST /admin/api/feedback/<id>/edit       {proposal, fields: {summary, details, kind, changes}}
     POST /admin/api/feedback/<id>/undo       {proposal?, force?}
@@ -1095,7 +1095,9 @@ def _admin_api(
         by = user["email"]
         n = body.get("proposal")
         if action == "approve":
-            item = svc.approve(feedback_id, n, by)
+            item = svc.approve(
+                feedback_id, n, by, str(body.get("mode") or "start"), body.get("note") or ""
+            )
         elif action == "reject":
             item = svc.reject(feedback_id, n, by, str(body.get("note") or ""))
         elif action == "edit":

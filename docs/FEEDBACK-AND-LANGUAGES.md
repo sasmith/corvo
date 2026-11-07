@@ -193,6 +193,16 @@ the approval now carries the go-ahead.
   no card when the board can't be listed, the fenced text against a learner's fake `##
   Deploy rule`, the deploy rule per kind, old entries held and fully quoted, a rerun's
   parents read back).
+- Deployed from main@48285d8 (`infra/deploy.sh corvo`; live `admin.js` == repo). Live check
+  (2026-11-06): a test item `20261107-035405-959b01` written straight to the table (no
+  triage, no email) with two feature proposals; `corvo feedback apply … 0 --note …` (start)
+  and `apply … 1 --hold`. The cron's 19:54 run printed `Filed t_d5bb9869 (started, waits for
+  t_9ea3d761)` and `Filed t_1ba9537b (held, waits for t_d5bb9869)`: the start card sat in
+  todo behind the open Corvo card (this card's own worker), with the note and the fenced
+  text in its body; the hold card was blocked (`needs_input`, the reason) behind it; both had
+  the local and tui subscriptions. Both were then unsubscribed and archived by a one-shot
+  no-agent cron (the worker's fence). The parent bug card's item `20261107-011131-d720dd [0]`
+  was marked done with `corvo feedback done`.
 
 ## L1. Language packs (refactor)
 A language becomes a **pack**: data (word lists, voices per provider, accent tag, short-clip

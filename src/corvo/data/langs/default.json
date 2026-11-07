@@ -1,6 +1,6 @@
 {
   "notes": {
-    "what": "What a pack leaves out, and the whole pack of a code without one: space-separated words, no syllable counter, no bound words, a gender drill, and the Spanish-style prompts the generator always used. hooks, speech, short_clips and prompts merge key by key; every other key a pack has replaces this one's."
+    "what": "What a pack leaves out, and the whole pack of a code without one: space-separated words, no syllable counter, no bound words, a gender drill, and the Spanish-style prompts the generator always used. hooks, speech, short_clips, prompts, reading and drills (FSI drill settings: shift_after, yes/no and negation words, the noun review pool) merge key by key; every other key a pack has replaces this one's."
   },
   "code": "",
   "name": "",
@@ -11,6 +11,9 @@
   },
   "speech": {
     "final_listen_syllables_per_s": 7.0
+  },
+  "drills": {
+    "shift_after": "A2"
   },
   "noun_drill": {
     "mode": "gender",

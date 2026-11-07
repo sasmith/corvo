@@ -9,6 +9,11 @@ Per course, in storage:
   (srs.py), rebuilt from the whole log on every sync, so replaying the log always
   gives it back.
 
+A grade taken back on the page (Undo, e.g. after a mis-tap) is a line of its own, so the
+log stays append-only: {"id": "<client uuid>", "undo": "<review id>", "card": ..., "at":
+<when it was undone>, "client": ...}. Replay leaves out the reviews undone and the undo
+lines themselves; an undo that arrives before its review (or without one) is harmless.
+
 The page queues reviews while offline and sends them with POST .../reviews. A review's
 `id` is made on the device, so a batch sent twice (a retry after a lost reply, two tabs)
 is stored once. Reviews are replayed in time order, so ones synced late from another
@@ -29,7 +34,6 @@ from .storage import Storage
 
 LOG = ("reviews", "log.jsonl")
 STATE = ("reviews", "cards.json")
-FIELDS = ("id", "card", "grade", "at", "elapsed_ms", "client")
 EARLIEST = 1_500_000_000_000  # 2017: older timestamps are a client bug (Anki history is fine)
 RETENTION_DAYS = 30
 
@@ -53,6 +57,8 @@ def clean_entry(raw: Any, now_ms: int | None = None) -> dict[str, Any]:
     """A log entry from untrusted input, or ValueError."""
     if not isinstance(raw, dict):
         raise ValueError("a review must be an object")
+    if "undo" in raw:
+        return _clean_undo(raw, now_ms)
     try:
         entry = {
             "id": str(raw["id"]),
@@ -78,6 +84,38 @@ def clean_entry(raw: Any, now_ms: int | None = None) -> dict[str, Any]:
     return entry
 
 
+def _clean_undo(raw: dict[str, Any], now_ms: int | None) -> dict[str, Any]:
+    try:
+        entry = {
+            "id": str(raw["id"]),
+            "undo": str(raw["undo"]),
+            "card": str(raw["card"]),
+            "at": int(raw["at"]),
+            "client": str(raw.get("client") or "")[:100],
+        }
+    except (KeyError, TypeError, ValueError) as e:
+        raise ValueError(f"bad undo: {e}") from None
+    if not 0 < len(entry["id"]) <= 100 or not 0 < len(entry["undo"]) <= 100:
+        raise ValueError("bad undo id")
+    if entry["id"] == entry["undo"]:
+        raise ValueError("an undo can't undo itself")
+    if not 2 < len(entry["card"]) <= 200 or "/" not in entry["card"]:
+        raise ValueError(f"bad card id {entry['card']!r}")
+    if not EARLIEST <= entry["at"] <= (now_ms or _now_ms()) + DAY:
+        raise ValueError("undo time is out of range")
+    return entry
+
+
+def is_undo(entry: dict[str, Any]) -> bool:
+    return "undo" in entry
+
+
+def graded(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The reviews that count: not undo lines, and not undone."""
+    undone = {e["undo"] for e in entries if is_undo(e)}
+    return [e for e in entries if not is_undo(e) and e["id"] not in undone]
+
+
 def read_log(cfg: Config, store: Storage) -> list[dict[str, Any]]:
     data = store.get(cfg.storage_key(*LOG))
     if not data:
@@ -101,8 +139,8 @@ class Replay:
 
 
 def replay(entries: list[dict[str, Any]], scheduler: Scheduler) -> Replay:
-    """Card states from the log: every review applied in time order."""
-    out = Replay(entries=sorted(entries, key=lambda e: (e["at"], e["id"])))
+    """Card states from the log: every review not undone, applied in time order."""
+    out = Replay(entries=sorted(graded(entries), key=lambda e: (e["at"], e["id"])))
     for e in out.entries:
         card = out.cards.get(e["card"])
         out.before[e["id"]] = card["state"] if card else NEW
@@ -150,7 +188,7 @@ def rebuild(cfg: Config, store: Storage) -> Replay:
 class SyncResult:
     accepted: list[str]
     duplicates: list[str]
-    states: dict[str, Card]  # the cards these reviews touched, after them
+    states: dict[str, Card | None]  # the cards these touched, after them (None: unreviewed)
 
 
 def sync(cfg: Config, store: Storage, raw: list[Any], now_ms: int | None = None) -> SyncResult:
@@ -180,7 +218,7 @@ def sync(cfg: Config, store: Storage, raw: list[Any], now_ms: int | None = None)
     if accepted or not store.exists(cfg.storage_key(*STATE)):
         write_state(cfg, store, result)
     touched = {e["card"] for e in entries}
-    return SyncResult(accepted, duplicates, {c: result.cards[c] for c in touched})
+    return SyncResult(accepted, duplicates, {c: result.cards.get(c) for c in touched})
 
 
 # -- days and due cards ----------------------------------------------------------------

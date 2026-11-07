@@ -88,6 +88,68 @@ def test_bad_reviews_are_refused(store):
     assert reviews.read_log(cfg, store) == []
 
 
+def _undo(i, review_id, card, at, client="phone"):
+    return {"id": f"{client}-u{i}", "undo": review_id, "card": card, "at": at, "client": client}
+
+
+def test_an_undone_grade_no_longer_counts(store):
+    """The page's Undo (feedback 20261107-164849-a2abe4): a mis-tapped grade is taken
+    back with an undo line; the log stays append-only and replay leaves both out."""
+    cfg = _cfg()
+    good = reviews.sync(cfg, store, [_r(1, "g1/0", 3, T0)], T0).states["g1/0"]
+    reviews.sync(cfg, store, [_r(2, "g1/0", 1, T0 + 60_000)], T0)  # mis-tap: Again
+    out = reviews.sync(cfg, store, [_undo(1, "phone-2", "g1/0", T0 + 70_000)], T0)
+    assert out.accepted == ["phone-u1"] and out.states["g1/0"] == good
+    assert reviews.read_state(cfg, store)["g1/0"] == good
+    assert len(reviews.read_log(cfg, store)) == 3  # nothing rewritten
+    # Graded afresh: as if the mis-tap never happened.
+    after = reviews.sync(cfg, store, [_r(3, "g1/0", 4, T0 + 80_000)], T0).states["g1/0"]
+    assert good is not None and after is not None
+    direct = srs.Scheduler().review(
+        {k: v for k, v in good.items() if k != "first_review"}, 4, T0 + 80_000
+    )
+    assert {k: v for k, v in after.items() if k != "first_review"} == direct
+    assert reviews.rebuild(cfg, store).cards["g1/0"] == after
+    # Sent twice, an undo counts once.
+    again = reviews.sync(cfg, store, [_undo(1, "phone-2", "g1/0", T0 + 70_000)], T0)
+    assert again.duplicates == ["phone-u1"]
+
+
+def test_undoing_a_cards_only_grade_makes_it_new_again(store):
+    cfg = _cfg()
+    # The undo can reach the server first (or with no review at all): harmless.
+    out = reviews.sync(cfg, store, [_undo(1, "phone-1", "g1/0", T0 + 1000)], T0)
+    assert out.states == {"g1/0": None}
+    out = reviews.sync(cfg, store, [_r(1, "g1/0", 3, T0)], T0)
+    assert out.states == {"g1/0": None} and reviews.read_state(cfg, store) == {}
+
+
+def test_undone_grades_are_left_out_of_stats(script, tmp_path, store):
+    cfg = _cfg()
+    notes = _deck(script, tmp_path, store, cfg)
+    a = notes[0].card_ids()[0]
+    reviews.sync(cfg, store, [_r(1, a, 1, T0 - 60_000), _undo(1, "phone-1", a, T0 - 50_000)], T0)
+    st = reviews.stats(cfg, store, [script.id], {script.id}, T0)
+    assert st.reviewed_cards == 0 and st.reviews_today == 0 and st.new_today == 0
+
+
+def test_bad_undos_are_refused(store):
+    cfg = _cfg()
+    for bad in (
+        {"id": "x", "undo": "", "card": "g/0", "at": T0},
+        {"id": "x", "undo": "x", "card": "g/0", "at": T0},
+        {"id": "x", "undo": "y", "card": "g", "at": T0},
+        {"id": "x", "undo": "y", "card": "g/0", "at": T0 + 3 * srs.DAY},
+        {"id": "x", "undo": "y", "card": "g/0"},
+    ):
+        with pytest.raises(ValueError):
+            reviews.sync(cfg, store, [bad], T0)
+    assert reviews.read_log(cfg, store) == []
+    # Extra fields the page keeps for itself (undone_at, before) aren't stored.
+    reviews.sync(cfg, store, [{**_undo(1, "y", "g/0", T0), "undone_at": T0, "before": {}}], T0)
+    assert set(reviews.read_log(cfg, store)[0]) == {"id", "undo", "card", "at", "client"}
+
+
 def test_day_bounds_start_at_4am_local():
     start, end = reviews.day_bounds(T0, "America/Los_Angeles", 4)
     assert end - start == srs.DAY

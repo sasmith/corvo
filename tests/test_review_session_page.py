@@ -94,6 +94,9 @@ const cards = ["a", "b", "c"].map((n) => {
 });
 const before = () => ({ settings, cards: JSON.parse(JSON.stringify(cards)) });
 const server = before();  // the server's current state
+const initial = Object.fromEntries(before().cards.map((c) => [c.id, c.state]));
+const serverLog = [];  // what POST .../reviews has stored
+let offline = false;  // POST .../reviews fails, as with no network
 mem["comenius-deck:x"] = JSON.stringify(before());
 mem["comenius-deck-etag:x"] = '"old"';
 
@@ -114,13 +117,26 @@ global.fetch = async (u, opts = {}) => {
     return new Promise((resolve) => held.push(() => resolve(reply(200, copy, '"v' + ++tag + '"'))));
   }
   if (path === "/courses/x/reviews") {
-    const states = {};
+    if (offline) throw new TypeError("Load failed");
+    // As reviews.sync: each id once, then the touched cards replayed from the log,
+    // leaving out undo lines and the reviews they undo.
+    const seen = new Set(serverLog.map((x) => x.id));
+    const accepted = [], duplicates = [];
     for (const r of body.reviews) {
-      const c = server.cards.find((x) => x.id === r.card);
-      c.state = R.review(f, c.state, r.grade, r.at);
-      states[c.id] = c.state;
+      if (seen.has(r.id)) { duplicates.push(r.id); continue; }
+      const { before: _b, undone_at: _u, ...line } = r;  // the server keeps only its fields
+      serverLog.push(line); seen.add(r.id); accepted.push(r.id);
     }
-    return reply(200, { accepted: body.reviews.map((r) => r.id), duplicates: [], states });
+    const undone = new Set(serverLog.filter((x) => x.undo).map((x) => x.undo));
+    const states = {};
+    for (const id of new Set(body.reviews.map((r) => r.card))) {
+      let s = JSON.parse(JSON.stringify(initial[id]));
+      const log = serverLog.filter((x) => x.card === id && !x.undo && !undone.has(x.id));
+      for (const r of log.sort((a, b) => a.at - b.at)) s = R.review(f, s, r.grade, r.at);
+      server.cards.find((x) => x.id === id).state = s;
+      states[id] = s;
+    }
+    return reply(200, { accepted, duplicates, states });
   }
   return reply(304, {});  // the lesson list: unchanged
 };
@@ -129,9 +145,59 @@ const release = async () => { await tick(); const h = held; held = []; h.forEach
 const key = (k) => listeners.keydown.forEach((fn) => fn({ key: k, preventDefault() {} }));
 
 eval(fs.readFileSync(web + "/app.js", "utf8") +
-     "\nglobal.page = { get deck() { return deck; }, get current() { return current; } };");
+     "\nglobal.page = { get deck() { return deck; }, get current() { return current; },\n" +
+     "  get revealed() { return revealed; }, sync: () => syncReviews() };");
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const stateOf = (d, id) => d.cards.find((c) => c.id === id).state;
+const queued = () => JSON.parse(mem["comenius-pending:x"] || "[]");
+
+// Undo (learner feedback 20261107-164849-a2abe4): a mis-tapped grade is taken back.
+async function undoFlow() {
+  listeners.DOMContentLoaded.forEach((fn) => fn());
+  await tick();
+  await release();  // the server's copy, before the session
+  els["review-open"].onclick();
+  out.undoBefore = els["rv-undo"].hidden;  // nothing to undo yet
+  const first = page.current.id;
+  if (scenario === "undo-unsent") offline = true;
+  key(" "); key("1"); await tick();  // a mis-tap: Again
+  out.moved = page.current.id !== first;
+  out.undoShown = !els["rv-undo"].hidden;
+  if (scenario === "undo-stale") { offline = true; stale = JSON.parse(JSON.stringify(server)); }
+  key("u");
+  out.queued = queued().map((r) => (r.undo ? "undo" : "grade"));
+  await tick();
+  out.back = page.current.id === first && page.revealed;
+  out.restored = same(stateOf(page.deck, first), initial[first]);
+  out.undoAfter = els["rv-undo"].hidden;  // the one grade there was is taken back
+  if (scenario === "undo-stale") {
+    // A deck from the server that has the grade but not the undo: stop, and it arrives.
+    els["rv-done"].onclick();
+    await release();
+    out.staleFixed = same(stateOf(page.deck, first), initial[first]);
+    out.serverHasGrade = !same(stateOf(server, first), initial[first]);
+    offline = false;
+    await page.sync(); await tick();
+    out.serverFixed = same(stateOf(server, first), initial[first]);
+    process.stdout.write(JSON.stringify(out));
+    return;
+  }
+  const t0 = Date.now();
+  key("3"); await tick();  // graded afresh: Good
+  offline = false;
+  await page.sync(); await tick();
+  out.pending = queued().length;
+  out.log = serverLog.map((r) => (r.undo ? "undo" : "g" + r.grade));
+  const g = serverLog.filter((r) => !r.undo && r.grade === 3)[0];
+  const fresh = g && R.review(f, initial[first], 3, g.at);
+  out.serverGood = !!g && g.at >= t0 && same(stateOf(server, first), fresh);
+  out.local = same(stateOf(page.deck, first), stateOf(server, first));
+  process.stdout.write(JSON.stringify(out));
+}
 
 (async () => {
+  if (scenario.startsWith("undo")) return undoFlow();
   listeners.DOMContentLoaded.forEach((fn) => fn());
   await tick();  // the saved deck is drawn; the GET is in flight
   els["review-open"].onclick();  // the learner opens a session before it's back
@@ -180,6 +246,28 @@ def test_answered_cards_stay_answered_after_stopping_partway(scenario):
     assert out["next"] == "c/0"
     # Confirmed reviews are forgotten once a deck from the server has them.
     assert out["sent"] == (2 if scenario == "race" else 0)
+
+
+@needs_node
+@pytest.mark.parametrize("scenario", ["undo-sent", "undo-unsent"])
+def test_undo_takes_the_last_grade_back(scenario):
+    out = run(scenario)
+    assert out["undoBefore"] is True and out["moved"] and out["undoShown"], out
+    # Back on the card just graded, answer up, in its state from before the grade.
+    assert out["back"] and out["restored"] and out["undoAfter"] is True, out
+    # A grade the server has is taken back with an undo line; one not sent is dropped.
+    assert out["queued"] == (["undo"] if scenario == "undo-sent" else []), out
+    assert out["log"] == (["g1", "undo", "g3"] if scenario == "undo-sent" else ["g3"]), out
+    # The fresh grade counts, from the card's state before the mis-tap.
+    assert out["pending"] == 0 and out["serverGood"] and out["local"], out
+
+
+@needs_node
+def test_undo_survives_a_deck_that_still_has_the_grade():
+    out = run("undo-stale")
+    assert out["queued"] == ["undo"] and out["restored"], out
+    assert out["serverHasGrade"] and out["staleFixed"], out  # catchUp put the card back
+    assert out["serverFixed"], out  # and once online, the server drops the grade too
 
 
 @needs_node

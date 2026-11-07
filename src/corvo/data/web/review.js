@@ -174,9 +174,25 @@
   // during a session and used when it ends brings the session's cards back as due.
   // A review already in a card's state (last_review >= at) is skipped, so applying one
   // twice is harmless. `cardIds` (a Set) limits it to those cards. Changes `deck`.
+  //
+  // Undo entries ({undo: <review id>, card, undone_at, before}, made by the page's Undo)
+  // take a grade back: the review undone is left out, and a card whose state still ends
+  // with it (last_review == undone_at: the server had it, but not the undo yet) goes
+  // back to `before`, its state before that grade.
   function catchUp(f, deck, reviews, cardIds) {
     const byId = new Map(deck.cards.map((c) => [c.id, c]));
+    const undone = new Set();
+    for (const u of reviews) {
+      if (u.undo == null) continue;
+      undone.add(u.undo);
+      const c = byId.get(u.card);
+      if (!c || (cardIds && !cardIds.has(u.card))) continue;
+      if (c.state && c.state.last_review === u.undone_at) {
+        c.state = u.before ? JSON.parse(JSON.stringify(u.before)) : null;
+      }
+    }
     for (const r of [...reviews].sort((a, b) => a.at - b.at)) {
+      if (r.undo != null || undone.has(r.id)) continue;
       const c = byId.get(r.card);
       if (!c || (cardIds && !cardIds.has(r.card))) continue;
       if (c.state && c.state.last_review >= r.at) continue;

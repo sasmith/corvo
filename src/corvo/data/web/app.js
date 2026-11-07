@@ -762,6 +762,9 @@ const sentKey = "comenius-sent:" + course;
 const clientKey = "comenius-client";
 let deck = null, sched = null, current = null, shownAt = 0, revealed = false, lastShown = null;
 let freshDeck = null;  // a newer deck that arrived mid-session, used when it ends
+// This session's grades, newest last, for Undo: {entry, before: the card's state before}.
+let undoStack = [];
+const UNDO_DEPTH = 20;
 
 function clientId() {
   let id = store.get(clientKey);
@@ -1051,6 +1054,7 @@ function showNext() {
   current = Review.next(deck, now, lastShown) || Review.next(deck, now, null);
   revealed = false;
   renderCounts();
+  renderUndo();
   if (!current) {
     $("rv-card").replaceChildren(el("div", "target", "All done for now"),
       el("div", "meta", "Come back later for more."));
@@ -1080,6 +1084,8 @@ function grade(g) {
   const now = Date.now();
   const entry = { id: uuid(), card: current.id, grade: g, at: now,
                   elapsed_ms: Math.min(now - shownAt, 60000), client: clientId() };
+  undoStack.push({ entry, before: current.state ? JSON.parse(JSON.stringify(current.state)) : null });
+  if (undoStack.length > UNDO_DEPTH) undoStack.shift();
   current.state = Review.review(sched, current.state, g, now);
   savePending([...pending(), entry]);
   showNext();  // synchronously, so the next card's audio may play (iOS needs a tap)
@@ -1089,11 +1095,47 @@ function grade(g) {
   setTimeout(syncReviews, 0);
 }
 
+// Take the last grade back (a mis-tap): the card goes back to its state before it and is
+// shown again, answer up, to grade afresh. A grade not sent yet is just dropped from the
+// queue; one the server may have is taken back with an undo entry (reviews.py), which
+// also lets catchUp put the card back if a deck from the server still has the grade.
+function undo() {
+  const last = undoStack.pop();
+  if (!last || !deck) return renderUndo();
+  tapAt = performance.now();
+  const { entry, before } = last;
+  const queued = pending();
+  const unsent = !syncing && queued.some((x) => x.id === entry.id);
+  const rest = queued.filter((x) => x.id !== entry.id);
+  if (!unsent) {
+    rest.push({ id: uuid(), undo: entry.id, card: entry.card, at: Date.now(), client: clientId(),
+                undone_at: entry.at, before });
+  }
+  savePending(rest);
+  const card = deck.cards.find((c) => c.id === entry.card);
+  if (!card) { showNext(); return; }
+  card.state = before ? JSON.parse(JSON.stringify(before)) : null;
+  current = card;
+  revealed = true;
+  lastShown = card.id;
+  shownAt = Date.now();
+  renderCounts();
+  renderCard();
+  renderControls();
+  renderUndo();
+  preloadNext();
+  saveDeckSoon();
+  setTimeout(syncReviews, 0);
+}
+
+function renderUndo() { $("rv-undo").hidden = !undoStack.length; }
+
 function openReview() {
   if (!deck) return;
   document.body.classList.add("reviewing");
   $("review").hidden = false;
   lastShown = null;
+  undoStack = [];
   showSync();
   tapAt = performance.now();
   showNext();
@@ -1118,10 +1160,16 @@ function closeReview() {
 
 $("review-open").onclick = openReview;
 $("rv-done").onclick = closeReview;
+$("rv-undo").onclick = undo;
 document.addEventListener("keydown", (ev) => {
-  if ($("review").hidden || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if ($("review").hidden) return;
+  if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && ev.key.toLowerCase() === "z") {
+    ev.preventDefault(); undo(); return;
+  }
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
   if (ev.key === " " || ev.key === "Enter") { ev.preventDefault(); revealed ? grade(3) : reveal(); }
   else if (/^[1-4]$/.test(ev.key)) { ev.preventDefault(); revealed ? grade(Number(ev.key)) : reveal(); }
+  else if (ev.key === "u" || ev.key === "z" || ev.key === "Backspace") { ev.preventDefault(); undo(); }
   else if (ev.key === "r" || ev.key === "p") {
     ev.preventDefault();
     if (current) { tapAt = performance.now(); play(current.audio); }

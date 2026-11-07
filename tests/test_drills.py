@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from corvo.config import LessonConfig, StateConfig
+from corvo.config import LessonConfig, LLMConfig, StateConfig
 from corvo.drills import (
     drilled_noun_items,
     is_advanced,
@@ -324,6 +324,28 @@ def test_the_prompt_asks_for_the_planned_drills_and_the_schema_has_their_types()
     assert "ResponseDrill" not in legacy["$defs"] and "noun_items" not in legacy["properties"]
     legacy_modes = legacy["$defs"]["SubstitutionDrill"]["properties"]["mode"]["enum"]
     assert legacy_modes == ["simple", "gender", "progressive"]
+
+
+def test_the_reviewer_is_told_what_is_deliberate_review():
+    """The native-speaker review saw noun review items as untaught material and made the
+    generator drop them; it's told they're deliberate, and doesn't see the plan fields."""
+    from corvo.generate import Generator
+
+    seen = []
+
+    class Backend:
+        def call(self, **kw):
+            seen.append(kw["turns"][0][1])
+            return {"issues": []}
+
+    spec = _spec()
+    script = LessonScript.model_validate_json(
+        (ROOT / "fixtures/lessons/es-0001.json").read_text("utf-8")
+    ).model_copy(update={"noun_items": spec.noun_items, "review_points": spec.review_points})
+    Generator(LLMConfig(), backend=Backend()).review(script, spec)
+    assert "deliberate gender review cues" in seen[0] and "mapa (el mapa)" in seen[0]
+    assert "es.a1.ser_identity" in seen[0]
+    assert '"noun_items"' not in seen[0] and '"review_points"' not in seen[0]
 
 
 def test_legacy_specs_keep_their_cache_key():

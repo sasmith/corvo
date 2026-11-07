@@ -79,7 +79,8 @@ _FSI_DRILLS = (
     "sentence, exercising the new structure with different words.\n"
     '  - substitution mode "person_number": each cue is a subject (a person and number); '
     "the answer is the MODEL sentence for that subject, with the verb and whatever "
-    "agrees changed. Cover every person and number the point uses.\n"
+    "agrees changed. Cover every person and number the point uses, but never the model's "
+    "own subject (its answer wouldn't change).\n"
     '  - substitution mode "{noun_mode}" (noun drill): as described above for that mode.\n'
     "  - transformation: `given` sentences in `from_form` and their `answer` in `to_form` "
     "(present -> past, affirmative -> negative, polite -> plain...), changing nothing "
@@ -371,7 +372,8 @@ def _plan_prompt(spec: LessonSpec) -> str:
         if d.noun_items and spec.noun_items:
             line += (
                 " Use each of these noun review items as a cue in it, bare (the learner "
-                f"supplies what agrees with it): {_noun_list(spec)}."
+                f"supplies what agrees with it): {_noun_list(spec)}. They are review, not "
+                "new words: leave them out of new_words."
             )
         lines.append(line)
     groups = f"Then {spec.translation_patterns} translation groups of {t_lo}-{t_hi} prompts each"
@@ -430,6 +432,27 @@ def _spec_hash(spec: LessonSpec, cfg: LLMConfig) -> str:
     return hashlib.sha256(payload.encode()).hexdigest()[:20]
 
 
+def _review_context(spec: LessonSpec) -> str:
+    """For the reviewer of a planned lesson: what's deliberately review of earlier
+    lessons, so it isn't flagged as untaught material."""
+    if not spec.planned:
+        return ""
+    lines = []
+    if spec.noun_items:
+        label = get_language(spec.lang).noun_drill.prompt_label
+        lines.append(
+            f"These nouns are deliberate {label} review cues, rotated across lessons by the "
+            f"planner; they needn't be in the dialog or the new words: {_noun_list(spec)}."
+        )
+    if spec.review_points and spec.review_groups:
+        lines.append(
+            "The review translation groups drill earlier lessons' points on purpose: "
+            + ", ".join(spec.review_points)
+            + "."
+        )
+    return ("\n".join(lines) + "\n\n") if lines else ""
+
+
 class Generator:
     def __init__(self, cfg: LLMConfig, backend: Backend | None = None) -> None:
         self.cfg = cfg
@@ -440,7 +463,9 @@ class Generator:
     def review(self, script: LessonScript, spec: LessonSpec) -> list[dict[str, Any]]:
         prompt = (
             f"Dialect: {spec.dialect}. Level: {spec.level}.\n\n"
-            f"Lesson JSON:\n{script.model_dump_json(indent=1, exclude={'review'})}"
+            + _review_context(spec)
+            + f"Lesson JSON:\n"
+            f"{script.model_dump_json(indent=1, exclude={'review', 'noun_items', 'review_points'})}"
         )
         data = self.backend.call(
             model=self.cfg.review_model or self.cfg.model,

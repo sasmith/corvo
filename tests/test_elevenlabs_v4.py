@@ -179,9 +179,14 @@ def test_deployed_pool_is_v4_turbo_without_george():
     cfg = TTSConfig.model_validate(data["tts"])
     assert cfg.elevenlabs_model == "eleven_v4_turbo"
     assert cfg.elevenlabs_accent_tags == TAGS
-    eleven = {v.voice: v for v in cfg.pool_voices() if v.provider == "elevenlabs"}
+    pool = cfg.pool_voices()
+    eleven = {v.voice: v for v in pool if v.provider == "elevenlabs" and v.lang == "es"}
     assert GEORGE not in eleven  # c/z like "th" on every model, even with the tag
-    assert ERIC in eleven and all(v.lang == "es" for v in eleven.values())
+    assert ERIC in eleven
     assert cfg.voice_settings("elevenlabs")[SARAH] == {"stability": 0.7}
     # Mandarin stays on Azure.
     assert not [v for v in cfg.pool_voices() if v.lang == "zh" and v.provider == "elevenlabs"]
+    # Japanese has the three Eleven voices verified for it that passed its gates (George
+    # among them: the c/z problem is Spanish's).
+    ja = {v.voice for v in cfg.pool_voices() if v.lang == "ja" and v.provider == "elevenlabs"}
+    assert GEORGE in ja and len(ja) == 3

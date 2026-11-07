@@ -13,6 +13,9 @@ The data (word lists, voices, prompts, defaults) is in data/langs/ja.json.
   PDF) come from the tokenizer's readings, except where the romaji spells a kanji word
   another way (私 watashi, not the dictionary's watakushi; 三本 sanbon): there the
   romaji wins. The romaji line under each dialog line is the generator's.
+- **Saying a new word alone**: before a line, a new word is said as the line reads it
+  (`spoken_in_line`): a voice reads a bare 人 as ひと, so before アメリカ人 the word is
+  sent in kana (じん), and introduced again before a line that reads it the other way.
 - **Mora** are the syllable count (speech rate, pacing): every kana of the reading
   counts, except the small ゃゅょぁぃぅぇぉ, which join the kana before; っ, ん and the
   long mark ー count.
@@ -570,7 +573,7 @@ def align_romaji(text: str, romaji_text: str, strict: bool = True) -> list[str] 
     keys = _keys(ms)
     inf = 10**9
     # best[i][p]: least cost to spell morphs[:i] with full[:p]; back[i][p]: (start, other).
-    best: list[dict[int, int]] = [dict() for _ in range(n + 1)]
+    best: list[dict[int, float]] = [dict() for _ in range(n + 1)]
     best[0][0] = 0
     back: list[dict[int, tuple[int, bool]]] = [dict() for _ in range(n + 1)]
     for i, m in enumerate(ms):
@@ -580,7 +583,11 @@ def align_romaji(text: str, romaji_text: str, strict: bool = True) -> list[str] 
             options = [(q, 0, False) for q in _ends(k, full, p)]
             if kanji:  # another reading of the kanji, as the romaji spells it
                 hi = min(L, p + max(2 * len(k), 6) + 2)
-                options += [(q, 1, True) for q in range(p + 1, hi + 1)]
+                # Ties go to the span nearest the dictionary reading's length: 月曜日
+                # getsuyōbi is げつよう|び, not げつよ|うび (both one other reading).
+                options += [
+                    (q, 1 + abs(q - p - len(k)) / 1000, True) for q in range(p + 1, hi + 1)
+                ]
             elif k and not strict:  # a kana word spelled its own way (a name)
                 hi = min(L, p + len(k) + 6)
                 options += [(q, 3, False) for q in range(p + 1, hi + 1)]
@@ -685,6 +692,75 @@ def reading_of(text: str, romaji_text: str = "") -> str:
     return "".join(hiragana(r) if r else hiragana(c) for c, r in ruby(text, romaji_text))
 
 
+def _unvoiced_first(kana: str) -> str:
+    """The reading with its first kana unvoiced (ぼん -> ほん, ぷん -> ふん)."""
+    if not kana:
+        return kana
+    first = unicodedata.normalize("NFD", kana[0]).replace("\u3099", "").replace("\u309a", "")
+    return unicodedata.normalize("NFC", first) + kana[1:]
+
+
+def _line_form(said: str, alone: str) -> str | None:
+    """The kana to say for a word the line reads `said` where the word alone reads
+    `alone`, or None when saying the word as written is right: the same sound, a closing
+    っ (一 いっ in 一分), or a rendaku whose plain form is the reading alone (本 ぼん in
+    三本: 本 is ほん). A rendaku of another reading says the plain form (分 ぷん in 三分,
+    but 分 alone is ぶん: ふん)."""
+    s, a = hiragana(said), hiragana(alone)
+
+    def key(x: str) -> str:
+        return collapse(canon(kana_romaji(x)))[0]
+
+    if key(s) == key(a):
+        return None
+    if len(s) > 1 and s.endswith("っ") and a.startswith(s[:-1]):
+        return None
+    base = _unvoiced_first(s)
+    if base != s and _unvoiced_first(a) == base:
+        return None if key(base) == key(a) else base
+    return s
+
+
+def spoken_in_line(word: str, line: str, romaji_text: str = "") -> list[str]:
+    """What to say for a new word introduced before `line`, once for each way the line
+    reads it: the word as written where the line reads it as the word alone would be
+    read, and its kana where the line reads it otherwise (人 alone is ひと, but アメリカ人 is
+    アメリカじん; 月 is つき, 三月 is さんがつ). A text-to-speech voice reads a bare kanji
+    by its usual reading, so a suffix or counter said alone would teach the wrong one.
+    A rendaku (三本 さんぼん) or a closing っ is the same word (`_line_form`).
+    Readings come from the line's romaji; without romaji that lines up, the word as
+    written."""
+    w = word.strip()
+    if not w or not has_kanji(w) or w not in line or not romaji_text.strip():
+        return [word]
+    # The line's readings from its romaji only: the dictionary alone reads アメリカ人 as
+    # アメリカにん. Without romaji that lines up word for word (strictly: a loose match
+    # can hand a kanji the reading of the kana before it), the word as written.
+    readings = align_romaji(line, romaji_text, strict=True)
+    if readings is None:
+        return [word]
+    alone = "".join(hiragana(m.kana) for m in morphs(w) if not m.is_punct)
+    ms = morphs(line)
+    out: list[str] = []
+    at = line.find(w)
+    while at >= 0:
+        end = at + len(w)
+        inside = [(m, r) for m, r in zip(ms, readings, strict=True) if at <= m.start < end]
+        whole = (
+            inside
+            and inside[0][0].start == at
+            and inside[-1][0].start + len(inside[-1][0].surface) == end
+        )
+        said = "".join(r for _, r in inside)
+        kana = _line_form(said, alone) if whole and said and alone else None
+        # Read as alone, or inside a longer word (人 in 一人): as written.
+        form = kana or word
+        if form not in out:
+            out.append(form)
+        at = line.find(w, end)
+    return out
+
+
 class Furigana:
     """Hepburn romaji with every dialog line and new word (written by the generator,
     checked against the tokenizer's readings); furigana over the kanji in the PDF, the
@@ -713,6 +789,9 @@ class Furigana:
             return rom  # kana already says how it reads
         kana = reading_of(lemma, pinyin or "")
         return f"{kana} · {rom}" if kana and kana != lemma else rom
+
+    def spoken_word(self, word: str, line: str = "", line_reading: str = "") -> list[str]:
+        return spoken_in_line(word, line, line_reading or "")
 
     def word_reading_unromanized(self, lemma: str, pinyin: str = "") -> str:
         if not has_kanji(lemma):

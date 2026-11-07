@@ -384,6 +384,13 @@ class Language:
         """A new word's reading column in the PDF (romanizers only)."""
         return pinyin or ""
 
+    def spoken_word(self, word: str, line: str = "", line_reading: str = "") -> list[str]:
+        """What text-to-speech says to introduce a new word before `line` (with the line's
+        reading, `pinyin`): one clip per way the line reads it. The word itself, except
+        where a romanizer knows the line reads it unlike the word alone (Japanese 人:
+        ひと alone, じん in アメリカ人), which gets its reading in kana."""
+        return [word]
+
     def word_reading_unromanized(self, lemma: str, pinyin: str = "") -> str:
         """The reading column without romaji (romaji off): the kana, for Japanese."""
         return ""

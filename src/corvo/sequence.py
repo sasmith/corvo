@@ -508,7 +508,10 @@ def build_timeline(
         "Line by line",
         "Now let's build it up, line by line. Repeat each phrase after the speaker.",
     )
-    introduced: set[int] = set()
+    # New word -> the ways it has been said so far. A word is introduced before the first
+    # line with it, as that line reads it, and again before a line that reads it another
+    # way (Japanese 人: じん in アメリカ人, then ひと in あの人).
+    introduced: dict[int, list[str]] = {}
     for i, line in enumerate(script.dialog):
         voice = line_voice(i)
         name = script.speaker(line.speaker).name
@@ -518,13 +521,21 @@ def build_timeline(
             b.clock += cfg.line_gap_s  # audible break between lines instead
 
         for w_i, word in enumerate(script.new_words):
-            if w_i in introduced or not cfg.introduce_new_words:
+            if not cfg.introduce_new_words:
+                break
+            forms: list[str | None] = [word.form or "", word.lemma]
+            if not lng.has_word(forms, line.text):
                 continue
-            forms = [word.form or "", word.lemma]
-            if lng.has_word(forms, line.text):
-                introduced.add(w_i)
-                b.narrate(f"The word for '{word.gloss}' is")
-                b.repeat_after_me(voice, word.form or word.lemma, cfg.buildup_rate)
+            said = introduced.setdefault(w_i, [])
+            for spoken in lng.spoken_word(word.form or word.lemma, line.text, line.pinyin or ""):
+                if spoken in said:
+                    continue
+                if said:
+                    b.narrate(f"Here, '{word.gloss}' is said")
+                else:
+                    b.narrate(f"The word for '{word.gloss}' is")
+                said.append(spoken)
+                b.repeat_after_me(voice, spoken, cfg.buildup_rate)
 
         starts = buildup_starts(line.text, cfg.max_buildup_steps, lang, line.chunks)
         frags = buildup_fragments(line.text, cfg.max_buildup_steps, lang, line.chunks)

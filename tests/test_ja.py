@@ -137,6 +137,75 @@ def test_furigana_follow_the_romaji_where_the_dictionary_reads_otherwise():
     assert ja.align_romaji("雨が降っています。", "Ame ga futte imasu.") is not None
     # Romaji that doesn't spell the line: None (a word missing).
     assert ja.align_romaji("私は学生です。", "Watashi wa desu.") is None
+    # A long vowel at a word's end stays with that word: 月曜|日 is げつよう|び, not
+    # げつよ|うび (both spell getsuyōbi with one reading the dictionary doesn't give).
+    assert ja.ruby("月曜日です。", "Getsuyōbi desu.")[:2] == [("月曜", "げつよう"), ("日", "び")]
+
+
+# A new word introduced before a line is said as the line reads it: a bare kanji goes
+# to the voice in kana where the line reads it unlike the word alone (feedback
+# 20261107-161103-b7e168: 人 was introduced as ひと before アメリカ人).
+SPOKEN = [
+    ("人", "マークさんはアメリカ人ですか。", "Māku-san wa Amerika-jin desu ka.", ["じん"]),
+    ("人", "あの人は誰ですか。", "Ano hito wa dare desu ka.", ["人"]),
+    ("人", "あの人はアメリカ人ですか。", "Ano hito wa Amerika-jin desu ka.", ["人", "じん"]),
+    ("人", "三人です。", "San-nin desu.", ["にん"]),
+    ("人", "一人です。", "Hitori desu.", ["人"]),  # inside the word 一人: as written
+    ("月", "三月です。", "Sangatsu desu.", ["がつ"]),
+    ("本", "ペンを三本ください。", "Pen o sanbon kudasai.", ["本"]),  # rendaku of ほん
+    ("分", "三分です。", "Sanpun desu.", ["ふん"]),  # minutes; 分 alone is ぶん
+    ("一", "一分です。", "Ippun desu.", ["一"]),  # いっ is いち before p
+    ("日", "月曜日です。", "Getsuyōbi desu.", ["日"]),
+    ("円", "百円です。", "Hyaku-en desu.", ["円"]),
+    ("語", "日本語です。", "Nihongo desu.", ["語"]),
+    ("食べる", "パンを食べました。", "Pan o tabemashita.", ["食べる"]),  # conjugated
+    ("コーヒー", "コーヒーをください。", "Kōhī o kudasai.", ["コーヒー"]),  # kana
+    # No romaji (or romaji that doesn't spell the line): the dictionary reads アメリカ人
+    # as アメリカにん, so the word as written.
+    ("人", "アメリカ人です。", "", ["人"]),
+    ("人", "アメリカ人です。", "Amerika desu.", ["人"]),
+]
+
+
+@pytest.mark.parametrize(("word", "line", "rom", "spoken"), SPOKEN)
+def test_a_new_word_is_said_as_the_line_reads_it(word, line, rom, spoken):
+    assert lng.spoken_word(word, line, rom) == spoken
+    assert get_language("es").spoken_word(word, line, rom) == [word]  # no romanizer
+
+
+def test_a_word_read_two_ways_is_introduced_once_per_reading(ja_script):
+    from corvo.config import LessonConfig
+
+    base = ja_script.dialog[0]
+    lines = [
+        ("マークさんはアメリカ人ですか。", "Māku-san wa Amerika-jin desu ka.", "Is Mark American?"),
+        ("はい、アメリカ人です。", "Hai, Amerika-jin desu.", "Yes, he's American."),
+        ("あの人は誰ですか。", "Ano hito wa dare desu ka.", "Who is that person?"),
+    ]
+    dialog = [
+        base.model_copy(
+            update={"text": t, "pinyin": p, "translation": e, "chunks": None,
+                    "speaker": ja_script.dialog[i % 2].speaker}
+        )
+        for i, (t, p, e) in enumerate(lines)
+    ]  # fmt: skip
+    word = ja_script.new_words[0].model_copy(
+        update={"lemma": "人", "form": None, "gloss": "person", "pinyin": "hito"}
+    )
+    script = ja_script.model_copy(update={"dialog": dialog, "new_words": [word]})
+    cfg = LessonConfig(introduce_new_words=True)
+    segs = [s for s in build_timeline(script, cfg).segments if s.chapter == "Line by line"]
+    said = [(s.kind, s.text) for s in segs if "person" in s.text or s.text in ("人", "じん")]
+    assert said == [
+        ("narration", "The word for 'person' is"),
+        ("buildup", "じん"),
+        ("buildup", "じん"),
+        ("narration", "Here, 'person' is said"),
+        ("buildup", "人"),
+        ("buildup", "人"),
+    ]
+    first = next(i for i, s in enumerate(segs) if s.text == "じん")
+    assert segs[first + 2].text == lines[0][0]  # before the line it's in, not after
 
 
 def test_romaji_from_the_tokenizer():

@@ -163,6 +163,7 @@ class Language:
         # How a romanizer's readings show in the PDF: over the characters, and as a line.
         self.reading_ruby = pack.reading.ruby
         self.reading_line = pack.reading.line
+        self.romaji_fade_after = pack.reading.romaji_fade_after
         self._syllables = hooks.SYLLABLE_COUNTERS.get(pack.hooks.syllables or "")
         self._level_scale = hooks.LEVEL_SCALES.get(pack.hooks.level_scale or "")
 
@@ -382,6 +383,35 @@ class Language:
     def word_reading(self, lemma: str, pinyin: str = "") -> str:
         """A new word's reading column in the PDF (romanizers only)."""
         return pinyin or ""
+
+    def word_reading_unromanized(self, lemma: str, pinyin: str = "") -> str:
+        """The reading column without romaji (romaji off): the kana, for Japanese."""
+        return ""
+
+    @property
+    def romaji_optional(self) -> bool:
+        """Whether a course's `[lesson] romaji` applies: a romanizer whose romanized line
+        is in the PDF (Japanese). Chinese pinyin is ruby only, so it never fades."""
+        return self.has_pinyin and self.reading_line
+
+    def romaji_shown(self, mode: str, grammar_points: list[str]) -> bool:
+        """Whether a lesson on these points gets romaji in its PDF, by the course's
+        `[lesson] romaji` (always / fade / off). fade: on while every point of the lesson
+        is at or before the pack's `romaji_fade_after` (a point id or band; default the
+        syllabus's first band, N5 for Japanese), off after."""
+        if not self.romaji_optional or mode == "always":
+            return True
+        if mode == "off":
+            return False
+        from ..syllabus import load_syllabus
+
+        syl = load_syllabus(self.code)
+        target = self.romaji_fade_after or next((p.band for p in syl.points if p.band), "")
+        try:
+            early = set(syl.through(target))
+        except KeyError:
+            return True
+        return all(p in early for p in grammar_points if p in syl)
 
     def reading_key(self, text: str) -> str:
         """How target-language text sounds, letters only, for matching a typed

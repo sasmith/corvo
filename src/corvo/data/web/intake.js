@@ -832,6 +832,25 @@ const Intake = (() => {
       }
       form.append(vc);
     }
+    if (s.lesson.romaji !== undefined) {
+      // Japanese: the romaji in the PDF (furigana always shows).
+      const rc = el("div", "card");
+      rc.append(el("h2", null, "Romaji in the PDF"), el("p", "hint",
+        "Furigana over the kanji always shows. This is the romaji under each dialog line and by the new words."));
+      const lab = el("label", "select-row");
+      const sel = el("select");
+      sel.name = "romaji";
+      for (const [val, text] of [["always", "Always"],
+        ["fade", "Until the end of N5, then off"], ["off", "Off"]]) {
+        const o = el("option", null, text);
+        o.value = val; o.selected = val === prop.lesson.romaji;
+        sel.append(o);
+      }
+      sel.onchange = () => { prop.lesson.romaji = sel.value; };
+      lab.append(el("span", null, "Romaji"), sel);
+      rc.append(lab);
+      form.append(rc);
+    }
     if (!v.editable) {
       for (const x of form.querySelectorAll("input, select, button")) x.disabled = true;
     } else {

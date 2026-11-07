@@ -31,13 +31,14 @@ import logging
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .config import COURSE_FILE, Config
 from .intake.proposal import LessonSettings, ReviewSettings, ScheduleSettings
 from .intake.setup import set_keys
+from .langs import get_language
 from .listened import app_title
 from .state import LearnerState
 from .storage import Storage, download
@@ -99,12 +100,21 @@ class VoiceSettings(BaseModel):
         return out
 
 
+class CourseLessonSettings(LessonSettings):
+    """The page's [lesson] keys: an intake's, and the romaji in the PDF for a language
+    where that's optional (Japanese; None elsewhere, and left unwritten)."""
+
+    romaji: Literal["always", "fade", "off"] | None = Field(
+        None, description="Romaji in the PDF: always, fade (off after N5) or off."
+    )
+
+
 class CourseSettings(BaseModel):
     """What the settings page sends (and shows)."""
 
     model_config = ConfigDict(extra="forbid")
 
-    lesson: LessonSettings
+    lesson: CourseLessonSettings
     schedule: ScheduleSettings
     review: ReviewSettings
     speech: SpeechSettings | None = Field(None, description="Speech speed; None: unchanged.")
@@ -129,6 +139,8 @@ def toml_values(s: CourseSettings | dict[str, Any]) -> dict[str, dict[str, Any]]
     """The course.toml keys a save sets, by section."""
     data = s.model_dump() if isinstance(s, BaseModel) else s
     out = {k: dict(data[k]) for k in ("lesson", "schedule", "review") if data.get(k)}
+    if out.get("lesson", {}).get("romaji", "") is None:
+        del out["lesson"]["romaji"]  # not a Japanese course: nothing to write
     if out.get("schedule", {}).get("pacing") == "heard":
         out["schedule"].pop("lessons_per_week", None)  # only used by time pacing
     if data.get("speech"):
@@ -222,6 +234,8 @@ def view(
                 "introduce_new_words": cfg.lesson.introduce_new_words,
                 "guideposts": cfg.lesson.guideposts,
                 "pause_multiplier": cfg.lesson.pause_multiplier,
+                # Only where the romaji is optional (Japanese): the page shows it then.
+                **({"romaji": cfg.lesson.romaji} if get_language(cfg.lang).romaji_optional else {}),
             },
             "schedule": {
                 "pacing": cfg.schedule.pacing,

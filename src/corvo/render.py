@@ -167,7 +167,9 @@ def render_lesson(
     if pdf:
         from .pdf import render_pdf
 
-        result.files["lesson.pdf"] = render_pdf(script, lesson_dir / "lesson.pdf")
+        result.files["lesson.pdf"] = render_pdf(
+            script, lesson_dir / "lesson.pdf", romaji=cfg.lesson.romaji
+        )
 
     meta = {
         "id": script.id,

@@ -149,6 +149,12 @@ class LessonConfig(BaseModel):
         "bell", description="Which sting: bell (default), kraa (two notes a minor third), wings."
     )
     sting_gap_s: float = Field(0.6, description="Silence between a sting and speech.")
+    romaji: Literal["always", "fade", "off"] = Field(
+        "fade",
+        description="Japanese: the romaji in the PDF (the line under each dialog line, and "
+        "the new words'). fade: on for the N5 part of the syllabus (the pack's "
+        "reading.romaji_fade_after), then off. Furigana always shows. No effect elsewhere.",
+    )
     short_clip_carrier: bool = Field(
         False,
         description="Give one- or two-word target-language clips a carrier sentence as TTS "

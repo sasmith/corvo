@@ -133,7 +133,8 @@
   },
   "reading": {
     "ruby": true,
-    "line": true
+    "line": true,
+    "romaji_fade_after": "N5"
   },
   "course_toml_lesson": "final_listen_syllables_per_s = 7.0   # mora/s; native Japanese is ~7.8\n",
   "notes": {
@@ -141,7 +142,7 @@
     "speech": "Japanese read speech runs about 7.8 mora/s (Pellegrino et al. 2011, 7.84 syllables/s counted as mora); the final listen aims at 7.0.",
     "buildup": "Particles, auxiliaries and suffixes are part of the phrase before them (words are bunsetsu), so a fragment never starts on one or splits a verb from its endings. bound: prenominal demonstratives (この本: a fragment never starts at 本). Numerals and counters stay in one phrase.",
     "noun_drill": "Counters replace Chinese measure words: the measure_word drill mode, labelled as counters.",
-    "reading": "The generator writes Hepburn romaji (the pinyin field). ruby: furigana over the kanji in the PDF (the tokenizer's readings, the romaji's where they differ); line: the romaji under each dialog line. Both on for beginners.",
+    "reading": "The generator writes Hepburn romaji (the pinyin field). ruby: furigana over the kanji in the PDF (the tokenizer's readings, the romaji's where they differ); line: the romaji under each dialog line. Both on for beginners. A course's [lesson] romaji (always / fade / off, default fade) decides the romaji: fade keeps it through romaji_fade_after (N5), then drops it (the line and the new words' romaji; the kana reading stays). Furigana always shows.",
     "voices": "The pool is what passed the gates (corvo langs build, 2026-11-06, request 20261107-v3655aj3): all seven Azure ja-JP neural voices (Nanami, Mayu, Shiori, Aoi; Keita, Daichi, Naoki) and the account's three ElevenLabs voices verified for Japanese, on Eleven v4 turbo: Alice (Xb7hH8MSUJpSbSDYk0k2) and Jessica (cgSgspJ2msm6clMCkdW9), female, and George (JBFqnCBsd6RMkjVDRZzb), male. All ten synthesize the test sentence, Azure speech-to-text hears ja-JP with 96% of the characters back (its confidence is ~0.44 for every Japanese voice, Azure's own included: the ja floor is 0.3), and say コーヒー、テレビ、ホテル、レストラン as Japanese. The Eleven three are English-native voices (British, American): if Alex hears an accent, drop them from the pool. Azure defaults: Nanami/Keita, Mayu/Daichi. No English homographs: katakana loanwords are the analogue, checked as above.",
     "jlpt": "Vocabulary notes from Jonathan Waller's JLPT N5-N1 lists (data/jlpt/, CC BY)."
   }

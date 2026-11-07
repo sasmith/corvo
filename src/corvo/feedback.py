@@ -110,6 +110,7 @@ WHITELIST: dict[str, Setting] = {
     "review.new_cards_from": Setting(
         "When a lesson's cards come", "choice", choices=("listened", "published")
     ),
+    "lesson.romaji": Setting("Romaji in the PDF", "choice", choices=("always", "fade", "off")),
     "start": Setting("Where lessons go on from", "syllabus"),
     "topics": Setting("Topics", "topics"),
     "speech.buildup_rate": Setting("Line-by-line speed", "float", 0.7, 1.0),
@@ -127,6 +128,11 @@ def check_change(key: Any, value: Any, cfg: Config, pool: set[str]) -> tuple[Any
     if not isinstance(key, str) or key not in WHITELIST:
         return None, f"{str(key)[:60]!r} is not a learner setting"
     s = WHITELIST[key]
+    if key == "lesson.romaji":
+        from .langs import get_language
+
+        if not get_language(cfg.lang).romaji_optional:
+            return None, f"{cfg.lang} lessons have no romaji setting"
     if s.type == "bool":
         if not isinstance(value, bool):
             return None, f"{key} takes true or false"
@@ -298,6 +304,9 @@ Turn the item into proposals, one per distinct issue, each with a `kind`:
     schedule.lessons_per_week 1–14 (with pacing "time")
     review.new_per_day        new flashcards a day, 0–200 (0 = no limit)
     review.new_cards_from     "listened" or "published"
+    lesson.romaji             Japanese courses only (when the settings have it): the
+                              romaji in the PDF, "always", "fade" (on for the N5 part,
+                              then off; furigana stays) or "off"
     start                     a syllabus id lessons go on from (only if they say it's
                               too hard / too easy overall and you can tell where)
     topics                    the list of situations wanted next, first first

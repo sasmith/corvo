@@ -714,6 +714,12 @@ class Furigana:
         kana = reading_of(lemma, pinyin or "")
         return f"{kana} · {rom}" if kana and kana != lemma else rom
 
+    def word_reading_unromanized(self, lemma: str, pinyin: str = "") -> str:
+        if not has_kanji(lemma):
+            return ""  # kana already says how it reads
+        kana = reading_of(lemma, pinyin or "")
+        return kana if kana and kana != lemma else ""
+
     def reading_key(self, text: str) -> str:
         return reading_key(text)
 

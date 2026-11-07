@@ -183,8 +183,11 @@ _RESPONSE_LABELS = {
 }
 
 
-def _data(script: LessonScript) -> str:
+def _data(script: LessonScript, romaji: str = "always") -> str:
+    """`romaji`: the course's `[lesson] romaji` (always / fade / off). Only a language
+    whose romanized line is optional (Japanese) looks at it; the ruby always shows."""
     lng = get_language(script.lang)
+    show_romaji = lng.romaji_shown(romaji, script.grammar_points)
     names = {s.id: s.name for s in script.speakers}
     subs = [d.in_lesson_order(script.id) for d in script.drills if isinstance(d, SubstitutionDrill)]
     # Same order as the audio: noun drills, swap-a-word, then person-number.
@@ -230,10 +233,13 @@ def _data(script: LessonScript) -> str:
         for entry, line in zip(payload["dialog"], script.dialog, strict=True):
             if lng.reading_ruby:
                 entry["ruby"] = lng.ruby(line.text, line.pinyin or "")
-            if lng.reading_line:
+            if lng.reading_line and show_romaji:
                 entry["romaji"] = lng.romanized(line.text, line.pinyin or "")
         for entry, word in zip(payload["new_words"], script.new_words, strict=True):
-            entry["form"] = lng.word_reading(word.lemma, word.pinyin or "")
+            if show_romaji:
+                entry["form"] = lng.word_reading(word.lemma, word.pinyin or "")
+            else:
+                entry["form"] = lng.word_reading_unromanized(word.lemma, word.pinyin or "")
     return json.dumps(payload, ensure_ascii=False)
 
 
@@ -244,11 +250,13 @@ _DRILL_LABELS = {
 }
 
 
-def render_pdf(script: LessonScript, out: Path) -> Path:
+def render_pdf(script: LessonScript, out: Path, romaji: str = "always") -> Path:
     out.parent.mkdir(parents=True, exist_ok=True)
     with resources.as_file(FONTS) as fonts:
         pdf = typst.compile(
-            TEMPLATE.encode(), sys_inputs={"data": _data(script)}, font_paths=[str(fonts)]
+            TEMPLATE.encode(),
+            sys_inputs={"data": _data(script, romaji)},
+            font_paths=[str(fonts)],
         )
     out.write_bytes(pdf)
     return out

@@ -223,6 +223,11 @@ class Reading(_Model):
         description="Readings over the characters (pinyin for Chinese, furigana for Japanese).",
     )
     line: bool = Field(False, description="The romanized line (romaji) under each dialog line.")
+    romaji_fade_after: str = Field(
+        "",
+        description='With a line: where a course\'s romaji = "fade" turns it off, a syllabus '
+        "point id or band (lessons on points up to it keep it). Empty: the first band.",
+    )
 
 
 class LanguagePack(_Model):

@@ -30,9 +30,14 @@ TEMPLATE = r"""
 #set text(size: 10.5pt, lang: "en")
 #show: body => if d.at("fonts", default: ()).len() > 0 { set text(font: d.fonts); body } else { body }
 #let tl(..args) = if "target_fonts" in d { text(lang: d.lang, font: d.target_fonts, ..args) } else { text(lang: d.lang, ..args) }
-#let ruby(pieces) = tl(pieces.map(p => box(inset: (x: 0.8pt), stack(dir: ttb, spacing: 2.5pt,
-  align(center, text(size: 7pt, fill: luma(80), if p.at(1) == "" { hide[ǎ] } else { p.at(1) })),
-  align(center, p.at(0))))).join())
+#let ruby(pieces) = {
+  // Japanese: furigana a little smaller, and no gap between plain kana.
+  let ja = d.lang == "ja"
+  tl(pieces.map(p => box(inset: (x: if ja and p.at(1) == "" { 0pt } else if ja { 0.3pt } else { 0.8pt }),
+    stack(dir: ttb, spacing: 2.5pt,
+    align(center, text(size: if ja { 6pt } else { 7pt }, fill: luma(80), if p.at(1) == "" { hide[ǎ] } else { p.at(1) })),
+    align(center, p.at(0))))).join())
+}
 #let target(l) = {
   let t = if "ruby" in l { ruby(l.ruby) } else { tl(l.text) }
   if "romaji" in l { [#t \ #text(size: 8pt, fill: luma(100), style: "italic", l.romaji)] } else { t }

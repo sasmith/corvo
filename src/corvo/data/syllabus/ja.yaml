@@ -1,0 +1,954 @@
+# Japanese grammar syllabus (Standard Japanese, ja-JP), in teaching order.
+#
+# Our own wording and ordering. The JLPT levels N5-N3 were used as a checklist of
+# what belongs at each stage; nothing is copied from any official list. `band` is
+# the JLPT level; `level` is a rough CEFR equivalent (N5 A1, N4 A2, N3 B1).
+# Polite です/ます style comes first; plain forms and casual speech start at N4.
+# Examples are standard Tokyo-based Japanese, written in kanji and kana as an adult native writes.
+# Drafted by Corvo's language request (Japanese (Standard)); reviewed by the gates only.
+
+language: ja
+dialect: ja-JP
+points:
+- id: ja.a1.greetings
+  level: A1
+  band: N5
+  title: Greetings and set phrases
+  description: Greet at different times of day, thank, apologize and take leave; set phrases like すみません,
+    いただきます, お願いします. Use names with さん, never for oneself.
+  examples:
+  - おはようございます。
+  - こんにちは。
+  - ありがとうございます。
+  - すみません。
+  - 田中さん、さようなら。
+- id: ja.a1.desu
+  level: A1
+  band: N5
+  title: X は Y です
+  description: Say who or what someone is with X は Y です; negative じゃありません (ではありません, more formal). The
+    topic is often dropped when clear.
+  examples:
+  - 私は学生です。
+  - 田中さんは先生です。
+  - 私はアメリカ人じゃありません。
+  requires:
+  - ja.a1.greetings
+- id: ja.a1.ka_questions
+  level: A1
+  band: N5
+  title: Questions with か
+  description: Add か to the end of a polite sentence to ask a question; answer with はい / いいえ, そうです / 違います.
+    Question words 何, 誰, どこ stay in place.
+  examples:
+  - 田中さんは学生ですか。——はい、そうです。
+  - これは何ですか。
+  - あの人は誰ですか。
+  requires:
+  - ja.a1.desu
+- id: ja.a1.no_particle
+  level: A1
+  band: N5
+  title: の for possession and belonging
+  description: A の B for "A's B", for affiliation and description (日本語の本); the noun after の can be left
+    out when clear (私のです).
+  examples:
+  - これは私の傘です。
+  - 山田さんは東京大学の学生です。
+  - その本は誰のですか。——先生のです。
+  requires:
+  - ja.a1.ka_questions
+- id: ja.a1.mo_also
+  level: A1
+  band: N5
+  title: も for "also"
+  description: も replaces は (or が, を) to mean "also, too"; with a negative, "not either".
+  examples:
+  - 私も学生です。
+  - マリアさんも日本人じゃありません。
+  - これも私のです。
+  requires:
+  - ja.a1.desu
+- id: ja.a1.kosoado_things
+  level: A1
+  band: N5
+  title: これ・それ・あれ・どれ
+  description: これ (near me), それ (near you), あれ (over there), どれ (which) stand alone; この, その, あの, どの go
+    before a noun.
+  examples:
+  - これは何ですか。
+  - それは私の鞄です。
+  - あの人は先生です。
+  - どの傘ですか。
+  requires:
+  - ja.a1.no_particle
+- id: ja.a1.numbers
+  level: A1
+  band: N5
+  title: Numbers
+  description: Count from 一 to 万, with よん/なな as the usual 4 and 7 and sound changes like さんびゃく, はっぴゃく,
+    さんぜん; telephone numbers and ages with 歳.
+  examples:
+  - 電話番号は０９０の１２３４の５６７８です。
+  - 二十五歳です。
+  - 三百
+  - 八千
+  - 一万
+- id: ja.a1.prices
+  level: A1
+  band: N5
+  title: Prices and shopping
+  description: Ask いくらですか, say prices in 円, and order with ～をください.
+  examples:
+  - これはいくらですか。——三百円です。
+  - このパンをください。
+  - 全部で千五百円です。
+  requires:
+  - ja.a1.numbers
+  - ja.a1.kosoado_things
+- id: ja.a1.time_dates
+  level: A1
+  band: N5
+  title: Clock time, days and dates
+  description: Say time with 時, 分, 半 (watch よじ, くじ, いっぷん, じゅっぷん); days of the week with 曜日; dates with
+    月 and 日, including irregular days like ついたち, はつか.
+  examples:
+  - 今、何時ですか。——三時半です。
+  - 今日は月曜日です。
+  - 誕生日は四月一日です。
+  requires:
+  - ja.a1.numbers
+- id: ja.a1.masu_present
+  level: A1
+  band: N5
+  title: Verbs in ます and ません; を
+  description: Use verbs in the polite non-past ます (habits and the future) and its negative ません; を marks
+    the object.
+  examples:
+  - 毎朝コーヒーを飲みます。
+  - 肉を食べません。
+  - 明日、テレビを見ますか。
+  requires:
+  - ja.a1.ka_questions
+- id: ja.a1.ni_time_kara_made
+  level: A1
+  band: N5
+  title: に for points in time; から and まで
+  description: に after clock times, dates and days (not after 今日, 毎日, 明日); から "from" and まで "until" for
+    time and place.
+  examples:
+  - 七時に起きます。
+  - 日曜日に何をしますか。
+  - 銀行は九時から三時までです。
+  requires:
+  - ja.a1.masu_present
+  - ja.a1.time_dates
+- id: ja.a1.he_ni_destination
+  level: A1
+  band: N5
+  title: Going and coming with へ / に
+  description: 行きます, 来ます, 帰ります with へ or に for the destination; どこへも行きません for "go nowhere".
+  examples:
+  - 明日、京都へ行きます。
+  - 何時にうちへ帰りますか。
+  - 日曜日はどこへも行きません。
+  requires:
+  - ja.a1.ni_time_kara_made
+- id: ja.a1.de_place_means
+  level: A1
+  band: N5
+  title: で for place of action and means
+  description: で marks where an action happens and the means or tool used (電車で, 箸で, 日本語で).
+  examples:
+  - 図書館で勉強します。
+  - 電車で会社へ行きます。
+  - 日本語で話します。
+  requires:
+  - ja.a1.he_ni_destination
+- id: ja.a1.to_with
+  level: A1
+  band: N5
+  title: と for "and" and "with"
+  description: と joins nouns in a complete list ("A and B") and marks the person you do something with;
+    一人で for alone.
+  examples:
+  - パンと卵を買います。
+  - 友達と映画を見ます。
+  - 一人で東京へ来ました。
+  requires:
+  - ja.a1.de_place_means
+- id: ja.a1.masu_past
+  level: A1
+  band: N5
+  title: Past ました and ませんでした
+  description: Talk about the past with ました and its negative ませんでした; でした and じゃありませんでした for nouns.
+  examples:
+  - 昨日、映画を見ました。
+  - 朝ごはんを食べませんでした。
+  - 先週は休みでした。
+  requires:
+  - ja.a1.masu_present
+- id: ja.a1.purpose_ni_iku
+  level: A1
+  band: N5
+  title: 'Going to do something: ～に行きます'
+  description: ます-stem + に + 行きます / 来ます / 帰ります for the purpose of going somewhere; also noun + に (買い物に).
+  examples:
+  - デパートへ服を買いに行きます。
+  - 日本へ日本語を勉強しに来ました。
+  - 昼ごはんを食べにうちへ帰ります。
+  requires:
+  - ja.a1.he_ni_destination
+  - ja.a1.masu_past
+- id: ja.a1.places_location_words
+  level: A1
+  band: N5
+  title: ここ・そこ・あそこ・どこ and location words
+  description: ここ, そこ, あそこ, どこ (polite こちら, どちら) for places; noun + の + 上, 下, 中, 前, 後ろ, 隣, 近く to describe
+    position.
+  examples:
+  - トイレはどこですか。——あそこです。
+  - 駅の前に銀行があります。
+  - 机の上
+  - 会社の隣
+  requires:
+  - ja.a1.kosoado_things
+- id: ja.a1.aru_iru
+  level: A1
+  band: N5
+  title: Existence with あります and います
+  description: Place に thing が あります (things) / います (people and animals) for "there is"; thing は place
+    に あります for where something is. Also あります for having.
+  examples:
+  - 公園に子供がいます。
+  - 冷蔵庫に牛乳があります。
+  - 猫はどこにいますか。——机の下にいます。
+  - 明日、時間がありますか。
+  requires:
+  - ja.a1.places_location_words
+  - ja.a1.masu_present
+- id: ja.a1.wa_ga_basics
+  level: A1
+  band: N5
+  title: 'は vs が: first look'
+  description: は marks the topic (what we're talking about); が marks a new subject, the answer to 誰が /
+    何が, and what exists. Question words never take は.
+  examples:
+  - 誰が来ましたか。——田中さんが来ました。
+  - 田中さんは来ました。
+  - あそこに犬がいます。その犬は私のです。
+  requires:
+  - ja.a1.aru_iru
+- id: ja.a1.i_adjectives
+  level: A1
+  band: N5
+  title: い-adjectives
+  description: い-adjectives before nouns and with です; negative くないです (or くありません). いい becomes よくない.
+  examples:
+  - この料理はおいしいです。
+  - 今日は寒くないです。
+  - 大きい家ですね。
+  - この映画はよくないです。
+  requires:
+  - ja.a1.desu
+- id: ja.a1.na_adjectives
+  level: A1
+  band: N5
+  title: な-adjectives
+  description: な-adjectives take な before nouns and です at the end; negative じゃありません like nouns.
+  examples:
+  - この町は静かです。
+  - きれいな花ですね。
+  - ここは便利じゃありません。
+  requires:
+  - ja.a1.i_adjectives
+- id: ja.a1.adjective_past
+  level: A1
+  band: N5
+  title: Adjectives in the past
+  description: 'い-adjectives: かったです and くなかったです; な-adjectives: でした and じゃありませんでした. Also とても and あまり～ない.'
+  examples:
+  - 旅行は楽しかったです。
+  - 昨日は暑くなかったです。
+  - ホテルはとても静かでした。
+  - テストはあまり難しくなかったです。
+  requires:
+  - ja.a1.na_adjectives
+  - ja.a1.masu_past
+- id: ja.a1.suki_jouzu
+  level: A1
+  band: N5
+  title: 好き, 嫌い, 上手, 下手
+  description: Say what you like and are good at with ～が好きです / 嫌いです / 上手です / 下手です; よく分かります with が too.
+    Don't call yourself 上手.
+  examples:
+  - 私は猫が好きです。
+  - 野菜があまり好きじゃありません。
+  - マリアさんは料理が上手ですね。
+  - 日本語が少し分かります。
+  requires:
+  - ja.a1.na_adjectives
+  - ja.a1.wa_ga_basics
+- id: ja.a1.counters_tsu_nin
+  level: A1
+  band: N5
+  title: 'Counting things and people: つ and 人'
+  description: ひとつ to とお for general things, ひとり, ふたり, then 三人 for people; the count goes after the particle
+    (りんごを三つ). いくつ and 何人 ask how many.
+  examples:
+  - りんごを三つください。
+  - 家族は四人です。
+  - 学生が何人いますか。——二人います。
+  requires:
+  - ja.a1.aru_iru
+  - ja.a1.prices
+- id: ja.a1.counters_objects
+  level: A1
+  band: N5
+  title: Counters 本, 枚, 匹, 冊, 台, 杯
+  description: 本 (long things), 枚 (flat things), 匹 (small animals), 冊 (books), 台 (machines), 杯 (cups and
+    glasses), with sound changes like いっぽん, さんぼん, ろっぴき, いっぱい, さんばい.
+  examples:
+  - ビールを二本ください。
+  - 切手を五枚買いました。
+  - 犬が三匹います。
+  - コーヒーを一杯飲みました。
+  requires:
+  - ja.a1.counters_tsu_nin
+- id: ja.a1.yori_ichiban
+  level: A1
+  band: N5
+  title: Comparisons with より and 一番
+  description: A は B より + adjective; AとBとどちらが…か for questions; ～の中で何が一番…か for superlatives.
+  examples:
+  - 東京は大阪より大きいです。
+  - 肉と魚とどちらが好きですか。——魚のほうが好きです。
+  - 果物の中で何が一番好きですか。
+  requires:
+  - ja.a1.suki_jouzu
+- id: ja.a1.tai
+  level: A1
+  band: N5
+  title: 'Wanting to do: ～たいです'
+  description: ます-stem + たいです for "want to" (を or が for the object); it conjugates like an い-adjective
+    (たくないです). Used for oneself, and in questions to the listener.
+  examples:
+  - 日本へ行きたいです。
+  - 水が飲みたいです。
+  - 今日は何も食べたくないです。
+  - 何がしたいですか。
+  requires:
+  - ja.a1.i_adjectives
+  - ja.a1.masu_past
+- id: ja.a1.hoshii
+  level: A1
+  band: N5
+  title: 'Wanting things: ほしい'
+  description: Noun が ほしいです for "want something"; conjugates like an い-adjective. Not used directly about
+    other people.
+  examples:
+  - 新しいパソコンがほしいです。
+  - 今は何もほしくないです。
+  - 誕生日に何がほしいですか。
+  requires:
+  - ja.a1.tai
+- id: ja.a1.mashou_masenka
+  level: A1
+  band: N5
+  title: 'Invitations: ませんか and ましょう'
+  description: ませんか to invite politely, ましょう for "let's", ましょうか to offer or suggest. Decline gently with
+    ちょっと….
+  examples:
+  - 一緒に映画を見ませんか。——いいですね。見ましょう。
+  - 少し休みましょうか。
+  - 土曜日はちょっと…。
+  requires:
+  - ja.a1.masu_past
+- id: ja.a1.kara_reason
+  level: A1
+  band: N5
+  title: Reasons with から
+  description: Sentence + から + result for "because"; どうして / なぜ to ask why, answered with ～からです.
+  examples:
+  - 時間がありませんから、タクシーで行きます。
+  - どうして食べませんか。——おなかがいっぱいですから。
+  - 寒いですから、窓を閉めましょう。
+  requires:
+  - ja.a1.mashou_masenka
+  - ja.a1.adjective_past
+- id: ja.a1.verb_groups
+  level: A1
+  band: N5
+  title: Verb groups
+  description: Sort verbs into う-verbs (書く→書きます), る-verbs (食べる→食べます) and the irregular する and 来る, using
+    the dictionary entry; watch look-alikes such as 帰る (う-verb).
+  examples:
+  - 書く → 書きます
+  - 食べる → 食べます
+  - 帰る → 帰ります
+  - する → します、来る → 来ます
+  requires:
+  - ja.a1.masu_past
+- id: ja.a1.te_form
+  level: A1
+  band: N5
+  title: The te-form and sequences
+  description: Make the te-form for each group (書いて, 飲んで, 待って, 話して, 食べて, 行って, して, 来て) and use it to link
+    actions in order; い-adjectives くて, な-adjectives and nouns で.
+  examples:
+  - 朝起きて、シャワーを浴びて、会社へ行きます。
+  - デパートへ行って、靴を買いました。
+  - この部屋は広くて、明るいです。
+  requires:
+  - ja.a1.verb_groups
+- id: ja.a1.te_kudasai
+  level: A1
+  band: N5
+  title: Requests with てください
+  description: te-form + ください for polite requests and instructions; ～てくださいませんか is softer.
+  examples:
+  - ちょっと待ってください。
+  - もう一度言ってください。
+  - ここに名前を書いてください。
+  requires:
+  - ja.a1.te_form
+- id: ja.a1.te_iru
+  level: A1
+  band: N5
+  title: 'Ongoing actions and states: ています'
+  description: ています for actions in progress, habits and jobs, and resulting states (結婚しています, 住んでいます, 知っています;
+    the negative is 知りません).
+  examples:
+  - 今、雨が降っています。
+  - 姉は銀行で働いています。
+  - 大阪に住んでいます。
+  - 田中さんの電話番号を知っていますか。——いいえ、知りません。
+  requires:
+  - ja.a1.te_form
+- id: ja.a1.te_mo_ii
+  level: A1
+  band: N5
+  title: 'Permission: てもいいです'
+  description: te-form + もいいですか to ask permission and もいいです to give it; refuse politely with すみません、ちょっと….
+  examples:
+  - 写真を撮ってもいいですか。
+  - 窓を開けてもいいですか。——ええ、どうぞ。
+  - ここに座ってもいいです。
+  requires:
+  - ja.a1.te_kudasai
+- id: ja.a1.te_wa_ikenai
+  level: A1
+  band: N5
+  title: 'Prohibition: てはいけません'
+  description: te-form + はいけません for "must not", for rules and signs; spoken ちゃいけません comes later.
+  examples:
+  - ここでたばこを吸ってはいけません。
+  - 美術館で写真を撮ってはいけません。
+  - テストの時、辞書を使ってはいけません。
+  requires:
+  - ja.a1.te_mo_ii
+- id: ja.a2.dictionary_form
+  level: A2
+  band: N4
+  title: The dictionary form
+  description: 'Use the plain non-past (書く, 食べる, する, 来る) inside sentences: before ことができます, 前に, and with
+    ～ことです for hobbies.'
+  examples:
+  - 趣味は写真を撮ることです。
+  - 寝る前に、本を読みます。
+  - 日本語を話すことができます。
+  requires:
+  - ja.a1.te_wa_ikenai
+- id: ja.a2.nai_form
+  level: A2
+  band: N4
+  title: The ない form
+  description: Make the plain negative (書かない, 食べない, しない, 来ない; ある → ない); ないでください for "please don't".
+  examples:
+  - ここに車を止めないでください。
+  - 心配しないでください。
+  - 私はお酒を飲まない。
+  requires:
+  - ja.a2.dictionary_form
+- id: ja.a2.nakereba_naranai
+  level: A2
+  band: N4
+  title: Must and needn't
+  description: なければなりません / なければいけません for "must" (spoken なきゃ); なくてもいいです for "don't have to".
+  examples:
+  - 明日は早く起きなければなりません。
+  - 薬を飲まなければいけません。
+  - 土曜日は会社へ行かなくてもいいです。
+  requires:
+  - ja.a2.nai_form
+- id: ja.a2.ta_form
+  level: A2
+  band: N4
+  title: The た form
+  description: Make the plain past (書いた, 食べた, した, 来た) and past negative なかった; い-adjectives かった, な-adjectives
+    and nouns だった.
+  examples:
+  - 昨日、友達に会った。
+  - 宿題をしなかった。
+  - 映画は面白かった。
+  - 駅は静かだった。
+  requires:
+  - ja.a2.nai_form
+- id: ja.a2.casual_speech
+  level: A2
+  band: N4
+  title: Casual speech
+  description: 'Talk with friends and family in plain forms: drop です/ます and question か (rising intonation),
+    だ often dropped, うん / ううん; when to use casual vs polite.'
+  examples:
+  - 明日、暇？——うん、暇。
+  - 昨日のパーティー、楽しかった？
+  - これ、田中さんの？——ううん、違う。
+  - もう食べた？
+  requires:
+  - ja.a2.ta_form
+- id: ja.a2.ta_koto_ga_aru
+  level: A2
+  band: N4
+  title: 'Experience: たことがある'
+  description: た form + ことがあります for "have ever done"; ～ことがありません for "never".
+  examples:
+  - 富士山に登ったことがあります。
+  - 納豆を食べたことがありますか。
+  - 一度も海外へ行ったことがない。
+  requires:
+  - ja.a2.ta_form
+- id: ja.a2.hou_ga_ii
+  level: A2
+  band: N4
+  title: 'Advice: たほうがいい'
+  description: た form + ほうがいいです to give advice; ない form + ほうがいいです for "better not".
+  examples:
+  - 早く寝たほうがいいですよ。
+  - 病院へ行ったほうがいい。
+  - あまり無理しないほうがいいです。
+  requires:
+  - ja.a2.ta_form
+- id: ja.a2.te_shimau
+  level: A2
+  band: N4
+  title: 'Completion and regret: てしまう'
+  description: te-form + しまう for finishing something completely or for something regrettable; spoken ちゃう
+    / じゃう.
+  examples:
+  - 宿題を全部やってしまいました。
+  - 電車に傘を忘れてしまった。
+  - ケーキ、食べちゃった。
+  requires:
+  - ja.a2.casual_speech
+- id: ja.a2.noun_modifying
+  level: A2
+  band: N4
+  title: Describing nouns with clauses
+  description: Put a plain-form clause before a noun (昨日買った本); the subject inside the clause takes が or
+    の, not は.
+  examples:
+  - これは昨日買った本です。
+  - 眼鏡をかけている人は誰ですか。
+  - 私が生まれた町は小さいです。
+  requires:
+  - ja.a2.ta_form
+- id: ja.a2.wa_ga_clauses
+  level: A2
+  band: N4
+  title: 'は vs が: inside longer sentences'
+  description: Inside a modifying or subordinate clause the subject takes が; は stays with the main topic
+    of the sentence. Compare 私は and 私が in the same sentence.
+  examples:
+  - 私は田中さんが作ったケーキを食べました。
+  - 母が好きな花はバラです。
+  - 私が来た時、彼はもういませんでした。
+  requires:
+  - ja.a2.noun_modifying
+  - ja.a1.wa_ga_basics
+- id: ja.a2.to_omou
+  level: A2
+  band: N4
+  title: 'Opinions: と思う'
+  description: Plain form + と思います for opinions and guesses (noun/な-adjective + だと思います); ～と思っています for a
+    lasting view or plan.
+  examples:
+  - 明日は雨が降ると思います。
+  - この映画は面白いと思う。
+  - 田中さんは来ないと思います。
+  - 日本の電車は便利だと思います。
+  requires:
+  - ja.a2.casual_speech
+- id: ja.a2.quoting
+  level: A2
+  band: N4
+  title: 'Quoting: と言う'
+  description: Direct quotes with 「…」と言いました and indirect reported speech with plain form + と言っていました; ～という
+    + noun for "called".
+  examples:
+  - 先生は「明日テストがあります」と言いました。
+  - 田中さんは今日休むと言っていました。
+  - 「すし」という店を知っていますか。
+  requires:
+  - ja.a2.to_omou
+- id: ja.a2.toki
+  level: A2
+  band: N4
+  title: 'When: ～とき'
+  description: Plain form or adjective + とき (noun + のとき) for "when"; dictionary form vs た form before
+    とき shows whether the action is done yet.
+  examples:
+  - 子供のとき、大阪に住んでいました。
+  - 日本へ行くとき、カメラを買いました。
+  - 日本へ行ったとき、カメラを買いました。
+  - 暇なとき、何をしますか。
+  requires:
+  - ja.a2.noun_modifying
+- id: ja.a2.node
+  level: A2
+  band: N4
+  title: Reasons with ので
+  description: Plain form + ので (noun/な-adjective + なので) for softer, more objective reasons than から; good
+    for excuses and polite requests.
+  examples:
+  - 頭が痛いので、早く帰ります。
+  - 明日は休みなので、ゆっくりできます。
+  - 雨が降っているので、タクシーで行きましょう。
+  requires:
+  - ja.a2.casual_speech
+  - ja.a1.kara_reason
+- id: ja.a2.dekiru
+  level: A2
+  band: N4
+  title: Abilities with できる
+  description: Noun が できます and dictionary form + ことができます for abilities and possibilities.
+  examples:
+  - 彼女はピアノができます。
+  - このカードで払うことができますか。
+  - 私は泳ぐことができません。
+  requires:
+  - ja.a2.dictionary_form
+- id: ja.a2.potential
+  level: A2
+  band: N4
+  title: The potential form
+  description: う-verbs change to the え-row + る (書ける), る-verbs take られる (spoken れる), する → できる, 来る → 来られる;
+    the object usually takes が.
+  examples:
+  - 漢字が読めますか。
+  - 朝早く起きられない。
+  - 明日は来られますか。
+  - 日本語で電話がかけられます。
+  requires:
+  - ja.a2.dekiru
+- id: ja.a2.naru
+  level: A2
+  band: N4
+  title: 'Becoming: ～くなる, ～になる'
+  description: い-adjective → くなります, な-adjective and noun → になります for changes; ～くする / ～にする for making something
+    so.
+  examples:
+  - 暖かくなりました。
+  - 町がきれいになりました。
+  - 将来、医者になりたいです。
+  - 音を小さくしてください。
+  requires:
+  - ja.a2.casual_speech
+- id: ja.a2.ageru_kureru_morau
+  level: A2
+  band: N4
+  title: 'Giving and receiving: あげる, くれる, もらう'
+  description: あげる for giving outward from me, くれる for giving to me or my group, もらう for receiving (from
+    someone に / から). Choose by viewpoint, not just direction.
+  examples:
+  - 私は友達に花をあげました。
+  - 姉が私にセーターをくれました。
+  - 父から時計をもらいました。
+  - 誕生日に何をもらった？
+  requires:
+  - ja.a2.casual_speech
+- id: ja.a2.te_ageru_kureru_morau
+  level: A2
+  band: N4
+  title: 'Favors: てあげる, てくれる, てもらう'
+  description: te-form + あげる / くれる / もらう for doing favors, receiving them and getting someone to do something;
+    ～てくれませんか, ～てもらえませんか for polite requests.
+  examples:
+  - 友達が駅まで送ってくれました。
+  - 母に料理を教えてもらいました。
+  - 妹に本を読んであげました。
+  - ちょっと手伝ってもらえませんか。
+  requires:
+  - ja.a2.ageru_kureru_morau
+- id: ja.a2.tara
+  level: A2
+  band: N4
+  title: Conditions with たら
+  description: た form + ら for "if" and "when (after)", the most widely usable conditional; also for suggestions
+    (～たらどうですか).
+  examples:
+  - 雨が降ったら、行きません。
+  - 駅に着いたら、電話してください。
+  - 安かったら、買います。
+  - 医者に行ったらどう？
+  requires:
+  - ja.a2.ta_form
+- id: ja.a2.ba
+  level: A2
+  band: N4
+  title: Conditions with ば
+  description: The ば form (行けば, 食べれば, 安ければ, 静かなら) for general conditions and "if only"; ～ばいいですか to ask
+    what to do.
+  examples:
+  - 安ければ買います。
+  - この薬を飲めば、すぐ治りますよ。
+  - どうすればいいですか。
+  - 時間があれば、行きたいです。
+  requires:
+  - ja.a2.tara
+- id: ja.a2.to_conditional
+  level: A2
+  band: N4
+  title: Natural results with と
+  description: 'Dictionary form + と for something that always or automatically follows: directions, machines,
+    nature. No requests or wishes in the result.'
+  examples:
+  - このボタンを押すと、お釣りが出ます。
+  - 右へ曲がると、駅があります。
+  - 春になると、桜が咲きます。
+  requires:
+  - ja.a2.ba
+- id: ja.a2.volitional
+  level: A2
+  band: N4
+  title: The volitional form
+  description: Plain "let's" form (行こう, 食べよう, しよう, 来よう) for casual invitations; ～ようと思っています for plans.
+  examples:
+  - 一緒に帰ろう。
+  - 今度の休みに京都へ行こうと思っています。
+  - そろそろ寝よう。
+  requires:
+  - ja.a2.to_omou
+- id: ja.a2.tsumori
+  level: A2
+  band: N4
+  title: Intentions with つもり
+  description: Dictionary form + つもりです for firm plans; ない form + つもりです for "don't intend to". Compare
+    with ～ようと思っています.
+  examples:
+  - 来年、日本へ留学するつもりです。
+  - 今日はお酒を飲まないつもりです。
+  - 週末は何をするつもり？
+  requires:
+  - ja.a2.volitional
+- id: ja.a2.you_ni_naru
+  level: A2
+  band: N4
+  title: 'Changes in ability or habit: ようになる'
+  description: Dictionary or potential form + ようになりました for something you now can do or now do; ～なくなりました
+    for things that stopped.
+  examples:
+  - 日本語が話せるようになりました。
+  - 毎朝走るようになりました。
+  - 子供が野菜を食べるようになった。
+  - 最近、テレビを見なくなりました。
+  requires:
+  - ja.a2.potential
+  - ja.a2.naru
+- id: ja.a2.you_ni_suru
+  level: A2
+  band: N4
+  title: 'Making an effort: ようにする'
+  description: Dictionary or ない form + ようにしています for habits you try to keep; ～ようにしてください for careful requests.
+  examples:
+  - 毎日野菜を食べるようにしています。
+  - 夜遅くまで起きていないようにしています。
+  - 遅れないようにしてください。
+  requires:
+  - ja.a2.you_ni_naru
+- id: ja.a2.sou_appearance
+  level: A2
+  band: N4
+  title: 'Looks like: ～そう'
+  description: ます-stem or adjective stem + そうです for what something looks like or seems about to do (おいしそう,
+    降りそう); いい → よさそう; そうな + noun.
+  examples:
+  - このケーキはおいしそうですね。
+  - 雨が降りそうです。
+  - 彼は元気そうでした。
+  - 楽しそうな人
+  requires:
+  - ja.a2.naru
+- id: ja.b1.sou_hearsay
+  level: B1
+  band: N3
+  title: 'Hearsay: ～そうだ'
+  description: Plain form + そうです for "I heard that", often with ～によると for the source. Contrast with the
+    looks-like そう.
+  examples:
+  - 天気予報によると、明日は雪が降るそうです。
+  - 田中さんは結婚したそうです。
+  - あの店のラーメンはおいしいそうだ。
+  requires:
+  - ja.a2.sou_appearance
+  - ja.a2.quoting
+- id: ja.b1.rashii
+  level: B1
+  band: N3
+  title: ～らしい
+  description: Plain form + らしい for "apparently", based on what you have heard or seen; noun + らしい for
+    "typical of, like a real" (男らしい).
+  examples:
+  - 山田さんは会社を辞めるらしい。
+  - あの店は来月閉まるらしいです。
+  - 今日は春らしい天気ですね。
+  requires:
+  - ja.b1.sou_hearsay
+- id: ja.b1.you_da_mitai
+  level: B1
+  band: N3
+  title: 'Seems: ようだ and みたいだ'
+  description: Plain form + ようです (noun の, な-adjective な) for your own judgment from evidence; みたい is the
+    casual version. Also ～のように / みたいに for "like".
+  examples:
+  - 誰か来たようです。
+  - 風邪をひいたみたいだ。
+  - 彼は疲れているようですね。
+  - 夢のような話
+  requires:
+  - ja.b1.rashii
+- id: ja.b1.passive
+  level: B1
+  band: N3
+  title: The passive
+  description: う-verbs → あ-row + れる (書かれる), る-verbs → られる, される, 来られる; the doer takes に. For things done
+    to people and for impersonal statements (この寺は…建てられた).
+  examples:
+  - 先生に褒められました。
+  - この寺は八百年前に建てられました。
+  - 彼の小説は世界中で読まれています。
+  requires:
+  - ja.a2.potential
+  - ja.a2.te_ageru_kureru_morau
+- id: ja.b1.suffering_passive
+  level: B1
+  band: N3
+  title: The suffering passive
+  description: Use the passive when someone is annoyed or hurt by another's action, including what's done
+    to their belongings (足を踏まれた) and intransitive verbs (雨に降られた).
+  examples:
+  - 電車で足を踏まれました。
+  - 弟にケーキを食べられた。
+  - 帰りに雨に降られました。
+  - 夜中に赤ちゃんに泣かれて、寝られなかった。
+  requires:
+  - ja.b1.passive
+- id: ja.b1.causative
+  level: B1
+  band: N3
+  title: The causative
+  description: う-verbs → あ-row + せる (行かせる), る-verbs → させる, させる, 来させる; for making or letting someone do
+    something (person を or に).
+  examples:
+  - 母は弟に野菜を食べさせました。
+  - 子供を公園で遊ばせました。
+  - 部長は私を大阪へ出張させました。
+  requires:
+  - ja.b1.passive
+- id: ja.b1.sasete_kudasai
+  level: B1
+  band: N3
+  title: 'Asking leave: させてください'
+  description: Causative te-form + ください / いただけませんか to ask permission to do something yourself, politely;
+    also させていただきます.
+  examples:
+  - 今日は早く帰らせてください。
+  - その仕事、私にやらせてください。
+  - 少し考えさせていただけませんか。
+  requires:
+  - ja.b1.causative
+- id: ja.b1.noni
+  level: B1
+  band: N3
+  title: Disappointment with のに
+  description: Plain form + のに for "even though", with surprise or complaint (noun / な-adjective + なのに).
+  examples:
+  - 一生懸命勉強したのに、試験に落ちました。
+  - 約束したのに、彼は来なかった。
+  - 日曜日なのに、仕事に行かなければなりません。
+  requires:
+  - ja.a2.casual_speech
+- id: ja.b1.temo
+  level: B1
+  band: N3
+  title: 'Even if: ～ても'
+  description: te-form + も for "even if, even though"; with question words for "no matter" (いくら～ても, 何を～ても).
+  examples:
+  - 雨が降っても、試合はあります。
+  - いくら食べても太りません。
+  - 高くても買いたいです。
+  requires:
+  - ja.a2.tara
+- id: ja.b1.hazu
+  level: B1
+  band: N3
+  title: 'Expectation: はずだ'
+  description: Plain form + はずです for what should be true based on reasons; はずがない for "can't possibly".
+  examples:
+  - 荷物は明日届くはずです。
+  - 彼は日本に十年住んでいたから、日本語が上手なはずだ。
+  - そんなはずがない。
+  requires:
+  - ja.a2.noun_modifying
+- id: ja.b1.tame_ni
+  level: B1
+  band: N3
+  title: 'Purpose: ために and ように'
+  description: Dictionary form or noun の + ために for a goal you control; potential or ない form + ように for
+    an outcome you hope for.
+  examples:
+  - 家を買うために、貯金しています。
+  - 健康のために、毎日歩きます。
+  - よく聞こえるように、大きな声で話してください。
+  - 忘れないように、メモしておきます。
+  requires:
+  - ja.a2.you_ni_suru
+- id: ja.b1.wa_ga_contrast
+  level: B1
+  band: N3
+  title: 'は vs が: contrast and focus'
+  description: は for contrast (肉は食べますが、魚は…); が for exclusive focus ("it's X that"); the X は Y が pattern
+    (象は鼻が長い).
+  examples:
+  - 肉は食べますが、魚は食べません。
+  - 私が田中です。
+  - 象は鼻が長い。
+  - この店はケーキがおいしい。
+  requires:
+  - ja.a2.wa_ga_clauses
+- id: ja.b1.honorific
+  level: B1
+  band: N3
+  title: Honorific language (尊敬語)
+  description: 'Raise the other person: special verbs いらっしゃる, おっしゃる, 召し上がる, ご覧になる, なさる; お + ます-stem +
+    になる; お～ください for polite requests.'
+  examples:
+  - 社長はもうお帰りになりました。
+  - 何を召し上がりますか。
+  - 先生は明日いらっしゃいます。
+  - こちらにお座りください。
+  requires:
+  - ja.b1.passive
+- id: ja.b1.humble
+  level: B1
+  band: N3
+  title: Humble language (謙譲語)
+  description: 'Lower yourself and your group: 参る, 申す, いただく, 伺う, 拝見する, いたす; お + ます-stem + する; でございます in
+    service settings.'
+  examples:
+  - 私は山田と申します。
+  - 明日、そちらへ伺います。
+  - 荷物をお持ちします。
+  - お手洗いはあちらでございます。
+  requires:
+  - ja.b1.honorific

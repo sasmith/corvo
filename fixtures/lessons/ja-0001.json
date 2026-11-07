@@ -1,0 +1,167 @@
+{
+  "id": "ja-0001",
+  "lang": "ja",
+  "dialect": "ja-JP",
+  "title": "At the café",
+  "topic": "Ordering coffee and something to eat at a café",
+  "setting": "Yuki stops at a small café near the station. Mr. Tanaka is working at the counter.",
+  "speakers": [
+    {"id": "T", "name": "Tanaka", "voice_role": "male_1"},
+    {"id": "Y", "name": "Yuki", "voice_role": "female_1"}
+  ],
+  "grammar_points": ["ja.a1.greetings", "ja.a1.desu", "ja.a1.counters_tsu_nin"],
+  "new_words": [
+    {"lemma": "コーヒー", "pinyin": "kōhī", "pos": "NOUN", "gloss": "coffee"},
+    {"lemma": "紅茶", "pinyin": "kōcha", "pos": "NOUN", "gloss": "black tea"},
+    {"lemma": "ケーキ", "pinyin": "kēki", "pos": "NOUN", "gloss": "cake"},
+    {"lemma": "ください", "pinyin": "kudasai", "pos": "VERB", "gloss": "please (give me)"},
+    {"lemma": "一つ", "pinyin": "hitotsu", "pos": "NUM", "gloss": "one (thing)"},
+    {"lemma": "二つ", "pinyin": "futatsu", "pos": "NUM", "gloss": "two (things)"},
+    {"lemma": "いくら", "pinyin": "ikura", "pos": "ADV", "gloss": "how much"},
+    {"lemma": "円", "pinyin": "en", "pos": "NOUN", "gloss": "yen"}
+  ],
+  "dialog": [
+    {
+      "speaker": "T",
+      "text": "いらっしゃいませ。ご注文は何ですか。",
+      "pinyin": "Irasshaimase. Go-chūmon wa nan desu ka.",
+      "translation": "Welcome. What would you like?",
+      "grammar_tags": ["ja.a1.greetings", "ja.a1.desu"]
+    },
+    {
+      "speaker": "Y",
+      "text": "コーヒーを一つください。",
+      "pinyin": "Kōhī o hitotsu kudasai.",
+      "translation": "One coffee, please.",
+      "grammar_tags": ["ja.a1.counters_tsu_nin"]
+    },
+    {
+      "speaker": "T",
+      "text": "はい。ホットですか、アイスですか。",
+      "pinyin": "Hai. Hotto desu ka, aisu desu ka.",
+      "translation": "Sure. Hot or iced?",
+      "grammar_tags": ["ja.a1.desu"]
+    },
+    {
+      "speaker": "Y",
+      "text": "ホットです。それから、ケーキも二つください。",
+      "pinyin": "Hotto desu. Sorekara, kēki mo futatsu kudasai.",
+      "translation": "Hot. And two pieces of cake too, please.",
+      "grammar_tags": ["ja.a1.counters_tsu_nin"]
+    },
+    {
+      "speaker": "T",
+      "text": "かしこまりました。全部で千二百円です。",
+      "pinyin": "Kashikomarimashita. Zenbu de sen nihyaku en desu.",
+      "translation": "Certainly. That's twelve hundred yen altogether.",
+      "grammar_tags": ["ja.a1.desu"]
+    },
+    {
+      "speaker": "Y",
+      "text": "紅茶はいくらですか。",
+      "pinyin": "Kōcha wa ikura desu ka.",
+      "translation": "How much is the tea?",
+      "grammar_tags": ["ja.a1.desu"]
+    },
+    {
+      "speaker": "T",
+      "text": "紅茶は四百円です。",
+      "pinyin": "Kōcha wa yonhyaku en desu.",
+      "translation": "The tea is four hundred yen.",
+      "grammar_tags": ["ja.a1.desu"]
+    },
+    {
+      "speaker": "Y",
+      "text": "じゃあ、紅茶も一つお願いします。ありがとうございます。",
+      "pinyin": "Jā, kōcha mo hitotsu onegai shimasu. Arigatō gozaimasu.",
+      "translation": "Then one tea as well, please. Thank you.",
+      "grammar_tags": ["ja.a1.greetings", "ja.a1.counters_tsu_nin"]
+    }
+  ],
+  "grammar_note": "Order with the thing, を, how many, and ください: コーヒーを一つください (kōhī o hitotsu kudasai), \"one coffee, please\". Things without a special counter are counted with the native numbers: 一つ hitotsu, 二つ futatsu, 三つ mittsu. X は Y です (X wa Y desu) says what X is; add か to ask: 紅茶はいくらですか (kōcha wa ikura desu ka), \"how much is the tea?\"",
+  "drills": [
+    {
+      "type": "substitution",
+      "mode": "measure_word",
+      "model": "コーヒーを二つください。",
+      "model_translation": "Two coffees, please.",
+      "items": [
+        {"cue": "ケーキ", "answer": "ケーキを二つください。"},
+        {"cue": "鉛筆", "answer": "鉛筆を二本ください。"},
+        {"cue": "切符", "answer": "切符を二枚ください。"},
+        {"cue": "本", "answer": "本を二冊ください。"},
+        {"cue": "ビール", "answer": "ビールを二杯ください。"},
+        {"cue": "りんご", "answer": "りんごを二つください。"},
+        {"cue": "傘", "answer": "傘を二本ください。"},
+        {"cue": "紙", "answer": "紙を二枚ください。"}
+      ]
+    },
+    {
+      "type": "substitution",
+      "mode": "progressive",
+      "model": "コーヒーを一つください。",
+      "model_translation": "One coffee, please.",
+      "items": [
+        {"cue": "紅茶", "answer": "紅茶を一つください。"},
+        {"cue": "二つ", "answer": "紅茶を二つください。"},
+        {"cue": "ケーキ", "answer": "ケーキを二つください。"},
+        {"cue": "三つ", "answer": "ケーキを三つください。"},
+        {"cue": "お願いします", "answer": "ケーキを三つお願いします。"},
+        {"cue": "コーヒー", "answer": "コーヒーを三つお願いします。"},
+        {"cue": "一つ", "answer": "コーヒーを一つお願いします。"},
+        {"cue": "ください", "answer": "コーヒーを一つください。"}
+      ]
+    },
+    {
+      "type": "substitution",
+      "mode": "progressive",
+      "model": "紅茶はいくらですか。",
+      "model_translation": "How much is the tea?",
+      "items": [
+        {"cue": "コーヒー", "answer": "コーヒーはいくらですか。"},
+        {"cue": "ケーキ", "answer": "ケーキはいくらですか。"},
+        {"cue": "これ", "answer": "これはいくらですか。"},
+        {"cue": "それ", "answer": "それはいくらですか。"},
+        {"cue": "何", "answer": "それは何ですか。"},
+        {"cue": "これ", "answer": "これは何ですか。"},
+        {"cue": "あれ", "answer": "あれは何ですか。"},
+        {"cue": "紅茶", "answer": "あれは紅茶ですか。"}
+      ]
+    },
+    {
+      "type": "translation",
+      "pattern": "thing + o + number + kudasai (ordering)",
+      "items": [
+        {"prompt_en": "One coffee, please.", "answers": ["コーヒーを一つください。"]},
+        {"prompt_en": "Two pieces of cake, please.", "answers": ["ケーキを二つください。"]},
+        {"prompt_en": "Three teas, please.", "answers": ["紅茶を三つください。"]},
+        {"prompt_en": "One tea as well, please.", "answers": ["紅茶も一つください。", "紅茶も一つお願いします。"]}
+      ]
+    },
+    {
+      "type": "translation",
+      "pattern": "X wa ikura desu ka (asking prices)",
+      "items": [
+        {"prompt_en": "How much is the coffee?", "answers": ["コーヒーはいくらですか。"]},
+        {"prompt_en": "How much is this?", "answers": ["これはいくらですか。"]},
+        {"prompt_en": "How much is the cake?", "answers": ["ケーキはいくらですか。"]},
+        {"prompt_en": "How much is it altogether?", "answers": ["全部でいくらですか。"]}
+      ]
+    },
+    {
+      "type": "translation",
+      "pattern": "X wa Y desu (saying what something is)",
+      "items": [
+        {"prompt_en": "The tea is four hundred yen.", "answers": ["紅茶は四百円です。"]},
+        {"prompt_en": "The coffee is hot.", "answers": ["コーヒーはホットです。"]},
+        {"prompt_en": "It's twelve hundred yen altogether.", "answers": ["全部で千二百円です。"]},
+        {"prompt_en": "What is this?", "answers": ["これは何ですか。"]}
+      ]
+    }
+  ],
+  "review": [
+    {"prompt_en": "Thank you.", "answer": "ありがとうございます。"},
+    {"prompt_en": "Excuse me.", "answer": "すみません。"}
+  ],
+  "foreign_terms": []
+}

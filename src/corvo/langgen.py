@@ -385,7 +385,7 @@ def syllabus_yaml(c: Classification, draft: dict[str, Any]) -> str:
     import yaml
 
     header = "\n".join(
-        "# " + line if line.strip() else "#"
+        "# " + line.lstrip("#").strip() if line.lstrip("#").strip() else "#"
         for line in str(draft.get("header") or "").strip().splitlines()
     )
     points = []

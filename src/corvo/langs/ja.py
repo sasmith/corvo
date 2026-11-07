@@ -198,10 +198,23 @@ class Fugashi:
 
     def can_start(self, words: list[str], i: int) -> bool:
         # Never on a particle, auxiliary or suffix (a phrase starts with one only after
-        # punctuation, e.g. a line opening "、が").
+        # punctuation, e.g. a line opening "、が"), nor on a dependent verb or adjective
+        # bound to the phrase before without a particle (ありがとう|ございます,
+        # 一つ|ください: "ございます" alone teaches nothing).
         if i > 0:
             first = morphs(words[i].strip())
             if first and first[0].pos1 in ("助詞", "助動詞", "接尾辞"):
+                return False
+            before = [m for m in morphs(words[i - 1].strip()) if not m.is_punct]
+            if (
+                first
+                and first[0].pos2 == "非自立可能"
+                and first[0].pos1 in ("動詞", "形容詞")
+                and before
+                and before[-1].pos1 != "助詞"
+                and not self.ends_phrase(words[i - 1])  # type: ignore[attr-defined]
+                and not self.ends_sentence(words[i - 1])  # type: ignore[attr-defined]
+            ):
                 return False
         return super().can_start(words, i)  # type: ignore[misc]
 
@@ -689,8 +702,10 @@ class Furigana:
         return (pinyin or "").strip() or romaji(text)
 
     def word_reading(self, lemma: str, pinyin: str = "") -> str:
-        kana = reading_of(lemma, pinyin or "")
         rom = (pinyin or "").strip() or romaji(lemma)
+        if not has_kanji(lemma):
+            return rom  # kana already says how it reads
+        kana = reading_of(lemma, pinyin or "")
         return f"{kana} · {rom}" if kana and kana != lemma else rom
 
     def reading_key(self, text: str) -> str:

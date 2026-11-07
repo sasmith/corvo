@@ -56,16 +56,6 @@ def normalize(lang: str, text: str) -> str:
     return ("" if lng.has_pinyin else " ").join(tokens)
 
 
-def _pinyin(text: str) -> str:
-    from pypinyin import lazy_pinyin
-
-    return "".join(fold_accents(s) for s in lazy_pinyin(text) if s.strip() and s.isalnum())
-
-
-def _typed_pinyin(answer: str) -> str:
-    return re.sub(r"[^a-z]", "", fold_accents(answer.lower().replace("ü", "v")))
-
-
 def edit_distance(a: str, b: str) -> int:
     prev = list(range(len(b) + 1))
     for i, ca in enumerate(a, 1):
@@ -86,13 +76,15 @@ def grade_target(lang: str, answer: str, expected: list[str]) -> Grade | None:
         return Grade("wrong", "don't know")
     lng = get_language(lang)
     if lng.has_pinyin and not _CJK.search(answer):
-        typed = _typed_pinyin(answer)
+        # A romanized answer (pinyin, romaji; Japanese kana too) against the reading.
+        typed = lng.typed_reading(answer)
+        how = "pinyin" if lng.code == "zh" else "reading"
         for e in expected:
-            want = _pinyin(e)
+            want = lng.reading_key(e)
             if typed == want:
-                return Grade("correct", "pinyin")
+                return Grade("correct", how)
             if want and edit_distance(typed, want) <= typo_allowance(want):
-                return Grade("correct", "pinyin, 1 typo")
+                return Grade("correct", f"{how}, 1 typo")
         return None
     got = normalize(lang, answer)
     for e in expected:

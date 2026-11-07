@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from . import es, zh
+from . import es, ja, zh
 
 
 class Spaces:
@@ -26,14 +26,18 @@ class Latin:
     pdf_target_fonts: list[str] | None = None
 
 
-TOKENIZERS: dict[str, type] = {"spaces": Spaces, "jieba": zh.Jieba}
-SCRIPTS: dict[str, type] = {"latin": Latin, "han": zh.Han}
-ROMANIZERS: dict[str, type] = {"pinyin": zh.Pinyin}
+TOKENIZERS: dict[str, type] = {"spaces": Spaces, "jieba": zh.Jieba, "fugashi": ja.Fugashi}
+SCRIPTS: dict[str, type] = {"latin": Latin, "han": zh.Han, "japanese": ja.Japanese}
+ROMANIZERS: dict[str, type] = {"pinyin": zh.Pinyin, "furigana": ja.Furigana}
 SYLLABLE_COUNTERS: dict[str, Callable[[str], int]] = {
     "spanish": es.spanish_syllables,
     "han": zh.han_count,  # one syllable per character
+    "mora": ja.mora_count,  # Japanese: mora, from the tokenizer's readings
 }
-LEVEL_SCALES: dict[str, Callable[[str], str]] = {"hsk": zh.hsk_vocabulary_note}
+LEVEL_SCALES: dict[str, Callable[[str], str]] = {
+    "hsk": zh.hsk_vocabulary_note,
+    "jlpt": ja.jlpt_vocabulary_note,
+}
 
 # pack.Hooks field -> its registry.
 REGISTRIES: dict[str, dict] = {

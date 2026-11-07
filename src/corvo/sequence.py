@@ -126,7 +126,7 @@ def buildup_starts(
     lng = get_language(lang)
     words = lng.words(line)
     n = len(words)
-    if n <= 3 or max_steps <= 1:
+    if n <= lng.buildup_short_line or max_steps <= 1:
         return []
     sentence_starts = _sentence_starts(words, lng)
     last = sentence_starts[-1]
@@ -151,14 +151,16 @@ def buildup_starts(
             ok = sorted(chosen)
             phrase = set(ok)
 
-    # A fragment of just the line's last word is too little, unless it's a sentence.
-    candidates = [c for c in ok if c < n - 1 or c in sentence_starts]
+    # A fragment of just the line's last word is too little, unless it's a sentence (or,
+    # where a word is a whole phrase, `buildup_min_fragment` is 1).
+    shortest = lng.buildup_min_fragment
+    candidates = [c for c in ok if c <= n - shortest or c in sentence_starts]
     # Always teach the final sentence on its own; then one start per step, each a
     # different one, nearest the even spacing.
     starts: set[int] = {last} if last > 0 else set()
-    steps = min(max_steps, n - 1)
+    steps = min(max_steps, n - shortest + 1)
     for i in range(1, steps):
-        target = n - max(2, round(n * i / steps))
+        target = n - max(shortest, round(n * i / steps))
         pool = [c for c in candidates if c not in starts]
         if target <= 0 or not pool:
             continue

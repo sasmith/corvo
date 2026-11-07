@@ -41,7 +41,7 @@ STORE_PREFIX = "langs/"  # in storage, like the package's data/langs/
 STORAGE_TTL_S = 60.0
 DEFAULT = "default"
 # Sections merged key by key over default.json's; every other key replaces it whole.
-MERGED_SECTIONS = ("hooks", "speech", "short_clips", "prompts")
+MERGED_SECTIONS = ("hooks", "speech", "short_clips", "prompts", "reading")
 
 Status = Literal["enabled", "beta", "disabled"]
 
@@ -95,6 +95,14 @@ class BuildUp(_Model):
     number_joiner: str = Field("", description='The word joining tens and units ("treinta y dos").')
     numeral_chars: str = Field(
         "", description="Scripts without spaces: words made only of these are numbers."
+    )
+    short_line_words: int = Field(
+        3, description="A line of this many words or fewer has no build-up."
+    )
+    min_fragment_words: int = Field(
+        2,
+        description="Words in the shortest fragment (unless it's a whole sentence); 1 where "
+        "a word is a phrase (Japanese bunsetsu).",
     )
 
 
@@ -165,6 +173,16 @@ class Prompts(_Model):
     review_checks: str = Field("", description="What the native-speaker review checks.")
 
 
+class Reading(_Model):
+    """How a romanizer's readings show in the PDF (languages with a romanizer)."""
+
+    ruby: bool = Field(
+        True,
+        description="Readings over the characters (pinyin for Chinese, furigana for Japanese).",
+    )
+    line: bool = Field(False, description="The romanized line (romaji) under each dialog line.")
+
+
 class LanguagePack(_Model):
     schema_version: Literal[1] = 1
     code: str = Field(description="Base language code, e.g. es, zh.")
@@ -199,6 +217,7 @@ class LanguagePack(_Model):
         default_factory=dict, description="LessonSpec fields whose default differs."
     )
     prompts: Prompts = Field(default_factory=Prompts)
+    reading: Reading = Field(default_factory=Reading)
     course_toml_lesson: str = Field("", description="[lesson] lines a new course starts with.")
     notes: dict[str, str] = Field(default_factory=dict, description="For people; not read.")
 

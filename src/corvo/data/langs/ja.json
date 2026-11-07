@@ -1,0 +1,111 @@
+{
+  "code": "ja",
+  "name": "Japanese",
+  "status": "beta",
+  "requester": "admin@example.com",
+  "dialect": "ja-JP",
+  "syllabus": "ja",
+  "hooks": {
+    "tokenizer": "fugashi",
+    "script": "japanese",
+    "syllables": "mora",
+    "romanizer": "furigana",
+    "level_scale": "jlpt"
+  },
+  "speech": {
+    "native_syllables_per_s": 7.8,
+    "final_listen_syllables_per_s": 7.0
+  },
+  "word_lists": {
+    "prenominal": ["この", "その", "あの", "どの", "こんな", "そんな", "あんな", "どんな"]
+  },
+  "buildup": {
+    "bound_words": ["@prenominal"],
+    "numeral_chars": "〇一二三四五六七八九十百千万0123456789０１２３４５６７８９",
+    "short_line_words": 1,
+    "min_fragment_words": 1
+  },
+  "function_words": ["は", "が", "を", "に", "で", "と", "も", "の", "へ", "から", "まで", "か", "ね", "よ", "です", "ます", "でした", "ました", "ません", "だ", "はい", "いいえ", "ええ", "これ", "それ", "あれ", "どれ", "ここ", "そこ", "あそこ", "どこ", "この", "その", "あの", "どの", "私", "わたし", "何", "なに", "なん", "さん", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "百", "千", "万"],
+  "noun_drill": {
+    "mode": "measure_word",
+    "spec_field": "measure_word_drills",
+    "prompt_label": "counter",
+    "chapter": "Counters",
+    "signpost": "Now swap in a new noun. Say the new sentence, with the right counter, before you hear it.",
+    "pdf_label": "Counters: give the counter"
+  },
+  "noun_cue": {
+    "leading": "char",
+    "reject": ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "百", "千", "何", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
+    "issue": "counter_cue_not_bare",
+    "message": "counter drill cue {cue} must be a bare noun, without a number or counter"
+  },
+  "short_clips": {
+    "english_homographs": [],
+    "context": ["次の言葉です。", "はい、では次の言葉です。"],
+    "max_words": 2
+  },
+  "non_english_marks": "",
+  "voices": {
+    "defaults": {
+      "espeak": {
+        "narrator": "en-us",
+        "female_1": "ja+f3",
+        "male_1": "ja+m3",
+        "female_2": "ja+f4",
+        "male_2": "ja+m4"
+      },
+      "azure": {
+        "narrator": "en-US-AndrewMultilingualNeural",
+        "female_1": "ja-JP-NanamiNeural",
+        "male_1": "ja-JP-KeitaNeural",
+        "female_2": "ja-JP-MayuNeural",
+        "male_2": "ja-JP-DaichiNeural"
+      },
+      "polly": {
+        "narrator": "Ruth",
+        "female_1": "Kazuha",
+        "male_1": "Takumi",
+        "female_2": "Tomoko",
+        "male_2": "Takumi"
+      },
+      "kokoro": {}
+    },
+    "pool": [
+      {"provider": "azure", "voice": "ja-JP-NanamiNeural", "gender": "female", "accent": "ja-JP"},
+      {"provider": "azure", "voice": "ja-JP-MayuNeural", "gender": "female", "accent": "ja-JP"},
+      {"provider": "azure", "voice": "ja-JP-ShioriNeural", "gender": "female", "accent": "ja-JP"},
+      {"provider": "azure", "voice": "ja-JP-AoiNeural", "gender": "female", "accent": "ja-JP"},
+      {"provider": "azure", "voice": "ja-JP-KeitaNeural", "gender": "male", "accent": "ja-JP"},
+      {"provider": "azure", "voice": "ja-JP-DaichiNeural", "gender": "male", "accent": "ja-JP"},
+      {"provider": "azure", "voice": "ja-JP-NaokiNeural", "gender": "male", "accent": "ja-JP"}
+    ]
+  },
+  "spec_defaults": {
+    "dialect": "ja-JP",
+    "gender_drills": 0,
+    "measure_word_drills": 1
+  },
+  "prompts": {
+    "new_words": "- The new words: only words the learner is meeting for the first time. Give each as `lemma` in its dictionary form as usually written (kanji where an adult native writes kanji: 食べる, 学校; kana for words written in kana: ください, ありがとう, コーヒー), with its `pinyin`: the lemma in Hepburn romaji (taberu, gakkō). Set `form` to the form in the dialog when it differs (lemma 食べる, form 食べました).\n",
+    "text_extra": "- The `pinyin` of every dialog line is the line in Hepburn romaji: macrons for long vowels (Tōkyō, gakkō, kōhī; but ei as in sensei), words apart with particles as separate words written as said (wa, e, o: \"Watashi wa Tōkyō ni sunde imasu.\"), verb endings joined to their verb (tabemashita, sunde imasu), っ as a doubled consonant (kitte, matcha), ん before a vowel or y as n' (kin'en), capitals and punctuation as in English. It spells every word of the line in order, nothing added or left out; names as they are said (Tanaka-san).\n- Polite style (です/ます) in every dialog until the plain form is taught; after that, plain style only between friends or family, in a setting that makes it natural, and each speaker keeps one style.\n- Kanji as an adult native writes them for everyday words (私, 学校, 食べる), kana for words usually written in kana (ください, ありがとう, コーヒー). Numbers with counters, times and prices in kanji (三本, 二枚, 三時半, 千円) so they are read correctly.\n",
+    "drills": "- Substitution drills. Each has a short model sentence taken from or close to the dialog, and cues in Japanese. Every answer is a full, natural sentence in the model's style (polite or plain). Use a different model sentence for each drill. Two kinds:\n  - mode \"measure_word\" (counter practice): the model counts one noun with a number and its counter (\"ペンを二本ください。\", \"猫が三匹います。\"). Each cue is a BARE noun with no number or counter (\"紙\", never \"紙を二枚\"); the answer puts it into the MODEL sentence with the same number and the right counter (\"紙を二枚ください。\"), sound changes included (一本 ippon, 三本 sanbon, 六本 roppon; 一匹 ippiki, 三匹 sanbiki; 一人 hitori, 二人 futari). Spread the cues over several counters: 本 (long, thin things), 枚 (flat things), 匹 (small animals), 人 (people), 冊 (books), 台 (machines, cars), 杯 (cups and glasses), and the native つ series (一つ, 二つ, 三つ) for things without a special counter; use つ for at most a third of the cues. Before counters are taught, keep to the つ series and 人, with numbers up to five. Cue nouns may be any common, concrete nouns at the learner's level; they don't count toward the new-word budget.\n  - mode \"progressive\": each cue changes ONE element of the PREVIOUS answer (the first cue changes the model), so the sentence drifts step by step. Vary what changes: a verb given in its dictionary form (cue \"飲む\" turns \"コーヒーを買います。\" into \"コーヒーを飲みます。\"), a noun (\"お茶\" -> \"お茶を飲みます。\"), a time word (\"明日\" -> \"明日お茶を飲みます。\"), a place with its particle (\"家\" -> \"明日家でお茶を飲みます。\"), a subject, an adjective. Keep the particles and word order right (the verb last) and every answer natural; the cue verb takes the model's form (polite, past, te-form, ...).\n",
+    "english_only": "- title, setting, translations, glosses, translation-group patterns and prompt_en are English only: an English narrator voice reads them aloud. No kana or kanji in them; write Japanese names and words in them in romaji without macrons (\"Tanaka\", \"Sato\", \"sushi\"). The grammar_note is in English and may quote short Japanese examples with their romaji.\n",
+    "names": "- Speaker `name`s are romaji without macrons, as the dialog addresses them (\"Tanaka\", \"Yuki\"); the dialog itself writes names in kanji or katakana (田中さん, ユキ), with さん as Japanese speakers use it. Leave `foreign_terms` empty.\n- Standard (Tokyo) Japanese and natural, everyday usage. Leave out pronouns where a native would (not 私は in every line; あなた almost never).\n",
+    "review_checks": "particles (は vs が, に vs で, を), verb and adjective conjugation (te-form, polite and plain, past and negative), counters and their sound changes (一本 ippon, 三本 sanbon, 一人 hitori), one politeness style per speaker (です/ます or plain, as the syllabus has reached), natural pronoun dropping, kanji and kana as an adult native writes them, translation accuracy, the romaji of every dialog line and new word (Hepburn, macrons on long vowels, particles as wa/e/o, every word there), and level-appropriateness. In \"progressive\" substitution drills each cue changes the PREVIOUS answer (the first changes the model); check every step. In \"measure_word\" (counter) drills check every counter and its reading. "
+  },
+  "reading": {
+    "ruby": true,
+    "line": true
+  },
+  "course_toml_lesson": "final_listen_syllables_per_s = 7.0   # mora/s; native Japanese is ~7.8\n",
+  "notes": {
+    "hooks": "fugashi (MeCab) with UniDic-lite: ~250 MB in the image, the tagger loads in ~0.3 s, only when a Japanese text is first split. SudachiPy + sudachidict_core is ~200 MB but loads in ~0.6 s and misread 何時 (itsu); fugashi was kept. Words are bunsetsu (langs/ja.py).",
+    "speech": "Japanese read speech runs about 7.8 mora/s (Pellegrino et al. 2011, 7.84 syllables/s counted as mora); the final listen aims at 7.0.",
+    "buildup": "Particles, auxiliaries and suffixes are part of the phrase before them (words are bunsetsu), so a fragment never starts on one or splits a verb from its endings. bound: prenominal demonstratives (この本: a fragment never starts at 本). Numerals and counters stay in one phrase.",
+    "noun_drill": "Counters replace Chinese measure words: the measure_word drill mode, labelled as counters.",
+    "reading": "The generator writes Hepburn romaji (the pinyin field). ruby: furigana over the kanji in the PDF (the tokenizer's readings, the romaji's where they differ); line: the romaji under each dialog line. Both on for beginners.",
+    "voices": "Azure ja-JP neural voices; the language-request gates (corvo langs build) keep the ones that synthesize and that Azure speech-to-text hears as ja-JP. No English homographs: katakana loanwords are read as Japanese by ja-JP voices (checked in the build).",
+    "jlpt": "Vocabulary notes from Jonathan Waller's JLPT N5-N1 lists (data/jlpt/, CC BY)."
+  }
+}

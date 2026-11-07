@@ -333,6 +333,71 @@ class LanguageRequests:
             log.exception("starting build %s failed; the sweep will", item["id"])
         return self.view_of(item)
 
+    def seeded(
+        self,
+        email: str,
+        pack: dict[str, Any],
+        test_sentence: str,
+        *,
+        syllabus: str | None = None,
+        voices_per_gender: dict[str, int] | None = None,
+    ) -> str:
+        """Start a build from a pack written by hand: a Tier 2 language once its code
+        hooks exist (Japanese: langs/ja.py and data/langs/ja.json). The pack replaces the
+        draft_pack stage; the rest runs as for Tier 1 (the syllabus drafted with the
+        language's guide unless `syllabus` is given, then voices, listening, the test
+        lesson) and the same gates decide. Returns the request id; `run` does the work
+        (`corvo langs build` runs it on this machine)."""
+        from .langs.pack import parse_pack
+
+        code = str(pack.get("code") or "")
+        lang = by_code(code)
+        if lang is None:
+            raise LangRequestError(400, f"{code!r} is not in the language catalog")
+        c = classify(lang.name, "")
+        if pack.get("dialect"):
+            match = [d for d in lang.dialects if d.locale == pack["dialect"]]
+            if match:
+                c.dialect, c.locale = match[0].label, match[0].locale
+        pack = {**pack, "status": "beta", "requester": email}
+        parse_pack(pack, code)  # ValueError if it doesn't validate
+        now = self.now()
+        item: dict[str, Any] = {
+            "id": new_id(now),
+            "email": email,
+            "created": int(now),
+            "updated": int(now),
+            "name": lang.name,
+            "class": {k: getattr(c, k) for k in Classification.__dataclass_fields__},
+            "tier": c.tier,
+            "cost_usd": 0.0,
+            "progress": [],
+            "status": BUILDING,
+            "stage": "voices" if syllabus else "draft_syllabus",
+            "busy_until": 0,
+            "restarts": 0,
+            "seeded": True,
+        }
+        state: dict[str, Any] = {
+            "pack": pack,
+            "test_sentence": " ".join(test_sentence.split()),
+            "seeded": True,
+        }
+        if voices_per_gender:
+            state["per_gender"] = dict(voices_per_gender)
+        self.store.put(key(item["id"], "pack.json"), _json(pack))
+        if syllabus is not None:
+            problems = langgen.check_syllabus(syllabus, code)
+            if problems:
+                raise LangRequestError(400, "the syllabus doesn't validate: " + "; ".join(problems))
+            state["syllabus"] = syllabus
+            self.store.put(key(item["id"], "syllabus.yaml"), syllabus.encode("utf-8"))
+            self._gate(state, "schema", True, "pack and syllabus validate (given)")
+        self.accounts.put_langreq(item)
+        self._save_state(item["id"], state)
+        log.info("language request %s: seeded build of %s for %s", item["id"], c.label, email)
+        return item["id"]
+
     def _tier2_text(self, item: dict[str, Any], c: Classification, note: str) -> str:
         why = note or (
             f"Tier 2: {c.reason}." if c.code else f"Not in Corvo's catalog ({c.reason})."
@@ -550,7 +615,7 @@ class LanguageRequests:
 
     def _stage_draft_syllabus(self, item, state, costs) -> bool:
         c = classification(item)
-        system = langgen.SYLLABUS_SYSTEM.replace("{n}", str(langgen.SYLLABUS_POINTS))
+        system = langgen.syllabus_system(c.code)
         turns: list = [("user", langgen.syllabus_request(c))]
         problems: list[str] = []
         for _ in range(langgen.MAX_DRAFT_TRIES):
@@ -578,11 +643,12 @@ class LanguageRequests:
         assert self.voices is not None, "no voice services here"
         c = classification(item)
         sentence = state["test_sentence"]
+        per_gender = {**langgen.MAX_PER_GENDER, **state.get("per_gender", {})}
         candidates: list[langgen.Candidate] = []
         notes = []
         try:
             candidates += langgen.pick_azure(
-                self.voices.azure_list(c.locale), c.locale, langgen.MAX_PER_GENDER["azure"]
+                self.voices.azure_list(c.locale), c.locale, per_gender["azure"]
             )
         except Exception as e:
             notes.append(f"Azure voices/list failed: {type(e).__name__}: {e}"[:200])
@@ -590,7 +656,7 @@ class LanguageRequests:
             candidates += langgen.pick_elevenlabs(
                 self.voices.eleven_list(c.code),
                 c,
-                langgen.MAX_PER_GENDER["elevenlabs"],
+                per_gender["elevenlabs"],
                 self.voices.preferred,
             )
         except Exception as e:
@@ -662,16 +728,35 @@ class LanguageRequests:
                 except Exception as e:
                     r["accent_check"] = {"check": c.accent_check, "ok": False,
                                          "what": f"{type(e).__name__}: {e}"[:300]}  # fmt: skip
+        loan = langgen.LOANWORD_CHECKS.get(c.code)
+        if loan:  # short loanwords must come out in the language, not English
+            for r in state["voices"]:
+                if not (r.get("synth_ok") and r.get("stt", {}).get("ok")):
+                    continue
+                try:
+                    wav, chars = self.voices.synth(r["provider"], r["voice"], c.code, loan, tag)
+                    costs.add_tts({r["provider"]: chars})
+                    costs.stt_seconds += langgen.wav_seconds(wav)
+                    heard = self.voices.stt(wav, c.locale)
+                    share = langgen.words_heard(loan, heard.get("text", ""))
+                    ok = langgen.language_matches(heard.get("language", ""), c) and share >= 0.5
+                    r["loanwords"] = {"ok": ok, "heard": heard.get("language", ""),
+                                      "text": heard.get("text", ""), "share": share}  # fmt: skip
+                except Exception as e:
+                    r["loanwords"] = {"ok": False, "why": f"{type(e).__name__}: {e}"[:300]}
         kept = [
             r for r in state["voices"]
             if r.get("synth_ok") and r.get("stt", {}).get("ok")
             and r.get("accent_check", {}).get("ok", True)
+            and r.get("loanwords", {}).get("ok", True)
         ]  # fmt: skip
         heard = [
             f"{r['ref']} {r['stt']['why']}" + ("" if r["stt"]["ok"] else " ✗")
+            + ("" if r.get("loanwords", {}).get("ok", True) else
+               f" (loanwords heard as {r['loanwords'].get('heard') or '?'} ✗)")
             for r in state["voices"]
             if r.get("stt")
-        ]
+        ]  # fmt: skip
         genders = {r["gender"] for r in kept}
         ok = {"female", "male"} <= genders
         self._gate(
@@ -884,7 +969,11 @@ def with_voices(pack: dict[str, Any], kept: list[dict[str, Any]]) -> dict[str, A
              for g in ("female", "male")}  # fmt: skip
     voices = dict(pack.get("voices", {}))
     voices["pool"] = pool
-    if azure["female"] and azure["male"]:
+    own = (voices.get("defaults") or {}).get("azure") or {}
+    kept_azure = set(azure["female"]) | set(azure["male"])
+    if own and all(v in kept_azure for r, v in own.items() if r != "narrator"):
+        pass  # a hand-written pack's own casting, every voice of which passed: kept
+    elif azure["female"] and azure["male"]:
         f, m = azure["female"], azure["male"]
         voices["defaults"] = {
             "azure": {

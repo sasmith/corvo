@@ -281,6 +281,11 @@ SYLLABUS_SCHEMA: dict[str, Any] = {
                 "properties": {
                     "id": {"type": "string"},
                     "level": {"type": "string", "enum": ["A1", "A2", "B1", "B2"]},
+                    "band": {
+                        "type": "string",
+                        "description": "The language's own level scale, where it has one "
+                        "(JLPT: N5, N4, N3); else omit.",
+                    },
                     "title": {"type": "string"},
                     "description": {"type": "string"},
                     "examples": {"type": "array", "items": {"type": "string"}},
@@ -302,11 +307,77 @@ SYLLABUS_SCHEMA: dict[str, Any] = {
 def syllabus_request(c: Classification) -> str:
     from .langs.pack import bundled_data
 
-    es = (bundled_data("syllabus/es.yaml") or b"").decode("utf-8")
+    guide = SYLLABUS_GUIDES.get(c.code)
+    model = guide.model if guide else "es"
+    name = {"es": "Spanish", "zh": "Chinese"}.get(model, model)
+    text = (bundled_data(f"syllabus/{model}.yaml") or b"").decode("utf-8")
     return (
         f"Language: {c.language} ({c.code}), dialect {c.dialect} ({c.locale}).\n\n"
-        f"The Spanish syllabus, as the model of shape:\n\n{es}"
+        f"The {name} syllabus, as the model of shape:\n\n{text}"
     )
+
+
+@dataclass(frozen=True)
+class SyllabusGuide:
+    """A language whose syllabus follows its own level scale (bands) instead of the
+    CEFR shares in SYLLABUS_SYSTEM: the rules that replace them, the band of each CEFR
+    level, the point count, and which bundled syllabus the model sees as the example."""
+
+    rules: str
+    bands: dict[str, str]  # band -> the CEFR level its points get
+    points: tuple[int, int]
+    model: str = "zh"  # a syllabus with bands
+
+
+SYLLABUS_GUIDES: dict[str, SyllabusGuide] = {
+    "ja": SyllabusGuide(
+        rules="""\
+- About {n} points ({lo}-{hi}), from JLPT N5 to N3: roughly 45% N5, 35% N4, 20% N3.
+  `band` is the JLPT level (N5, N4, N3); `level` is the rough CEFR equivalent (N5 A1,
+  N4 A2, N3 B1). Bands and levels never go back (all N5 first, then N4, then N3).
+- id: "ja.<level>.<snake_case_name>" with the CEFR level in lowercase (ja.a1.desu);
+  unique; never reused.
+- title: short. description: what the learner should be able to do, for the lesson
+  generator, one to three sentences, in English; it may quote the key forms in Japanese.
+- examples: two to five short sentences in Japanese, kanji and kana as an adult native
+  writes them (私は学生です。).
+- requires: ids of points that must come first; each must appear EARLIER in the list.
+- Polite style first: です/ます forms (present, past, negative, past negative) and the
+  polite te-form requests come before any plain form; the plain (dictionary, ない, た)
+  forms and casual speech start at N4, after the polite system is in place.
+- Cover, in a sensible teaching order: greetings and set phrases; X は Y です and
+  questions with か; the particles は が を に で へ と も の から まで (each where it is
+  first needed, は vs が more than once); こ/そ/あ/ど words; numbers, time, dates and
+  prices; counters (つ, 人, 本, 枚, 匹, 冊, 台, 杯, with their sound changes);
+  existence and location with いる/ある; verb groups (う-verbs, る-verbs, する and 来る)
+  and the ます forms; い- and な-adjectives, present, past and negative; the te-form
+  (sequences, requests てください, ている, permission てもいい, prohibition てはいけない);
+  wanting (たい, ほしい); invitations (ましょう, ませんか); likes and abilities (好き,
+  上手, できる); reasons (から, ので); comparisons (より, 一番); experience (たことが
+  ある); the plain forms and casual speech; と思う and quoting; ～とき; the potential form;
+  giving and receiving (あげる, くれる, もらう and てあげる, てくれる, てもらう);
+  conditionals (たら, ば, と); the volitional and つもり; ～ようになる and ～ようにする;
+  ～そう, ～らしい, ～ようだ; the passive and causative; basic keigo (honorific and humble).
+""",
+        bands={"N5": "A1", "N4": "A2", "N3": "B1"},
+        points=(60, 80),
+    ),
+}
+
+
+def syllabus_system(code: str) -> str:
+    """SYLLABUS_SYSTEM, with a language's own level-scale rules where it has a guide."""
+    guide = SYLLABUS_GUIDES.get(code)
+    if guide is None:
+        return SYLLABUS_SYSTEM.replace("{n}", str(SYLLABUS_POINTS))
+    head = SYLLABUS_SYSTEM.split("\nRules:\n")[0]
+    name = {"es": "Spanish", "zh": "Chinese"}.get(guide.model, guide.model)
+    head = head.replace("the\nSpanish syllabus", f"the\n{name} syllabus").replace(
+        "the Spanish one", f"the {name} one"
+    )
+    lo, hi = guide.points
+    rules = guide.rules.replace("{n}", str((lo + hi) // 2)).replace("{lo}", str(lo))
+    return head + "\nRules:\n" + rules.replace("{hi}", str(hi))
 
 
 def syllabus_yaml(c: Classification, draft: dict[str, Any]) -> str:
@@ -319,9 +390,11 @@ def syllabus_yaml(c: Classification, draft: dict[str, Any]) -> str:
     )
     points = []
     for p in draft.get("points") or []:
+        band = str(p.get("band") or "").strip()
         point = {
             "id": str(p.get("id", "")).strip(),
             "level": p.get("level"),
+            **({"band": band} if band else {}),
             "title": " ".join(str(p.get("title", "")).split()),
             "description": " ".join(str(p.get("description", "")).split()),
             "examples": [str(e) for e in p.get("examples") or []],
@@ -353,10 +426,19 @@ def check_syllabus(text: str, code: str) -> list[str]:
     problems = []
     if syl.language != code:
         problems.append(f"language is {syl.language!r}, not {code!r}")
-    if not 40 <= len(syl.points) <= 80:
-        problems.append(f"{len(syl.points)} points; write about {SYLLABUS_POINTS}")
+    guide = SYLLABUS_GUIDES.get(code)
+    lo, hi = guide.points if guide else (40, 80)
+    if not lo <= len(syl.points) <= hi:
+        n = (lo + hi) // 2 if guide else SYLLABUS_POINTS
+        problems.append(f"{len(syl.points)} points; write about {n}")
     if syl.points and syl.points[0].level != "A1":
         problems.append("the first point must be A1")
+    if guide:
+        for p in syl.points:
+            if p.band not in guide.bands:
+                problems.append(f"{p.id}: band {p.band!r} is not one of {list(guide.bands)}")
+            elif guide.bands[p.band] != p.level:
+                problems.append(f"{p.id}: band {p.band} goes with level {guide.bands[p.band]}")
     return problems
 
 
@@ -523,10 +605,27 @@ def _norm_words(text: str) -> list[str]:
 
 
 def words_heard(sentence: str, heard: str) -> float:
-    """Share of the sentence's words that are in the transcript."""
+    """Share of the sentence's words that are in the transcript; for a script without
+    spaces (Japanese, Chinese), the share of its characters heard back in order."""
     want = _norm_words(sentence)
+    if not want or _CJK.search(sentence):
+        import difflib
+
+        a = [ch for ch in sentence if _CJK.match(ch)]
+        b = [ch for ch in heard if _CJK.match(ch)]
+        if not a:
+            return 0.0
+        same = sum(
+            m.size
+            for m in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks()
+        )
+        return round(same / len(a), 2)
     got = set(_norm_words(heard))
-    return round(sum(w in got for w in want) / len(want), 2) if want else 0.0
+    return round(sum(w in got for w in want) / len(want), 2)
+
+
+# Kana and CJK ideographs (scripts written without spaces).
+_CJK = re.compile(r"[\u3041-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff々]")
 
 
 def language_matches(heard: str, c: Classification) -> bool:
@@ -624,6 +723,13 @@ ACCENT_CHECKS: dict[str, AccentCheck] = {
         lambda r: not math.isnan(r) and r >= SESEO_MIN_RATIO,
         "c/z said like s (c/z hiss ÷ s hiss)",
     ),
+}
+
+# Languages whose loanwords a multilingual voice might say the English way when they're
+# short (katakana コーヒー): every voice says these, and speech-to-text must hear the
+# language. Spanish-style English look-alikes are `short_clips.english_homographs`.
+LOANWORD_CHECKS: dict[str, str] = {
+    "ja": "コーヒー、テレビ、ホテル、レストラン。",
 }
 
 

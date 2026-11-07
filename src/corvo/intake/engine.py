@@ -150,9 +150,7 @@ def system_prompt(lang: str, learner: str, app: bool = False) -> str:
     points = "\n".join(
         f"{n:>3}. {p.id} [{p.band or p.level}] {p.title}" for n, p in enumerate(syl.points)
     )
-    pinyin_note = (
-        " (in characters; typed pinyin is matched automatically)" if lng.has_pinyin else ""
-    )
+    pinyin_note = lng.typed_reading_note
     who = APP_NOTE if app else WITH_ALEX
     return f"""\
 You run a short intake for {learner}, who is about to start audio {lng.name} lessons.

@@ -69,6 +69,11 @@ class Language:
     pdf_fonts: list[str] | None = None
     pdf_target_fonts: list[str] | None = None
     pdf_word_note = ""
+    # Romanizers: descriptions of the reading field (`pinyin`) in the generator's tool
+    # schema, by model (DialogLine, NewWord), where they differ from schema.py's; and
+    # what the intake tells the model about typed answers.
+    reading_field: dict[str, str] = {}
+    typed_reading_note = ""
 
     def __init__(self, code: str = "", pack: LanguagePack | None = None) -> None:
         if pack is None:
@@ -97,6 +102,9 @@ class Language:
         self.tens_words = pack.words(b.tens_words)
         self.number_joiner = b.number_joiner
         self.numeral_chars = frozenset(b.numeral_chars)
+        # Lines this short get no build-up; the shortest fragment has this many words.
+        self.buildup_short_line = b.short_line_words
+        self.buildup_min_fragment = b.min_fragment_words
         # Function words assumed known from lesson one (known-vocabulary check).
         self.function_words = frozenset(pack.function_words)
         # Nouns with a surprising gender ("el mapa"), rotated through gender drills.
@@ -128,6 +136,9 @@ class Language:
         self.prompt_english_only = p.english_only
         self.prompt_names = p.names
         self.review_checks = p.review_checks
+        # How a romanizer's readings show in the PDF: over the characters, and as a line.
+        self.reading_ruby = pack.reading.ruby
+        self.reading_line = pack.reading.line
         self._syllables = hooks.SYLLABLE_COUNTERS.get(pack.hooks.syllables or "")
         self._level_scale = hooks.LEVEL_SCALES.get(pack.hooks.level_scale or "")
 
@@ -310,6 +321,23 @@ class Language:
 
     def ruby(self, text: str, pinyin: str = "") -> list[tuple[str, str]]:
         """(characters, reading) pieces for the PDF; only with a romanizer."""
+        raise NotImplementedError(f"{self.code} has no romanizer")
+
+    def romanized(self, text: str, pinyin: str = "") -> str:
+        """The line romanized, for the PDF's reading line (romanizers only)."""
+        return pinyin or ""
+
+    def word_reading(self, lemma: str, pinyin: str = "") -> str:
+        """A new word's reading column in the PDF (romanizers only)."""
+        return pinyin or ""
+
+    def reading_key(self, text: str) -> str:
+        """How target-language text sounds, letters only, for matching a typed
+        romanization (romanizers only)."""
+        raise NotImplementedError(f"{self.code} has no romanizer")
+
+    def typed_reading(self, answer: str) -> str:
+        """A typed romanized answer in `reading_key`'s form (romanizers only)."""
         raise NotImplementedError(f"{self.code} has no romanizer")
 
 

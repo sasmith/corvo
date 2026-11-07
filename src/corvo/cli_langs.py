@@ -12,6 +12,10 @@
                                          language Alex has listened to: enabled)
     corvo langs requests                 language requests from the app (langreq.py)
     corvo langs request <id>             one request and its gate report
+    corvo langs build <pack.json> --requester <email> --test-sentence "..."
+                                         a hand-written pack (a Tier 2 language with
+                                         its hooks, e.g. ja) through the request gates
+                                         on this machine
 
 `list`, `show` and `push` use the storage of the course or corvo.toml (--config,
 --course): for the deployment, run them as an operator with its storage.
@@ -204,3 +208,118 @@ def langs_request_show(
     if raw:
         typer.echo("")
         typer.echo(report_text(json.loads(raw), None))
+
+
+class _LocalRequests:
+    """Language-request records in memory, for a build on this machine (`langs build`):
+    what accounts.Accounts keeps in DynamoDB for the app's builds."""
+
+    def __init__(self) -> None:
+        self.items: dict[str, dict] = {}
+
+    def put_langreq(self, item: dict) -> None:
+        self.items[item["id"]] = dict(item)
+
+    def langreq(self, request_id: str) -> dict | None:
+        item = self.items.get(request_id)
+        return dict(item) if item else None
+
+    def langreqs(self, email: str | None = None) -> list[dict]:
+        return [dict(r) for r in self.items.values() if email in (None, r["email"])]
+
+    def update_langreq(self, request_id: str, *, expect_busy_before=None, **fields) -> bool:
+        item = self.items.get(request_id)
+        if item is None:
+            return False
+        if (
+            expect_busy_before is not None
+            and int(item.get("busy_until") or 0) >= expect_busy_before
+        ):
+            return False
+        item.update(fields)
+        return True
+
+    def user(self, email: str) -> dict | None:
+        return None
+
+
+@langs_app.command("build")
+def langs_build(
+    path: Path,
+    requester: Annotated[str, typer.Option(help="Who the beta pack is for (their email).")],
+    test_sentence: Annotated[
+        str, typer.Option(help="A natural 14-20 word sentence every voice must say.")
+    ],
+    syllabus: SyllabusOpt = None,
+    shared: Annotated[
+        Path, typer.Option(help="The deployment's settings (voices, model): its corvo.toml.")
+    ] = Path("infra/corvo.cloud.toml"),
+    out: Annotated[
+        Path, typer.Option(help="Where the build's files go (a local storage root).")
+    ] = Path("out/langbuild"),
+    azure_per_gender: Annotated[int, typer.Option(help="Azure voices of each gender to try.")] = 3,
+    max_usd: Annotated[float, typer.Option(help="Stop the build past this cost.")] = 5.0,
+    syllabus_only: Annotated[
+        bool, typer.Option(help="Only draft the syllabus (to <out>/syllabus-draft.yaml).")
+    ] = False,
+) -> None:
+    """Build a hand-written pack (a Tier 2 language with its code hooks, e.g. ja) through
+    the language-request gates on this machine: the syllabus drafted with the language's
+    guide (unless --syllabus), every voice synthesizing, speech-to-text language ID, and a
+    generated, validated and rendered test lesson. Keys from the environment
+    (ANTHROPIC_API_KEY, AZURE_SPEECH_KEY, ELEVENLABS_API_KEY). The passed pack and
+    syllabus land in <out>/langs/ and <out>/syllabus/, the test lesson and report in
+    <out>/langreqs/<id>/; copy them into src/corvo/data/ (or `langs push` them)."""
+    import tomllib
+
+    from . import langgen
+    from .config import LLMConfig
+    from .langreq import LangRequestError, LanguageRequests, key, real_voices, report_text
+    from .llm import make_backend
+    from .storage import LocalStorage
+
+    data = tomllib.loads(shared.read_text(encoding="utf-8"))
+    pack_data = json.loads(path.read_text(encoding="utf-8"))
+    text = syllabus.read_text(encoding="utf-8") if syllabus is not None else None
+    llm = LLMConfig.model_validate(data.get("llm", {}))
+    store = LocalStorage(out)
+    acc = _LocalRequests()
+    langgen.MAX_BUILD_USD = max_usd
+    reqs = LanguageRequests(
+        accounts=acc,
+        store=store,
+        shared=data,
+        backend=lambda: make_backend(llm),
+        model=llm.model,
+        voices=real_voices(data),
+        put_feedback=lambda item: None,
+    )
+    try:
+        rid = reqs.seeded(
+            requester, pack_data, test_sentence, syllabus=text,
+            voices_per_gender={"azure": azure_per_gender},
+        )  # fmt: skip
+    except (LangRequestError, ValueError) as e:
+        typer.echo(f"Can't build: {e}", err=True)
+        raise typer.Exit(1) from None
+    typer.echo(f"build {rid} -> {out}/langreqs/{rid}/")
+    if syllabus_only:
+        state = reqs._load_state(rid)
+        costs = langgen.Costs()
+        ok = reqs._stage_draft_syllabus(acc.langreq(rid), state, costs)
+        if ok:
+            (out / "syllabus-draft.yaml").write_text(state["syllabus"], encoding="utf-8")
+        gate = next((g for g in state.get("gates", []) if g["gate"] == "schema"), {})
+        typer.echo(f"syllabus: {gate.get('detail')}; ${costs.usd:.2f}")
+        raise typer.Exit(0 if ok else 1)
+    status = "continued"
+    while status == "continued":
+        status = reqs.run(rid, remaining_s=lambda: 1e9)
+        item = acc.langreq(rid) or {}
+        typer.echo(
+            f"  {status}  stage={item.get('stage')}  ${float(item.get('cost_usd') or 0):.2f}"
+        )
+    raw = store.get(key(rid, "report.json"))
+    if raw:
+        typer.echo(report_text(json.loads(raw), None))
+    raise typer.Exit(0 if status == "beta" else 1)

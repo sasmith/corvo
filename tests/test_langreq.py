@@ -501,13 +501,17 @@ def test_a_build_over_budget_stops(langs, fake_lesson, monkeypatch):
 
 def test_tier2_goes_to_alex_as_a_feature_request(langs):
     req, acc = langs["req"], langs["acc"]
-    status, view, _ = req("POST", "/langs/request", {"name": "Japanese"}, bearer=langs["pat"])
+    status, view, _ = req("POST", "/langs/request", {"name": "Thai"}, bearer=langs["pat"])
     assert status == 200 and view["status"] == "queued" and view["tier"] == 2
     assert "Alex has it on his list" in view["message"] and "word splitter" in view["message"]
     assert not langs["started"] and not langs["models"]  # no build, no cost
     fb = acc.feedback(acc.langreq(view["id"])["feedback"])
     assert fb["proposals"][0]["kind"] == "feature" and fb["status"] == "for_alex"
-    assert "Japanese" in fb["text"] and "Tier 2" in fb["text"]
+    assert "Thai" in fb["text"] and "Tier 2" in fb["text"]
+    # Japanese has its hooks and a pack now, in beta for Alex: anyone else's request is
+    # for Alex too (one pack per language), at no cost.
+    _, view, _ = req("POST", "/langs/request", {"name": "Japanese"}, bearer=langs["pat"])
+    assert view["status"] == "queued" and "beta Japanese pack" in view["message"]
     # Unknown languages and dialects go the same way.
     _, view, _ = req("POST", "/langs/request", {"name": "Klingon"}, bearer=langs["pat"])
     assert view["status"] == "queued"

@@ -167,7 +167,8 @@ def lesson_tool_schema(lang: str = "es") -> dict[str, Any]:
     for name in ("DialogLine", "NewWord"):
         props = defs[name]["properties"]
         if lng.has_pinyin:
-            props["pinyin"] = {"type": "string", "description": props["pinyin"]["description"]}
+            description = lng.reading_field.get(name) or props["pinyin"]["description"]
+            props["pinyin"] = {"type": "string", "description": description}
             defs[name]["required"] = [*defs[name].get("required", []), "pinyin"]
         else:
             props.pop("pinyin")

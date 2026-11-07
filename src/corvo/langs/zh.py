@@ -233,9 +233,23 @@ class Pinyin:
 
     has_pinyin = True
     pdf_word_note = "Pinyin"
+    typed_reading_note = " (in characters; typed pinyin is matched automatically)"
 
     def ruby(self, text: str, pinyin: str = "") -> list[tuple[str, str]]:
         return ruby(text, pinyin)
+
+    def reading_key(self, text: str) -> str:
+        """Toneless pypinyin of the characters, letters only."""
+        from pypinyin import lazy_pinyin
+
+        from . import fold_accents
+
+        return "".join(fold_accents(s) for s in lazy_pinyin(text) if s.strip() and s.isalnum())
+
+    def typed_reading(self, answer: str) -> str:
+        from . import fold_accents
+
+        return re.sub(r"[^a-z]", "", fold_accents(answer.lower().replace("ü", "v")))
 
     def script_issues(self, script) -> list[tuple[str, str, str]]:
         issues = []

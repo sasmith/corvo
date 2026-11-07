@@ -15,6 +15,14 @@ from .yamlio import load_yaml
 Level = Literal["A1", "A2", "B1", "B2", "C1", "C2"]
 
 
+def band_rank(band: str) -> tuple[int, str]:
+    """Order of a level-scale band, easiest first: JLPT counts down (N5 before N1),
+    others (HSK1, HSK2, ...) sort as written."""
+    if len(band) == 2 and band[0] == "N" and band[1] in "12345":
+        return (0, str(5 - int(band[1])))
+    return (1, band)
+
+
 class GrammarPoint(BaseModel):
     id: str
     level: Level
@@ -52,7 +60,12 @@ class Syllabus(BaseModel):
             missing = [r for r in p.requires if r not in seen]
             if missing:
                 raise ValueError(f"{p.id!r} requires {missing}, which must appear earlier")
-            if p.band and p.band not in seen_bands and seen_bands and p.band < max(seen_bands):
+            if (
+                p.band
+                and p.band not in seen_bands
+                and seen_bands
+                and (band_rank(p.band) < max(band_rank(b) for b in seen_bands))
+            ):
                 raise ValueError(f"{p.id!r} ({p.band}) comes after a higher band")
             if p.band:
                 seen_bands.add(p.band)

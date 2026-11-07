@@ -201,7 +201,9 @@ def snapshot(lang: str, tmp_path: Path) -> dict:
     out["voices"] = {p: cfg.tts.voice_map(p, lang) for p in PROVIDERS}
     out["homograph_voices"] = cfg.tts.homograph_voices(lang)
     out["accent_tags"] = cfg.tts.elevenlabs_accent_tags
-    out["pool"] = [v.model_dump(mode="json") for v in cfg.tts.pool]
+    # The pool of every pack's voices; packs added since (ja) are left out, so this pins
+    # es's and zh's own.
+    out["pool"] = [v.model_dump(mode="json") for v in cfg.tts.pool if v.lang in ("es", "zh")]
     out["intake_languages"] = web.languages()
     out["deck"] = get_language(lang).name
     return out

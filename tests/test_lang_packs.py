@@ -54,13 +54,16 @@ def put(store: LocalStorage, key: str, data: dict | str | bytes) -> None:
 
 
 def test_bundled_packs_validate_and_are_enabled():
-    assert pack.bundled_codes() == ["es", "zh"]
+    assert pack.bundled_codes() == ["es", "ja", "zh"]
     es, zh = pack.load_pack("es"), pack.load_pack("zh")
     assert es is not None and zh is not None
     assert (es.status, zh.status) == ("enabled", "enabled")
     assert zh.hooks.tokenizer == "jieba" and zh.hooks.romanizer == "pinyin"
     assert es.hooks.syllables == "spanish" and es.hooks.romanizer is None
     assert pack.pack_source("es") == "package"
+    ja = pack.load_pack("ja")  # Japanese: in beta for Alex until he enables it
+    assert ja is not None and (ja.status, ja.requester) == ("beta", "admin@example.com")
+    assert (ja.hooks.tokenizer, ja.hooks.romanizer) == ("fugashi", "furigana")
 
 
 def test_a_code_without_a_pack_gets_the_default():
@@ -189,7 +192,7 @@ def test_langs_check_push_list_show(tmp_path, monkeypatch):
     r = runner.invoke(app, ["langs", "list"])
     assert r.exit_code == 0, r.output
     lines = r.output.splitlines()
-    assert [ln.split()[0] for ln in lines] == ["es", "fr", "zh"]
+    assert [ln.split()[0] for ln in lines] == ["es", "fr", "ja", "zh"]
     assert lines[1].endswith("(storage)") and lines[0].endswith("(package)")
 
     r = runner.invoke(app, ["langs", "show", "fr"])

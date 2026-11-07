@@ -6,6 +6,8 @@ Typst markup (no escaping issues with *, #, _, etc.).
 Chinese uses the bundled Noto Sans SC (data/fonts) and prints pinyin above each
 character of the dialog (ruby), from the lesson's pinyin where it lines up: the
 fonts come from the language's script hook, the ruby from its romanizer (langs/).
+Japanese uses Noto Sans JP, furigana over the kanji and a romaji line under each
+dialog line (the pack's `reading` toggles both), and Typst's Japanese line breaking.
 """
 
 from __future__ import annotations
@@ -31,7 +33,10 @@ TEMPLATE = r"""
 #let ruby(pieces) = tl(pieces.map(p => box(inset: (x: 0.8pt), stack(dir: ttb, spacing: 2.5pt,
   align(center, text(size: 7pt, fill: luma(80), if p.at(1) == "" { hide[ǎ] } else { p.at(1) })),
   align(center, p.at(0))))).join())
-#let target(l) = if "ruby" in l { ruby(l.ruby) } else { tl(l.text) }
+#let target(l) = {
+  let t = if "ruby" in l { ruby(l.ruby) } else { tl(l.text) }
+  if "romaji" in l { [#t \ #text(size: 8pt, fill: luma(100), style: "italic", l.romaji)] } else { t }
+}
 #set par(justify: false, leading: 0.6em)
 #show heading.where(level: 1): set text(size: 20pt)
 #show heading.where(level: 2): it => { v(0.8em); text(size: 12.5pt, weight: "bold", it.body); v(0.2em) }
@@ -65,7 +70,7 @@ TEMPLATE = r"""
 #block(fill: luma(246), inset: 10pt, radius: 3pt, width: 100%, d.grammar_note)
 ]
 
-#let drill-label = (mode) => if mode == "gender" [Noun genders: give the article] else if mode == "measure_word" [Measure words: give the measure word] else if mode == "progressive" [Swap a word: each cue changes the previous sentence] else [Swap a word]
+#let drill-label = (mode) => if mode in d.at("drill_labels", default: (:)) [#d.drill_labels.at(mode)] else if mode == "gender" [Noun genders: give the article] else if mode == "measure_word" [Measure words: give the measure word] else if mode == "progressive" [Swap a word: each cue changes the previous sentence] else [Swap a word]
 
 #if d.substitution.len() > 0 [
 == Substitution drills
@@ -149,13 +154,25 @@ def _data(script: LessonScript) -> str:
     if lng.pdf_fonts:
         payload["fonts"] = lng.pdf_fonts
         payload["target_fonts"] = lng.pdf_target_fonts
+    if lng.noun_drill.pdf_label != _DRILL_LABELS.get(lng.noun_drill.mode, lng.noun_drill.pdf_label):
+        payload["drill_labels"] = {lng.noun_drill.mode: lng.noun_drill.pdf_label}
     if lng.has_pinyin:
         payload["word_note"] = lng.pdf_word_note
         for entry, line in zip(payload["dialog"], script.dialog, strict=True):
-            entry["ruby"] = lng.ruby(line.text, line.pinyin or "")
+            if lng.reading_ruby:
+                entry["ruby"] = lng.ruby(line.text, line.pinyin or "")
+            if lng.reading_line:
+                entry["romaji"] = lng.romanized(line.text, line.pinyin or "")
         for entry, word in zip(payload["new_words"], script.new_words, strict=True):
-            entry["form"] = word.pinyin or ""
+            entry["form"] = lng.word_reading(word.lemma, word.pinyin or "")
     return json.dumps(payload, ensure_ascii=False)
+
+
+# The template's own caption for each noun-drill mode (a pack's differing one is passed in).
+_DRILL_LABELS = {
+    "gender": "Noun genders: give the article",
+    "measure_word": "Measure words: give the measure word",
+}
 
 
 def render_pdf(script: LessonScript, out: Path) -> Path:

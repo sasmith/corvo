@@ -136,6 +136,11 @@ is wrong), learner told on the page ("changed from your next lesson"), and Alex 
   revocation via the secret, and the script end to end against an HTTP server in front of the
   real handler with a fake `hermes`: one blocked card per entry, the arguments, silence,
   a crash between create and ack, failure streaks).
+- Live check (2026-11-06; endpoint deployed from main@5b86d44): the F1 test feature item's
+  entry was set back to `queued`; the cron's 16:55 run filed `t_3dcb17e2` (blocked,
+  `needs_input`, the reason above, both subscriptions), and the outbox showed `carded
+  t_3dcb17e2`; the card was then archived. A `hermes cron run` from inside a Kanban worker can't
+  file cards (the worker's CLI fence); the scheduled gateway runs can.
 
 ## L1. Language packs (refactor)
 A language becomes a **pack**: data (word lists, voices per provider, accent tag, short-clip

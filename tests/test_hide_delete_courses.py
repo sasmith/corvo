@@ -126,3 +126,55 @@ def test_the_admin_may_delete_someone_elses_app_course(app):  # noqa: F811
     status, out, _ = req("POST", f"/courses/{name}/delete", {"confirm": name}, bearer=login(ADMIN))
     assert status == 200, out
     assert name not in acc.owners() and not store.keys(f"courses/{name}/")
+
+
+def test_alex_retires_a_bundled_course_from_the_cli(app, tmp_path, monkeypatch):  # noqa: F811
+    """`corvo cloud retire-course`: delete-course for a bundled course (one deployed from
+    courses/), archiving its storage files, feed and local folder first."""
+    from typer.testing import CliRunner
+
+    from corvo.cli import app as cli
+    from tests.test_accounts import TABLE
+
+    req, acc, store, pat, login, models = app
+    name = _course(req, pat)  # made in the app: retire refuses it
+    here = tmp_path / "cli"
+    (here / "courses" / "old-zh").mkdir(parents=True)
+    monkeypatch.chdir(here)
+    (here / "corvo.toml").write_text(
+        f'[storage]\nurl = "s3://{BUCKET}/data"\nregion = "{REGION}"\n'
+    )
+    (here / "courses" / "old-zh" / "course.toml").write_text(
+        f'lang = "zh"\n[feed]\nbucket = "{BUCKET}"\nregion = "{REGION}"\nprefix = "feeds/old"\n'
+    )
+    (here / "courses" / "old-zh" / "state.db").write_bytes(b"db")
+    store.put("courses/old-zh/web/index.json", b"{}")
+    s3 = __import__("boto3").client("s3", region_name=REGION)
+    s3.put_object(Bucket=BUCKET, Key="feeds/old/feed.xml", Body=b"<rss/>")
+    acc.set_owner("old-zh", PAT_EMAIL)
+    acc.put_user(PAT_EMAIL, [name, "old-zh"], can_create=True)
+    acc.set_hidden(PAT_EMAIL, "old-zh", True)
+    run = CliRunner().invoke
+
+    out = run(cli, ["cloud", "retire-course", name, "--table", TABLE])
+    assert out.exit_code == 1 and "delete-course" in out.output
+    assert run(cli, ["cloud", "retire-course", "nope-zh", "--table", TABLE]).exit_code == 1
+    out = run(cli, ["cloud", "retire-course", "old-zh", "--table", TABLE])
+    assert out.exit_code == 0, out.output
+    assert "Nothing changed" in out.output and "1 file(s) in storage, 1 in its feed" in out.output
+    assert PAT_EMAIL in out.output and store.exists("courses/old-zh/web/index.json")
+
+    archive = tmp_path / "archive" / "old-zh"
+    args = ["cloud", "retire-course", "old-zh", "--yes", "--archive", str(archive)]
+    out = run(cli, [*args, "--table", TABLE])
+    assert out.exit_code == 0, out.output
+    assert (archive / "storage/courses/old-zh/web/index.json").read_bytes() == b"{}"
+    assert (archive / "feed/feeds/old/feed.xml").read_bytes() == b"<rss/>"
+    assert (archive / "local/state.db").read_bytes() == b"db"
+    assert not (here / "courses" / "old-zh").exists()
+    assert not store.keys("courses/old-zh/")
+    assert "Contents" not in s3.list_objects_v2(Bucket=BUCKET, Prefix="feeds/old/")
+    assert "old-zh" not in acc.owners()
+    user = acc.user(PAT_EMAIL)
+    assert user["courses"] == [name] and "old-zh" not in user.get("hidden_courses", [])
+    assert name in acc.owners() and store.exists(f"courses/{name}/course.toml")  # untouched

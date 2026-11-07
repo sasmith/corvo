@@ -151,6 +151,7 @@ corvo cloud intakes [--email x]          # recent intakes: replies, probes, cost
 corvo cloud intakes --show <id>          # the conversation, probes and proposal
 corvo cloud intakes --delete <id>        # drop an intake's record and files
 corvo cloud delete-course <name> --yes   # an app-made course: storage, feed, owner, lists
+corvo cloud retire-course <name> --yes --archive <dir>  # a bundled course, the same (then deploy)
 ```
 
 Tests: `tests/test_intake_web.py` (a scripted model drives a whole intake through the API,

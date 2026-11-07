@@ -134,3 +134,33 @@ def test_budget_stop_policy(targets_file, tmp_path):
     attach = json.loads((tmp_path / "budget-actions-policy.json").read_text())["Statement"][0]
     assert attach["Resource"] == f"arn:aws:iam::{NEW}:role/Corvo-*"
     assert attach["Condition"]["ArnEquals"]["iam:PolicyARN"].endswith(":policy/CorvoBudgetStop")
+
+
+def test_the_image_bundles_exactly_the_targets_courses(tmp_path):
+    """courses/ is gitignored, so the CDK app checks what an image would bundle against
+    targets.json's bundled_courses: a fresh worktree (none) or a stray folder fails the
+    synth; corvo's local copies of app-made courses don't count (the Dockerfile drops them)."""
+    mod = _targets()
+    target = mod.load("corvo")
+    assert target.bundled_courses == ("alex-es",)
+    assert mod.load("comenius").bundled_courses is None  # not checked
+
+    with pytest.raises(SystemExit, match="alex-es/course.toml is missing"):
+        mod.check_bundle(target, tmp_path)  # a fresh worktree
+    courses = tmp_path / "courses"
+    for name in ("alex-es", "sasmith-ja"):
+        (courses / name).mkdir(parents=True)
+    (courses / "alex-es" / "course.toml").write_text('lang = "es"\n')
+    (courses / "sasmith-ja" / "course.toml").write_text(
+        "# corvo: fetched from s3://b/data (sha256 " + "0" * 64 + ')\nlang = "ja"\n'
+    )
+    assert mod.check_bundle(target, tmp_path) == ["alex-es"]
+    (courses / "alex-zh").mkdir()
+    (courses / "alex-zh" / "course.toml").write_text('lang = "zh"\n')
+    with pytest.raises(SystemExit, match="alex-zh/course.toml would be bundled"):
+        mod.check_bundle(target, tmp_path)
+    # The Dockerfile drops fetched copies by the same first line corvo writes.
+    from corvo.config import _fetched_text
+
+    assert _fetched_text("s3://b/data", b'lang = "ja"\n', None).startswith(mod.FETCHED_MARK)
+    assert mod.FETCHED_MARK in (INFRA / "Dockerfile").read_text()

@@ -606,6 +606,75 @@ def cloud_delete_course(
     typer.echo(f"Deleted {name}. (Lambdas drop their copy of its course.toml within a minute.)")
 
 
+@cloud_app.command("retire-course")
+def cloud_retire_course(
+    name: Annotated[str, typer.Argument(help="A bundled course (not made in the app).")],
+    archive: Annotated[
+        Path | None,
+        typer.Option(
+            help="Copy its storage files and feed here first (storage/, feed/), and move "
+            "its local courses/<name> folder here (local/)."
+        ),
+    ] = None,
+    yes: Annotated[bool, typer.Option("--yes", help="Really retire it.")] = False,
+    table: TableOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Retire a bundled course (one deployed from courses/, not made in the app): its
+    files in storage, its podcast feed, its owner, and it from every account's list,
+    like delete-course. The image keeps bundling it until its courses/<name> folder is
+    gone and the stack is deployed again (and infra/targets.json's bundled_courses
+    no longer lists it)."""
+    import shutil
+
+    from .cloud import app_course_files, archive_course_files, delete_app_course
+    from .config import _FETCHED
+
+    cfg, store, acc = _accounts(config, table)
+    item = next((i for i in acc.course_items() if i["course"] == name), None)
+    if item is not None and item.get("source") == "app":
+        typer.echo(f"{name} was made in the app; use `corvo cloud delete-course {name}`.")
+        raise typer.Exit(1)
+    local = Path(cfg.courses_dir) / name
+    toml = local / COURSE_FILE
+    data = toml.read_bytes() if toml.exists() else None
+    if data is not None and _FETCHED.match(data.decode("utf-8", "replace")):
+        typer.echo(f"{toml} is a copy of a course made in the app; use delete-course.")
+        raise typer.Exit(1)
+    bucket = (cfg.storage.url or "").removeprefix("s3://").split("/")[0]
+    files = app_course_files(store, name, bucket, cfg.storage.region, toml=data)
+    if item is None and data is None and not files.keys:
+        typer.echo(f"No course {name}: no owner, no files in storage, no {toml}.")
+        raise typer.Exit(1)
+    lists = [u["email"] for u in acc.users() if name in u.get("courses", [])]
+    typer.echo(
+        f"{name} (owner {item['owner'] if item else 'none'}; in the list of "
+        f"{', '.join(lists) or 'no account'}): {len(files.keys)} file(s) in storage, "
+        f"{len(files.feed_keys)} in its feed"
+        + (f" s3://{files.bucket}/{files.prefix}/" if files.feed_keys else "")
+        + (f"; local folder {local}" if local.exists() else "")
+    )
+    if not yes:
+        typer.echo("Nothing changed; add --yes.")
+        return
+    if archive is not None and local.exists() and (archive / "local").exists():
+        typer.echo(f"{archive / 'local'} exists; nothing changed.")
+        raise typer.Exit(1)
+    if archive is not None:
+        n = archive_course_files(store, files, archive)
+        typer.echo(f"Archived {n} file(s) to {archive}.")
+        if local.exists():
+            shutil.move(str(local), str(archive / "local"))
+            typer.echo(f"Moved {local} to {archive / 'local'}.")
+    delete_app_course(store, acc, name, files)
+    typer.echo(
+        f"Retired {name}."
+        + (f" Move {local} out of courses/," if local.exists() else "")
+        + " Take it out of infra/targets.json's bundled_courses and deploy, so the image"
+        " stops bundling it."
+    )
+
+
 @cloud_app.command("copy-course")
 def cloud_copy_course(
     src: Annotated[str, typer.Argument(help="The course to copy (deployed or app-made).")],

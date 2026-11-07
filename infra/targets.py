@@ -59,6 +59,10 @@ class Target:
     # the CloudFormation execution policy keep its SignInUserPool* statements, which it
     # needs to update or delete the pool.
     user_pool: bool = False
+    # The courses the Lambda image bundles (courses/<name>/course.toml in the checkout,
+    # gitignored). Set, the CDK app refuses to synth when the checkout's set differs
+    # (check_bundle), so a fresh worktree or a stray folder can't change it unnoticed.
+    bundled_courses: tuple[str, ...] | None = None
 
     # Derived names --------------------------------------------------------------------
     @property
@@ -318,7 +322,50 @@ def load(key: str | None = None, path: Path | None = None) -> Target:
         raise SystemExit(f"target {key!r}: set its 12-digit account id in {path}")
     raw = {k: v for k, v in raw.items() if not k.startswith("_")}
     raw["extra_feeds"] = tuple(raw.get("extra_feeds") or ())
+    if raw.get("bundled_courses") is not None:
+        raw["bundled_courses"] = tuple(raw["bundled_courses"])
     return Target(key=key, **raw)
+
+
+# The first line corvo writes into its local copy of an app-made course's course.toml
+# (corvo.config._FETCHED). Storage is the source of truth for those, so infra/Dockerfile
+# drops them from the image.
+FETCHED_MARK = "# corvo: fetched from "
+
+
+def bundled_courses(repo: Path) -> list[str]:
+    """The courses an image built from this checkout bundles: courses/*/course.toml,
+    less corvo's local copies of app-made courses."""
+    out = []
+    for path in sorted((repo / "courses").glob("*/course.toml")):
+        with path.open(encoding="utf-8", errors="replace") as f:
+            if not f.readline().startswith(FETCHED_MARK):
+                out.append(path.parent.name)
+    return out
+
+
+def check_bundle(target: Target, repo: Path) -> list[str]:
+    """The bundled courses; SystemExit if the target lists others (bundled_courses)."""
+    have = bundled_courses(repo)
+    if target.bundled_courses is None:
+        return have
+    want = set(target.bundled_courses)
+    missing, extra = sorted(want - set(have)), sorted(set(have) - want)
+    problems = [
+        f"courses/{n}/course.toml is missing (courses/ is gitignored: deploy from the "
+        "checkout that has it, not a fresh worktree)"
+        for n in missing
+    ] + [
+        f"courses/{n}/course.toml would be bundled but targets.json doesn't list it "
+        "(move the folder out of courses/, or add it to bundled_courses)"
+        for n in extra
+    ]
+    if problems:
+        raise SystemExit(
+            f"target {target.key!r}: the image would bundle {have}, not "
+            f"bundled_courses {sorted(want)}:\n  " + "\n  ".join(problems)
+        )
+    return have
 
 
 def main(argv: list[str]) -> None:

@@ -45,7 +45,7 @@ class Tone:
 tts.make_provider = lambda cfg, name=None: Tone()  # ClipCache looks it up at call time
 
 print("scheduled:", aws_lambda.scheduled_courses())
-cfg = aws_lambda.course_cfg("learner-es")
+cfg = aws_lambda.course_cfg("alex-es")
 cfg = cfg.model_copy(update={"storage": cfg.storage.model_copy(update={"url": None})})
 print("lesson settings:", cfg.lesson.pause_multiplier, cfg.lesson.line_translations)
 script = LessonScript.model_validate_json(Path(sys.argv[1]).read_text())

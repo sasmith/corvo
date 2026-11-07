@@ -25,6 +25,8 @@ from stack import CertStack, CorvoStack, Site  # noqa: E402
 app = cdk.App()
 ctx = app.node.try_get_context
 target = targets.load(ctx("target"))
+# The courses the image bundles must be the ones the target lists (courses/ is gitignored).
+targets.check_bundle(target, Path(__file__).resolve().parent.parent)
 synthesizer = cdk.DefaultStackSynthesizer
 # The public site (docs/DOMAIN.md) comes in two steps: once the domain's hosted zone
 # exists, the certificate stack (us-east-1); once its certificate ARN is in targets.json,

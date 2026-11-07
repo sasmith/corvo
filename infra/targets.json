@@ -26,6 +26,7 @@
       "source_profile": "corvo-admin",
       "trusted_sso_permission_set": "CorvoAdmin",
       "operator_user": null,
+      "bundled_courses": ["alex-es"],
       "domain": {
         "_doc": "docs/DOMAIN.md. zone_id: the hosted zone Route 53 made at registration. certificate_arn: the CorvoCert stack's CertificateArn output (us-east-1).",
         "name": "heycorvo.com",

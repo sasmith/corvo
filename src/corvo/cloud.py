@@ -68,9 +68,12 @@ class CourseFiles:
     region: str | None = None
 
 
-def app_course_files(store: Storage, name: str, bucket: str, region: str | None) -> CourseFiles:
-    """An app-made course's files: everything under courses/<name>/ in storage, and its
-    podcast feed (its course.toml's [feed] prefix, which must be under feeds/)."""
+def app_course_files(
+    store: Storage, name: str, bucket: str, region: str | None, toml: bytes | None = None
+) -> CourseFiles:
+    """A course's files: everything under courses/<name>/ in storage, and its podcast
+    feed (its course.toml's [feed] prefix, which must be under feeds/). The course.toml
+    is the one in storage (an app-made course) unless `toml` gives it (a bundled one)."""
     import tomllib
 
     import boto3
@@ -78,7 +81,8 @@ def app_course_files(store: Storage, name: str, bucket: str, region: str | None)
     from .config import COURSE_FILE
 
     keys = store.keys(f"courses/{name}/")
-    toml = store.get(f"courses/{name}/{COURSE_FILE}")
+    if toml is None:
+        toml = store.get(f"courses/{name}/{COURSE_FILE}")
     feed = tomllib.loads(toml.decode()).get("feed", {}) if toml else {}
     bucket = feed.get("bucket") or bucket
     prefix = (feed.get("prefix") or "").strip("/")
@@ -91,6 +95,29 @@ def app_course_files(store: Storage, name: str, bucket: str, region: str | None)
         ):
             feed_keys += [o["Key"] for o in page.get("Contents", [])]
     return CourseFiles(keys, bucket, prefix, feed_keys, region)
+
+
+def archive_course_files(store: Storage, files: CourseFiles, to: Path) -> int:
+    """Copy a course's files to `to` before deleting them: storage keys under
+    to/storage/<key>, feed objects under to/feed/<key>. Returns how many it copied."""
+    import boto3
+
+    n = 0
+    for key in files.keys:
+        data = store.get(key)
+        if data is not None:
+            dest = to / "storage" / key
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(data)
+            n += 1
+    if files.feed_keys:
+        s3 = boto3.client("s3", region_name=files.region)
+        for key in files.feed_keys:
+            dest = to / "feed" / key
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(s3.get_object(Bucket=files.bucket, Key=key)["Body"].read())
+            n += 1
+    return n
 
 
 def delete_app_course(store: Storage, accounts: Any, name: str, files: CourseFiles) -> None:

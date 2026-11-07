@@ -234,6 +234,7 @@ measured. Each call's usage is in `intakes/<id>/session.json` in storage;
 corvo cloud intakes                     # recent ones: who, replies, probes, cost, course
 corvo cloud intakes --show <id>         # one conversation and its proposal
 corvo cloud delete-course <name> --yes  # a course made in the app, feed and all
+corvo cloud retire-course <name> --yes --archive <dir>  # a bundled one (then deploy)
 ```
 
 `corvo cost` totals the course's `cost.jsonl`: LLM tokens per model (as the API, or
@@ -265,10 +266,16 @@ and the course pauses until `corvo --course <course> cloud clear`. Crashes also 
 (and retry once, then go to a dead-letter queue).
 
 The image bundles `infra/corvo.cloud.toml` as `corvo.toml` and every
-`courses/*/course.toml`, so redeploy after editing a course. A scheduled course's
+`courses/*/course.toml` (less corvo's local copies of app-made courses, whose first line
+is `# corvo: fetched from ...`), so redeploy after editing a course. `courses/` is
+gitignored, so the set comes from the checkout you deploy from: the target's
+`bundled_courses` in `infra/targets.json` lists it (corvo: `alex-es`), and the CDK app
+refuses to synth when the checkout differs (a fresh worktree has none). Retire a bundled
+course with `corvo cloud retire-course <name> --yes --archive <dir>` (storage, feed, owner,
+lists; moves its local folder), take it out of `bundled_courses`, and deploy. A scheduled course's
 `course.toml` sets `[storage] url = "s3://corvo-data-<account>-<region>/data"`,
 `[feed] bucket` and `region`, and `[feed] prefix = "feeds/<random>"`, so local commands
-(`--course learner-es state assume ...`, `queue add`, `cloud status`) work on the same data.
+(`--course alex-es state assume ...`, `queue add`, `cloud status`) work on the same data.
 A course can keep publishing to a feed outside the stack's bucket (an existing
 subscription): set its `[feed] bucket` and `prefix`, and list `"bucket/prefix"` in the
 target's `extra_feeds` in `infra/targets.json` so the worker may write there (a bucket in

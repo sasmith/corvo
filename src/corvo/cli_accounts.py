@@ -675,6 +675,88 @@ def cloud_retire_course(
     )
 
 
+@cloud_app.command("unbundle-course")
+def cloud_unbundle_course(
+    name: Annotated[str, typer.Argument(help="A bundled course (courses/<name>/course.toml).")],
+    archive: Annotated[
+        Path | None,
+        typer.Option(help="Move its local courses/<name> folder here (local/) afterwards."),
+    ] = None,
+    yes: Annotated[bool, typer.Option("--yes", help="Really make it app-made.")] = False,
+    table: TableOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Turn a bundled course into one made in the app, keeping everything else: its
+    course.toml, with the app's settings (settings.json) folded in and its comments kept,
+    goes to storage, and its owner item gets source "app" (same owner). State, lessons and
+    feed are untouched. The image still bundles it (and lays settings.json over it) until
+    the folder is out of courses/, infra/targets.json's bundled_courses drops it and the
+    stack is deployed; from then on the Lambdas read storage's course.toml, which reads
+    the same. Rollback: docs/MULTIUSER.md."""
+    import shutil
+    import tomllib
+
+    from .config import _FETCHED
+    from .course_settings import OVERLAY_FILE, with_values
+
+    cfg, store, acc = _accounts(config, table)
+    item = next((i for i in acc.course_items() if i["course"] == name), None)
+    if item is not None and item.get("source") == "app":
+        typer.echo(f"{name} is already made in the app (its owner item says so).")
+        raise typer.Exit(1)
+    local = Path(cfg.courses_dir) / name
+    toml = local / COURSE_FILE
+    if not toml.exists():
+        typer.echo(f"No {toml}: run this from the checkout that bundles {name}.")
+        raise typer.Exit(1)
+    text = toml.read_bytes().decode("utf-8")
+    if _FETCHED.match(text):
+        typer.echo(f"{toml} is a copy of a course made in the app already.")
+        raise typer.Exit(1)
+    key = f"courses/{name}/{COURSE_FILE}"
+    overlay = store.get(f"courses/{name}/{OVERLAY_FILE}")
+    folded = with_values(text, json.loads(overlay)) if overlay else text
+    if tomllib.loads(folded).get("storage", {}).get("url") is None and not cfg.storage.url:
+        typer.echo(f"{toml} names no [storage] and corvo.toml has none: where would it go?")
+        raise typer.Exit(1)
+    there = store.get(key)
+    if there is not None and there.decode("utf-8") != folded:
+        typer.echo(f"{key} is already in storage, and differs; nothing changed.")
+        raise typer.Exit(1)
+    owner = item["owner"] if item else cfg.accounts.admin_email
+    typer.echo(
+        f"{name} (owner {owner}): storage {key} = {toml}"
+        + (f" with {OVERLAY_FILE} folded in:" if overlay else " (no app settings to fold in)")
+    )
+    if overlay:
+        import difflib
+
+        for line in difflib.unified_diff(
+            text.splitlines(), folded.splitlines(), str(toml), key, lineterm="", n=1
+        ):
+            typer.echo("  " + line)
+    if not yes:
+        typer.echo("Nothing changed; add --yes.")
+        return
+    if archive is not None and (archive / "local").exists():
+        typer.echo(f"{archive / 'local'} exists; nothing changed.")
+        raise typer.Exit(1)
+    if there is None:
+        store.put(key, folded.encode("utf-8"))
+    acc.set_owner(name, owner, source="app")
+    typer.echo(f"Wrote {key}; {name} is app-made (owner {owner}).")
+    if archive is not None:
+        archive.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(local), str(archive / "local"))
+        typer.echo(f"Moved {local} to {archive / 'local'}.")
+    typer.echo(
+        (f"Move {local} out of courses/; t" if archive is None else "T")
+        + f"ake {name} out of infra/targets.json's bundled_courses and deploy. Until then"
+        f" the image's copy (with {OVERLAY_FILE}) is used; after, {key}. corvo --course"
+        f" {name} fetches it from storage."
+    )
+
+
 @cloud_app.command("copy-course")
 def cloud_copy_course(
     src: Annotated[str, typer.Argument(help="The course to copy (deployed or app-made).")],

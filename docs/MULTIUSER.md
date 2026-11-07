@@ -14,6 +14,34 @@ pulls 4.1, 4.2, 2, 6 and 8 forward for concrete learners).*
 
 Scheduled jobs run on AWS (Lambda), not a laptop.
 
+### alex-es left the image (2026-11-07)
+
+alex-es was the last course bundled in the Lambda image (`courses/alex-es/course.toml`,
+with the app's settings in `settings.json` laid over it). It is now app-made like every
+other course: `corvo cloud unbundle-course alex-es --yes --archive
+~/code/comenius-archive/alex-es-pre-migration` wrote `data/courses/alex-es/course.toml`
+(the bundled file with `settings.json` folded in, comments kept), set the
+`COURSE#alex-es` owner item to `source: "app"` (owner unchanged), and moved the local
+folder to the archive; `infra/targets.json` corvo `bundled_courses` is `[]`. The feed
+(prefix, GUIDs `comenius-es-NNNN`, the old mirror), the state and the schedule stay as
+they were. Settings saves now go into course.toml; `settings.json` is no longer read. As
+an app-made course its owner can now delete it from its settings page (two taps).
+The archive also keeps copies of the storage prefix and both feed.xml files from before.
+
+**Rollback** (if alex-es misbehaves after the deploy):
+
+1. `aws s3 cp s3://corvo-data-123456789012-us-east-2/data/courses/alex-es/course.toml
+   courses/alex-es/course.toml` (storage's copy, which has any settings saved since; the
+   archived `local/course.toml` plus `storage/.../settings.json` is the pre-move state),
+   or restore the whole archived `local/` folder as `courses/alex-es/` and then copy
+   storage's course.toml over it.
+2. `infra/targets.json` corvo `bundled_courses: ["alex-es"]`.
+3. Drop the owner item's `source` (`Accounts.set_owner("alex-es", "admin@example.com")`
+   rewrites it without one), so the dispatcher stops listing it as app-made and the app
+   won't offer Delete.
+4. `infra/deploy.sh corvo` from that checkout. The image's copy wins over storage's, and
+   app saves go to `settings.json` again.
+
 ## Design decisions
 
 ### The unit is a course (learner × language)

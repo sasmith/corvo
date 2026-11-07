@@ -269,11 +269,16 @@ The image bundles `infra/corvo.cloud.toml` as `corvo.toml` and every
 `courses/*/course.toml` (less corvo's local copies of app-made courses, whose first line
 is `# corvo: fetched from ...`), so redeploy after editing a course. `courses/` is
 gitignored, so the set comes from the checkout you deploy from: the target's
-`bundled_courses` in `infra/targets.json` lists it (corvo: `alex-es`), and the CDK app
-refuses to synth when the checkout differs (a fresh worktree has none). Retire a bundled
-course with `corvo cloud retire-course <name> --yes --archive <dir>` (storage, feed, owner,
-lists; moves its local folder), take it out of `bundled_courses`, and deploy. A scheduled course's
-`course.toml` sets `[storage] url = "s3://corvo-data-<account>-<region>/data"`,
+`bundled_courses` in `infra/targets.json` lists it, and the CDK app refuses to synth when
+the checkout differs. For corvo the list is empty: since 2026-11-07 every course,
+alex-es included, is app-made (course.toml in storage), so any checkout (a fresh worktree
+too) deploys the same image. Turn a bundled course into an app-made one with
+`corvo cloud unbundle-course <name> --yes --archive <dir>` (folds its `settings.json`
+into a course.toml in storage, marks the owner item `source: "app"`, moves the local
+folder; the rollback is in docs/MULTIUSER.md), or retire it with
+`corvo cloud retire-course <name> --yes --archive <dir>` (storage, feed, owner, lists;
+moves its local folder); either way take it out of `bundled_courses` and deploy. A
+scheduled course's `course.toml` sets `[storage] url = "s3://corvo-data-<account>-<region>/data"`,
 `[feed] bucket` and `region`, and `[feed] prefix = "feeds/<random>"`, so local commands
 (`--course alex-es state assume ...`, `queue add`, `cloud status`) work on the same data.
 A course can keep publishing to a feed outside the stack's bucket (an existing

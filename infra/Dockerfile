@@ -18,13 +18,20 @@ RUN uv pip install --no-cache --no-deps --python /var/lang/bin/python3 \
 # Settings: the cloud corvo.toml and every bundled course's course.toml (nothing else
 # from courses/; see .dockerignore). corvo's local copies of app-made courses (first line
 # "# corvo: fetched from ...") are dropped: storage is their source of truth, and a
-# bundled copy would shadow it. infra/app.py checks the set against infra/targets.json.
+# bundled copy would shadow it. infra/app.py checks the set against infra/targets.json
+# (corvo's is empty: every course lives in storage). courses/ may be missing or hold no
+# course.toml (a fresh worktree), so the context is copied whole (.dockerignore keeps it
+# small) rather than COPY courses/, which fails when nothing matches.
 # Copied to /tmp at startup (aws_lambda.py).
-COPY infra/corvo.cloud.toml ${LAMBDA_TASK_ROOT}/bundle/corvo.toml
-COPY courses/ ${LAMBDA_TASK_ROOT}/bundle/courses/
-RUN cd ${LAMBDA_TASK_ROOT}/bundle/courses && for f in */course.toml; do \
+COPY . /ctx
+RUN mkdir -p ${LAMBDA_TASK_ROOT}/bundle/courses \
+ && cp /ctx/infra/corvo.cloud.toml ${LAMBDA_TASK_ROOT}/bundle/corvo.toml \
+ && if [ -d /ctx/courses ]; then cp -R /ctx/courses/. ${LAMBDA_TASK_ROOT}/bundle/courses/; fi \
+ && rm -rf /ctx \
+ && cd ${LAMBDA_TASK_ROOT}/bundle/courses && for f in */course.toml; do \
+      [ -f "$f" ] || continue; \
       if head -n 1 "$f" | grep -q '^# corvo: fetched from '; then rm -r "$(dirname "$f")"; fi; \
-    done; ls ${LAMBDA_TASK_ROOT}/bundle/courses
+    done; echo "bundled courses: $(ls)"
 ENV CORVO_BUNDLE=${LAMBDA_TASK_ROOT}/bundle
 
 WORKDIR ${LAMBDA_TASK_ROOT}

@@ -134,8 +134,10 @@ same one `corvo intake` uses); the routes are `/intake…` in `aws_lambda.api`.
 - **App courses on your machine:** `corvo --course <name> …` (`cloud status`, `state
   show`, `queue list`, …) fetches a missing `courses/<name>/course.toml` from storage
   (`config.sync_app_course`). The storage comes from corvo.toml's `[storage] url`, else
-  `CORVO_STORAGE_URL`, else the one `[storage] url` your local courses' course.toml
-  files name (alex-es and learner-es do); the copy gets that `[storage]` added at the end.
+  `CORVO_STORAGE_URL`, else the one `[storage] url` your hand-made local courses'
+  course.toml files name, else the one storage your fetched copies came from (their
+  header; e.g. alex-es is found through sasmith-ja's copy now that no course is
+  bundled); the copy gets that `[storage]` added at the end unless it has one.
   Its header says where it came from and that storage is the source of truth. Each run
   checks storage again and updates the copy when the app's settings page changed it.
   Corvo refuses a copy that was edited locally (make the change in the app, or

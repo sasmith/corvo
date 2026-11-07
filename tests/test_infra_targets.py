@@ -142,23 +142,28 @@ def test_the_image_bundles_exactly_the_targets_courses(tmp_path):
     synth; corvo's local copies of app-made courses don't count (the Dockerfile drops them)."""
     mod = _targets()
     target = mod.load("corvo")
-    assert target.bundled_courses == ("alex-es",)
+    assert target.bundled_courses == ()  # every course lives in storage (alex-es moved)
     assert mod.load("comenius").bundled_courses is None  # not checked
 
-    with pytest.raises(SystemExit, match="alex-es/course.toml is missing"):
-        mod.check_bundle(target, tmp_path)  # a fresh worktree
+    assert mod.check_bundle(target, tmp_path) == []  # a fresh worktree: nothing to bundle
     courses = tmp_path / "courses"
-    for name in ("alex-es", "sasmith-ja"):
-        (courses / name).mkdir(parents=True)
-    (courses / "alex-es" / "course.toml").write_text('lang = "es"\n')
+    courses.mkdir()
+    assert mod.check_bundle(target, tmp_path) == []
+    (courses / "sasmith-ja").mkdir()
     (courses / "sasmith-ja" / "course.toml").write_text(
         "# corvo: fetched from s3://b/data (sha256 " + "0" * 64 + ')\nlang = "ja"\n'
     )
-    assert mod.check_bundle(target, tmp_path) == ["alex-es"]
-    (courses / "alex-zh").mkdir()
-    (courses / "alex-zh" / "course.toml").write_text('lang = "zh"\n')
-    with pytest.raises(SystemExit, match="alex-zh/course.toml would be bundled"):
-        mod.check_bundle(target, tmp_path)
+    assert mod.check_bundle(target, tmp_path) == []  # corvo's fetched copy doesn't count
+    (courses / "alex-es").mkdir()
+    (courses / "alex-es" / "course.toml").write_text('lang = "es"\n')
+    with pytest.raises(SystemExit, match="alex-es/course.toml would be bundled"):
+        mod.check_bundle(target, tmp_path)  # e.g. the archived folder put back by hand
+    # A target that does list one still needs it.
+    listing = __import__("dataclasses").replace(target, bundled_courses=("alex-es",))
+    assert mod.check_bundle(listing, tmp_path) == ["alex-es"]
+    (courses / "alex-es" / "course.toml").unlink()
+    with pytest.raises(SystemExit, match="alex-es/course.toml is missing"):
+        mod.check_bundle(listing, tmp_path)
     # The Dockerfile drops fetched copies by the same first line corvo writes.
     from corvo.config import _fetched_text
 

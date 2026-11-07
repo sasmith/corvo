@@ -602,18 +602,27 @@ def _app_storage(shared: dict[str, Any]) -> tuple[dict[str, Any], bool] | None:
         return {"url": url, "region": env("REGION")}, True
     courses_dir = Path(shared.get("courses_dir", "courses"))
     found: dict[str, dict[str, Any]] = {}
+    fetched: dict[str, dict[str, Any]] = {}
     for path in sorted(courses_dir.glob(f"*/{COURSE_FILE}")):
         try:
             text = path.read_text(encoding="utf-8")
-            if _FETCHED.match(text):
-                continue
             own = tomllib.loads(text).get("storage") or {}
         except (OSError, tomllib.TOMLDecodeError):
             continue
-        if own.get("url"):
+        if m := _FETCHED.match(text):
+            # Fetched from that storage: where the other app-made courses are too.
+            url = m.group(1)
+            same = own.get("url", "").rstrip("/") == url.rstrip("/")
+            fetched.setdefault(url.rstrip("/"), {**(own if same else {}), "url": url})
+        elif own.get("url"):
             found.setdefault(own["url"].rstrip("/"), own)
-    if len(found) == 1:
-        return next(iter(found.values())), True
+    # Hand-made courses' storage first; else (no course is bundled any more) the one
+    # storage the fetched copies came from.
+    for candidates in (found, fetched):
+        if len(candidates) == 1:
+            return next(iter(candidates.values())), True
+        if candidates:
+            return None
     return None
 
 

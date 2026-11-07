@@ -19,6 +19,7 @@ import wave
 from pathlib import Path
 
 from corvo import aws_lambda, tts
+from corvo.config import course_config
 from corvo.render import render_lesson
 from corvo.schema import LessonScript
 
@@ -44,8 +45,14 @@ class Tone:
 
 tts.make_provider = lambda cfg, name=None: Tone()  # ClipCache looks it up at call time
 
-print("scheduled:", aws_lambda.scheduled_courses())
-cfg = aws_lambda.course_cfg("alex-es")
+print("scheduled:", aws_lambda.scheduled_courses())  # none: every course is in storage
+# A course like the app makes (its course.toml would come from storage), read the way
+# the Lambdas read one; no storage here, so its files stay local.
+shared = aws_lambda.shared()
+work = Path(shared.get("courses_dir", "courses")) / "smoke-es"
+work.mkdir(parents=True, exist_ok=True)
+(work / "course.toml").write_text('lang = "es"\n[lesson]\npause_multiplier = 1.3\n')
+cfg = course_config(shared, "smoke-es")
 cfg = cfg.model_copy(update={"storage": cfg.storage.model_copy(update={"url": None})})
 print("lesson settings:", cfg.lesson.pause_multiplier, cfg.lesson.line_translations)
 script = LessonScript.model_validate_json(Path(sys.argv[1]).read_text())

@@ -84,8 +84,8 @@ is wrong), learner told on the page ("changed from your next lesson"), and Alex 
   page), then `corvo cloud delete-course <dst> --yes` and `corvo accounts remove <email>`.
 
 ### Outbox cron: approved proposals become blocked Kanban cards (2026-11-06)
-- **What runs**: the no-agent Hermes cron `corvo-feedback-outbox` (job CRON_ID, every 15m,
-  deliver `local`, so its lines land in Alex's desktop chat) runs
+- **What runs**: the no-agent Hermes cron `corvo-feedback-outbox` (job `ced1916f4657`, every 15m,
+  deliver `local`) runs
   `~/.hermes/scripts/corvo_feedback_outbox.py`, a copy of
   `scripts/hermes/corvo_feedback_outbox.py` (cron scripts must live in `~/.hermes/scripts/`;
   symlinks out of it are refused, so re-copy after editing). Stdlib only.
@@ -94,14 +94,16 @@ is wrong), learner told on the page ("changed from your next lesson"), and Alex 
   --initial-status blocked --idempotency-key corvo-feedback-<entry id> --workspace
   dir:~/code/comenius` (body: the proposal, the evidence — learner, course, lesson and
   position, text, resolved segment with role, voice and rate, device — the
-  `/admin/feedback/<id>` link and the repo pointers), then `hermes kanban block <card> --kind
-  needs_input "Approved feedback proposal — unblock to start"` (types the untyped initial
-  block in place, so the board and the blocked panel show the reason), a `local`
-  (notify+wake, the `kanban_create` default) and a `tui` subscription for Alex's desktop
-  session (`CORVO_NOTIFY_SESSION`, default `20261022_223813_386e7a`; new subscriptions start
-  caught up, so they report only what happens next), and last `POST
-  /admin/feedback/outbox/<id>/ack {"card": "t_…"}`. One line per card filed
-  (`Filed t_… (blocked): [feedback] …`); nothing when there's nothing new. Never triage:
+  `/admin/feedback/<id>` link and the repo pointers), then a `local` (notify+wake, the
+  `kanban_create` default) and a `tui` subscription for Alex's desktop session
+  (`CORVO_NOTIFY_SESSION`, default `20261022_223813_386e7a`), then `hermes kanban block <card>
+  --kind needs_input "Approved feedback proposal — unblock to start"` (types the untyped
+  initial block in place, so the board and the blocked panel show the reason; subscriptions
+  start caught up, so subscribing first makes this block event the chat's notice of the new
+  card), and last `POST /admin/feedback/outbox/<id>/ack {"card": "t_…"}`. One line per card
+  filed (`Filed t_… (blocked): [feedback] …`, kept in the cron's output: `deliver=local`
+  stores it without a chat post, since a script-made job has no origin chat; the chat hears
+  through the card's subscriptions); nothing when there's nothing new. Never triage:
   nothing dispatches or spends until Alex unblocks the card.
 - **Exactly once**: the idempotency key makes a rerun get the same card back, and the ack is
   conditional (`queued` → `carded`): a retried ack with the same card is a no-op (`already`),

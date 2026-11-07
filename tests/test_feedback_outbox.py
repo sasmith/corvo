@@ -332,6 +332,9 @@ def test_the_cron_files_one_blocked_card_per_entry_and_acks_it(cron):
     # The body: the proposal, the evidence, the admin link and the repo.
     assert "Flashcards for verbs" in body and "Learner: " in body and "Segment " in body
     assert f"/admin/feedback/{box['fid']}" in body and "/Users/sasmith/code/comenius" in body
+    # Per card: create, subscribe Alex's chat, then block (so the chat hears the block).
+    verbs = [c["argv"][1] for c in calls()]
+    assert verbs[:4] == ["create", "notify-subscribe", "notify-subscribe", "block"]
     blocks = [c["argv"] for c in calls() if c["argv"][:2] == ["kanban", "block"]]
     assert blocks[0] == ["kanban", "block", "t_000000a0", "--kind", "needs_input",
                          "Approved feedback proposal — unblock to start"]  # fmt: skip

@@ -9,8 +9,8 @@ Exactly once, even if a run dies halfway: the card is created with the idempoten
 corvo-feedback-<entry id> (a rerun gets the same card back), and the ack comes last (a
 retried ack naming the same card is a no-op on the server).
 
-Silent when there's nothing new; one line per card filed. Network or auth failures stay
-quiet until they've lasted an hour (4 runs), then say so once per streak.
+Silent when there's nothing new; one line per card filed. Failures (site, token, board)
+stay quiet until they've lasted an hour (4 runs), then say so once per streak.
 
 Canonical copy: ~/code/comenius/scripts/hermes/corvo_feedback_outbox.py; the cron runs
 the copy in ~/.hermes/scripts/ (cron scripts must live there; symlinks are refused).
@@ -135,11 +135,10 @@ def file_card(entry: dict) -> str:
         tid = None
     if r.returncode or not tid:
         raise RuntimeError(f"kanban create failed: {(r.stderr or r.stdout).strip()[:300]}")
-    # The reason on the board (a fresh initial-status card is untyped, so this types it in
-    # place; on a rerun it's already typed and the CLI refuses, which is fine).
-    hermes("kanban", "block", tid, "--kind", "needs_input", REASON)
     if SESSION:
-        # Subscriptions start caught up, so these only report what happens from here on.
+        # Alex's desktop chat: the default local subscription and a tui one. They start
+        # caught up, so subscribing before the block below makes that block event (with the
+        # reason) the chat's notice of the new card, then whatever happens after.
         hermes(
             "kanban", "notify-subscribe", tid, "--platform", "local", "--chat-id", SESSION,
             "--user-id", "uid:501", "--chat-type", "dm", "--delivery-mode", "notify+wake",
@@ -148,6 +147,9 @@ def file_card(entry: dict) -> str:
             "kanban", "notify-subscribe", tid, "--platform", "tui",
             "--chat-id", f"agent:main:local:dm:{SESSION}", "--chat-type", "dm",
         )  # fmt: skip
+    # The reason on the board (a fresh initial-status card is untyped, so this types it in
+    # place; on a rerun it's already typed and the CLI refuses, which is fine).
+    hermes("kanban", "block", tid, "--kind", "needs_input", REASON)
     return tid
 
 

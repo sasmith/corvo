@@ -175,6 +175,21 @@ def test_positions_parse():
             fb.parse_position(bad)
 
 
+def test_position_field_keyboard_has_a_colon():
+    """The 'At about' field takes m:ss (its example is 4:30), so its keyboard must have a
+    colon: inputmode numeric/decimal/tel (or pattern [0-9]*) gives iOS a digits-only pad
+    (feedback 20261107-161103-b7e168)."""
+    import re
+
+    page = (Path(fb.__file__).parent / "data/web/index.html").read_text()
+    m = re.search(r'<input id="fb-pos"[^>]*>', page)
+    assert m
+    tag = m.group(0)
+    assert 'placeholder="4:30"' in tag
+    assert "inputmode" not in tag and "pattern" not in tag and 'type="number"' not in tag
+    assert fb.parse_position(" 4:30 ") == 270
+
+
 # -- triage and auto-apply ----------------------------------------------------------------
 
 

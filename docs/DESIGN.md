@@ -90,19 +90,36 @@ genders, Swap a word, Say it in Spanish, Review, Listen again):
    line" (each can be turned back on in config).
 4. **Your turn**: the full dialog again, with a pause after each line
    to say it yourself.
-5. **Substitution drills**: a model sentence, then 8–12 cues; the learner says
-   the new sentence in the pause, then hears it. Two sections:
-   - **Noun genders**: each cue is a bare noun (*carro*, not *el carro*); the
-     learner supplies the article: *Necesito arreglar la llanta* → (carro) →
-     *Necesito arreglar el carro*.
-   - **Swap a word** (progressive): each cue changes one element of the
-     previous answer, across parts of speech: *Tengo una bicicleta* →
-     (querer) *Quiero una bicicleta* → (gato) *Quiero un gato* → (algunos)
-     *Quiero algunos gatos*.
-   Default: one gender drill and two progressive drills (3 model sentences).
-6. **Say it in Spanish** (translation): groups of 4–6 English prompts that share
-   one structure but vary subject, verb, object, and polarity ("I need to fix
-   my bike", "We need to fix the car", "I don't need to buy a bike").
+5. **Drills chosen by the lesson's grammar point** (FSI; `drills.py`). Each
+   syllabus point lists the drill types that fit it (`drills:` hints, else its
+   `category`'s defaults) and the planner asks for 2–4 of them
+   (`LessonSpec.drill_plan`), each its own section:
+   - **Swap a word**: *replacement* drills, where each cue replaces one slot of
+     the previous answer and forces agreement (*Este carro es nuevo* → (casas)
+     *Estas casas son nuevas* → (aquellas) *Aquellas casas son nuevas*); pattern
+     (*simple*) substitution drills on the new structure; legacy *progressive*.
+   - **Change the person**: person-number drills (*Necesito…* → (ustedes)
+     *Necesitan…*).
+   - **Change it**: transformation drills, with a narrated instruction
+     (present → preterite, affirmative → negative, polite → plain in Japanese).
+   - **Answer the question**: response drills, a question, a pause, then the
+     model answer in the other voice; groups of choice, information, yes/no and
+     "answer no" questions, always answered with a full sentence.
+   - **Noun genders / Measure words / Counters**: no longer a fixed slot. The
+     pack's noun items (*el mapa*, 一张桌子, 鉛筆を一本 *ippon*) are review items in
+     a spaced rotation (due first, new ones only when caught up, tapered by their
+     flashcards): a few due ones are folded into the replacement drill as cues,
+     several get a noun drill of their own.
+   Every lesson has a response drill and, before the level shift, a basic
+   replacement or variation drill; after `shift_after` (es A2, ja N4) those give
+   way to response, transformation and more translation/review. Specs without a
+   plan (or `[state] fsi_drills = false`) get the old fixed set: one noun drill
+   and two progressive drills.
+6. **Say it in Spanish** (translation): FSI variation drills first (English
+   variants of a model sentence, which is practised first), then groups of 4–6
+   English prompts that share one structure but vary subject, verb, object, and
+   polarity ("I need to fix my bike", "We need to fix the car", "I don't need to
+   buy a bike"), then from lesson 6 review groups on earlier points.
 7. **No separate in-lesson recall by default.** Build-up, repeat-for-mastery,
    and the drills already retrieve each line several times at growing gaps;
    the spacing that matters more is across days (replaying a lesson, and

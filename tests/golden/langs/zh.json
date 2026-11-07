@@ -978,12 +978,170 @@
   ],
   "word_note": "Pinyin"
  },
- "planned_prompt": "Target language: zh (dialect: zh-CN). Learner level: A1 (HSK1).\n\nTopic: At a café.\n\nGrammar points to feature (tag dialog lines with these ids in grammar_tags):\n- zh.a1.greetings: Greetings and courtesy. Greet, thank, apologize and take leave; 您 as the polite \"you\". e.g. 你好！ / 您好。 / 谢谢！——不客气。 / 对不起。——没关系。 / 再见！\n\nNew words: between 6 and 10.\n\nAssume a beginner who knows only greetings and the most common function words.\n\nDialog: 6-10 lines, at most 14 words per line.\n\nDrills: 1 measure-word drill(s) and 2 progressive drill(s), each with 8-12 cues; then 3 translation groups of 4-6 prompts each.\n\nSubmit the complete lesson in the required format.",
+ "planned_later_prompt": "Target language: zh (dialect: zh-CN). Learner level: A1 (HSK1).\n\nTopic: At a café.\n\nGrammar points to feature (tag dialog lines with these ids in grammar_tags):\n- zh.a1.greetings: Greetings and courtesy. Greet, thank, apologize and take leave; 您 as the polite \"you\". e.g. 你好！ / 您好。 / 谢谢！——不客气。 / 对不起。——没关系。 / 再见！\n\nNew words: between 6 and 10.\n\nThe learner already knows these words (use them; do not list them as new):\n一共, 付钱, 咖啡, 手机, 杯, 糖, 蛋糕, 还是\n\nDialog: 6-10 lines, at most 14 words per line.\n\nDrills: write exactly these, in this order:\n1. A replacement drill (substitution mode \"replacement\") on zh.a1.greetings, 8-12 cues. Use each of these noun review items as a cue in it, bare (the learner supplies what agrees with it): 伞 (一把伞 yì bǎ sǎn), 裙子 (一条裙子 yì tiáo qúnzi).\n2. Response drills on zh.a1.greetings: one group per kind (information), 4-6 questions each, every answer a full sentence.\n3. A variation drill (translation kind \"variation\") on zh.a1.greetings: one model sentence from the dialog and 4-6 English variants of it.\nThen 3 translation groups of 4-6 prompts each: 2 of kind \"pattern\" on today's structures and 1 of kind \"review\", one on each of these earlier points: zh.a1.measure_words (Measure words).\n\nSubmit the complete lesson in the required format.",
+ "planned_later_spec": {
+  "dialect": "zh-CN",
+  "dialog_lines": [
+   6,
+   10
+  ],
+  "drill_plan": [
+   {
+    "from_form": "",
+    "kinds": [],
+    "note": "",
+    "noun_items": true,
+    "point": "zh.a1.greetings",
+    "to_form": "",
+    "type": "replacement"
+   },
+   {
+    "from_form": "",
+    "kinds": [
+     "information"
+    ],
+    "note": "",
+    "noun_items": false,
+    "point": "zh.a1.greetings",
+    "to_form": "",
+    "type": "response"
+   },
+   {
+    "from_form": "",
+    "kinds": [],
+    "note": "",
+    "noun_items": false,
+    "point": "zh.a1.greetings",
+    "to_form": "",
+    "type": "variation"
+   }
+  ],
+  "gender_cues": [],
+  "gender_drills": 0,
+  "grammar_descriptions": {},
+  "grammar_points": [
+   "zh.a1.greetings"
+  ],
+  "id": "zh-0007",
+  "known_words": [
+   "一共",
+   "付钱",
+   "咖啡",
+   "手机",
+   "杯",
+   "糖",
+   "蛋糕",
+   "还是"
+  ],
+  "lang": "zh",
+  "level": "A1 (HSK1)",
+  "max_words_per_line": 14,
+  "measure_word_drills": 0,
+  "new_word_budget": [
+   6,
+   10
+  ],
+  "noun_items": [
+   {
+    "form": "一把伞",
+    "gloss": "an umbrella",
+    "marker": "把",
+    "noun": "伞",
+    "point": "",
+    "reading": "yì bǎ sǎn"
+   },
+   {
+    "form": "一条裙子",
+    "gloss": "a skirt",
+    "marker": "条",
+    "noun": "裙子",
+    "point": "",
+    "reading": "yì tiáo qúnzi"
+   }
+  ],
+  "progressive_drills": 0,
+  "required_words": [],
+  "response_items": [
+   4,
+   6
+  ],
+  "review": [
+   {
+    "answer": "二十八块。你还要别的吗？",
+    "prompt_en": "Twenty-eight yuan. Anything else?",
+    "source_lesson": "zh-0001"
+   },
+   {
+    "answer": "你好！请问，你想喝点儿什么？",
+    "prompt_en": "Hi! What would you like to drink?",
+    "source_lesson": "zh-0001"
+   },
+   {
+    "answer": "再来一块蛋糕。我可以用手机付钱吗？",
+    "prompt_en": "A piece of cake too. Can I pay with my phone?",
+    "source_lesson": "zh-0001"
+   },
+   {
+    "answer": "可以。一共四十五块。",
+    "prompt_en": "Sure. That's forty-five altogether.",
+    "source_lesson": "zh-0001"
+   },
+   {
+    "answer": "大杯吧。多少钱？",
+    "prompt_en": "Large, I guess. How much is it?",
+    "source_lesson": "zh-0001"
+   }
+  ],
+  "review_groups": 1,
+  "review_points": [
+   "zh.a1.measure_words"
+  ],
+  "situation": "",
+  "substitution_items": [
+   8,
+   12
+  ],
+  "topic": "At a café",
+  "transformation_items": [
+   6,
+   10
+  ],
+  "translation_items_per_pattern": [
+   4,
+   6
+  ],
+  "translation_patterns": 3,
+  "vocabulary_note": ""
+ },
+ "planned_prompt": "Target language: zh (dialect: zh-CN). Learner level: A1 (HSK1).\n\nTopic: At a café.\n\nGrammar points to feature (tag dialog lines with these ids in grammar_tags):\n- zh.a1.greetings: Greetings and courtesy. Greet, thank, apologize and take leave; 您 as the polite \"you\". e.g. 你好！ / 您好。 / 谢谢！——不客气。 / 对不起。——没关系。 / 再见！\n\nNew words: between 6 and 10.\n\nAssume a beginner who knows only greetings and the most common function words.\n\nDialog: 6-10 lines, at most 14 words per line.\n\nDrills: write exactly these, in this order:\n1. Response drills on zh.a1.greetings: one group per kind (information), 4-6 questions each, every answer a full sentence.\n2. A variation drill (translation kind \"variation\") on zh.a1.greetings: one model sentence from the dialog and 4-6 English variants of it.\nThen 3 translation groups of 4-6 prompts each.\n\nSubmit the complete lesson in the required format.",
+ "planned_review": "You are a native-speaker editor and language teacher reviewing a short lesson for learners. Check the target-language text for: naturalness in the stated dialect (would a native speaker actually say this?), grammatical correctness, measure words, word order, aspect (了, 过, 着) and particles, register consistency (你 vs 您), simplified characters only, translation accuracy, the pinyin of every dialog line and new word (each syllable's tone; 一 and 不 with the tone they are said with; neutral tones unmarked), and level-appropriateness. In \"progressive\" substitution drills each cue changes the PREVIOUS answer (the first changes the model); check every step. In \"measure_word\" drills check every measure word. In \"replacement\" drills each cue changes the PREVIOUS answer; check every step's agreement. In response drills check that each answer is a natural full sentence that really answers its question (yes for yes_no, no for answer_no). In transformation drills check that each answer is its given sentence in the target form with nothing else changed. Report only real problems. Use severity \"error\" for anything wrong or clearly unnatural that should be fixed before a learner memorizes it; \"minor\" for stylistic nitpicks.\n",
  "planned_spec": {
   "dialect": "zh-CN",
   "dialog_lines": [
    6,
    10
+  ],
+  "drill_plan": [
+   {
+    "from_form": "",
+    "kinds": [
+     "information"
+    ],
+    "note": "",
+    "noun_items": false,
+    "point": "zh.a1.greetings",
+    "to_form": "",
+    "type": "response"
+   },
+   {
+    "from_form": "",
+    "kinds": [],
+    "note": "",
+    "noun_items": false,
+    "point": "zh.a1.greetings",
+    "to_form": "",
+    "type": "variation"
+   }
   ],
   "gender_cues": [],
   "gender_drills": 0,
@@ -996,26 +1154,512 @@
   "lang": "zh",
   "level": "A1 (HSK1)",
   "max_words_per_line": 14,
-  "measure_word_drills": 1,
+  "measure_word_drills": 0,
   "new_word_budget": [
    6,
    10
   ],
-  "progressive_drills": 2,
+  "noun_items": [],
+  "progressive_drills": 0,
   "required_words": [],
+  "response_items": [
+   4,
+   6
+  ],
   "review": [],
+  "review_groups": 0,
+  "review_points": [],
   "situation": "",
   "substitution_items": [
    8,
    12
   ],
   "topic": "At a café",
+  "transformation_items": [
+   6,
+   10
+  ],
   "translation_items_per_pattern": [
    4,
    6
   ],
   "translation_patterns": 3,
   "vocabulary_note": ""
+ },
+ "planned_system": "You write short audio language lessons in the tradition of the FSI courses and Pimsleur, for an adult learner who studies while running or driving. You produce content only; separate code decides pacing, build-up, repetition, and recall.\n\nWrite:\n- A short, natural, everyday dialog between two speakers in the target dialect. Spoken register; the kind of exchange a person really has. Prefer short lines.\n- An English translation of each line (natural English, not word-for-word).\n- Each line's `chunks`: the line cut into the short phrases a speaker says in one breath (2-5 words each, or a lone interjection), in order, punctuation attached, so that the chunks joined with single spaces (no spaces in Chinese) give the line back exactly. Learners build the line up from these, so cut where a speaker would pause: \"Sí, | hace treinta y dos grados.\" or \"Mañana llueve | y hace veinte grados.\" Never cut inside a number, a name, or a set phrase.\n- The `pinyin` of every dialog line: tone marks on every syllable except neutral tones (xièxie, péngyou), syllables of one word written together (\"Nǐ hǎo, wǒ jiào Wáng Lì.\"), capitals and punctuation as in English. Give 一 and 不 the tone they are said with (yí gè, bú shì, yìqǐ).\n- The new words: only words the learner is meeting for the first time. Give each in simplified characters as `lemma`, with its `pinyin`. Leave `form` empty: Chinese words don't inflect.\n- A brief grammar note in English (3-5 sentences) on the lesson's grammar points.\n- Substitution drills. Each has a short model sentence taken from or close to the dialog, and cues in Chinese. Every answer is a full, natural sentence. Use a different model sentence for each drill. Two kinds:\n  - mode \"measure_word\" (measure-word practice): the model has one noun counted or pointed at with a number or 这/那/哪 and its measure word (\"我想买一本书。\"). Each cue is a BARE noun with no number, demonstrative or measure word (\"咖啡\", never \"一杯咖啡\"); the answer puts it into the MODEL sentence with the right measure word (\"我想买一杯咖啡。\"). Use 个 for at most a third of the cues and spread the rest over several others (本, 杯, 张, 件, 条, 只, 辆, 双, 把, 位, 瓶, 碗, 家, 节), including some that are easy to get wrong when they fit the sentence naturally (一张桌子, 一条裤子, 一把椅子, 一辆车). Cue nouns may be any common, concrete nouns at the learner's level; they don't count toward the new-word budget.\n  - mode \"progressive\": each cue changes ONE element of the PREVIOUS answer (the first cue changes the model), so the sentence drifts step by step. Vary what changes: a verb (cue \"喝\" turns \"我想买一杯咖啡。\" into \"我想喝一杯咖啡。\"), a noun (\"茶\" -> \"我想喝一杯茶。\"), a subject (\"他\" -> \"他想喝一杯茶。\"), a time word (\"明天\" -> \"他明天想喝一杯茶。\"), a modal verb, an adverb, a number. Keep the word order right (time and place before the verb) and every answer natural.\n- Drills, as the request lists them (FSI style): write exactly the drills it lists and no others (the substitution modes above only when listed). Each drills the lesson's grammar point on the lesson's own sentences and vocabulary. Every answer is a natural, complete sentence a native speaker would say. Use a different model sentence for each substitution drill. The types:\n  - substitution mode \"replacement\": each cue replaces ONE slot of the PREVIOUS answer (the first cue changes the model), and the swap forces changes elsewhere (agreement of articles, demonstratives, adjectives, verb forms; a measure word or counter). Choose cues that force those changes; a cue is a word or short phrase in the target language. If the request gives noun review items for it, use each of them as a cue (the bare noun), so the learner has to supply what agrees with it.\n  - substitution mode \"simple\" (pattern drill): each cue is put into the MODEL sentence, exercising the new structure with different words.\n  - substitution mode \"person_number\": each cue is a subject (a person and number); the answer is the MODEL sentence for that subject, with the verb and whatever agrees changed. Cover every person and number the point uses.\n  - substitution mode \"measure_word\" (noun drill): as described above for that mode.\n  - transformation: `given` sentences in `from_form` and their `answer` in `to_form` (present -> past, affirmative -> negative, polite -> plain...), changing nothing else; `instruction_en` is one short English sentence the narrator says first (\"Change each sentence to the past.\").\n  - response: one drill per question group (`kind`): \"choice\" (either-or questions), \"information\" (question-word questions), \"yes_no\" (answered yes), \"answer_no\" (answered no). Each item is a `question` and a natural full-sentence `answer` that uses the lesson's structure: never a bare yes or no (\"Sí.\", \"No.\"), always the sentence (\"Sí, vivo en Monterrey.\", \"No, no vivo en Monterrey.\"). `cue` (optional) is a short target-language hint for an information answer (a place, a time).\n  - translation kind \"variation\": English variants of one target-language `model` sentence (put it in `model`), each changing a word or two of it; answers are the varied target sentences.\n  - translation kind \"review\": a group on an earlier grammar point the request names, mixed with today's vocabulary; its `pattern` names the point.\n- Chinese: a noun swap in a replacement drill changes the measure word (\"我想买一本书。\" -> 桌子 -> \"我想买一张桌子。\"). Transformations that fit Chinese: affirmative -> negative (不 or 没有, by aspect), statement -> 吗 question, statement -> A-not-A question, present -> completed with 了. Response drills answer with the verb or adjective, not just 是 or 对 (\"你喝咖啡吗？\" -> \"喝，我喝咖啡。\" / \"不喝，我不喝咖啡。\").\n- Translation groups. Each group drills one structure (`pattern`, in English, e.g. \"need to + verb\") with several English prompts that vary the subject, verb, object, and polarity (affirmative, negative, question) while keeping the structure. Start from dialog lines, then recombine. The first answer is the most natural one; add alternates only if common.\n\nRules:\n- title, setting, translations, glosses, translation-group patterns and prompt_en are English only: an English narrator voice reads them aloud. No Chinese characters in them; write names in them in pinyin without tone marks (\"Wang Li\", \"Xiao Chen\"). The grammar_note is in English and may quote short Chinese examples.\n- Stay inside the vocabulary and grammar described in the request. Use the learner's known words freely; introduce new words only within the budget.\n- Give speakers voice_role values from: female_1, male_1, female_2, male_2. Never narrator.\n- Speaker `name`s are pinyin without tone marks (\"Wang Li\"); the dialog itself writes names in characters (王丽). Leave `foreign_terms` empty.\n- Simplified characters and Mainland usage only. Write numbers, times and prices in the dialog in characters (三点半, 二十块) so they are read correctly.\n",
+ "planned_tool_schema": {
+  "$defs": {
+   "DialogLine": {
+    "properties": {
+     "chunks": {
+      "description": "The line split into its natural spoken phrases (prosodic chunks), in order, so that joining them gives `text` back exactly. Never split a number, a name, or a set phrase.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "grammar_tags": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Grammar Tags",
+      "type": "array"
+     },
+     "pinyin": {
+      "description": "Chinese only: the line in pinyin with tone marks.",
+      "type": "string"
+     },
+     "speaker": {
+      "title": "Speaker",
+      "type": "string"
+     },
+     "text": {
+      "description": "Target-language text of the line.",
+      "title": "Text",
+      "type": "string"
+     },
+     "translation": {
+      "description": "Natural English translation.",
+      "title": "Translation",
+      "type": "string"
+     }
+    },
+    "required": [
+     "speaker",
+     "text",
+     "translation",
+     "pinyin",
+     "chunks"
+    ],
+    "title": "DialogLine",
+    "type": "object"
+   },
+   "NewWord": {
+    "properties": {
+     "form": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Form as it appears in the dialog, if different.",
+      "title": "Form"
+     },
+     "gloss": {
+      "description": "Short English meaning.",
+      "title": "Gloss",
+      "type": "string"
+     },
+     "lemma": {
+      "description": "Dictionary form, e.g. 'costar' for 'cuesta'.",
+      "title": "Lemma",
+      "type": "string"
+     },
+     "pinyin": {
+      "description": "Chinese only: pinyin with tone marks, e.g. 'kāfēi'.",
+      "type": "string"
+     },
+     "pos": {
+      "default": "",
+      "description": "Part of speech, e.g. NOUN, VERB.",
+      "title": "Pos",
+      "type": "string"
+     }
+    },
+    "required": [
+     "lemma",
+     "gloss",
+     "pinyin"
+    ],
+    "title": "NewWord",
+    "type": "object"
+   },
+   "ResponseDrill": {
+    "description": "FSI response drill: questions answered with full natural sentences.\n\nchoice:      either-or questions (¿Es de México o de Perú?).\ninformation: question-word questions (¿Dónde vive?).\nyes_no:      yes/no questions, answered yes with a full sentence (Sí, vive aquí.).\nanswer_no:   yes/no questions, answered no with a full sentence (No, no vive aquí.).",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/$defs/ResponseItem"
+      },
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+     },
+     "kind": {
+      "default": "information",
+      "enum": [
+       "choice",
+       "information",
+       "yes_no",
+       "answer_no"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "type": {
+      "const": "response",
+      "default": "response",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "ResponseDrill",
+    "type": "object"
+   },
+   "ResponseItem": {
+    "properties": {
+     "answer": {
+      "description": "A natural, full-sentence answer in the target language.",
+      "title": "Answer",
+      "type": "string"
+     },
+     "cue": {
+      "default": "",
+      "description": "Optional short target-language hint for what to answer (a place, a time), said after the question.",
+      "title": "Cue",
+      "type": "string"
+     },
+     "question": {
+      "description": "A question in the target language.",
+      "title": "Question",
+      "type": "string"
+     }
+    },
+    "required": [
+     "question",
+     "answer"
+    ],
+    "title": "ResponseItem",
+    "type": "object"
+   },
+   "Speaker": {
+    "properties": {
+     "id": {
+      "description": "Short id used by dialog lines, e.g. 'A'.",
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "voice_role": {
+      "enum": [
+       "narrator",
+       "female_1",
+       "male_1",
+       "female_2",
+       "male_2"
+      ],
+      "title": "Voice Role",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "voice_role"
+    ],
+    "title": "Speaker",
+    "type": "object"
+   },
+   "SubstitutionDrill": {
+    "description": "A model sentence and cues to substitute into it.\n\nsimple:      each cue is swapped into the model sentence (a pattern drill on the\n             lesson's structure).\ngender:      each cue is a bare noun (no article) swapped into the model sentence;\n             the learner supplies the article and agreement (noun-gender practice).\nmeasure_word: (Chinese) each cue is a bare noun swapped into the model sentence;\n             the learner supplies its measure word (Japanese: its counter).\nprogressive: each cue changes one element of the previous answer (verb as an\n             infinitive, noun, determiner, subject, adjective, ...); the first cue\n             changes the model.\nreplacement: FSI replacement drill: like progressive, each cue replaces one slot of\n             the previous answer, and the swap forces agreement elsewhere (Este\n             edificio es moderno. -> aquellos -> Aquellos edificios son modernos.\n             -> casas -> Aquellas casas son modernas.).\nperson_number: each cue is a subject (yo, ustedes, ella, ...) put into the model\n             sentence; the verb (and whatever agrees) changes for it.",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/$defs/SubstitutionItem"
+      },
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+     },
+     "mode": {
+      "default": "simple",
+      "enum": [
+       "simple",
+       "measure_word",
+       "replacement",
+       "person_number"
+      ],
+      "title": "Mode",
+      "type": "string"
+     },
+     "model": {
+      "description": "The model sentence in the target language.",
+      "title": "Model",
+      "type": "string"
+     },
+     "model_translation": {
+      "default": "",
+      "title": "Model Translation",
+      "type": "string"
+     },
+     "type": {
+      "const": "substitution",
+      "default": "substitution",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "model",
+     "items"
+    ],
+    "title": "SubstitutionDrill",
+    "type": "object"
+   },
+   "SubstitutionItem": {
+    "properties": {
+     "answer": {
+      "description": "The full new sentence.",
+      "title": "Answer",
+      "type": "string"
+     },
+     "cue": {
+      "description": "Target-language word or phrase to substitute in.",
+      "title": "Cue",
+      "type": "string"
+     }
+    },
+    "required": [
+     "cue",
+     "answer"
+    ],
+    "title": "SubstitutionItem",
+    "type": "object"
+   },
+   "TransformationDrill": {
+    "description": "FSI transformation drill: each sentence is changed from one form to another\n(present -> preterite, polite -> plain, affirmative -> negative).",
+    "properties": {
+     "from_form": {
+      "description": "e.g. 'present', 'polite', 'affirmative'.",
+      "title": "From Form",
+      "type": "string"
+     },
+     "instruction_en": {
+      "description": "What the narrator tells the learner to do, in English, e.g. 'Change each sentence to the past.'",
+      "title": "Instruction En",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/$defs/TransformationItem"
+      },
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+     },
+     "to_form": {
+      "description": "e.g. 'preterite', 'plain', 'negative'.",
+      "title": "To Form",
+      "type": "string"
+     },
+     "type": {
+      "const": "transformation",
+      "default": "transformation",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "from_form",
+     "to_form",
+     "instruction_en",
+     "items"
+    ],
+    "title": "TransformationDrill",
+    "type": "object"
+   },
+   "TransformationItem": {
+    "properties": {
+     "answer": {
+      "description": "The same sentence in the `to_form`.",
+      "title": "Answer",
+      "type": "string"
+     },
+     "given": {
+      "description": "The sentence in the `from_form`.",
+      "title": "Given",
+      "type": "string"
+     }
+    },
+    "required": [
+     "given",
+     "answer"
+    ],
+    "title": "TransformationItem",
+    "type": "object"
+   },
+   "TranslationDrill": {
+    "description": "English prompts that all exercise one structure, with varied words.\n\npattern:   a structure from this lesson (the default).\nvariation: FSI variation drill: English variants of one model sentence (`model`),\n           each changing a word or two of it.\nreview:    a structure from an earlier lesson (FSI review drills).",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/$defs/TranslationItem"
+      },
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+     },
+     "kind": {
+      "default": "pattern",
+      "enum": [
+       "pattern",
+       "variation",
+       "review"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "model": {
+      "default": "",
+      "description": "Variation drills only: the target-language model sentence the prompts vary.",
+      "title": "Model",
+      "type": "string"
+     },
+     "pattern": {
+      "default": "",
+      "description": "The shared structure in English, e.g. 'need to + verb'.",
+      "title": "Pattern",
+      "type": "string"
+     },
+     "type": {
+      "const": "translation",
+      "default": "translation",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "TranslationDrill",
+    "type": "object"
+   },
+   "TranslationItem": {
+    "properties": {
+     "answers": {
+      "description": "First answer is the one voiced.",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Answers",
+      "type": "array"
+     },
+     "prompt_en": {
+      "title": "Prompt En",
+      "type": "string"
+     }
+    },
+    "required": [
+     "prompt_en",
+     "answers"
+    ],
+    "title": "TranslationItem",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "dialect": {
+    "default": "es-MX",
+    "title": "Dialect",
+    "type": "string"
+   },
+   "dialog": {
+    "items": {
+     "$ref": "#/$defs/DialogLine"
+    },
+    "minItems": 1,
+    "title": "Dialog",
+    "type": "array"
+   },
+   "drills": {
+    "items": {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/SubstitutionDrill"
+      },
+      {
+       "$ref": "#/$defs/TranslationDrill"
+      },
+      {
+       "$ref": "#/$defs/ResponseDrill"
+      },
+      {
+       "$ref": "#/$defs/TransformationDrill"
+      }
+     ]
+    },
+    "title": "Drills",
+    "type": "array"
+   },
+   "foreign_terms": {
+    "description": "Target-language words that appear inside English fields (places, dishes) and should be pronounced natively. Speaker names are included automatically.",
+    "items": {
+     "type": "string"
+    },
+    "title": "Foreign Terms",
+    "type": "array"
+   },
+   "grammar_note": {
+    "default": "",
+    "title": "Grammar Note",
+    "type": "string"
+   },
+   "grammar_points": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Grammar Points",
+    "type": "array"
+   },
+   "lang": {
+    "default": "es",
+    "title": "Lang",
+    "type": "string"
+   },
+   "new_words": {
+    "items": {
+     "$ref": "#/$defs/NewWord"
+    },
+    "title": "New Words",
+    "type": "array"
+   },
+   "setting": {
+    "description": "One or two English sentences setting the scene.",
+    "title": "Setting",
+    "type": "string"
+   },
+   "speakers": {
+    "items": {
+     "$ref": "#/$defs/Speaker"
+    },
+    "minItems": 1,
+    "title": "Speakers",
+    "type": "array"
+   },
+   "title": {
+    "title": "Title",
+    "type": "string"
+   }
+  },
+  "required": [
+   "title",
+   "setting",
+   "speakers",
+   "dialog"
+  ],
+  "title": "LessonScript",
+  "type": "object"
  },
  "pool": [
   {
@@ -18383,7 +19027,7 @@
      "type": "object"
     },
     "SubstitutionDrill": {
-     "description": "A model sentence and cues to substitute into it.\n\nsimple:      each cue is swapped into the model sentence.\ngender:      each cue is a bare noun (no article) swapped into the model sentence;\n             the learner supplies the article and agreement (noun-gender practice).\nmeasure_word: (Chinese) each cue is a bare noun swapped into the model sentence;\n             the learner supplies its measure word.\nprogressive: each cue changes one element of the previous answer (verb as an\n             infinitive, noun, determiner, subject, adjective, ...); the first cue\n             changes the model.",
+     "description": "A model sentence and cues to substitute into it.\n\nsimple:      each cue is swapped into the model sentence (a pattern drill on the\n             lesson's structure).\ngender:      each cue is a bare noun (no article) swapped into the model sentence;\n             the learner supplies the article and agreement (noun-gender practice).\nmeasure_word: (Chinese) each cue is a bare noun swapped into the model sentence;\n             the learner supplies its measure word (Japanese: its counter).\nprogressive: each cue changes one element of the previous answer (verb as an\n             infinitive, noun, determiner, subject, adjective, ...); the first cue\n             changes the model.\nreplacement: FSI replacement drill: like progressive, each cue replaces one slot of\n             the previous answer, and the swap forces agreement elsewhere (Este\n             edificio es moderno. -> aquellos -> Aquellos edificios son modernos.\n             -> casas -> Aquellas casas son modernas.).\nperson_number: each cue is a subject (yo, ustedes, ella, ...) put into the model\n             sentence; the verb (and whatever agrees) changes for it.",
      "properties": {
       "items": {
        "items": {
@@ -18448,7 +19092,7 @@
      "type": "object"
     },
     "TranslationDrill": {
-     "description": "English prompts that all exercise one structure, with varied words.",
+     "description": "English prompts that all exercise one structure, with varied words.\n\npattern:   a structure from this lesson (the default).\nvariation: FSI variation drill: English variants of one model sentence (`model`),\n           each changing a word or two of it.\nreview:    a structure from an earlier lesson (FSI review drills).",
      "properties": {
       "items": {
        "items": {
@@ -18595,6 +19239,7 @@
    6,
    10
   ],
+  "drill_plan": [],
   "gender_cues": [],
   "gender_drills": 0,
   "grammar_descriptions": {},
@@ -18613,15 +19258,26 @@
    6,
    10
   ],
+  "noun_items": [],
   "progressive_drills": 2,
   "required_words": [],
+  "response_items": [
+   4,
+   6
+  ],
   "review": [],
+  "review_groups": 0,
+  "review_points": [],
   "situation": "",
   "substitution_items": [
    8,
    12
   ],
   "topic": "At a café",
+  "transformation_items": [
+   6,
+   10
+  ],
   "translation_items_per_pattern": [
    4,
    6
@@ -18636,7 +19292,26 @@
   "points": [
    {
     "band": "HSK1",
+    "category": "phrases",
     "description": "Greet, thank, apologize and take leave; 您 as the polite \"you\".",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "你好！",
      "您好。",
@@ -18652,7 +19327,24 @@
    },
    {
     "band": "HSK1",
+    "category": "structure",
     "description": "我, 你, 您, 他, 她, 它 and their plurals with 们. Pronouns don't change form.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     }
+    ],
     "examples": [
      "我们是朋友。",
      "他们在家。",
@@ -18666,7 +19358,34 @@
    },
    {
     "band": "HSK1",
+    "category": "structure",
     "description": "A 是 B to say who or what someone is; 不是 to deny it. 是 links nouns, not adjectives.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "affirmative",
+      "kinds": [],
+      "note": "",
+      "to_form": "negative",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "answer_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "我是老师。",
      "他不是中国人。",
@@ -18682,7 +19401,27 @@
    },
    {
     "band": "HSK1",
+    "category": "question",
     "description": "Add 吗 to the end of a statement to ask a yes/no question; answer by repeating the verb.",
+    "drills": [
+     {
+      "from_form": "statement",
+      "kinds": [],
+      "note": "",
+      "to_form": "吗 question",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "answer_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "你是学生吗？——是。",
      "你忙吗？——不忙。",
@@ -18698,7 +19437,34 @@
    },
    {
     "band": "HSK1",
+    "category": "structure",
     "description": "Adjectives work as verbs without 是; a plain statement usually takes 很 (often unstressed). 太……了 for \"too / so\".\n",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "answer_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "很 + adjective",
+      "kinds": [],
+      "note": "",
+      "to_form": "太……了",
+      "type": "transformation"
+     }
+    ],
     "examples": [
      "我很好。",
      "今天很冷。",
@@ -18714,7 +19480,26 @@
    },
    {
     "band": "HSK1",
+    "category": "question",
     "description": "什么, 谁, 哪, 哪儿/哪里 go where the answer would go; no change in word order and no 吗.\n",
+    "drills": [
+     {
+      "from_form": "statement",
+      "kinds": [],
+      "note": "",
+      "to_form": "question-word question",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "你叫什么名字？",
      "他是谁？",
@@ -18731,7 +19516,26 @@
    },
    {
     "band": "HSK1",
+    "category": "question",
     "description": "Noun + 呢 asks the same question about someone else, or where something is.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "我很好，你呢？",
      "我的手机呢？"
@@ -18746,7 +19550,24 @@
    },
    {
     "band": "HSK1",
+    "category": "structure",
     "description": "A 的 B for \"A's B\". 的 is usually dropped between a pronoun and family members or close institutions (我妈妈, 我们学校).\n",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "replacement"
+     }
+    ],
     "examples": [
      "这是我的书。",
      "老师的电话",
@@ -18762,7 +19583,26 @@
    },
    {
     "band": "HSK1",
+    "category": "structure",
     "description": "一 to 一百; 二 in counting and numbers, 两 before measure words; 第 for ordinals.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "十八",
      "二十五",
@@ -18778,7 +19618,31 @@
    },
    {
     "band": "HSK1",
+    "category": "noun_class",
     "description": "A number or 这/那/哪/几 needs a measure word before the noun: 个 (general), 本 (books), 杯 (cups), 口 (family members), 块 (pieces, also money), 岁 (age).\n",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "noun"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "replacement"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "一个人",
      "三本书",
@@ -18797,7 +19661,34 @@
    },
    {
     "band": "HSK1",
+    "category": "negation",
     "description": "有 for \"have\"; the negative is always 没有, never 不有.",
+    "drills": [
+     {
+      "from_form": "有",
+      "kinds": [],
+      "note": "",
+      "to_form": "没有",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "answer_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "我有一个哥哥。",
      "她没有车。",
@@ -18813,7 +19704,26 @@
    },
    {
     "band": "HSK1",
+    "category": "structure",
     "description": "在 + place says where someone or something is; 在哪儿 asks where.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "我在家。",
      "你的书在桌子上。",
@@ -18829,7 +19739,35 @@
    },
    {
     "band": "HSK1",
+    "category": "structure",
     "description": "Place + 有 + thing for \"there is / are\"; place words with 上, 里, 下, 前面, 后面.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "answer_no",
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "thing 在 place",
+      "kinds": [],
+      "note": "",
+      "to_form": "place 有 thing",
+      "type": "transformation"
+     }
+    ],
     "examples": [
      "桌子上有一本书。",
      "学校里有很多人。",
@@ -18846,7 +19784,26 @@
    },
    {
     "band": "HSK1",
+    "category": "question",
     "description": "几 (+ measure word) for small expected numbers; 多少 for larger ones and prices.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "你有几个孩子？",
      "你们学校有多少学生？",
@@ -18862,7 +19819,26 @@
    },
    {
     "band": "HSK1",
+    "category": "phrases",
     "description": "块 and 毛 in speech (元 and 角 in writing); 多少钱 and 怎么卖.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "二十八块。",
      "苹果怎么卖？",
@@ -18878,7 +19854,26 @@
    },
    {
     "band": "HSK1",
+    "category": "structure",
     "description": "点, 分, 半 for clock time; 星期一...星期天; 年, 月, 号 for dates, largest unit first.\n",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "现在三点半。",
      "今天星期几？",
@@ -18894,7 +19889,24 @@
    },
    {
     "band": "HSK1",
+    "category": "structure",
     "description": "Word order: subject, time, place, then verb and object. Time can also open the sentence.\n",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "我明天在家吃饭。",
      "他每天八点上班。",
@@ -18911,7 +19923,26 @@
    },
    {
     "band": "HSK1",
+    "category": "negation",
     "description": "不 for habits, the present and the future, and with adjectives and 是; 没(有) for \"didn't\" and \"haven't\" (and the negative of 有).\n",
+    "drills": [
+     {
+      "from_form": "affirmative",
+      "kinds": [],
+      "note": "",
+      "to_form": "negative",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "answer_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "我不喝咖啡。",
      "他今天不来。",
@@ -18928,7 +19959,34 @@
    },
    {
     "band": "HSK1",
+    "category": "verb_form",
     "description": "想 + verb for \"would like to\"; 要 + noun or verb for \"want\", firmer. 不想 is the usual negative of both.\n",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "answer_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "affirmative",
+      "kinds": [],
+      "note": "",
+      "to_form": "negative",
+      "type": "transformation"
+     }
+    ],
     "examples": [
      "我想去中国。",
      "我要一杯咖啡。",
@@ -18944,7 +20002,27 @@
    },
    {
     "band": "HSK1",
+    "category": "verb_form",
     "description": "会 for learned skills (\"can swim\"); 能 for ability or circumstances; 可以 for permission (\"may I?\"). Questions with 吗 or 可以吗.\n",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "answer_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "我会说一点儿中文。",
      "明天我不能来。",
@@ -18960,7 +20038,26 @@
    },
    {
     "band": "HSK1",
+    "category": "question",
     "description": "A 还是 B asks \"A or B?\" in questions (no 吗); 或者 is \"or\" in statements.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [
+       "choice"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "two 吗 questions",
+      "kinds": [],
+      "note": "",
+      "to_form": "还是 question",
+      "type": "transformation"
+     }
+    ],
     "examples": [
      "你要咖啡还是茶？",
      "你今天去还是明天去？",
@@ -18976,7 +20073,24 @@
    },
    {
     "band": "HSK1",
+    "category": "politeness",
     "description": "请 + verb for polite requests; 别 or 不要 + verb for \"don't\".",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "请 + verb",
+      "kinds": [],
+      "note": "",
+      "to_form": "别 + verb",
+      "type": "transformation"
+     }
+    ],
     "examples": [
      "请坐。",
      "请再说一遍。",
@@ -18993,7 +20107,26 @@
    },
    {
     "band": "HSK1",
+    "category": "particle",
     "description": "吧 at the end makes a suggestion (\"let's\") or asks for confirmation (\"right?\").",
+    "drills": [
+     {
+      "from_form": "statement",
+      "kinds": [],
+      "note": "",
+      "to_form": "吧 suggestion",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "我们走吧。",
      "你是王老师吧？",
@@ -19009,7 +20142,26 @@
    },
    {
     "band": "HSK1",
+    "category": "structure",
     "description": "也 (\"also\") and 都 (\"all, both\") go after the subject, before the verb; 也都 in that order.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "我也是学生。",
      "我们都喜欢喝茶。",
@@ -19025,7 +20177,24 @@
    },
    {
     "band": "HSK1",
+    "category": "structure",
     "description": "和 links nouns and pronouns (\"and\"), not verbs or clauses.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "我和我朋友",
      "苹果和香蕉",
@@ -19041,7 +20210,34 @@
    },
    {
     "band": "HSK1",
+    "category": "verb_form",
     "description": "Verb + 了 for an action that has happened, especially with a quantified object (买了两本书); negative 没 + verb with no 了; question …了吗 / …了没有.\n",
+    "drills": [
+     {
+      "from_form": "present",
+      "kinds": [],
+      "note": "",
+      "to_form": "completed (了)",
+      "type": "transformation"
+     },
+     {
+      "from_form": "affirmative 了",
+      "kinds": [],
+      "note": "",
+      "to_form": "negative 没 (no 了)",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "answer_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "我买了一杯咖啡。",
      "你吃饭了吗？",
@@ -19058,7 +20254,26 @@
    },
    {
     "band": "HSK1",
+    "category": "structure",
     "description": "去/来 + place, and 去/来 + place + verb for going somewhere to do something.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "你来我家吧。",
      "我去商店买水果。",
@@ -19074,7 +20289,26 @@
    },
    {
     "band": "HSK2",
+    "category": "verb_form",
     "description": "(正)在 + verb, often with 呢 at the end, for an action in progress.",
+    "drills": [
+     {
+      "from_form": "plain verb",
+      "kinds": [],
+      "note": "",
+      "to_form": "(正)在…呢",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "我在吃饭呢。",
      "他正在开会。",
@@ -19090,7 +20324,27 @@
    },
    {
     "band": "HSK2",
+    "category": "verb_form",
     "description": "Verb + 过 for \"have ever done\"; negative 没 + verb + 过.",
+    "drills": [
+     {
+      "from_form": "verb",
+      "kinds": [],
+      "note": "",
+      "to_form": "verb + 过",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "answer_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "我去过上海。",
      "你吃过北京烤鸭吗？",
@@ -19106,7 +20360,24 @@
    },
    {
     "band": "HSK2",
+    "category": "particle",
     "description": "了 at the end of a sentence for a new situation (\"now\", \"anymore\", \"already\").",
+    "drills": [
+     {
+      "from_form": "plain statement",
+      "kinds": [],
+      "note": "",
+      "to_form": "change with sentence-final 了",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "下雨了。",
      "我饿了。",
@@ -19123,7 +20394,24 @@
    },
    {
     "band": "HSK2",
+    "category": "verb_form",
     "description": "(就)要 / 快(要) + verb + 了 for something about to happen.",
+    "drills": [
+     {
+      "from_form": "plain statement",
+      "kinds": [],
+      "note": "",
+      "to_form": "要/快…了",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "火车要开了。",
      "快到了。",
@@ -19139,7 +20427,33 @@
    },
    {
     "band": "HSK2",
+    "category": "comparison",
     "description": "A 比 B + adjective (no 很), with 一点儿 / 多了 / 得多 for degree; A 没有 B (那么) + adjective for \"not as\".\n",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "A 比 B adjective",
+      "kinds": [],
+      "note": "",
+      "to_form": "A 没有 B adjective",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "choice"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "今天比昨天冷。",
      "他比我高一点儿。",
@@ -19155,7 +20469,33 @@
    },
    {
     "band": "HSK2",
+    "category": "structure",
     "description": "Verb + 得 + adjective comments on how something is done; with an object, repeat the verb or put the object first.\n",
+    "drills": [
+     {
+      "from_form": "adjective statement",
+      "kinds": [],
+      "note": "",
+      "to_form": "verb + 得 + adjective",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "他跑得很快。",
      "你说中文说得很好。",
@@ -19171,7 +20511,33 @@
    },
    {
     "band": "HSK2",
+    "category": "structure",
     "description": "Duration comes after the verb (学了两年); with 了…了 the action is still going on. 多长时间 / 多久 ask how long.\n",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "verb 了 duration",
+      "kinds": [],
+      "note": "",
+      "to_form": "verb 了 duration 了",
+      "type": "transformation"
+     }
+    ],
     "examples": [
      "我等了二十分钟。",
      "他在北京住了三年了。",
@@ -19187,7 +20553,34 @@
    },
    {
     "band": "HSK2",
+    "category": "verb_form",
     "description": "Verb + result (完, 好, 到, 见, 懂, 错, 对); negative with 没.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "affirmative",
+      "kinds": [],
+      "note": "",
+      "to_form": "negative 没",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "answer_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "我吃完了。",
      "你听懂了吗？",
@@ -19204,7 +20597,24 @@
    },
    {
     "band": "HSK2",
+    "category": "verb_form",
     "description": "Verb + 来 (toward the speaker) or 去 (away from the speaker), as in 进来, 出去, 回来, 上去.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "请进来。",
      "他出去了。",
@@ -19220,7 +20630,27 @@
    },
    {
     "band": "HSK2",
+    "category": "structure",
     "description": "从 A 到 B for \"from A to B\" in place and time; A 离 B 远/近 for distance.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information",
+       "choice"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "从我家到公司要半个小时。",
      "我从九点到五点上班。",
@@ -19236,7 +20666,26 @@
    },
    {
     "band": "HSK2",
+    "category": "structure",
     "description": "因为 gives the reason and 所以 the result; either half can stand alone.",
+    "drills": [
+     {
+      "from_form": "two sentences",
+      "kinds": [],
+      "note": "",
+      "to_form": "因为…所以…",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "因为下雨，所以我们不去了。",
      "我今天很累，因为昨天睡得很晚。"
@@ -19251,7 +20700,24 @@
    },
    {
     "band": "HSK2",
+    "category": "structure",
     "description": "虽然 \"although\" with 但是/可是 in the second half (both are used).",
+    "drills": [
+     {
+      "from_form": "two sentences",
+      "kinds": [],
+      "note": "",
+      "to_form": "虽然…但是…",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "虽然很贵，但是很好吃。",
      "他虽然很忙，可是每天都运动。"
@@ -19266,7 +20732,27 @@
    },
    {
     "band": "HSK2",
+    "category": "structure",
     "description": "是 … 的 around when, where, how or with whom a known past event happened.",
+    "drills": [
+     {
+      "from_form": "了 sentence",
+      "kinds": [],
+      "note": "",
+      "to_form": "是…的",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information",
+       "choice"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "你是什么时候来的？",
      "我是坐飞机来的。",
@@ -19282,7 +20768,24 @@
    },
    {
     "band": "HSK2",
+    "category": "verb_form",
     "description": "Verb + 一下, or the verb said twice (看看, 试一试), for \"have a quick go\".",
+    "drills": [
+     {
+      "from_form": "plain verb",
+      "kinds": [],
+      "note": "",
+      "to_form": "verb + 一下 / repeated verb",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "我看一下。",
      "你试试这件衣服。",
@@ -19298,7 +20801,24 @@
    },
    {
     "band": "HSK2",
+    "category": "structure",
     "description": "给 + person before the verb (\"for, to\"); 对 (\"to, toward\"); 跟 … 一起 (\"with\").",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "我给你打电话。",
      "他对我很好。",
@@ -19314,7 +20834,33 @@
    },
    {
     "band": "HSK2",
+    "category": "verb_form",
     "description": "应该 \"should\"; 得 (děi) \"have to\", spoken; 要 \"need to\"; negative 不用 \"don't need to\".",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "得 / 要",
+      "kinds": [],
+      "note": "",
+      "to_form": "不用",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "answer_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "你应该多休息。",
      "我得走了。",
@@ -19330,7 +20876,26 @@
    },
    {
     "band": "HSK2",
+    "category": "question",
     "description": "怎么 + verb asks how to do something (also \"how come\"); 怎么样 asks for an opinion or makes a suggestion; 为什么 asks why.\n",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "去火车站怎么走？",
      "这家饭馆怎么样？",
@@ -19346,7 +20911,33 @@
    },
    {
     "band": "HSK2",
+    "category": "structure",
     "description": "A verb phrase or clause + 的 before a noun (\"the book I bought\"); the noun can be left out when it's clear.\n",
+    "drills": [
+     {
+      "from_form": "two sentences",
+      "kinds": [],
+      "note": "",
+      "to_form": "clause + 的 + noun",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "choice"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "我昨天买的书",
      "穿红衣服的那个人是谁？",
@@ -19363,7 +20954,24 @@
    },
    {
     "band": "HSK2",
+    "category": "structure",
     "description": "Adjective + 一点儿 for \"a bit more\" (and in comparisons); 有点儿 + adjective for \"a bit too\", usually a complaint.\n",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "便宜一点儿吧。",
      "今天有点儿冷。",
@@ -19379,7 +20987,26 @@
    },
    {
     "band": "HSK2",
+    "category": "structure",
     "description": "先 \"first\", then 然后 or 再 for the next step.",
+    "drills": [
+     {
+      "from_form": "two sentences",
+      "kinds": [],
+      "note": "",
+      "to_form": "先…然后/再…",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "我们先吃饭，然后去看电影。",
      "你先休息一下，再做吧。"
@@ -19394,7 +21021,24 @@
    },
    {
     "band": "HSK2",
+    "category": "structure",
     "description": "就 for \"as early / soon as\" (often with 了); 才 for \"only then, not until\" (no 了).",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "就 (early)",
+      "kinds": [],
+      "note": "",
+      "to_form": "才 (late)",
+      "type": "transformation"
+     }
+    ],
     "examples": [
      "他七点就到了。",
      "她十点才起床。",
@@ -19410,7 +21054,24 @@
    },
    {
     "band": "HSK2",
+    "category": "structure",
     "description": "Two actions at the same time by the same person.",
+    "drills": [
+     {
+      "from_form": "two sentences",
+      "kinds": [],
+      "note": "",
+      "to_form": "一边…一边…",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "他一边吃饭一边看手机。",
      "我们一边走一边聊。"
@@ -19425,7 +21086,27 @@
    },
    {
     "band": "HSK3",
+    "category": "verb_form",
     "description": "Verb + 得/不 + result or direction for whether something is possible (听得懂, 买不到).",
+    "drills": [
+     {
+      "from_form": "result complement",
+      "kinds": [],
+      "note": "",
+      "to_form": "potential 得/不",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "answer_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "你听得懂吗？——听不懂。",
      "这么多菜，我吃不完。",
@@ -19441,7 +21122,24 @@
    },
    {
     "band": "HSK3",
+    "category": "verb_form",
     "description": "Verb + 上/下/进/出/回/过/起 + 来/去 (拿出来, 走进去, 站起来); a place object goes before 来/去.\n",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "他从包里拿出来一本书。",
      "请大家站起来。",
@@ -19457,7 +21155,31 @@
    },
    {
     "band": "HSK3",
+    "category": "structure",
     "description": "Subject 把 object verb + something (a result, direction, 了, a place), saying what is done to a definite thing.\n",
+    "drills": [
+     {
+      "from_form": "SVO with complement",
+      "kinds": [],
+      "note": "",
+      "to_form": "把 sentence",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "请把门关上。",
      "我把作业做完了。",
@@ -19473,7 +21195,24 @@
    },
    {
     "band": "HSK3",
+    "category": "structure",
     "description": "Thing 被 (doer) verb + result, often for something unwelcome.",
+    "drills": [
+     {
+      "from_form": "active",
+      "kinds": [],
+      "note": "",
+      "to_form": "被 passive",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "我的自行车被偷了。",
      "蛋糕被弟弟吃完了。"
@@ -19488,7 +21227,24 @@
    },
    {
     "band": "HSK3",
+    "category": "verb_form",
     "description": "Verb + 着 for a lasting state (门开着) and for the manner of another action (站着说).",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "在 progressive",
+      "kinds": [],
+      "note": "",
+      "to_form": "着 state",
+      "type": "transformation"
+     }
+    ],
     "examples": [
      "门开着呢。",
      "他穿着一件红衣服。",
@@ -19504,7 +21260,24 @@
    },
    {
     "band": "HSK3",
+    "category": "comparison",
     "description": "越来越 + adjective for \"more and more\"; 越 A 越 B for \"the more A, the more B\".",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "adjective 了",
+      "kinds": [],
+      "note": "",
+      "to_form": "越来越 adjective 了",
+      "type": "transformation"
+     }
+    ],
     "examples": [
      "天气越来越热了。",
      "他的中文越来越好。",
@@ -19520,7 +21293,26 @@
    },
    {
     "band": "HSK3",
+    "category": "structure",
     "description": "如果 (or 要是) for \"if\", 就 in the result clause.",
+    "drills": [
+     {
+      "from_form": "two sentences",
+      "kinds": [],
+      "note": "",
+      "to_form": "如果…就…",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "如果明天下雨，我们就不去了。",
      "要是你累了，就休息一下。"
@@ -19535,7 +21327,24 @@
    },
    {
     "band": "HSK3",
+    "category": "structure",
     "description": "One thing happens right after another, or whenever another does.",
+    "drills": [
+     {
+      "from_form": "two sentences",
+      "kinds": [],
+      "note": "",
+      "to_form": "一…就…",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "我一到家就给你打电话。",
      "他一喝咖啡就睡不着。"
@@ -19550,7 +21359,24 @@
    },
    {
     "band": "HSK3",
+    "category": "structure",
     "description": "With 都 for \"except\"; with 还/也 for \"besides\".",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "除了他以外，我们都去了。",
      "除了中文，我还学日语。"
@@ -19565,7 +21391,24 @@
    },
    {
     "band": "HSK3",
+    "category": "structure",
     "description": "For \"not only … but also\"; with one subject, 不但 goes after it.",
+    "drills": [
+     {
+      "from_form": "two sentences",
+      "kinds": [],
+      "note": "",
+      "to_form": "不但…而且…",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "这家饭馆不但便宜，而且好吃。",
      "他不但会说中文，而且说得很好。"
@@ -19580,7 +21423,34 @@
    },
    {
     "band": "HSK3",
+    "category": "comparison",
     "description": "A 跟/和 B 一样 (+ adjective) for \"the same as, as … as\"; 不一样 for \"different\".",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "answer_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "一样",
+      "kinds": [],
+      "note": "",
+      "to_form": "不一样",
+      "type": "transformation"
+     }
+    ],
     "examples": [
      "我的手机跟你的一样。",
      "他跟他哥哥一样高。",
@@ -19596,7 +21466,24 @@
    },
    {
     "band": "HSK3",
+    "category": "structure",
     "description": "Adjective + 地 before a verb describes how something is done (慢慢地走).",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "verb + 得 + adjective",
+      "kinds": [],
+      "note": "",
+      "to_form": "adjective + 地 + verb",
+      "type": "transformation"
+     }
+    ],
     "examples": [
      "他高兴地说：“太好了！”",
      "请慢慢地说。",
@@ -19612,7 +21499,27 @@
    },
    {
     "band": "HSK3",
+    "category": "structure",
     "description": "已经…了 for \"already\"; 还 for \"still\", 还没(有)…(呢) for \"not yet\".",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "answer_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "已经…了",
+      "kinds": [],
+      "note": "",
+      "to_form": "还没…呢",
+      "type": "transformation"
+     }
+    ],
     "examples": [
      "我已经吃饭了。",
      "他还在睡觉。",
@@ -19628,7 +21535,24 @@
    },
    {
     "band": "HSK3",
+    "category": "structure",
     "description": "连 X 都/也 for \"even X\".",
+    "drills": [
+     {
+      "from_form": "plain statement",
+      "kinds": [],
+      "note": "",
+      "to_form": "连…都/也",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "他连一个字都没写。",
      "这个问题连孩子也知道。"
@@ -19643,7 +21567,27 @@
    },
    {
     "band": "HSK3",
+    "category": "structure",
     "description": "对 … 感兴趣 / 满意 / 熟悉; 对 … 来说 for \"for someone, as far as … is concerned\".",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "我对中国历史很感兴趣。",
      "对我来说，这个太难了。"
@@ -19658,7 +21602,24 @@
    },
    {
     "band": "HSK3",
+    "category": "question",
     "description": "不是…吗 for \"isn't it …?\", pointing out something both people should know.",
+    "drills": [
+     {
+      "from_form": "statement",
+      "kinds": [],
+      "note": "",
+      "to_form": "不是…吗",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "你不是说今天不来吗？",
      "这不是你的书吗？"
@@ -19673,7 +21634,24 @@
    },
    {
     "band": "HSK4",
+    "category": "structure",
     "description": "只要 \"as long as\" with 就; 只有 \"only if\" with 才.",
+    "drills": [
+     {
+      "from_form": "如果…就…",
+      "kinds": [],
+      "note": "",
+      "to_form": "只要…就… / 只有…才…",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "只要你努力，就能学好。",
      "只有多练习，才能说得流利。"
@@ -19688,7 +21666,24 @@
    },
    {
     "band": "HSK4",
+    "category": "structure",
     "description": "不管 / 无论 + question word or alternatives, with 都 or 也, for \"no matter\".",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "plain statement",
+      "kinds": [],
+      "note": "",
+      "to_form": "不管…都…",
+      "type": "transformation"
+     }
+    ],
     "examples": [
      "不管多忙，他都去跑步。",
      "无论你去不去，我都去。"
@@ -19703,7 +21698,24 @@
    },
    {
     "band": "HSK4",
+    "category": "structure",
     "description": "For \"even if\", a hypothetical; 也 in the result clause.",
+    "drills": [
+     {
+      "from_form": "如果…就…",
+      "kinds": [],
+      "note": "",
+      "to_form": "即使…也…",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "即使下雨，比赛也不会取消。",
      "即使很累，她也要做完。"
@@ -19718,7 +21730,24 @@
    },
    {
     "band": "HSK4",
+    "category": "structure",
     "description": "不是 A 而是 B \"not A but B\"; 不是 A 就是 B \"either A or B\".",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "他不是不想来，而是太忙了。",
      "周末我不是在家看书，就是去爬山。"
@@ -19733,7 +21762,24 @@
    },
    {
     "band": "HSK4",
+    "category": "structure",
     "description": "Two qualities at once with 又 A 又 B; 既 A 又 B is a little more formal.",
+    "drills": [
+     {
+      "from_form": "两个形容词句",
+      "kinds": [],
+      "note": "",
+      "to_form": "又…又…",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "这个房间又大又干净。",
      "他既会唱歌又会跳舞。"
@@ -19748,7 +21794,24 @@
    },
    {
     "band": "HSK4",
+    "category": "structure",
     "description": "于是 \"so then\", 后来 \"later on\", 结果 \"in the end, as a result\" for telling a story.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "天黑了，于是我们回家了。",
      "后来他去了上海。",
@@ -19764,7 +21827,24 @@
    },
    {
     "band": "HSK4",
+    "category": "question",
     "description": "难道 … 吗 for disbelief (\"you don't mean …?\").",
+    "drills": [
+     {
+      "from_form": "吗 question",
+      "kinds": [],
+      "note": "",
+      "to_form": "难道…吗",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "难道你不知道吗？",
      "难道他已经走了吗？"
@@ -19779,7 +21859,24 @@
    },
    {
     "band": "HSK4",
+    "category": "structure",
     "description": "让/叫 + person + verb for making or letting someone do something; 使, more formal, for causing a state.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "妈妈让我早点儿回家。",
      "老板叫他去开会。",
@@ -19795,7 +21892,24 @@
    },
    {
     "band": "HSK4",
+    "category": "structure",
     "description": "Thing 让/叫 doer verb + result, the everyday spoken 被, where the doer must be named.",
+    "drills": [
+     {
+      "from_form": "被 passive",
+      "kinds": [],
+      "note": "",
+      "to_form": "让/叫 passive",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "我的蛋糕让弟弟吃了。",
      "衣服叫雨淋湿了。"
@@ -19811,7 +21925,24 @@
    },
    {
     "band": "HSK4",
+    "category": "verb_form",
     "description": "Verb + 起来 for \"start to\" and for impressions (看起来, 听起来); verb + 下去 for \"keep on\".\n",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "她笑了起来。",
      "这个菜看起来很好吃。",
@@ -19827,7 +21958,24 @@
    },
    {
     "band": "HSK4",
+    "category": "structure",
     "description": "Prepositions for \"regarding\", \"about\", \"based on\" and \"according to\".",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "关于这个问题，我们明天再谈。",
      "根据天气预报，明天有雨。",
@@ -19843,7 +21991,26 @@
    },
    {
     "band": "HSK4",
+    "category": "negation",
     "description": "并 before 不/没 for \"actually not\", correcting an assumption.",
+    "drills": [
+     {
+      "from_form": "不/没 negative",
+      "kinds": [],
+      "note": "",
+      "to_form": "并不/并没有",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "answer_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "这个问题并不难。",
      "我并没有说过这句话。"
@@ -19858,7 +22025,24 @@
    },
    {
     "band": "HSK4",
+    "category": "structure",
     "description": "竟然 / 居然 for \"unexpectedly, actually (to my surprise)\".",
+    "drills": [
+     {
+      "from_form": "plain statement",
+      "kinds": [],
+      "note": "",
+      "to_form": "竟然/居然 statement",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "他竟然忘了我的生日。",
      "这么贵的东西，她居然买了。"
@@ -19873,7 +22057,24 @@
    },
    {
     "band": "HSK4",
+    "category": "structure",
     "description": "以为 for a belief that turned out wrong; 认为 for an opinion.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "我以为你今天不来。",
      "我认为这个办法很好。"
@@ -19888,7 +22089,27 @@
    },
    {
     "band": "HSK4",
+    "category": "question",
     "description": "到底 in a question for \"after all, exactly\", pressing for an answer.",
+    "drills": [
+     {
+      "from_form": "plain question",
+      "kinds": [],
+      "note": "",
+      "to_form": "到底 question",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "choice",
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "你到底去不去？",
      "这到底是怎么回事？"
@@ -19903,7 +22124,24 @@
    },
    {
     "band": "HSK4",
+    "category": "structure",
     "description": "本来 \"originally, it was supposed to\"; 原来 \"so that's why, it turns out\".",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "我本来想去，后来没时间。",
      "原来你是他哥哥！"

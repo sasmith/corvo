@@ -15,12 +15,14 @@ from .schema import (
     NO_CONTEXT,
     Chapter,
     LessonScript,
+    ResponseDrill,
     Segment,
     SegmentKind,
     SpeechContext,
     Sting,
     SubstitutionDrill,
     Timeline,
+    TransformationDrill,
     TranslationDrill,
     VoiceRole,
 )
@@ -561,16 +563,26 @@ def build_timeline(
     b.clock += cfg.section_gap_s
 
     # 5. Substitution drills: noun drills (genders, measure words), then swap-a-word
-    # (simple and progressive)
+    # (simple, progressive, replacement), then person-number
     subs = [d.in_lesson_order(script.id) for d in script.drills if isinstance(d, SubstitutionDrill)]
     noun = lng.noun_drill
+    swaps = [d for d in subs if d.mode not in (noun.mode, "person_number")]
+    swap_signpost = (
+        "Now swap in a new word. Each word changes the sentence you just said. "
+        "Say the new sentence before you hear it."
+    )
+    if any(d.mode == "replacement" for d in swaps):
+        swap_signpost = (
+            "Now swap in a new word. Each word changes the sentence you just said, and "
+            "whatever goes with it changes too. Say the new sentence before you hear it."
+        )
     sections = [
         (noun.chapter, noun.signpost, [d for d in subs if d.mode == noun.mode]),
+        ("Swap a word", swap_signpost, swaps),
         (
-            "Swap a word",
-            "Now swap in a new word. Each word changes the sentence you just said. "
-            "Say the new sentence before you hear it.",
-            [d for d in subs if d.mode != noun.mode],
+            "Change the person",
+            "Now change who it's about. Say the sentence for each person before you hear it.",
+            [d for d in subs if d.mode == "person_number"],
         ),
     ]
     d_i = 0
@@ -594,13 +606,58 @@ def build_timeline(
             b.clock += cfg.line_gap_s
         b.clock += cfg.section_gap_s
 
-    # 6. Translation drills: groups of prompts sharing one structure
+    # 5b. Transformation drills (FSI): hear a sentence, say it in the other form
+    transforms = [d for d in script.drills if isinstance(d, TransformationDrill)]
+    if transforms:
+        b.section("Change it", "Now change each sentence. Say the new one before you hear it.")
+        for drill in transforms:
+            voice = voices[d_i % len(voices)]
+            d_i += 1
+            b.narrate(drill.instruction_en, pause_after=cfg.step_gap_s)
+            for item in drill.items:
+                b.prompt_then_answer("drill_cue", voice, lang, item.given, voice, item.answer)
+                b.maybe_recall(limit=1)
+            b.clock += cfg.line_gap_s
+        b.clock += cfg.section_gap_s
+
+    # 5c. Response drills (FSI): a question, a pause to answer, then the model answer
+    responses = [d for d in script.drills if isinstance(d, ResponseDrill)]
+    if responses:
+        b.section(
+            "Answer the question",
+            "Now answer each question with a whole sentence, before you hear the answer.",
+        )
+        for drill in responses:
+            asker = voices[d_i % len(voices)]
+            answerer = voices[(d_i + 1) % len(voices)]
+            d_i += 1
+            if drill.kind == "answer_no":
+                b.narrate("This time, answer no.", pause_after=cfg.step_gap_s)
+            for item in drill.items:
+                if item.cue:
+                    b.say("drill_cue", asker, lang, item.question, pause_after=cfg.line_gap_s)
+                    b.prompt_then_answer("drill_cue", asker, lang, item.cue, answerer, item.answer)
+                else:
+                    b.prompt_then_answer(
+                        "drill_cue", asker, lang, item.question, answerer, item.answer
+                    )
+                b.maybe_recall(limit=1)
+            b.clock += cfg.line_gap_s
+        b.clock += cfg.section_gap_s
+
+    # 6. Translation drills: variations on a model sentence (FSI), groups of prompts
+    # sharing one structure, then review groups on earlier points
     trans = [d for d in script.drills if isinstance(d, TranslationDrill)]
+    order = {"variation": 0, "pattern": 1, "review": 2}
+    trans.sort(key=lambda d: order[d.kind])
     if trans:
         lang_name = lng.name
         b.section(f"Say it in {lang_name}", f"Now say these in {lang_name}.")
         n = 0
         for drill in trans:
+            if drill.kind == "variation" and drill.model:
+                b.guide("Practice this sentence.")
+                b.repeat_after_me(voices[n % len(voices)], drill.model)
             for item in drill.items:
                 voice = voices[n % len(voices)]
                 n += 1

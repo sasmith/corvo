@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .yamlio import load_yaml
 
@@ -21,6 +21,44 @@ def band_rank(band: str) -> tuple[int, str]:
     if len(band) == 2 and band[0] == "N" and band[1] in "12345":
         return (0, str(5 - int(band[1])))
     return (1, band)
+
+
+DrillHintType = Literal[
+    "replacement", "substitution", "person_number", "progressive", "variation",
+    "response", "transformation", "politeness_level", "noun",
+]  # fmt: skip
+Category = Literal[
+    "phrases", "verb_form", "agreement", "noun_class", "question", "particle",
+    "politeness", "structure", "negation", "comparison",
+]  # fmt: skip
+
+
+class DrillHint(BaseModel):
+    """A drill type that fits a grammar point (drills.py turns these into a plan).
+
+    In YAML a bare name (`response`) or a mapping: `{transformation: {from: present,
+    to: preterite}}`, `{type: response, kinds: [choice, answer_no]}`, `{replacement:
+    {note: "este/ese/aquel with nouns of both genders"}}`. `politeness_level` is a
+    transformation from polite to plain (Japanese) unless `from`/`to` say otherwise.
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    type: DrillHintType
+    from_form: str = Field("", alias="from")
+    to_form: str = Field("", alias="to")
+    kinds: list[str] = Field(default_factory=list)
+    note: str = ""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _short_forms(cls, data: object) -> object:
+        if isinstance(data, str):
+            return {"type": data}
+        if isinstance(data, dict) and "type" not in data and len(data) == 1:
+            ((name, body),) = data.items()
+            return {"type": name, **(body if isinstance(body, dict) else {})}
+        return data
 
 
 class GrammarPoint(BaseModel):
@@ -37,6 +75,12 @@ class GrammarPoint(BaseModel):
     requires: list[str] = Field(default_factory=list)
     band: str = Field(
         "", description="The language's own level scale, if it has one, e.g. HSK2 for Chinese."
+    )
+    category: Category | None = Field(
+        None, description="What kind of point it is; picks default drills without `drills`."
+    )
+    drills: list[DrillHint] = Field(
+        default_factory=list, description="Drill types that fit the point, best first."
     )
 
 

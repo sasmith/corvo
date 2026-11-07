@@ -23,7 +23,8 @@ def config(tmp_path):
     path = tmp_path / "corvo.toml"
     path.write_text(
         f'out_dir = "{tmp_path / "out"}"\n'
-        f'[state]\npath = "{tmp_path / "state.db"}"\n'
+        # The fake model's lesson is a legacy one (fixed noun + progressive drills).
+        f'[state]\npath = "{tmp_path / "state.db"}"\nfsi_drills = false\n'
         f'[feed]\nsite_dir = "{tmp_path / "site"}"\n',
         encoding="utf-8",
     )

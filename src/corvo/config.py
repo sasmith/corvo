@@ -284,10 +284,52 @@ class StateConfig(BaseModel):
     new_grammar_points: int = Field(1, description="New syllabus points per planned lesson.")
     queue_words_per_lesson: int = Field(3, description="Queued words required per lesson.")
     gender_cues_per_lesson: int = Field(
-        2, description="Surprising-gender nouns (el mapa, la mano) given to each gender drill."
+        2,
+        description="New noun-category review items (el mapa, 一张桌子, 鉛筆を一本) a lesson may "
+        "bring in once every due one is drilled (noun_new_per_lesson overrides it). Legacy "
+        "plans (fsi_drills = false): surprising-gender nouns given to each gender drill.",
     )
     gender_cue_gap: int = Field(
-        6, description="Lessons before a gender cue that was drilled can be picked again."
+        6,
+        description="Legacy plans only: lessons before a gender cue that was drilled can be "
+        "picked again. FSI plans space items by noun_review_intervals instead.",
+    )
+    # FSI-style drills (drills.py)
+    fsi_drills: bool = Field(
+        True,
+        description="Choose drills from the lesson's grammar point (FSI); false: the fixed "
+        "noun drill plus progressive and translation drills in every lesson.",
+    )
+    drills_per_lesson: tuple[int, int] = Field(
+        (2, 4), description="Drills (besides translation) per lesson, from the point's hints."
+    )
+    drill_shift_after: str | None = Field(
+        None,
+        description="Level or band after which the drill mix shifts to response and "
+        "translation/review drills (default: the language pack's, e.g. A2 or N4).",
+    )
+    review_drills_from_lesson: int = Field(
+        6, description="From this lesson on, translation groups include review of earlier points."
+    )
+    noun_review_max: int = Field(
+        4, description="Noun-category review items (genders, measure words, counters) per lesson."
+    )
+    noun_new_per_lesson: int | None = Field(
+        None,
+        description="New noun items per lesson when caught up (default gender_cues_per_lesson).",
+    )
+    noun_review_intervals: list[int] = Field(
+        [2, 4, 8, 16],
+        description="Lessons until a noun item is due again, by how often it's been drilled; "
+        "past the last it's retired unless flashcards show it's being forgotten.",
+    )
+    noun_standalone_min: int = Field(
+        4,
+        description="With this many due, noun items get a drill of their own instead of being "
+        "folded into a replacement drill.",
+    )
+    noun_active_max: int = Field(
+        6, description="New noun items come in only while fewer than this are in rotation."
     )
 
 

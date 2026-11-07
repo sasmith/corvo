@@ -40,6 +40,39 @@
     "issue": "counter_cue_not_bare",
     "message": "counter drill cue {cue} must be a bare noun, without a number or counter"
   },
+  "drills": {
+    "shift_after": "N4",
+    "yes_no_words": ["はい", "いいえ", "ええ", "うん", "いや", "そうです", "そうですね", "そうじゃありません", "そうではありません", "違います", "ちがいます", "そう"],
+    "negation_words": ["ません", "ない", "なかった", "じゃありません", "ではありません", "いいえ"],
+    "noun_point": "ja.a1.counters_tsu_nin",
+    "noun_pool": [
+      {"noun": "りんご", "form": "りんごを三つ", "gloss": "three apples", "reading": "ringo o mittsu", "marker": "つ", "point": "ja.a1.counters_tsu_nin"},
+      {"noun": "卵", "form": "卵を二つ", "gloss": "two eggs", "reading": "tamago o futatsu", "marker": "つ", "point": "ja.a1.counters_tsu_nin"},
+      {"noun": "学生", "form": "学生が一人", "gloss": "one student", "reading": "gakusei ga hitori", "marker": "人", "point": "ja.a1.counters_tsu_nin"},
+      {"noun": "子ども", "form": "子どもが二人", "gloss": "two children", "reading": "kodomo ga futari", "marker": "人", "point": "ja.a1.counters_tsu_nin"},
+      {"noun": "友達", "form": "友達が四人", "gloss": "four friends", "reading": "tomodachi ga yonin", "marker": "人", "point": "ja.a1.counters_tsu_nin"},
+      {"noun": "鉛筆", "form": "鉛筆を一本", "gloss": "one pencil", "reading": "enpitsu o ippon", "marker": "本", "point": "ja.a1.counters_objects"},
+      {"noun": "ペン", "form": "ペンを三本", "gloss": "three pens", "reading": "pen o sanbon", "marker": "本", "point": "ja.a1.counters_objects"},
+      {"noun": "傘", "form": "傘を六本", "gloss": "six umbrellas", "reading": "kasa o roppon", "marker": "本", "point": "ja.a1.counters_objects"},
+      {"noun": "ビール", "form": "ビールを二本", "gloss": "two bottles of beer", "reading": "bīru o nihon", "marker": "本", "point": "ja.a1.counters_objects"},
+      {"noun": "切手", "form": "切手を五枚", "gloss": "five stamps", "reading": "kitte o gomai", "marker": "枚", "point": "ja.a1.counters_objects"},
+      {"noun": "紙", "form": "紙を八枚", "gloss": "eight sheets of paper", "reading": "kami o hachimai", "marker": "枚", "point": "ja.a1.counters_objects"},
+      {"noun": "シャツ", "form": "シャツを三枚", "gloss": "three shirts", "reading": "shatsu o sanmai", "marker": "枚", "point": "ja.a1.counters_objects"},
+      {"noun": "犬", "form": "犬が一匹", "gloss": "one dog", "reading": "inu ga ippiki", "marker": "匹", "point": "ja.a1.counters_objects"},
+      {"noun": "猫", "form": "猫が三匹", "gloss": "three cats", "reading": "neko ga sanbiki", "marker": "匹", "point": "ja.a1.counters_objects"},
+      {"noun": "魚", "form": "魚が六匹", "gloss": "six fish", "reading": "sakana ga roppiki", "marker": "匹", "point": "ja.a1.counters_objects"},
+      {"noun": "本", "form": "本を一冊", "gloss": "one book", "reading": "hon o issatsu", "marker": "冊", "point": "ja.a1.counters_more"},
+      {"noun": "雑誌", "form": "雑誌を三冊", "gloss": "three magazines", "reading": "zasshi o sansatsu", "marker": "冊", "point": "ja.a1.counters_more"},
+      {"noun": "車", "form": "車が二台", "gloss": "two cars", "reading": "kuruma ga nidai", "marker": "台", "point": "ja.a1.counters_more"},
+      {"noun": "パソコン", "form": "パソコンを一台", "gloss": "one computer", "reading": "pasokon o ichidai", "marker": "台", "point": "ja.a1.counters_more"},
+      {"noun": "消しゴム", "form": "消しゴムを一個", "gloss": "one eraser", "reading": "keshigomu o ikko", "marker": "個", "point": "ja.a1.counters_more"},
+      {"noun": "箱", "form": "箱を六個", "gloss": "six boxes", "reading": "hako o rokko", "marker": "個", "point": "ja.a1.counters_more"},
+      {"noun": "ケーキ", "form": "ケーキを三個", "gloss": "three pieces of cake", "reading": "kēki o sanko", "marker": "個", "point": "ja.a1.counters_more"},
+      {"noun": "コーヒー", "form": "コーヒーを一杯", "gloss": "one cup of coffee", "reading": "kōhī o ippai", "marker": "杯", "point": "ja.a1.counters_more"},
+      {"noun": "水", "form": "水を三杯", "gloss": "three glasses of water", "reading": "mizu o sanbai", "marker": "杯", "point": "ja.a1.counters_more"},
+      {"noun": "お茶", "form": "お茶を六杯", "gloss": "six cups of tea", "reading": "ocha o roppai", "marker": "杯", "point": "ja.a1.counters_more"}
+    ]
+  },
   "short_clips": {
     "english_homographs": [],
     "context": ["次の言葉です。", "はい、では次の言葉です。"],
@@ -93,6 +126,7 @@
     "new_words": "- The new words: only words the learner is meeting for the first time. Give each as `lemma` in its dictionary form as usually written (kanji where an adult native writes kanji: 食べる, 学校; kana for words written in kana: ください, ありがとう, コーヒー), with its `pinyin`: the lemma in Hepburn romaji (taberu, gakkō). Set `form` to the form in the dialog when it differs (lemma 食べる, form 食べました).\n",
     "text_extra": "- The `pinyin` of every dialog line is the line in Hepburn romaji: macrons for long vowels (Tōkyō, gakkō, kōhī; but ei as in sensei), words apart with particles as separate words written as said (wa, e, o: \"Watashi wa Tōkyō ni sunde imasu.\"), verb endings joined to their verb (tabemashita, sunde imasu), っ as a doubled consonant (kitte, matcha), ん before a vowel or y as n' (kin'en), capitals and punctuation as in English. It spells every word of the line in order, nothing added or left out; names as they are said (Tanaka-san).\n- Polite style (です/ます) in every dialog until the plain form is taught; after that, plain style only between friends or family, in a setting that makes it natural, and each speaker keeps one style.\n- Kanji as an adult native writes them for everyday words (私, 学校, 食べる), kana for words usually written in kana (ください, ありがとう, コーヒー). Numbers with counters, times and prices in kanji (三本, 二枚, 三時半, 千円) so they are read correctly.\n",
     "drills": "- Substitution drills. Each has a short model sentence taken from or close to the dialog, and cues in Japanese. Every answer is a full, natural sentence in the model's style (polite or plain). Use a different model sentence for each drill. Two kinds:\n  - mode \"measure_word\" (counter practice): the model counts one noun with a number and its counter (\"ペンを二本ください。\", \"猫が三匹います。\"). Each cue is a BARE noun with no number or counter (\"紙\", never \"紙を二枚\"); the answer puts it into the MODEL sentence with the same number and the right counter (\"紙を二枚ください。\"), sound changes included (一本 ippon, 三本 sanbon, 六本 roppon; 一匹 ippiki, 三匹 sanbiki; 一人 hitori, 二人 futari). Spread the cues over several counters: 本 (long, thin things), 枚 (flat things), 匹 (small animals), 人 (people), 冊 (books), 台 (machines, cars), 杯 (cups and glasses), and the native つ series (一つ, 二つ, 三つ) for things without a special counter; use つ for at most a third of the cues. Before counters are taught, keep to the つ series and 人, with numbers up to five. Cue nouns may be any common, concrete nouns at the learner's level; they don't count toward the new-word budget.\n  - mode \"progressive\": each cue changes ONE element of the PREVIOUS answer (the first cue changes the model), so the sentence drifts step by step. Vary what changes: a verb given in its dictionary form (cue \"飲む\" turns \"コーヒーを買います。\" into \"コーヒーを飲みます。\"), a noun (\"お茶\" -> \"お茶を飲みます。\"), a time word (\"明日\" -> \"明日お茶を飲みます。\"), a place with its particle (\"家\" -> \"明日家でお茶を飲みます。\"), a subject, an adjective. Keep the particles and word order right (the verb last) and every answer natural; the cue verb takes the model's form (polite, past, te-form, ...).\n",
+    "fsi_drills": "- Japanese: politeness-level transformations (polite -> plain and plain -> polite: 食べます -> 食べる, 行きませんでした -> 行かなかった, 学生です -> 学生だ) once plain forms are taught; before that, transformations stay in polite style (affirmative -> negative, present -> past: 行きます -> 行きませんでした). Particle drills are substitution drills whose cues need a different particle (学校 -> 学校に行きます, 図書館 -> 図書館で勉強します). A noun swap in a replacement drill changes the counter and its reading (ペンを三本 sanbon -> 紙 -> 紙を三枚 sanmai). Response drills answer in the question's style with the verb, not just はい or いいえ (\"コーヒーを飲みますか。\" -> \"はい、飲みます。\" / \"いいえ、飲みません。\"), dropping the subject and object as a native would.\n",
     "english_only": "- title, setting, translations, glosses, translation-group patterns and prompt_en are English only: an English narrator voice reads them aloud. No kana or kanji in them; write Japanese names and words in them in romaji without macrons (\"Tanaka\", \"Sato\", \"sushi\"). The grammar_note is in English and may quote short Japanese examples with their romaji.\n",
     "names": "- Speaker `name`s are romaji without macrons, as the dialog addresses them (\"Tanaka\", \"Yuki\"); the dialog itself writes names in kanji or katakana (田中さん, ユキ), with さん as Japanese speakers use it. Leave `foreign_terms` empty.\n- Standard (Tokyo) Japanese and natural, everyday usage. Leave out pronouns where a native would (not 私は in every line; あなた almost never).\n",
     "review_checks": "particles (は vs が, に vs で, を), verb and adjective conjugation (te-form, polite and plain, past and negative), counters and their sound changes (一本 ippon, 三本 sanbon, 一人 hitori), one politeness style per speaker (です/ます or plain, as the syllabus has reached), natural pronoun dropping, kanji and kana as an adult native writes them, translation accuracy, the romaji of every dialog line and new word (Hepburn, macrons on long vowels, particles as wa/e/o, every word there), and level-appropriateness. In \"progressive\" substitution drills each cue changes the PREVIOUS answer (the first changes the model); check every step. In \"measure_word\" (counter) drills check every counter and its reading. "

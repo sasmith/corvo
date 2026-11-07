@@ -243,7 +243,10 @@ def test_placement_through_n5_plans_n4_with_the_vocabulary_note(tmp_path):
     spec = plan_next(state, StateConfig(), lang="ja", topic="Ordering at a café")
     point = load_syllabus("ja").get(spec.grammar_points[0])
     assert point.band == "N4" and spec.level == "A2 (N4)"
-    assert spec.dialect == "ja-JP" and spec.measure_word_drills == 1 and spec.gender_drills == 0
+    assert spec.dialect == "ja-JP" and spec.gender_drills == 0
+    # FSI plan: drills from the point, no fixed counter drill (it comes back as review).
+    assert spec.drill_plan and spec.measure_word_drills == 0
+    assert any(d.type == "response" for d in spec.drill_plan)
     assert "JLPT N5 vocabulary" in spec.vocabulary_note
 
 
@@ -453,6 +456,8 @@ def test_the_japanese_pack_passes_the_gates_with_a_scripted_model(tmp_path, monk
     shared = tmp_path / "shared.toml"
     s = _espeak_shared(tmp_path)
     shared.write_text(
+        # The scripted lesson is the legacy fixture (fixed counter drill), not an FSI plan.
+        f"[state]\nfsi_drills = false\n"
         f'[llm]\nbackend = "api"\nmodel = "claude-opus-5-5"\n[tts]\nprovider = "pool"\n'
         f'narrators = ["espeak:en-us"]\ncache_dir = "{s["tts"]["cache_dir"]}"\n'
         + "".join(

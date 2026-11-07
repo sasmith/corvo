@@ -10,8 +10,17 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from .langs import fold_accents, get_language
-from .schema import LessonScript, LessonSpec, SubstitutionDrill, TranslationDrill
+from .langs import Language, fold_accents, get_language
+from .schema import (
+    CHAINED_MODES,
+    LessonScript,
+    LessonSpec,
+    ResponseDrill,
+    SubstitutionDrill,
+    SubstitutionItem,
+    TransformationDrill,
+    TranslationDrill,
+)
 from .syllabus import load_syllabus
 
 Severity = Literal["error", "warning"]
@@ -27,6 +36,107 @@ class Issue:
 
     def __str__(self) -> str:
         return f"[{self.severity}] {self.code}: {self.message}"
+
+
+def _forces_change(lng: Language, base: str, item: SubstitutionItem) -> bool:
+    """Whether a replacement cue changed more of the sentence than the cue itself
+    (agreement: an article, an adjective ending, a verb form, a counter)."""
+    old, new = lng.tokens(base), lng.tokens(item.answer)
+    added = [t for t in new if t not in old]
+    cue = set(lng.tokens(item.cue))
+    if lng.pack.hooks.tokenizer != "spaces":
+        return len("".join(added)) > len("".join(cue))
+    return len([t for t in added if t not in cue]) >= 1
+
+
+def _check_response(lng: Language, drill: ResponseDrill, err, warn) -> None:
+    """Every answer a full sentence, not a bare yes or no; "answer no" answers negative."""
+    for item in drill.items:
+        if not item.answer.strip():
+            err("empty_answer", f"response {item.question!r} has an empty answer")
+            continue
+        if lng.bare_yes_no(item.answer):
+            err(
+                "response_bare_yes_no",
+                f"{drill.kind} response {item.question!r} -> {item.answer!r}: answer with a "
+                "full sentence, not just yes or no",
+            )
+        if drill.kind == "answer_no" and lng.negation_words and not lng.has_negation(item.answer):
+            err(
+                "response_not_negative",
+                f"answer_no response {item.question!r} -> {item.answer!r} doesn't answer no",
+            )
+        if lng.strip_punct(item.answer).lower() == lng.strip_punct(item.question).lower():
+            err("response_repeats_question", f"answer {item.answer!r} repeats the question")
+        if not item.question.rstrip().rstrip('"”»」）)').endswith(("?", "？", "か", "か。")):
+            warn("response_not_question", f"response prompt {item.question!r} isn't a question")
+
+
+_SUB_TYPES = {"replacement", "substitution", "person_number", "progressive", "noun"}
+
+
+def _check_plan(script: LessonScript, spec: LessonSpec, lng: Language, err, warn) -> None:
+    """The script has every drill the plan asked for, with the right item counts."""
+    subs = [d for d in script.drills if isinstance(d, SubstitutionDrill)]
+    responses = [d for d in script.drills if isinstance(d, ResponseDrill)]
+    transforms = [d for d in script.drills if isinstance(d, TransformationDrill)]
+    trans = [d for d in script.drills if isinstance(d, TranslationDrill)]
+
+    def mode_of(t: str) -> str:
+        return {"substitution": "simple", "noun": lng.noun_drill.mode}.get(t, t)
+
+    for t in _SUB_TYPES:
+        need = sum(d.type == t for d in spec.drill_plan)
+        have = sum(d.mode == mode_of(t) for d in subs)
+        if have < need:
+            err(f"too_few_{t}_drills", f"{have} {mode_of(t)} substitution drills; need {need}")
+    for d in spec.drill_plan:
+        if d.type == "response":
+            for kind in d.kinds or ["information", "yes_no"]:
+                if not any(r.kind == kind for r in responses):
+                    err("missing_response_group", f"no {kind} response drill")
+        elif d.type == "transformation":
+            if not transforms:
+                err("missing_transformation_drill", "no transformation drill")
+            elif (
+                d.from_form
+                and d.to_form
+                and not any(
+                    fold_accents(x.to_form.lower()) == fold_accents(d.to_form.lower())
+                    for x in transforms
+                )
+            ):
+                warn(
+                    "transformation_forms",
+                    f"planned {d.from_form} -> {d.to_form}; got "
+                    + ", ".join(f"{x.from_form} -> {x.to_form}" for x in transforms),
+                )
+        elif d.type == "variation" and not any(t.kind == "variation" for t in trans):
+            err("missing_variation_drill", "no variation drill (translation kind variation)")
+    lo, hi = spec.response_items
+    for r in responses:
+        if not lo <= len(r.items) <= hi:
+            err(
+                "response_item_count", f"{r.kind} response drill has {len(r.items)}; need {lo}-{hi}"
+            )
+    lo, hi = spec.transformation_items
+    for x in transforms:
+        if not lo <= len(x.items) <= hi:
+            err(
+                "transformation_item_count",
+                f"{x.from_form} -> {x.to_form} drill has {len(x.items)}; need {lo}-{hi}",
+            )
+    review = sum(t.kind == "review" for t in trans)
+    need = min(spec.review_groups, len(spec.review_points))
+    if review < need:
+        err("too_few_review_groups", f"{review} review translation groups; need {need}")
+    # Noun review items are cues somewhere (else they're not drilled this lesson).
+    cues = [lng.strip_punct(it.cue) for d in subs for it in d.items]
+    for item in spec.noun_items:
+        noun = lng.strip_punct(item.noun)
+        spaced = lng.pack.hooks.tokenizer == "spaces"
+        if not any((lng.contains(c, noun) if spaced else noun in c) for c in cues):
+            warn("noun_item_unused", f"noun review item {item.noun!r} is not a drill cue")
 
 
 def validate_script(script: LessonScript, spec: LessonSpec | None = None) -> list[Issue]:
@@ -49,6 +159,8 @@ def validate_script(script: LessonScript, spec: LessonSpec | None = None) -> lis
         if isinstance(drill, TranslationDrill):
             english_fields += [("translation.prompt_en", it.prompt_en) for it in drill.items]
             english_fields += [("translation.pattern", drill.pattern)]
+        elif isinstance(drill, TransformationDrill):
+            english_fields += [("transformation.instruction_en", drill.instruction_en)]
     # Pronounced natively, so they may use ñ etc.
     native = [t for t in script.native_terms() if lng.native_term(t)]
     for where, text in english_fields:
@@ -80,16 +192,43 @@ def validate_script(script: LessonScript, spec: LessonSpec | None = None) -> lis
                     )
                 if drill.mode == lng.noun_drill.mode and (bad := lng.noun_cue_error(item.cue)):
                     err(*bad)
-                # Progressive cues are often lemmas (querer -> quiero), so don't require them.
-                if drill.mode != "progressive" and not lng.contains(item.answer, item.cue):
+                # Progressive and replacement cues are often lemmas (querer -> quiero),
+                # and person cues often drop out (ustedes -> Son maestros.).
+                if drill.mode not in (*CHAINED_MODES, "person_number") and not lng.contains(
+                    item.answer, item.cue
+                ):
                     warn(
                         "cue_not_in_answer",
                         f"cue {item.cue!r} not found in answer {item.answer!r}",
                     )
+            if drill.mode == "replacement" and not any(
+                _forces_change(lng, base, item) for item, base in zip(
+                    drill.items, drill.bases(), strict=True
+                )
+            ):  # fmt: skip
+                warn(
+                    "replacement_no_agreement",
+                    f"replacement drill {drill.model!r}: no cue changes more than its own "
+                    "slot; pick cues that force agreement",
+                )
         elif isinstance(drill, TranslationDrill):
             for item in drill.items:
                 if not item.answers[0].strip():
                     err("empty_answer", f"translation {item.prompt_en!r} has an empty answer")
+            if drill.kind == "variation" and not drill.model.strip():
+                err("variation_without_model", "a variation drill needs its model sentence")
+        elif isinstance(drill, ResponseDrill):
+            _check_response(lng, drill, err, warn)
+        elif isinstance(drill, TransformationDrill):
+            for item in drill.items:
+                if fold_accents(lng.strip_punct(item.answer).lower()) == fold_accents(
+                    lng.strip_punct(item.given).lower()
+                ):
+                    err(
+                        "transformation_unchanged",
+                        f"{drill.from_form} -> {drill.to_form}: {item.answer!r} doesn't "
+                        f"change {item.given!r}",
+                    )
 
     for severity, code, message in lng.script_issues(script):
         issues.append(Issue(severity, code, message))  # type: ignore[arg-type]
@@ -123,14 +262,20 @@ def validate_script(script: LessonScript, spec: LessonSpec | None = None) -> lis
             err("missing_required_word", f"required word {req!r} is not used")
     subs = [d for d in script.drills if isinstance(d, SubstitutionDrill)]
     counts = (
-        ("gender", spec.gender_drills),
-        ("measure_word", spec.measure_word_drills),
-        ("progressive", spec.progressive_drills),
+        ()
+        if spec.planned
+        else (
+            ("gender", spec.gender_drills),
+            ("measure_word", spec.measure_word_drills),
+            ("progressive", spec.progressive_drills),
+        )
     )
     for mode, need in counts:
         have = sum(d.mode == mode for d in subs)
         if have < need:
             err(f"too_few_{mode}_drills", f"{have} {mode} substitution drills; need {need}")
+    if spec.planned:
+        _check_plan(script, spec, lng, err, warn)
     lo, hi = spec.substitution_items
     if spec.gender_cues:
         used = {
@@ -149,14 +294,14 @@ def validate_script(script: LessonScript, spec: LessonSpec | None = None) -> lis
                 "substitution_item_count",
                 f"{d.mode} drill {d.model!r} has {len(d.items)} cues; need {lo}-{hi}",
             )
-    trans = [d for d in script.drills if isinstance(d, TranslationDrill)]
+    trans = [d for d in script.drills if isinstance(d, TranslationDrill) and d.kind != "variation"]
     if len(trans) < spec.translation_patterns:
         err(
             "too_few_translation_patterns",
             f"{len(trans)} translation groups; need {spec.translation_patterns}",
         )
     lo, hi = spec.translation_items_per_pattern
-    for d in trans:
+    for d in [d for d in script.drills if isinstance(d, TranslationDrill)]:
         if not lo <= len(d.items) <= hi:
             err(
                 "translation_item_count",

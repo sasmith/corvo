@@ -594,9 +594,9 @@ def test_the_real_lesson_gate_plans_generates_validates_and_renders(langs, monke
     call faked with the fixture lesson) and `validate` run, and espeak renders it."""
     from corvo.generate import GenerationReport, Generator
     from corvo.schema import LessonScript
-    from tests.conftest import FIXTURE
+    from tests.conftest import FIXTURE, every_drill
 
-    fixture = LessonScript.model_validate_json(FIXTURE.read_text())
+    fixture = every_drill(LessonScript.model_validate_json(FIXTURE.read_text()))
     specs = []
 
     def generate(self, spec, *, use_cache=True, review=True):

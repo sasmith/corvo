@@ -44,6 +44,14 @@ EXTRA = {
         "一杯咖啡",
         "Wang Li",
     ],
+    "ja": [
+        "鉛筆を一本ください。",
+        "猫が三匹います。",
+        "「こんにちは」と言いました。",
+        "はい、そうです。",
+        "コーヒー",
+        "Tanaka",
+    ],
 }
 
 
@@ -123,7 +131,7 @@ def _probe(lang: str, texts: list[str]) -> list[dict]:
                 "unknown": lng.unknown_words(set(lng.tokens(text)), known),
             }
         )
-        if lng.has_pinyin:
+        if lng.has_pinyin and lang == "zh":
             from corvo.langs.zh import pinyin_of, ruby
 
             rows[-1]["ruby"] = ruby(text)
@@ -179,6 +187,17 @@ def snapshot(lang: str, tmp_path: Path) -> dict:
     out["planned_spec"] = planned.model_dump(mode="json")
     out["planned_prompt"] = generate.spec_prompt(planned)
     out["gender_cues"] = pick_gender_cues(state, StateConfig(), lang)
+    # Later in a course: lessons recorded (the fixture's drills, renumbered), so noun
+    # review items come due and review groups on earlier points start (FSI plan).
+    later = LearnerState(tmp_path / f"{lang}-later.db")
+    for n in range(1, 7):
+        later.record_lesson(script.model_copy(update={"id": f"{lang}-{n:04d}"}))
+    planned_later = plan_next(later, StateConfig(), lang=lang, topic="At a café")
+    out["planned_later_spec"] = planned_later.model_dump(mode="json")
+    out["planned_later_prompt"] = generate.spec_prompt(planned_later)
+    out["planned_system"] = generate.system_prompt(lang, planned=True)
+    out["planned_review"] = generate.review_system(lang, planned=True)
+    out["planned_tool_schema"] = generate.lesson_tool_schema(lang, planned=True)
 
     timelines = {}
     for name, cfg in {
@@ -230,7 +249,7 @@ def _check(name: str, data: dict) -> None:
     assert text == path.read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("lang", ["es", "zh"])
+@pytest.mark.parametrize("lang", ["es", "zh", "ja"])
 def test_language_is_unchanged(lang, tmp_path):
     _check(lang, snapshot(lang, tmp_path))
 

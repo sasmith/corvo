@@ -41,7 +41,7 @@ STORE_PREFIX = "langs/"  # in storage, like the package's data/langs/
 STORAGE_TTL_S = 60.0
 DEFAULT = "default"
 # Sections merged key by key over default.json's; every other key replaces it whole.
-MERGED_SECTIONS = ("hooks", "speech", "short_clips", "prompts", "reading")
+MERGED_SECTIONS = ("hooks", "speech", "short_clips", "prompts", "reading", "drills")
 
 Status = Literal["enabled", "beta", "disabled"]
 
@@ -126,6 +126,45 @@ class NounCue(_Model):
     message: str = Field(description="{cue} is replaced by the cue, quoted.")
 
 
+class PackNounItem(_Model):
+    """A noun-category review item (schema.NounItem): a noun whose gender, measure word
+    or counter is drilled in spaced review."""
+
+    noun: str = Field(description="The bare noun, as a drill cue.")
+    form: str = Field(description="With its article / measure word / counter.")
+    gloss: str = ""
+    reading: str = ""
+    marker: str = ""
+    point: str = Field("", description="Syllabus point taught before it's drilled.")
+
+
+class DrillSettings(_Model):
+    """FSI-style drill selection (drills.py) for this language."""
+
+    shift_after: str = Field(
+        "",
+        description="Level (A2) or band (HSK2, N4) after which lessons drop most "
+        "replacement and variation drills for response and translation/review ones. "
+        "Empty: never.",
+    )
+    yes_no_words: list[str] = Field(
+        default_factory=list,
+        description="Words a bare yes/no answer is made of (sí, no; はい, いいえ): a "
+        "response-drill answer must say more than these.",
+    )
+    negation_words: list[str] = Field(
+        default_factory=list,
+        description="An 'answer no' response must contain one (no; 不, 没; ません, ない).",
+    )
+    noun_pool: list[PackNounItem] = Field(
+        default_factory=list,
+        description="Noun-category review items (empty: from gender_cue_pool).",
+    )
+    noun_point: str = Field(
+        "", description="Syllabus point that teaches the noun category (gates new items)."
+    )
+
+
 class ShortClips(_Model):
     english_homographs: list[str] = Field(
         default_factory=list,
@@ -168,6 +207,9 @@ class Prompts(_Model):
     new_words: str = ""
     text_extra: str = ""
     drills: str = ""
+    fsi_drills: str = Field(
+        "", description="Language-specific notes on the FSI drill types (planned lessons)."
+    )
     english_only: str = ""
     names: str = ""
     review_checks: str = Field("", description="What the native-speaker review checks.")
@@ -208,6 +250,7 @@ class LanguagePack(_Model):
     gender_cue_pool: list[str] = Field(
         default_factory=list, description="Nouns with a surprising gender, rotated through drills."
     )
+    drills: DrillSettings = Field(default_factory=DrillSettings)
     short_clips: ShortClips = Field(default_factory=ShortClips)
     non_english_marks: str = Field(
         "", description="Characters that must not appear in English fields (latin script)."

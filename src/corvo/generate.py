@@ -61,10 +61,54 @@ _RULES = (
     "known words freely; introduce new words only within the budget.\n"
     "- Give speakers voice_role values from: female_1, male_1, female_2, male_2. Never narrator.\n"
 )
+# Planned (FSI) lessons: the request lists the drills to write, chosen from the grammar
+# point; these replace the language's fixed noun drill + progressive drills.
+_FSI_DRILLS = (
+    "- Drills, as the request lists them (FSI style): write exactly the drills it lists "
+    "and no others (the substitution modes above only when listed). Each drills the "
+    "lesson's grammar point on the lesson's own sentences and vocabulary. Every answer is "
+    "a natural, complete sentence a native speaker would say. Use a different model "
+    "sentence for each substitution drill. The types:\n"
+    '  - substitution mode "replacement": each cue replaces ONE slot of the PREVIOUS '
+    "answer (the first cue changes the model), and the swap forces changes elsewhere "
+    "(agreement of articles, demonstratives, adjectives, verb forms; a measure word or "
+    "counter). Choose cues that force those changes; a cue is a word or short phrase in "
+    "the target language. If the request gives noun review items for it, use each of "
+    "them as a cue (the bare noun), so the learner has to supply what agrees with it.\n"
+    '  - substitution mode "simple" (pattern drill): each cue is put into the MODEL '
+    "sentence, exercising the new structure with different words.\n"
+    '  - substitution mode "person_number": each cue is a subject (a person and number); '
+    "the answer is the MODEL sentence for that subject, with the verb and whatever "
+    "agrees changed. Cover every person and number the point uses.\n"
+    '  - substitution mode "{noun_mode}" (noun drill): as described above for that mode.\n'
+    "  - transformation: `given` sentences in `from_form` and their `answer` in `to_form` "
+    "(present -> past, affirmative -> negative, polite -> plain...), changing nothing "
+    "else; `instruction_en` is one short English sentence the narrator says first "
+    '("Change each sentence to the past.").\n'
+    '  - response: one drill per question group (`kind`): "choice" (either-or '
+    'questions), "information" (question-word questions), "yes_no" (answered yes), '
+    '"answer_no" (answered no). Each item is a `question` and a natural full-sentence '
+    '`answer` that uses the lesson\'s structure: never a bare yes or no ("Sí.", '
+    '"No."), always the sentence ("Sí, vivo en Monterrey.", "No, no vivo en '
+    'Monterrey."). `cue` (optional) is a short target-language hint for an information '
+    "answer (a place, a time).\n"
+    '  - translation kind "variation": English variants of one target-language `model` '
+    "sentence (put it in `model`), each changing a word or two of it; answers are the "
+    "varied target sentences.\n"
+    '  - translation kind "review": a group on an earlier grammar point the request '
+    "names, mixed with today's vocabulary; its `pattern` names the point.\n"
+)
 
 
-def system_prompt(lang: str) -> str:
-    """The generator's instructions: shared structure, language-specific fragments."""
+def _fsi_drills(lang: str) -> str:
+    lng = get_language(lang)
+    return _FSI_DRILLS.replace("{noun_mode}", lng.noun_drill.mode) + lng.prompt_fsi_drills
+
+
+def system_prompt(lang: str, planned: bool = False) -> str:
+    """The generator's instructions: shared structure, language-specific fragments.
+    `planned`: the spec has an FSI drill plan, whose drill types are explained after
+    the language's own drill notes."""
     lng = get_language(lang)
     return (
         _INTRO
@@ -72,6 +116,7 @@ def system_prompt(lang: str) -> str:
         + lng.prompt_new_words
         + _GRAMMAR_NOTE
         + lng.prompt_drills
+        + (_fsi_drills(lang) if planned else "")
         + _TRANSLATION_GROUPS
         + lng.prompt_english_only
         + _RULES
@@ -79,12 +124,24 @@ def system_prompt(lang: str) -> str:
     )
 
 
-def review_system(lang: str) -> str:
+_FSI_REVIEW = (
+    'In "replacement" drills each cue changes the PREVIOUS answer; check every step\'s '
+    "agreement. In response drills check that each answer is a natural full sentence that "
+    "really answers its question (yes for yes_no, no for answer_no). In transformation "
+    "drills check that each answer is its given sentence in the target form with nothing "
+    "else changed. "
+)
+
+
+def review_system(lang: str, planned: bool = False) -> str:
+    checks = get_language(lang).review_checks
+    if planned:
+        checks = checks.rstrip() + " " + _FSI_REVIEW
     return (
         "You are a native-speaker editor and language teacher reviewing a short lesson "
         "for learners. Check the target-language text for: naturalness in the stated "
         "dialect (would a native speaker actually say this?), grammatical correctness, "
-        + get_language(lang).review_checks
+        + checks
         + "Report only real problems. "
         'Use severity "error" for anything wrong or clearly unnatural that should be '
         'fixed before a learner memorizes it; "minor" for stylistic nitpicks.\n'
@@ -152,18 +209,30 @@ def _strip_discriminators(node: Any) -> Any:
     return node
 
 
-def lesson_tool_schema(lang: str = "es") -> dict[str, Any]:
+def lesson_tool_schema(lang: str = "es", planned: bool = False) -> dict[str, Any]:
     """LessonScript's JSON schema, for one language: only its drill modes, and pinyin
-    (required) only for Chinese."""
+    (required) only for Chinese. Legacy (unplanned) lessons get the drill types they
+    always had: substitution (simple, the noun mode, progressive) and translation;
+    planned ones add replacement, person_number, response and transformation drills."""
     lng = get_language(lang)
     schema = _strip_discriminators(LessonScript.model_json_schema())
     # The pipeline fills these in from the spec.
-    for key in ("id", "review", "topic"):
+    for key in ("id", "review", "topic", "noun_items", "review_points"):
         schema["properties"].pop(key, None)
         if key in schema.get("required", []):
             schema["required"].remove(key)
     schema["$defs"].pop("ReviewItem", None)  # only used by `review`
+    schema["$defs"].pop("NounItem", None)  # only used by `noun_items`
     defs = schema["$defs"]
+    new_types = ("ResponseDrill", "ResponseItem", "TransformationDrill", "TransformationItem")
+    if not planned:
+        drills = schema["properties"]["drills"]["items"]
+        union = "oneOf" if "oneOf" in drills else "anyOf"
+        drills[union] = [r for r in drills[union] if r["$ref"].rsplit("/", 1)[-1] not in new_types]
+        for name in new_types:
+            defs.pop(name, None)
+        for key in ("kind", "model"):
+            defs["TranslationDrill"]["properties"].pop(key, None)
     for name in ("DialogLine", "NewWord"):
         props = defs[name]["properties"]
         if lng.has_pinyin:
@@ -180,7 +249,10 @@ def lesson_tool_schema(lang: str = "es") -> dict[str, Any]:
     }
     line["required"] = [*line.get("required", []), "chunks"]
     mode = defs["SubstitutionDrill"]["properties"]["mode"]
-    mode["enum"] = [m for m in mode["enum"] if m in ("simple", lng.noun_drill.mode, "progressive")]
+    modes = ("simple", lng.noun_drill.mode, "progressive")
+    if planned:
+        modes = ("simple", lng.noun_drill.mode, "replacement", "person_number")
+    mode["enum"] = [m for m in mode["enum"] if m in modes]
     return schema
 
 
@@ -225,6 +297,10 @@ def spec_prompt(spec: LessonSpec) -> str:
         f"Dialog: {spec.dialog_lines[0]}-{spec.dialog_lines[1]} lines, "
         f"at most {spec.max_words_per_line} words per line."
     )
+    if spec.planned:
+        parts.append(_plan_prompt(spec))
+        parts.append("Submit the complete lesson in the required format.")
+        return "\n\n".join(parts)
     s_lo, s_hi = spec.substitution_items
     t_lo, t_hi = spec.translation_items_per_pattern
     noun = get_language(spec.lang).noun_drill
@@ -243,9 +319,94 @@ def spec_prompt(spec: LessonSpec) -> str:
     return "\n\n".join(parts)
 
 
+def _noun_list(spec: LessonSpec) -> str:
+    out = []
+    for i in spec.noun_items:
+        shown = f"{i.form} {i.reading}".strip() if i.reading else i.form
+        out.append(f"{i.noun} ({shown})" if shown != i.noun else i.noun)
+    return ", ".join(out)
+
+
+def _plan_prompt(spec: LessonSpec) -> str:
+    """The drills of an FSI plan, one numbered line each, then the translation groups."""
+    lng = get_language(spec.lang)
+    s_lo, s_hi = spec.substitution_items
+    r_lo, r_hi = spec.response_items
+    x_lo, x_hi = spec.transformation_items
+    t_lo, t_hi = spec.translation_items_per_pattern
+    lines = []
+    for d in spec.drill_plan:
+        on = f" on {d.point}" if d.point else ""
+        if d.type in ("replacement", "substitution", "person_number", "progressive"):
+            mode = "simple" if d.type == "substitution" else d.type
+            name = {
+                "replacement": "A replacement drill",
+                "substitution": "A pattern (substitution) drill",
+                "person_number": "A person-number drill",
+                "progressive": "A progressive drill",
+            }[d.type]
+            line = f'{name} (substitution mode "{mode}"){on}, {s_lo}-{s_hi} cues.'
+        elif d.type == "noun":
+            line = (
+                f"A {lng.noun_drill.prompt_label} drill (substitution mode "
+                f'"{lng.noun_drill.mode}"){on}, {s_lo}-{s_hi} cues.'
+            )
+        elif d.type == "response":
+            kinds = ", ".join(d.kinds or ["information", "yes_no"])
+            line = (
+                f"Response drills{on}: one group per kind ({kinds}), {r_lo}-{r_hi} "
+                "questions each, every answer a full sentence."
+            )
+        elif d.type == "transformation":
+            src = d.from_form or "a form the learner already knows"
+            dst = d.to_form or "the form this point teaches"
+            line = f"A transformation drill{on} from {src} to {dst}, {x_lo}-{x_hi} sentences."
+        else:  # variation
+            line = (
+                f'A variation drill (translation kind "variation"){on}: one model sentence '
+                f"from the dialog and {t_lo}-{t_hi} English variants of it."
+            )
+        if d.note:
+            line += f" Focus: {d.note}"
+        if d.noun_items and spec.noun_items:
+            line += (
+                " Use each of these noun review items as a cue in it, bare (the learner "
+                f"supplies what agrees with it): {_noun_list(spec)}."
+            )
+        lines.append(line)
+    groups = f"Then {spec.translation_patterns} translation groups of {t_lo}-{t_hi} prompts each"
+    if spec.review_groups and spec.review_points:
+        syllabus = load_syllabus(spec.lang)
+        named = [
+            f"{g} ({syllabus.get(g).title})" if g in syllabus else g for g in spec.review_points
+        ]
+        n_review = min(spec.review_groups, len(named))
+        groups += (
+            f': {spec.translation_patterns - n_review} of kind "pattern" on today\'s '
+            f'structures and {n_review} of kind "review", one on each of these earlier '
+            f"points: {'; '.join(named[:n_review])}"
+        )
+    return (
+        "Drills: write exactly these, in this order:\n"
+        + "\n".join(f"{n}. {line}" for n, line in enumerate(lines, 1))
+        + f"\n{groups}."
+    )
+
+
 # Spec fields added after lessons were cached; left out of the key while at their
 # default so those cached generations still hit.
-_LATER_SPEC_FIELDS = {"measure_word_drills": 0, "vocabulary_note": "", "gender_cues": []}
+_LATER_SPEC_FIELDS: dict[str, Any] = {
+    "measure_word_drills": 0,
+    "vocabulary_note": "",
+    "gender_cues": [],
+    # FSI drill plans (drills.py)
+    "drill_plan": [],
+    "noun_items": [],
+    "review_points": [],
+    "review_groups": 0,
+    "response_items": [4, 6],
+    "transformation_items": [6, 10],
+}
 
 
 def _spec_hash(spec: LessonSpec, cfg: LLMConfig) -> str:
@@ -259,7 +420,10 @@ def _spec_hash(spec: LessonSpec, cfg: LLMConfig) -> str:
         {
             "spec": dumped,
             "model": cfg.model,
-            "prompts": [system_prompt(spec.lang), review_system(spec.lang)],
+            "prompts": [
+                system_prompt(spec.lang, spec.planned),
+                review_system(spec.lang, spec.planned),
+            ],
         },
         sort_keys=True,
     )
@@ -280,7 +444,7 @@ class Generator:
         )
         data = self.backend.call(
             model=self.cfg.review_model or self.cfg.model,
-            system=review_system(spec.lang),
+            system=review_system(spec.lang, spec.planned),
             name=REVIEW_TOOL,
             schema=REVIEW_SCHEMA,
             turns=[("user", prompt)],
@@ -308,9 +472,9 @@ class Generator:
             report.attempts = attempt
             raw = self.backend.call(
                 model=self.cfg.model,
-                system=system_prompt(spec.lang),
+                system=system_prompt(spec.lang, spec.planned),
                 name=LESSON_TOOL,
-                schema=lesson_tool_schema(spec.lang),
+                schema=lesson_tool_schema(spec.lang, spec.planned),
                 turns=list(turns),
                 max_tokens=self.cfg.max_tokens,
             )
@@ -324,6 +488,10 @@ class Generator:
             if spec.grammar_points:  # the plan decides what the lesson teaches
                 data["grammar_points"] = list(spec.grammar_points)
             data["review"] = [r.model_dump() for r in spec.review]
+            if spec.noun_items:
+                data["noun_items"] = [i.model_dump() for i in spec.noun_items]
+            if spec.review_points:
+                data["review_points"] = list(spec.review_points)
 
             problems: list[str] = []
             warnings: list[str] = []

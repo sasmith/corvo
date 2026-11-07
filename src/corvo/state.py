@@ -121,22 +121,46 @@ def item_id(lang: str, kind: ItemKind, key: str) -> str:
 
 
 def _noun_cues(script: LessonScript) -> list[str]:
-    """The cue nouns of a script's noun drills (gender, measure word), normalized."""
+    """The cue nouns of a script's noun drills (gender, measure word), normalized; and
+    the noun review items (script.noun_items) used as cues in any substitution drill
+    (FSI plans fold them into a replacement drill)."""
     lng = get_language(script.lang)
     mode = lng.noun_drill.mode
+    review = {lng.strip_punct(i.noun).lower() for i in script.noun_items}
     cues = [
-        lng.strip_punct(item.cue).lower()
+        cue
         for d in script.drills
-        if isinstance(d, SubstitutionDrill) and d.mode == mode
+        if isinstance(d, SubstitutionDrill)
         for item in d.items
+        if (cue := lng.strip_punct(item.cue).lower())
+        and (d.mode == mode or cue in review or _cue_has_noun(lng, cue, review))
     ]
     return [c for c in dict.fromkeys(cues) if c]
 
 
+def _cue_has_noun(lng, cue: str, nouns: set[str]) -> str | None:
+    """A replacement cue that carries a review noun with something else ("las llaves",
+    "三张桌子"): the noun it carries."""
+    if not nouns:
+        return None
+    spaced = lng.pack.hooks.tokenizer == "spaces"
+    return next((n for n in nouns if (lng.contains(cue, n) if spaced else n in cue)), None)
+
+
 def _record_cues(db: sqlite3.Connection, script: LessonScript, seq: int) -> None:
+    lng = get_language(script.lang)
+    review = {lng.strip_punct(i.noun).lower() for i in script.noun_items}
+    keys = []
+    for c in _noun_cues(script):
+        keys.append(c if c in review else (_cue_has_noun(lng, c, review) or c))
     db.executemany(
         "INSERT OR IGNORE INTO exposures VALUES (?,?,?)",
-        [(item_id(script.lang, "cue", c), seq, "cue") for c in _noun_cues(script)],
+        [(item_id(script.lang, "cue", c), seq, "cue") for c in dict.fromkeys(keys)],
+    )
+    # Earlier grammar points drilled in this lesson's review groups.
+    db.executemany(
+        "INSERT OR IGNORE INTO exposures VALUES (?,?,?)",
+        [(item_id(script.lang, "grammar", g), seq, "drilled") for g in script.review_points],
     )
 
 
@@ -423,6 +447,42 @@ class LearnerState:
                 (len(prefix), prefix),
             ).fetchall()
         return {r[0][len(prefix) :]: r[1] for r in rows}
+
+    def cue_exposures(self, lang: str) -> dict[str, list[int]]:
+        """Noun-drill cue (lowercase noun) -> every lesson number it was drilled in."""
+        prefix = item_id(lang, "cue", "")
+        out: dict[str, list[int]] = {}
+        with self._db() as db:
+            rows = db.execute(
+                "SELECT item_id, lesson_seq FROM exposures WHERE role = 'cue' "
+                "AND substr(item_id, 1, ?) = ? ORDER BY lesson_seq",
+                (len(prefix), prefix),
+            ).fetchall()
+        for iid, seq in rows:
+            out.setdefault(iid[len(prefix) :], []).append(seq)
+        return out
+
+    def grammar_practiced(self, lang: str) -> dict[str, int]:
+        """Grammar points taught in a lesson -> the last lesson that taught or drilled
+        them (review groups). Points only assumed at placement are left out."""
+        prefix = item_id(lang, "grammar", "")
+        with self._db() as db:
+            taught = db.execute(
+                "SELECT answer, first_seq FROM items WHERE lang = ? AND kind = 'grammar' "
+                "AND first_seq > 0",
+                (lang,),
+            ).fetchall()
+            drilled = db.execute(
+                "SELECT item_id, MAX(lesson_seq) FROM exposures WHERE role = 'drilled' "
+                "AND substr(item_id, 1, ?) = ? GROUP BY item_id",
+                (len(prefix), prefix),
+            ).fetchall()
+        out = {r[0]: r[1] for r in taught}
+        for iid, seq in drilled:
+            g = iid[len(prefix) :]
+            if g in out:
+                out[g] = max(out[g], seq)
+        return out
 
     def due(self, lang: str, limit: int, recall: dict[str, Any] | None = None) -> list[Item]:
         """Phrases and words due by the next lesson, most overdue first.

@@ -40,7 +40,10 @@ MODELS: dict[int, tuple[str, tuple[str, ...]]] = {
     1_607_392_012: ("sentence", ("text", "translation", "audio", "lesson")),
     1_607_392_013: ("vocab", ("word", "pinyin", "meaning", "pos", "audio", "lesson")),
     1_607_392_014: ("sentence", ("text", "pinyin", "translation", "audio", "lesson")),
+    # Noun review items (anki.NOUN_MODEL): shown like vocab, the state item is the cue.
+    1_607_392_015: ("vocab", ("word", "pinyin", "meaning", "pos", "audio", "lesson", "noun")),
 }
+NOUN_MODEL_ID = 1_607_392_015
 TEMPLATES = {"vocab": ("recognition", "production"), "sentence": ("listening", "speaking")}
 
 
@@ -108,8 +111,12 @@ def notes_from_apkg(data: bytes, lang: str) -> tuple[list[Note], dict[str, bytes
         values = dict(zip(names_, flds.split("\x1f"), strict=False))
         sound = SOUND.search(values.pop("audio", "") or "")
         values.pop("lesson", None)
+        noun = values.pop("noun", "") if mid == NOUN_MODEL_ID else ""
         key = values["word"].lower() if kind == "vocab" else values["text"]
-        item = item_id(lang, "word" if kind == "vocab" else "phrase", key)
+        if noun:
+            item = item_id(lang, "cue", noun)
+        else:
+            item = item_id(lang, "word" if kind == "vocab" else "phrase", key)
         fields = {k: v for k, v in values.items() if v}
         notes.append(Note(guid, kind, key, fields, sound.group(1) if sound else None, item))
     return notes, media

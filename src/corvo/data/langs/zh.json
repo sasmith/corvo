@@ -36,6 +36,49 @@
     "issue": "measure_word_cue_not_bare",
     "message": "measure-word drill cue {cue} must be a bare noun, without a number, demonstrative or measure word"
   },
+  "drills": {
+    "shift_after": "A2",
+    "yes_no_words": ["是", "是的", "对", "对的", "不是", "不对", "嗯", "好", "好的", "没有", "不"],
+    "negation_words": ["不", "没", "别"],
+    "noun_point": "zh.a1.measure_words",
+    "noun_pool": [
+      {"noun": "书", "form": "一本书", "gloss": "a book", "reading": "yì běn shū", "marker": "本"},
+      {"noun": "杂志", "form": "一本杂志", "gloss": "a magazine", "reading": "yì běn zázhì", "marker": "本"},
+      {"noun": "桌子", "form": "一张桌子", "gloss": "a table", "reading": "yì zhāng zhuōzi", "marker": "张"},
+      {"noun": "纸", "form": "一张纸", "gloss": "a sheet of paper", "reading": "yì zhāng zhǐ", "marker": "张"},
+      {"noun": "票", "form": "一张票", "gloss": "a ticket", "reading": "yì zhāng piào", "marker": "张"},
+      {"noun": "床", "form": "一张床", "gloss": "a bed", "reading": "yì zhāng chuáng", "marker": "张"},
+      {"noun": "照片", "form": "一张照片", "gloss": "a photo", "reading": "yì zhāng zhàopiàn", "marker": "张"},
+      {"noun": "椅子", "form": "一把椅子", "gloss": "a chair", "reading": "yì bǎ yǐzi", "marker": "把"},
+      {"noun": "伞", "form": "一把伞", "gloss": "an umbrella", "reading": "yì bǎ sǎn", "marker": "把"},
+      {"noun": "钥匙", "form": "一把钥匙", "gloss": "a key", "reading": "yì bǎ yàoshi", "marker": "把"},
+      {"noun": "裤子", "form": "一条裤子", "gloss": "a pair of trousers", "reading": "yì tiáo kùzi", "marker": "条"},
+      {"noun": "裙子", "form": "一条裙子", "gloss": "a skirt", "reading": "yì tiáo qúnzi", "marker": "条"},
+      {"noun": "鱼", "form": "一条鱼", "gloss": "a fish", "reading": "yì tiáo yú", "marker": "条"},
+      {"noun": "路", "form": "一条路", "gloss": "a road", "reading": "yì tiáo lù", "marker": "条"},
+      {"noun": "衣服", "form": "一件衣服", "gloss": "a piece of clothing", "reading": "yí jiàn yīfu", "marker": "件"},
+      {"noun": "衬衫", "form": "一件衬衫", "gloss": "a shirt", "reading": "yí jiàn chènshān", "marker": "件"},
+      {"noun": "事", "form": "一件事", "gloss": "a matter", "reading": "yí jiàn shì", "marker": "件"},
+      {"noun": "车", "form": "一辆车", "gloss": "a car", "reading": "yí liàng chē", "marker": "辆"},
+      {"noun": "自行车", "form": "一辆自行车", "gloss": "a bicycle", "reading": "yí liàng zìxíngchē", "marker": "辆"},
+      {"noun": "猫", "form": "一只猫", "gloss": "a cat", "reading": "yì zhī māo", "marker": "只"},
+      {"noun": "鞋", "form": "一双鞋", "gloss": "a pair of shoes", "reading": "yì shuāng xié", "marker": "双"},
+      {"noun": "筷子", "form": "一双筷子", "gloss": "a pair of chopsticks", "reading": "yì shuāng kuàizi", "marker": "双"},
+      {"noun": "咖啡", "form": "一杯咖啡", "gloss": "a cup of coffee", "reading": "yì bēi kāfēi", "marker": "杯"},
+      {"noun": "茶", "form": "一杯茶", "gloss": "a cup of tea", "reading": "yì bēi chá", "marker": "杯"},
+      {"noun": "水", "form": "一瓶水", "gloss": "a bottle of water", "reading": "yì píng shuǐ", "marker": "瓶"},
+      {"noun": "啤酒", "form": "一瓶啤酒", "gloss": "a bottle of beer", "reading": "yì píng píjiǔ", "marker": "瓶"},
+      {"noun": "米饭", "form": "一碗米饭", "gloss": "a bowl of rice", "reading": "yì wǎn mǐfàn", "marker": "碗"},
+      {"noun": "面", "form": "一碗面", "gloss": "a bowl of noodles", "reading": "yì wǎn miàn", "marker": "碗"},
+      {"noun": "老师", "form": "一位老师", "gloss": "a teacher (polite)", "reading": "yí wèi lǎoshī", "marker": "位"},
+      {"noun": "商店", "form": "一家商店", "gloss": "a shop", "reading": "yì jiā shāngdiàn", "marker": "家"},
+      {"noun": "饭馆", "form": "一家饭馆", "gloss": "a restaurant", "reading": "yì jiā fànguǎn", "marker": "家"},
+      {"noun": "课", "form": "一节课", "gloss": "a class period", "reading": "yì jié kè", "marker": "节"},
+      {"noun": "电脑", "form": "一台电脑", "gloss": "a computer", "reading": "yì tái diànnǎo", "marker": "台"},
+      {"noun": "电影", "form": "一部电影", "gloss": "a film", "reading": "yí bù diànyǐng", "marker": "部"},
+      {"noun": "苹果", "form": "一个苹果", "gloss": "an apple", "reading": "yí gè píngguǒ", "marker": "个"}
+    ]
+  },
   "voices": {
     "defaults": {
       "espeak": {
@@ -81,6 +124,7 @@
     "new_words": "- The new words: only words the learner is meeting for the first time. Give each in simplified characters as `lemma`, with its `pinyin`. Leave `form` empty: Chinese words don't inflect.\n",
     "text_extra": "- The `pinyin` of every dialog line: tone marks on every syllable except neutral tones (xièxie, péngyou), syllables of one word written together (\"Nǐ hǎo, wǒ jiào Wáng Lì.\"), capitals and punctuation as in English. Give 一 and 不 the tone they are said with (yí gè, bú shì, yìqǐ).\n",
     "drills": "- Substitution drills. Each has a short model sentence taken from or close to the dialog, and cues in Chinese. Every answer is a full, natural sentence. Use a different model sentence for each drill. Two kinds:\n  - mode \"measure_word\" (measure-word practice): the model has one noun counted or pointed at with a number or 这/那/哪 and its measure word (\"我想买一本书。\"). Each cue is a BARE noun with no number, demonstrative or measure word (\"咖啡\", never \"一杯咖啡\"); the answer puts it into the MODEL sentence with the right measure word (\"我想买一杯咖啡。\"). Use 个 for at most a third of the cues and spread the rest over several others (本, 杯, 张, 件, 条, 只, 辆, 双, 把, 位, 瓶, 碗, 家, 节), including some that are easy to get wrong when they fit the sentence naturally (一张桌子, 一条裤子, 一把椅子, 一辆车). Cue nouns may be any common, concrete nouns at the learner's level; they don't count toward the new-word budget.\n  - mode \"progressive\": each cue changes ONE element of the PREVIOUS answer (the first cue changes the model), so the sentence drifts step by step. Vary what changes: a verb (cue \"喝\" turns \"我想买一杯咖啡。\" into \"我想喝一杯咖啡。\"), a noun (\"茶\" -> \"我想喝一杯茶。\"), a subject (\"他\" -> \"他想喝一杯茶。\"), a time word (\"明天\" -> \"他明天想喝一杯茶。\"), a modal verb, an adverb, a number. Keep the word order right (time and place before the verb) and every answer natural.\n",
+    "fsi_drills": "- Chinese: a noun swap in a replacement drill changes the measure word (\"我想买一本书。\" -> 桌子 -> \"我想买一张桌子。\"). Transformations that fit Chinese: affirmative -> negative (不 or 没有, by aspect), statement -> 吗 question, statement -> A-not-A question, present -> completed with 了. Response drills answer with the verb or adjective, not just 是 or 对 (\"你喝咖啡吗？\" -> \"喝，我喝咖啡。\" / \"不喝，我不喝咖啡。\").\n",
     "english_only": "- title, setting, translations, glosses, translation-group patterns and prompt_en are English only: an English narrator voice reads them aloud. No Chinese characters in them; write names in them in pinyin without tone marks (\"Wang Li\", \"Xiao Chen\"). The grammar_note is in English and may quote short Chinese examples.\n",
     "names": "- Speaker `name`s are pinyin without tone marks (\"Wang Li\"); the dialog itself writes names in characters (王丽). Leave `foreign_terms` empty.\n- Simplified characters and Mainland usage only. Write numbers, times and prices in the dialog in characters (三点半, 二十块) so they are read correctly.\n",
     "review_checks": "measure words, word order, aspect (了, 过, 着) and particles, register consistency (你 vs 您), simplified characters only, translation accuracy, the pinyin of every dialog line and new word (each syllable's tone; 一 and 不 with the tone they are said with; neutral tones unmarked), and level-appropriateness. In \"progressive\" substitution drills each cue changes the PREVIOUS answer (the first changes the model); check every step. In \"measure_word\" drills check every measure word. "

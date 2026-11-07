@@ -123,6 +123,66 @@ def plan_next(
         known_words=state.known_words(lang),
         review=state.due_review_items(lang, cfg.review_items, recall),
     )
+    if cfg.fsi_drills:
+        return _plan_fsi_drills(spec, state, cfg, syllabus, known, recall)
     if spec.gender_drills:
         spec.gender_cues = pick_gender_cues(state, cfg, lang)
     return spec
+
+
+def _plan_fsi_drills(spec, state, cfg, syllabus, known, recall) -> LessonSpec:
+    """The drills chosen from the lesson's grammar point (drills.py), the noun review
+    items due, the level shift, and review groups on earlier points."""
+    from .drills import is_advanced, pick_noun_items, plan_drills, translation_mix
+    from .state import item_id
+
+    lang = spec.lang
+    lng = get_language(lang)
+    points = [syllabus.get(g) for g in spec.grammar_points] or [syllabus.points[-1]]
+    shift = cfg.drill_shift_after if cfg.drill_shift_after is not None else lng.drill_shift_after
+    advanced = is_advanced(points[0], shift)
+    upcoming = state.next_seq(lang)
+    new = cfg.noun_new_per_lesson
+    new = cfg.gender_cues_per_lesson if new is None else new
+    nouns = pick_noun_items(
+        lng,
+        state.cue_exposures(lang),
+        upcoming,
+        unlocked_points=set(known) | set(spec.grammar_points),
+        intervals=cfg.noun_review_intervals,
+        max_items=cfg.noun_review_max,
+        # Tapering: past the shift only due (or forgotten) items come back, no new ones.
+        new_items=0 if advanced else new,
+        max_active=cfg.noun_active_max,
+        recall=recall,
+        item_id=lambda noun: item_id(lang, "cue", noun),
+    )
+    plan = plan_drills(
+        points,
+        advanced=advanced,
+        noun_items=len(nouns),
+        standalone_min=cfg.noun_standalone_min,
+        per_lesson=cfg.drills_per_lesson,
+    )
+    practiced = {
+        g: seq for g, seq in state.grammar_practiced(lang).items() if g not in spec.grammar_points
+    }
+    groups, review_groups = translation_mix(
+        advanced, upcoming, cfg.review_drills_from_lesson, bool(practiced)
+    )
+    # Least recently practiced first; ties in syllabus order.
+    order = {p.id: i for i, p in enumerate(syllabus.points)}
+    earlier = sorted(practiced, key=lambda g: (practiced[g], order.get(g, 0)))
+    return spec.model_copy(
+        update={
+            "drill_plan": plan,
+            "noun_items": nouns,
+            "gender_drills": 0,
+            "measure_word_drills": 0,
+            "progressive_drills": 0,
+            "gender_cues": [],
+            "translation_patterns": groups,
+            "review_groups": min(review_groups, len(earlier)),
+            "review_points": earlier[:review_groups],
+        }
+    )

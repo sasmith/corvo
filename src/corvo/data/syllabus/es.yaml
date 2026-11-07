@@ -12,6 +12,12 @@
 #   description  what the learner should be able to do, for the lesson generator
 #   examples     a few sentences showing the point
 #   requires     ids of points that must come first (must appear earlier in the list)
+#   category     what kind of point it is (verb_form, agreement, question, ...)
+#   drills       FSI drill types that fit it, best first (drills.py; syllabus.DrillHint):
+#                replacement, substitution, person_number, variation, response
+#                ({response: {kinds: [choice, information, yes_no, answer_no]}}),
+#                {transformation: {from: present, to: preterite}}, politeness_level, noun.
+#                Backfilled by scripts/backfill_drill_hints.py, then reviewed.
 
 language: es
 dialect: es-MX
@@ -21,12 +27,16 @@ points:
   - id: es.a1.greetings
     level: A1
     title: Greetings and courtesy
+    category: phrases
+    drills: [{response: {kinds: [information], note: "Cue the time of day (morning/afternoon/night) and have the learner give the matching greeting or leave-taking"}}, variation]
     description: Greet, take leave, and use basic courtesy phrases at different times of day.
     examples: ["Buenos días.", "Buenas tardes.", "Muchas gracias.", "Perdón.", "Con permiso."]
 
   - id: es.a1.subject_pronouns
     level: A1
     title: Subject pronouns
+    category: structure
+    drills: [{person_number: {note: "Practise with ser; ustedes is the only plural 'you'"}}, replacement, {response: {kinds: [yes_no, information]}}]
     description: >
       yo, tú, usted, él, ella, nosotros/nosotras, ustedes, ellos/ellas. In Mexico,
       ustedes is the only plural "you". Subject pronouns are usually dropped.
@@ -35,6 +45,8 @@ points:
   - id: es.a1.ser_identity
     level: A1
     title: ser for identity, origin, profession
+    category: verb_form
+    drills: [person_number, {substitution: {note: "Swap names, places of origin (de + city) and professions into the model sentence"}}, {response: {kinds: [information, yes_no]}}]
     description: Present tense of ser to say who someone is, where they're from, and what they do.
     examples: ["Soy Alex.", "Ella es de Guadalajara.", "Somos ingenieros."]
     requires: [es.a1.subject_pronouns]
@@ -42,6 +54,10 @@ points:
   - id: es.a1.gender_articles
     level: A1
     title: Noun gender and articles
+    category: noun_class
+    # No exceptions named here: the planner brings them in as noun review items (drills.py)
+    # rather than the model drilling the same five every time.
+    drills: [noun, replacement, {transformation: {from: "definite article (el/la)", to: "indefinite article (un/una)"}}]
     description: >
       Every noun is masculine or feminine; el/la and un/una agree with it. Most -o nouns
       are masculine and most -a nouns feminine, with common exceptions (el día,
@@ -57,6 +73,8 @@ points:
   - id: es.a1.plurals
     level: A1
     title: Plurals
+    category: agreement
+    drills: [{transformation: {from: singular, to: plural, note: "Contrast -s after a vowel with -es after a consonant, and change the article (los/las/unos/unas)"}}, replacement, {response: {kinds: [information]}}]
     description: Plural nouns (-s after a vowel, -es after a consonant) with los/las/unos/unas.
     examples: ["los carros", "las llantas", "unos relojes"]
     requires: [es.a1.gender_articles]
@@ -64,6 +82,8 @@ points:
   - id: es.a1.adjective_agreement
     level: A1
     title: Adjective agreement and position
+    category: agreement
+    drills: [{replacement: {note: "Swap the noun so the adjective has to change gender or number"}}, substitution, {transformation: {from: singular, to: plural}}]
     description: Adjectives agree in gender and number and usually follow the noun.
     examples: ["una bicicleta nueva", "dos perros pequeños", "los cascos rojos"]
     requires: [es.a1.plurals]
@@ -71,6 +91,8 @@ points:
   - id: es.a1.estar_location
     level: A1
     title: estar for location and state
+    category: verb_form
+    drills: [person_number, {response: {kinds: [information, yes_no], note: "Answer ¿Dónde está...? and ¿Cómo está...?"}}, replacement]
     description: Present tense of estar to say where something is and how someone is.
     examples: ["¿Dónde está la estación?", "Estoy cansado.", "El taller está cerca."]
     requires: [es.a1.subject_pronouns]
@@ -78,6 +100,8 @@ points:
   - id: es.a1.hay
     level: A1
     title: hay
+    category: structure
+    drills: [substitution, {response: {kinds: [yes_no, answer_no], note: "Answer ¿Hay...? with Sí, hay... / No, no hay..."}}, variation]
     description: hay for existence ("there is / there are"), with indefinite articles or numbers.
     examples: ["Hay una farmacia aquí.", "¿Hay un taller cerca?", "No hay llantas."]
     requires: [es.a1.gender_articles]
@@ -85,6 +109,8 @@ points:
   - id: es.a1.present_ar
     level: A1
     title: Present tense, regular -ar verbs
+    category: verb_form
+    drills: [person_number, {substitution: {note: "Put different -ar verbs into the model sentence"}}, {response: {kinds: [yes_no, information]}}]
     description: All persons of regular -ar verbs in the present tense.
     examples: ["Trabajo en una oficina.", "¿Hablas inglés?", "Necesitamos ayuda."]
     requires: [es.a1.subject_pronouns]
@@ -92,6 +118,8 @@ points:
   - id: es.a1.present_er_ir
     level: A1
     title: Present tense, regular -er and -ir verbs
+    category: verb_form
+    drills: [{person_number: {note: "Contrast nosotros comemos with nosotros vivimos (-emos vs -imos)"}}, substitution, {response: {kinds: [information, yes_no]}}]
     description: All persons of regular -er and -ir verbs in the present tense.
     examples: ["Como a las dos.", "¿Dónde vives?", "Ellos venden bicicletas."]
     requires: [es.a1.present_ar]
@@ -99,6 +127,8 @@ points:
   - id: es.a1.negation
     level: A1
     title: Negation with no
+    category: negation
+    drills: [{transformation: {from: affirmative, to: negative}}, {response: {kinds: [answer_no]}}]
     description: Put no directly before the verb.
     examples: ["No necesito nada.", "No es mi carro.", "No hay problema."]
     requires: [es.a1.present_ar]
@@ -106,6 +136,8 @@ points:
   - id: es.a1.questions
     level: A1
     title: Question words
+    category: question
+    drills: [{response: {kinds: [information, choice]}}, {transformation: {from: statement, to: question, note: "Cue a question word; also do yes/no questions made by intonation alone"}}, variation]
     description: qué, quién, dónde, cuándo, cuánto, cómo, por qué; yes/no questions by intonation.
     examples: ["¿Qué necesita?", "¿Dónde está?", "¿Cuándo llega?", "¿Cómo se llama?"]
     requires: [es.a1.present_ar]
@@ -113,12 +145,16 @@ points:
   - id: es.a1.numbers
     level: A1
     title: Numbers 0-100
+    category: structure
+    drills: [substitution, {response: {kinds: [information], note: "Ask for phone numbers and quantities"}}, {replacement: {note: "Use un/una agreement, e.g. veintiún carros / veintiuna llantas"}}]
     description: Count, give phone numbers and quantities up to 100.
     examples: ["dos perros", "quince pesos", "cien pesos"]
 
   - id: es.a1.cuanto_cuesta
     level: A1
     title: Asking prices
+    category: question
+    drills: [{replacement: {note: "A singular or plural noun cue forces cuesta/cuestan and es/son"}}, {response: {kinds: [information]}}, substitution]
     description: ¿Cuánto cuesta? / ¿Cuánto cuestan? with singular and plural nouns; answering with prices.
     examples: ["¿Cuánto cuesta la llanta?", "¿Cuánto cuestan los cascos?", "Son cien pesos."]
     requires: [es.a1.numbers, es.a1.plurals]
@@ -126,6 +162,8 @@ points:
   - id: es.a1.usted
     level: A1
     title: usted vs tú
+    category: politeness
+    drills: [{transformation: {from: "tú", to: usted, note: "The verb ending and pronouns change together: te/tu → le/su"}}, variation, {response: {kinds: [information, yes_no]}}]
     description: >
       Choose usted (formal) or tú (informal) and use the matching verb forms and
       pronouns (le, su vs te, tu).
@@ -135,6 +173,8 @@ points:
   - id: es.a1.possessives
     level: A1
     title: Possessive adjectives
+    category: agreement
+    drills: [{replacement: {note: "Agreement follows the thing owned, not the owner: nuestro/nuestra/nuestros"}}, person_number, {response: {kinds: [yes_no, information]}}]
     description: mi, tu, su, nuestro agree with the thing owned; su is ambiguous and context decides.
     examples: ["mi bicicleta", "tus llaves", "su teléfono", "nuestra casa"]
     requires: [es.a1.plurals]
@@ -142,6 +182,8 @@ points:
   - id: es.a1.tener
     level: A1
     title: tener
+    category: verb_form
+    drills: [person_number, {substitution: {note: "Include age and the fixed expressions (hambre, prisa, sed)"}}, {response: {kinds: [yes_no, information, answer_no]}}]
     description: Present tense of tener for possession, age, and fixed expressions (tener hambre, tener prisa).
     examples: ["Tengo una bicicleta.", "Tiene cuarenta años.", "Tenemos prisa."]
     requires: [es.a1.present_er_ir]
@@ -149,6 +191,8 @@ points:
   - id: es.a1.ir_a_place
     level: A1
     title: ir a + place
+    category: verb_form
+    drills: [person_number, {replacement: {note: "Masculine place cues force the a + el → al contraction"}}, {response: {kinds: [information], note: "Answer ¿Adónde vas?"}}]
     description: Present tense of ir with a + place; a + el contracts to al.
     examples: ["Voy al taller.", "Vamos a la escuela.", "¿Adónde vas?"]
     requires: [es.a1.present_ar]
@@ -156,6 +200,8 @@ points:
   - id: es.a1.necesitar_inf
     level: A1
     title: Verb + infinitive
+    category: structure
+    drills: [substitution, {transformation: {from: "simple present (Compro un casco)", to: "verb + infinitive (Quiero comprar un casco)"}}, {response: {kinds: [yes_no, information]}}]
     description: necesitar, querer, poder, preferir + infinitive to say what someone needs, wants, or can do.
     examples: ["Necesito arreglar mi bicicleta.", "¿Puede ayudarme?", "Quiero comprar un casco."]
     requires: [es.a1.present_ar]
@@ -163,6 +209,8 @@ points:
   - id: es.a1.stem_e_ie
     level: A1
     title: Stem change e → ie
+    category: verb_form
+    drills: [{person_number: {note: "Contrast quiero/queremos: no stem change in nosotros"}}, substitution, {response: {kinds: [choice, information]}}]
     description: querer, preferir, empezar, cerrar change e to ie except in nosotros.
     examples: ["Quiero un café.", "¿A qué hora empieza?", "Preferimos el carro."]
     requires: [es.a1.present_er_ir]
@@ -170,6 +218,8 @@ points:
   - id: es.a1.stem_o_ue
     level: A1
     title: Stem change o → ue
+    category: verb_form
+    drills: [{person_number: {note: "Contrast puedo/podemos"}}, substitution, {response: {kinds: [yes_no, information]}}]
     description: poder, costar, dormir, volver change o to ue except in nosotros.
     examples: ["¿Puedo pasar?", "¿Cuánto cuesta?", "Vuelvo mañana."]
     requires: [es.a1.stem_e_ie]
@@ -177,6 +227,8 @@ points:
   - id: es.a1.stem_e_i
     level: A1
     title: Stem change e → i
+    category: verb_form
+    drills: [{person_number: {note: "Contrast pido/pedimos"}}, substitution, {response: {kinds: [information]}}]
     description: pedir, servir, repetir change e to i except in nosotros.
     examples: ["Pido un taco.", "¿Me repite, por favor?", "¿En qué le sirvo?"]
     requires: [es.a1.stem_o_ue]
@@ -184,6 +236,8 @@ points:
   - id: es.a1.gustar
     level: A1
     title: gustar
+    category: structure
+    drills: [{person_number: {note: "Rotate the person through the pronoun (me/te/le/nos/les), not the verb"}}, {replacement: {note: "A singular or plural noun cue forces gusta/gustan"}}, {response: {kinds: [yes_no, answer_no, choice]}}]
     description: me/te/le/nos/les gusta(n) + noun or infinitive; the thing liked is the subject.
     examples: ["Me gusta el café.", "Le gustan los perros.", "¿Te gusta correr?"]
     requires: [es.a1.present_ar]
@@ -191,6 +245,8 @@ points:
   - id: es.a1.time
     level: A1
     title: Telling time
+    category: structure
+    drills: [{response: {kinds: [information], note: "Contrast ¿Qué hora es? with ¿A qué hora...?"}}, {substitution: {note: "Contrast es la una with son las + hour"}}]
     description: ¿Qué hora es?, es la una / son las tres, y media, menos cuarto, a las + time.
     examples: ["Son las tres y media.", "Es la una.", "La clase es a las cinco."]
     requires: [es.a1.numbers]
@@ -198,6 +254,8 @@ points:
   - id: es.a1.days_dates
     level: A1
     title: Days, months, dates
+    category: structure
+    drills: [substitution, {response: {kinds: [information]}}, {transformation: {from: "el lunes (one occasion)", to: "los lunes (every week)"}}]
     description: Days of the week with el/los, months, dates, and para + a time as a deadline.
     examples: ["el lunes", "los sábados", "el tres de mayo", "Para el viernes, por favor."]
     requires: [es.a1.numbers]
@@ -205,6 +263,8 @@ points:
   - id: es.a1.demonstratives
     level: A1
     title: Demonstratives
+    category: agreement
+    drills: [replacement, {transformation: {from: "este (near the speaker)", to: "ese (near the listener)"}}, {response: {kinds: [choice]}}]
     description: este/esta/estos/estas and ese/esa/esos/esas agree with the noun.
     examples: ["este casco", "esa mochila", "estas llantas"]
     requires: [es.a1.plurals]
@@ -212,6 +272,8 @@ points:
   - id: es.a1.direct_object_pronouns
     level: A1
     title: Direct object pronouns
+    category: structure
+    drills: [{transformation: {from: "noun object", to: "lo/la/los/las before the verb"}}, {response: {kinds: [yes_no, answer_no], note: "Answer with the pronoun: ¿Tiene el libro? — Sí, lo tengo."}}]
     description: lo, la, los, las replace a noun object and go before a conjugated verb.
     examples: ["¿La necesita para mañana?", "Lo tengo.", "Las compro aquí."]
     requires: [es.a1.necesitar_inf, es.a1.gender_articles]
@@ -219,6 +281,8 @@ points:
   - id: es.a1.ir_a_inf
     level: A1
     title: Near future with ir a + infinitive
+    category: verb_form
+    drills: [{transformation: {from: present, to: "ir a + infinitive"}}, person_number, {response: {kinds: [yes_no, information]}}]
     description: Talk about plans with ir a + infinitive.
     examples: ["Voy a comprar pan.", "¿Vas a venir?", "Vamos a arreglar el carro."]
     requires: [es.a1.ir_a_place]
@@ -226,6 +290,8 @@ points:
   - id: es.a1.tener_que
     level: A1
     title: Obligation
+    category: structure
+    drills: [{transformation: {from: "tener que (personal)", to: "hay que (general)"}}, person_number, substitution]
     description: tener que + infinitive (personal obligation) and hay que + infinitive (general).
     examples: ["Tengo que trabajar.", "Hay que pagar en la caja."]
     requires: [es.a1.tener]
@@ -233,6 +299,8 @@ points:
   - id: es.a1.irregular_yo
     level: A1
     title: Irregular yo forms
+    category: verb_form
+    drills: [{response: {kinds: [yes_no, information], note: "Questions in tú get answers in yo: ¿Sales temprano? — Sí, salgo..."}}, person_number, {transformation: {from: "él/ella form", to: "yo form"}}]
     description: hago, pongo, salgo, traigo, vengo, digo, conozco, sé.
     examples: ["Salgo a las siete.", "No sé.", "Traigo mi bicicleta."]
     requires: [es.a1.present_er_ir]
@@ -240,6 +308,8 @@ points:
   - id: es.a1.reflexive
     level: A1
     title: Reflexive verbs
+    category: verb_form
+    drills: [person_number, {response: {kinds: [information], note: "Questions about daily routine"}}, substitution]
     description: llamarse, levantarse, ducharse, irse with me/te/se/nos/se; daily routines.
     examples: ["Me llamo Ana.", "Me levanto a las seis.", "¿A qué hora se va?"]
     requires: [es.a1.present_ar]
@@ -247,6 +317,8 @@ points:
   - id: es.a1.frequency
     level: A1
     title: Frequency
+    category: structure
+    drills: [{substitution: {note: "Include nunca before the verb (no no is needed)"}}, {response: {kinds: [information, choice]}}]
     description: siempre, a veces, casi nunca, nunca, todos los días, cada semana.
     examples: ["Siempre voy en bicicleta.", "Nunca como carne.", "Corro todos los días."]
     requires: [es.a1.present_er_ir]
@@ -254,6 +326,8 @@ points:
   - id: es.a1.prepositions_place
     level: A1
     title: Prepositions of place
+    category: structure
+    drills: [{substitution: {note: "de + el contracts to del"}}, {response: {kinds: [information], note: "Answer ¿Dónde está...?"}}, variation]
     description: en, cerca de, lejos de, al lado de, enfrente de, entre, a la derecha/izquierda.
     examples: ["El taller está al lado del banco.", "Está a la derecha."]
     requires: [es.a1.estar_location]
@@ -261,6 +335,8 @@ points:
   - id: es.a1.ser_vs_estar
     level: A1
     title: ser vs estar
+    category: structure
+    drills: [{substitution: {note: "Cues that need ser or estar, mixed together, e.g. nueva vs ponchada"}}, {response: {kinds: [information, choice]}}, variation]
     description: ser for identity and characteristics; estar for location, states, and results.
     examples: ["La llanta es nueva.", "La llanta está ponchada.", "Es de México y está en Madrid."]
     requires: [es.a1.ser_identity, es.a1.estar_location]
@@ -269,6 +345,8 @@ points:
   - id: es.a2.present_progressive
     level: A2
     title: Present progressive
+    category: verb_form
+    drills: [{transformation: {from: "simple present", to: "present progressive"}}, person_number, {response: {kinds: [information], note: "Answer ¿Qué estás haciendo?"}}]
     description: estar + gerund for actions in progress right now.
     examples: ["Estoy trabajando.", "¿Qué estás haciendo?", "Está lloviendo."]
     requires: [es.a1.estar_location, es.a1.present_er_ir]
@@ -276,6 +354,8 @@ points:
   - id: es.a2.indirect_object_pronouns
     level: A2
     title: Indirect object pronouns
+    category: structure
+    drills: [{person_number: {note: "Rotate the recipient through me/te/le/nos/les"}}, {transformation: {from: "a + person", to: "indirect object pronoun"}}, {response: {kinds: [yes_no]}}]
     description: me, te, le, nos, les for "to/for someone", including with dar, decir, prestar.
     examples: ["Le doy el libro.", "¿Me presta su pluma?", "Les digo mañana."]
     requires: [es.a1.direct_object_pronouns]
@@ -283,6 +363,8 @@ points:
   - id: es.a2.preterite_regular
     level: A2
     title: Preterite, regular verbs
+    category: verb_form
+    drills: [{transformation: {from: present, to: preterite}}, person_number, {response: {kinds: [yes_no, information]}}]
     description: Completed past actions with regular -ar, -er, -ir verbs.
     examples: ["Ayer trabajé mucho.", "¿Comiste?", "Vivieron en Puebla."]
     requires: [es.a1.present_er_ir]
@@ -290,6 +372,8 @@ points:
   - id: es.a2.preterite_irregular
     level: A2
     title: Preterite, common irregulars
+    category: verb_form
+    drills: [{transformation: {from: present, to: preterite}}, person_number, {response: {kinds: [information]}}]
     description: fui, tuve, hice, estuve, pude, puse, dije, vine, di.
     examples: ["Fui al taller.", "Tuve un problema.", "¿Qué hiciste el sábado?"]
     requires: [es.a2.preterite_regular]
@@ -297,6 +381,8 @@ points:
   - id: es.a2.double_object_pronouns
     level: A2
     title: Double object pronouns
+    category: structure
+    drills: [{transformation: {from: "noun objects", to: "double object pronouns", note: "Practise le/les → se lo especially"}}, {response: {kinds: [yes_no]}}]
     description: Indirect before direct; le/les become se before lo/la/los/las.
     examples: ["Se lo doy.", "¿Me la presta?", "Te lo explico."]
     requires: [es.a2.indirect_object_pronouns]
@@ -304,6 +390,8 @@ points:
   - id: es.a2.imperfect
     level: A2
     title: Imperfect
+    category: verb_form
+    drills: [{transformation: {from: present, to: imperfect, note: "Cue with de niño / antes"}}, person_number, {response: {kinds: [information]}}]
     description: Past habits, descriptions, and background with the imperfect.
     examples: ["De niño, jugaba fútbol.", "Era tarde y llovía.", "Vivíamos cerca."]
     requires: [es.a2.preterite_regular]
@@ -311,6 +399,8 @@ points:
   - id: es.a2.preterite_vs_imperfect
     level: A2
     title: Preterite vs imperfect
+    category: verb_form
+    drills: [{substitution: {note: "Combine a background in the imperfect with an interrupting event in the preterite"}}, variation, {response: {kinds: [information]}}]
     description: Completed events vs ongoing background; an event interrupting a scene.
     examples: ["Llovía cuando salí.", "Estaba en casa cuando llamaste."]
     requires: [es.a2.preterite_irregular, es.a2.imperfect]
@@ -318,6 +408,8 @@ points:
   - id: es.a2.comparatives
     level: A2
     title: Comparatives
+    category: comparison
+    drills: [substitution, {response: {kinds: [choice]}}, {transformation: {from: "más ... que", to: "tan ... como"}}]
     description: más/menos ... que, tan ... como, mejor, peor, mayor, menor.
     examples: ["Este casco es más caro que ese.", "Es tan rápido como el otro."]
     requires: [es.a1.adjective_agreement]
@@ -325,6 +417,8 @@ points:
   - id: es.a2.superlatives
     level: A2
     title: Superlatives
+    category: comparison
+    drills: [{transformation: {from: comparative, to: superlative}}, {replacement: {note: "Noun swaps force the article and adjective to agree"}}, {transformation: {from: "muy + adjective", to: "-ísimo"}}]
     description: el/la más ... de; the -ísimo intensifier.
     examples: ["Es la llanta más barata de la tienda.", "Está carísimo."]
     requires: [es.a2.comparatives]
@@ -332,6 +426,8 @@ points:
   - id: es.a2.por_vs_para
     level: A2
     title: por vs para
+    category: particle
+    drills: [{substitution: {note: "Mix cues so some need por and some para"}}, variation, {response: {kinds: [information]}}]
     description: para for purpose, recipient, deadline, destination; por for cause, exchange, duration, through.
     examples: ["Es para mi hija.", "Gracias por la ayuda.", "Pasamos por el parque."]
     requires: [es.a1.days_dates]
@@ -339,6 +435,8 @@ points:
   - id: es.a2.commands_formal
     level: A2
     title: Formal commands
+    category: verb_form
+    drills: [{transformation: {from: "present (usted)", to: "usted command"}}, {transformation: {from: "usted command", to: "ustedes command"}}, variation]
     description: usted and ustedes commands for instructions and directions.
     examples: ["Pase, por favor.", "Siga derecho.", "Tome la segunda calle."]
     requires: [es.a1.usted, es.a1.irregular_yo]
@@ -346,6 +444,8 @@ points:
   - id: es.a2.commands_tu
     level: A2
     title: Affirmative tú commands
+    category: verb_form
+    drills: [{transformation: {from: "usted command", to: "tú command", note: "Include the irregular forms and attached pronouns (dime)"}}, variation]
     description: Regular (habla, come) and irregular (ven, ten, pon, di, haz, sal, ve) tú commands.
     examples: ["Ven aquí.", "Dime.", "Toma la llave."]
     requires: [es.a2.commands_formal]
@@ -353,6 +453,8 @@ points:
   - id: es.a2.commands_negative
     level: A2
     title: Negative commands
+    category: negation
+    drills: [{transformation: {from: "affirmative command", to: "negative command", note: "Pronouns move in front of the verb: dímelo → no me lo digas"}}, variation]
     description: no + subjunctive form for tú and usted.
     examples: ["No te preocupes.", "No toque eso, por favor.", "No corras."]
     requires: [es.a2.commands_tu]
@@ -360,6 +462,8 @@ points:
   - id: es.a2.indefinites
     level: A2
     title: Indefinites and double negation
+    category: negation
+    drills: [{response: {kinds: [answer_no], note: "¿Necesita algo? — No, no necesito nada."}}, {transformation: {from: affirmative, to: negative}}, {response: {kinds: [yes_no], note: "Agree with también/tampoco"}}]
     description: algo/nada, alguien/nadie, algún/ningún, también/tampoco; no + verb + nada.
     examples: ["¿Necesita algo más?", "No hay nadie.", "Yo tampoco."]
     requires: [es.a1.negation]
@@ -367,6 +471,8 @@ points:
   - id: es.a2.present_perfect
     level: A2
     title: Present perfect
+    category: verb_form
+    drills: [{transformation: {from: preterite, to: "present perfect"}}, person_number, {response: {kinds: [yes_no, answer_no]}}]
     description: haber + participle; less common in Mexico than the preterite but needed.
     examples: ["¿Ya has comido?", "Nunca he ido a Oaxaca."]
     requires: [es.a2.preterite_regular]
@@ -374,6 +480,8 @@ points:
   - id: es.a2.future
     level: A2
     title: Simple future
+    category: verb_form
+    drills: [{transformation: {from: "ir a + infinitive", to: "simple future"}}, person_number, {transformation: {from: "present (Creo que está en casa)", to: "future of probability (Estará en casa)"}}]
     description: Future forms (iré, tendré, podré), and the future of probability.
     examples: ["Mañana lloverá.", "¿Dónde estará Ana?"]
     requires: [es.a1.ir_a_inf]
@@ -381,6 +489,8 @@ points:
   - id: es.a2.conditional_courtesy
     level: A2
     title: Polite requests with the conditional
+    category: politeness
+    drills: [{transformation: {from: "direct request (Quiero / ¿Puede?)", to: "conditional (Quisiera / ¿Podría?)"}}, variation]
     description: quisiera, podría, me gustaría, debería for polite requests and suggestions.
     examples: ["Quisiera un café, por favor.", "¿Podría ayudarme?", "Me gustaría ir."]
     requires: [es.a1.necesitar_inf]
@@ -388,6 +498,8 @@ points:
   - id: es.a2.relative_que
     level: A2
     title: Relative clauses
+    category: structure
+    drills: [{transformation: {from: "two sentences", to: "one sentence with que/donde"}}, substitution]
     description: que and donde to describe people, things, and places.
     examples: ["El taller que está en la esquina.", "La ciudad donde vivo."]
     requires: [es.a1.present_er_ir]
@@ -395,6 +507,8 @@ points:
   - id: es.a2.verbal_periphrases
     level: A2
     title: acabar de, volver a, dejar de
+    category: structure
+    drills: [{transformation: {from: "simple verb", to: "acabar de / volver a / dejar de + infinitive"}}, person_number, {response: {kinds: [yes_no]}}]
     description: acabar de (just did), volver a (again), dejar de (stop) + infinitive.
     examples: ["Acabo de llegar.", "Volví a llamar.", "Dejé de fumar."]
     requires: [es.a1.necesitar_inf]
@@ -402,6 +516,8 @@ points:
   - id: es.a2.weather
     level: A2
     title: Weather
+    category: phrases
+    drills: [{response: {kinds: [information], note: "Answer ¿Qué tiempo hace?"}}, {substitution: {note: "Keep hace, está and hay apart"}}]
     description: hace frío/calor/sol, está lloviendo/nublado, hay neblina.
     examples: ["Hace mucho calor.", "Está nublado.", "Va a llover."]
     requires: [es.a2.present_progressive]
@@ -410,6 +526,8 @@ points:
   - id: es.b1.subjunctive_wishes
     level: B1
     title: Subjunctive after wishes and requests
+    category: verb_form
+    drills: [{transformation: {from: "indicative statement (Vienes)", to: "querer que + subjunctive (Quiero que vengas)"}}, person_number, substitution]
     description: querer que, pedir que, esperar que + present subjunctive.
     examples: ["Quiero que vengas.", "Espero que estés bien.", "Le pido que espere."]
     requires: [es.a2.commands_negative]
@@ -417,6 +535,8 @@ points:
   - id: es.b1.subjunctive_emotion
     level: B1
     title: Subjunctive after emotion and evaluation
+    category: verb_form
+    drills: [{transformation: {from: "indicative statement", to: "emotion phrase + subjunctive"}}, substitution, person_number]
     description: me alegra que, me molesta que, es importante que + subjunctive.
     examples: ["Me alegra que estés aquí.", "Es importante que llegues temprano."]
     requires: [es.b1.subjunctive_wishes]
@@ -424,6 +544,8 @@ points:
   - id: es.b1.subjunctive_doubt
     level: B1
     title: Subjunctive after doubt and denial
+    category: verb_form
+    drills: [{transformation: {from: "creo que + indicative", to: "no creo que + subjunctive"}}, {response: {kinds: [answer_no], note: "¿Va a llover? — No, no creo que llueva."}}, substitution]
     description: no creo que, dudo que, no es verdad que + subjunctive; creo que + indicative.
     examples: ["No creo que llueva.", "Creo que va a llover."]
     requires: [es.b1.subjunctive_wishes]
@@ -431,6 +553,8 @@ points:
   - id: es.b1.subjunctive_time
     level: B1
     title: Subjunctive in future time clauses
+    category: verb_form
+    drills: [{transformation: {from: "habitual cuando + indicative", to: "future cuando + subjunctive"}}, substitution, person_number]
     description: cuando, en cuanto, hasta que + subjunctive for future events.
     examples: ["Cuando llegues, llámame.", "Espera hasta que termine."]
     requires: [es.b1.subjunctive_wishes]
@@ -438,6 +562,8 @@ points:
   - id: es.b1.si_clauses
     level: B1
     title: Hypothetical si clauses
+    category: verb_form
+    drills: [{transformation: {from: "real condition (si + present, future)", to: "hypothetical (si + imperfect subjunctive, conditional)"}}, person_number, {response: {kinds: [information], note: "Answer ¿Qué harías si...?"}}]
     description: si + imperfect subjunctive, conditional in the result.
     examples: ["Si tuviera tiempo, iría.", "¿Qué harías si ganaras?"]
     requires: [es.b1.subjunctive_doubt, es.a2.conditional_courtesy]

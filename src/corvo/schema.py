@@ -65,20 +65,31 @@ class SubstitutionItem(BaseModel):
     answer: str = Field(description="The full new sentence.")
 
 
-SubstitutionMode = Literal["simple", "gender", "measure_word", "progressive"]
+SubstitutionMode = Literal[
+    "simple", "gender", "measure_word", "progressive", "replacement", "person_number"
+]
+# Modes whose cues build on the previous answer, so their order is kept.
+CHAINED_MODES = ("progressive", "replacement")
 
 
 class SubstitutionDrill(BaseModel):
     """A model sentence and cues to substitute into it.
 
-    simple:      each cue is swapped into the model sentence.
+    simple:      each cue is swapped into the model sentence (a pattern drill on the
+                 lesson's structure).
     gender:      each cue is a bare noun (no article) swapped into the model sentence;
                  the learner supplies the article and agreement (noun-gender practice).
     measure_word: (Chinese) each cue is a bare noun swapped into the model sentence;
-                 the learner supplies its measure word.
+                 the learner supplies its measure word (Japanese: its counter).
     progressive: each cue changes one element of the previous answer (verb as an
                  infinitive, noun, determiner, subject, adjective, ...); the first cue
                  changes the model.
+    replacement: FSI replacement drill: like progressive, each cue replaces one slot of
+                 the previous answer, and the swap forces agreement elsewhere (Este
+                 edificio es moderno. -> aquellos -> Aquellos edificios son modernos.
+                 -> casas -> Aquellas casas son modernas.).
+    person_number: each cue is a subject (yo, ustedes, ella, ...) put into the model
+                 sentence; the verb (and whatever agrees) changes for it.
     """
 
     type: Literal["substitution"] = "substitution"
@@ -93,9 +104,9 @@ class SubstitutionDrill(BaseModel):
         Gender, measure-word and simple cues are independent of each other, so they're shuffled
         (seeded by lesson and model sentence, so every output agrees): the writer
         tends to alternate masculine and feminine, which gives the answer away.
-        Progressive cues build on each other and keep their order.
+        Progressive and replacement cues build on each other and keep their order.
         """
-        if self.mode == "progressive":
+        if self.mode in CHAINED_MODES:
             return self
         items = list(self.items)
         random.Random(f"{lesson_id}:{self.model}").shuffle(items)
@@ -103,7 +114,7 @@ class SubstitutionDrill(BaseModel):
 
     def bases(self) -> list[str]:
         """The sentence each item's cue is applied to."""
-        if self.mode == "progressive":
+        if self.mode in CHAINED_MODES:
             return [self.model] + [it.answer for it in self.items[:-1]]
         return [self.model] * len(self.items)
 
@@ -113,17 +124,98 @@ class TranslationItem(BaseModel):
     answers: list[str] = Field(min_length=1, description="First answer is the one voiced.")
 
 
+TranslationKind = Literal["pattern", "variation", "review"]
+
+
 class TranslationDrill(BaseModel):
-    """English prompts that all exercise one structure, with varied words."""
+    """English prompts that all exercise one structure, with varied words.
+
+    pattern:   a structure from this lesson (the default).
+    variation: FSI variation drill: English variants of one model sentence (`model`),
+               each changing a word or two of it.
+    review:    a structure from an earlier lesson (FSI review drills).
+    """
 
     type: Literal["translation"] = "translation"
+    kind: TranslationKind = Field("pattern", exclude_if=lambda v: v == "pattern")
     pattern: str = Field(
         default="", description="The shared structure in English, e.g. 'need to + verb'."
+    )
+    model: str = Field(
+        default="",
+        exclude_if=lambda v: v == "",
+        description="Variation drills only: the target-language model sentence the prompts vary.",
     )
     items: list[TranslationItem] = Field(min_length=1)
 
 
-Drill = Annotated[SubstitutionDrill | TranslationDrill, Field(discriminator="type")]
+ResponseKind = Literal["choice", "information", "yes_no", "answer_no"]
+
+
+class ResponseItem(BaseModel):
+    question: str = Field(description="A question in the target language.")
+    answer: str = Field(description="A natural, full-sentence answer in the target language.")
+    cue: str = Field(
+        default="",
+        exclude_if=lambda v: v == "",
+        description="Optional short target-language hint for what to answer (a place, a "
+        "time), said after the question.",
+    )
+
+
+class ResponseDrill(BaseModel):
+    """FSI response drill: questions answered with full natural sentences.
+
+    choice:      either-or questions (¿Es de México o de Perú?).
+    information: question-word questions (¿Dónde vive?).
+    yes_no:      yes/no questions, answered yes with a full sentence (Sí, vive aquí.).
+    answer_no:   yes/no questions, answered no with a full sentence (No, no vive aquí.).
+    """
+
+    type: Literal["response"] = "response"
+    kind: ResponseKind = "information"
+    items: list[ResponseItem] = Field(min_length=1)
+
+
+class TransformationItem(BaseModel):
+    given: str = Field(description="The sentence in the `from_form`.")
+    answer: str = Field(description="The same sentence in the `to_form`.")
+
+
+class TransformationDrill(BaseModel):
+    """FSI transformation drill: each sentence is changed from one form to another
+    (present -> preterite, polite -> plain, affirmative -> negative)."""
+
+    type: Literal["transformation"] = "transformation"
+    from_form: str = Field(description="e.g. 'present', 'polite', 'affirmative'.")
+    to_form: str = Field(description="e.g. 'preterite', 'plain', 'negative'.")
+    instruction_en: str = Field(
+        description="What the narrator tells the learner to do, in English, e.g. 'Change "
+        "each sentence to the past.'"
+    )
+    items: list[TransformationItem] = Field(min_length=1)
+
+
+Drill = Annotated[
+    SubstitutionDrill | TranslationDrill | ResponseDrill | TransformationDrill,
+    Field(discriminator="type"),
+]
+
+
+class NounItem(BaseModel):
+    """A noun-category review item: a noun whose gender (es/fr/it), measure word (zh)
+    or counter (ja, with its sound-changed reading) the learner has to get right."""
+
+    noun: str = Field(description="The bare noun, as a drill cue: 'mapa', '桌子', '鉛筆'.")
+    form: str = Field(description="With what it needs: 'el mapa', '一张桌子', '鉛筆を三本'.")
+    gloss: str = Field(default="", description="English: 'map', 'a table', 'three pencils'.")
+    reading: str = Field(default="", description="Romanized: 'yì zhāng zhuōzi', 'sanbon'.")
+    marker: str = Field(
+        default="", description="The article, measure word or counter: 'el', '张', '本'."
+    )
+    point: str = Field(
+        default="", description="Syllabus point that has to be taught before it's drilled."
+    )
 
 
 class ReviewItem(BaseModel):
@@ -132,6 +224,33 @@ class ReviewItem(BaseModel):
     prompt_en: str
     answer: str
     source_lesson: str | None = None
+
+
+PlannedDrillType = Literal[
+    "replacement", "substitution", "person_number", "progressive", "variation",
+    "response", "transformation", "noun",
+]  # fmt: skip
+
+
+class PlannedDrill(BaseModel):
+    """One drill the planner asks for (drills.py), from the grammar point's hints.
+
+    type: replacement, substitution (simple pattern drill), person_number, progressive
+    (legacy), variation, response, transformation (`from_form` -> `to_form`), or noun
+    (a standalone gender / measure-word / counter drill).
+    """
+
+    type: PlannedDrillType
+    point: str = Field("", description="The grammar point it drills.")
+    from_form: str = ""
+    to_form: str = ""
+    kinds: list[ResponseKind] = Field(
+        default_factory=list, description="Response drills: which question groups."
+    )
+    note: str = Field("", description="What to focus on, for the generator.")
+    noun_items: bool = Field(
+        False, description="Fold the spec's noun review items into this drill as cues."
+    )
 
 
 def _language_defaults(data: object, keys: tuple[str, ...]) -> object:
@@ -163,6 +282,16 @@ class LessonScript(BaseModel):
     grammar_note: str = ""
     drills: list[Drill] = Field(default_factory=list)
     review: list[ReviewItem] = Field(default_factory=list)
+    noun_items: list[NounItem] = Field(
+        default_factory=list,
+        exclude_if=lambda v: not v,
+        description="Set from the spec: the noun-category review items drilled.",
+    )
+    review_points: list[str] = Field(
+        default_factory=list,
+        exclude_if=lambda v: not v,
+        description="Set from the spec: earlier grammar points drilled in review groups.",
+    )
     foreign_terms: list[str] = Field(
         default_factory=list,
         description="Target-language words that appear inside English fields (places, dishes) "
@@ -227,6 +356,29 @@ class LessonSpec(BaseModel):
     substitution_items: tuple[int, int] = (8, 12)
     translation_patterns: int = 3
     translation_items_per_pattern: tuple[int, int] = (4, 6)
+    # FSI-style drills chosen by the planner from the grammar point (drills.py). When
+    # `drill_plan` is set it replaces the fixed counts above (gender_drills,
+    # measure_word_drills, progressive_drills); a spec without one is a legacy spec.
+    drill_plan: list[PlannedDrill] = Field(default_factory=list)
+    noun_items: list[NounItem] = Field(
+        default_factory=list,
+        description="Noun-category review items due this lesson (genders, measure words, "
+        "counters), to fold into the drill marked `noun_items` (drills.py).",
+    )
+    review_points: list[str] = Field(
+        default_factory=list,
+        description="Earlier syllabus points for the review translation groups.",
+    )
+    review_groups: int = Field(0, description="Translation groups of kind review.")
+    response_items: tuple[int, int] = Field(
+        (4, 6), description="Questions per response group (one group per kind)."
+    )
+    transformation_items: tuple[int, int] = (6, 10)
+
+    @property
+    def planned(self) -> bool:
+        """Whether this spec has an FSI drill plan (else the legacy fixed drills)."""
+        return bool(self.drill_plan)
 
 
 # ---------------------------------------------------------------------------

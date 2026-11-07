@@ -247,7 +247,7 @@ def test_placement_at_hsk2_plans_hsk3_with_vocabulary_note(tmp_path):
     point = load_syllabus("zh").get(spec.grammar_points[0])
     assert point.band == "HSK3" and spec.level == "A2 (HSK3)"
     assert spec.id == "zh-0001" and spec.dialect == "zh-CN"
-    assert spec.measure_word_drills == 1 and spec.gender_drills == 0
+    assert spec.drill_plan and spec.measure_word_drills == 0 and spec.gender_drills == 0
     assert "HSK 1-2 vocabulary" in spec.vocabulary_note
 
 

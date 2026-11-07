@@ -108,7 +108,31 @@ class Language:
         # Function words assumed known from lesson one (known-vocabulary check).
         self.function_words = frozenset(pack.function_words)
         # Nouns with a surprising gender ("el mapa"), rotated through gender drills.
-        self.gender_cue_pool = tuple(pack.gender_cue_pool)
+        self.gender_cue_pool = tuple(pack.gender_cue_pool) or tuple(
+            i.form for i in pack.drills.noun_pool if pack.noun_drill.mode == "gender"
+        )
+        # FSI-style drills (drills.py): the level after which the drill mix shifts, the
+        # words of a bare yes/no answer and of a negative one, and the noun-category
+        # review items (genders, measure words, counters) with the point that teaches them.
+        d = pack.drills
+        self.drill_shift_after = d.shift_after
+        self.yes_no_words = frozenset(w.lower() for w in d.yes_no_words)
+        self.negation_words = frozenset(w.lower() for w in d.negation_words)
+        self.noun_point = d.noun_point
+        self.noun_pool: tuple[dict[str, str], ...] = tuple(
+            i.model_dump() for i in d.noun_pool
+        ) or tuple(
+            {
+                "noun": c.split(maxsplit=1)[-1],
+                "form": c,
+                "gloss": "",
+                "reading": "",
+                "marker": c.split(maxsplit=1)[0] if " " in c else "",
+                "point": d.noun_point,
+            }
+            for c in pack.gender_cue_pool
+        )
+        self.prompt_fsi_drills = pack.prompts.fsi_drills
         # Words spelled like English ones (accents folded), which a multilingual voice may
         # read as English when said alone; and the (previous, next) text given as context
         # to target-language clips of `short_clip_words` words or fewer so they're voiced
@@ -306,6 +330,34 @@ class Language:
     def script_issues(self, script) -> list[tuple[str, str, str]]:
         """Language-specific checks: (severity, code, message)."""
         return []
+
+    # -- response drills -------------------------------------------------------------
+
+    def _spaced(self) -> bool:
+        return self.pack.hooks.tokenizer == "spaces"
+
+    def answer_content(self, answer: str) -> str:
+        """What a response-drill answer says beyond yes or no: its words without the
+        pack's yes/no words (spaced scripts), or its characters without them."""
+        if self._spaced():
+            return " ".join(t for t in self.tokens(answer) if t not in self.yes_no_words)
+        rest = "".join(self.strip_punct(answer).split())
+        for w in sorted(self.yes_no_words, key=len, reverse=True):
+            rest = rest.replace(w, "")
+        return rest
+
+    def bare_yes_no(self, answer: str) -> bool:
+        """Whether an answer is only yes or no ("Sí.", "No, no es.", "はい、そうです。"):
+        one content word or less (one character or less without spaces)."""
+        rest = self.answer_content(answer)
+        if self._spaced():
+            return len(rest.split()) < 2
+        return len(rest) <= 1
+
+    def has_negation(self, text: str) -> bool:
+        if self._spaced():
+            return bool(set(self.tokens(text)) & self.negation_words)
+        return any(w in text for w in self.negation_words)
 
     def unknown_words(self, tokens: set[str], known: set[str]) -> list[str]:
         """Dialog tokens not covered by the known words (known-vocabulary check)."""

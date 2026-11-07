@@ -113,6 +113,30 @@ SENTENCE_PINYIN_MODEL = genanki.Model(
     css=CSS,
 )
 
+# Noun-category review items (drills.py: genders, measure words, counters): the word
+# with its article / measure word / counter. A separate model so the state item is the
+# noun's "cue" item (recall.py tapers the rotation by these cards), keyed by `Noun`.
+NOUN_MODEL = genanki.Model(
+    1_607_392_015,
+    "Comenius Noun",
+    fields=[{"name": n} for n in ("Word", "Reading", "Meaning", "Kind", "Audio", "Lesson", "Noun")],
+    templates=[
+        {
+            "name": "Recognition",
+            "qfmt": '<div class="target">{{Word}}</div>{{Audio}}',
+            "afmt": '{{FrontSide}}<hr id="answer"><div class="pinyin">{{Reading}}</div>'
+            '<div class="meaning">{{Meaning}}</div><div class="meta">{{Kind}}</div>',
+        },
+        {
+            "name": "Production",
+            "qfmt": '<div class="meaning">{{Meaning}}</div>',
+            "afmt": '{{FrontSide}}<hr id="answer"><div class="target">{{Word}}</div>'
+            '<div class="pinyin">{{Reading}}</div>{{Audio}}<div class="meta">{{Kind}}</div>',
+        },
+    ],
+    css=CSS,
+)
+
 
 def _stable_id(*parts: str) -> int:
     return int(hashlib.sha1("|".join(parts).encode()).hexdigest()[:8], 16)
@@ -175,6 +199,25 @@ def render_anki(script: LessonScript, cache: ClipCache, out: Path, media_dir: Pa
                 model=SENTENCE_PINYIN_MODEL if pinyin else SENTENCE_MODEL,
                 fields=fields,
                 guid=genanki.guid_for("comenius", script.lang, "sentence", line.text),
+                tags=tags,
+            )
+        )
+
+    # Noun review items drilled in this lesson (gender, measure word, counter), with
+    # their English, so flashcard recall can taper their rotation (drills.py).
+    from .drills import drilled_noun_items
+
+    kind = lng.noun_drill.prompt_label
+    for item in drilled_noun_items(script):
+        if not item.gloss:
+            continue
+        example = next((t for t in lines if item.noun in t), lines[0])
+        sound = audio(default_voice, item.form, SpeechContext(previous=example))
+        deck.add_note(
+            genanki.Note(
+                model=NOUN_MODEL,
+                fields=[item.form, item.reading, item.gloss, kind, sound, script.id, item.noun],
+                guid=genanki.guid_for("comenius", script.lang, "noun", item.noun.lower()),
                 tags=tags,
             )
         )

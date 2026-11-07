@@ -13,6 +13,116 @@ def script() -> LessonScript:
     return LessonScript.model_validate_json(FIXTURE.read_text(encoding="utf-8"))
 
 
+def every_drill(script: LessonScript) -> LessonScript:
+    """The Spanish fixture with one drill of every FSI type (and enough of each kind of
+    translation group), so a faked model's lesson passes whatever drill plan the planner
+    makes (validation checks the plan's drills are there, not that nothing else is)."""
+    from corvo.schema import (
+        ResponseDrill,
+        ResponseItem,
+        SubstitutionDrill,
+        SubstitutionItem,
+        TransformationDrill,
+        TransformationItem,
+        TranslationDrill,
+        TranslationItem,
+    )
+
+    def sub(mode, model, pairs):
+        return SubstitutionDrill(
+            mode=mode, model=model, items=[SubstitutionItem(cue=c, answer=a) for c, a in pairs]
+        )
+
+    def trans(kind, pattern, pairs, model=""):
+        return TranslationDrill(
+            kind=kind, pattern=pattern, model=model,
+            items=[TranslationItem(prompt_en=p, answers=[a]) for p, a in pairs],
+        )  # fmt: skip
+
+    people = [("nosotros", "Necesitamos"), ("ella", "Necesita"), ("ustedes", "Necesitan"),
+              ("tú", "Necesitas"), ("ellos", "Necesitan"), ("usted", "Necesita"),
+              ("mis amigos", "Necesitan"), ("él", "Necesita")]  # fmt: skip
+    review = [("I'm Ana.", "Soy Ana."), ("He's a mechanic.", "Es mecánico."),
+              ("We're from Monterrey.", "Somos de Monterrey."),
+              ("Are you Don Luis?", "¿Usted es Don Luis?")]  # fmt: skip
+    yes = [("¿Es usted Ana?", "Sí, soy Ana."), ("¿Cuesta cien pesos?", "Sí, cuesta cien pesos."),
+           ("¿La necesita para mañana?", "Sí, la necesito para mañana."),
+           ("¿Tiene una llanta ponchada?", "Sí, tiene una llanta ponchada.")]  # fmt: skip
+    drills = [
+        *[d for d in script.drills if isinstance(d, SubstitutionDrill) and d.mode == "gender"],
+        sub("replacement", "Este carro es nuevo.", [
+            ("casas", "Estas casas son nuevas."), ("aquellas", "Aquellas casas son nuevas."),
+            ("mapa", "Aquel mapa es nuevo."), ("viejo", "Aquel mapa es viejo."),
+            ("bicicletas", "Aquellas bicicletas son viejas."), ("esta", "Esta bicicleta es vieja."),
+            ("llanta", "Esta llanta es vieja."), ("problema", "Este problema es viejo."),
+        ]),
+        sub("simple", "Necesito arreglar mi bicicleta.", [
+            (v, f"Necesito {v} mi bicicleta.") for v in (
+                "vender", "lavar", "usar", "revisar", "pintar", "buscar", "limpiar", "llevar")
+        ]),
+        sub("progressive", "Tengo una bicicleta.", [
+            ("querer", "Quiero una bicicleta."), ("carro", "Quiero un carro."),
+            ("nosotros", "Queremos un carro."), ("dos", "Queremos dos carros."),
+            ("necesitar", "Necesitamos dos carros."), ("ellos", "Necesitan dos carros."),
+            ("llantas", "Necesitan dos llantas."), ("comprar", "Necesitan comprar dos llantas."),
+        ]),
+        *[d for d in script.drills if isinstance(d, SubstitutionDrill) and d.mode == "progressive"],
+        sub("person_number", "Necesito arreglar la bicicleta.",
+            [(c, f"{v} arreglar la bicicleta.") for c, v in people]),
+        TransformationDrill(
+            from_form="present", to_form="preterite",
+            instruction_en="Change each sentence to the past.",
+            items=[TransformationItem(given=g, answer=a) for g, a in (
+                ("Arreglo la bicicleta.", "Arreglé la bicicleta."),
+                ("Necesito una llanta.", "Necesité una llanta."),
+                ("Pago cien pesos.", "Pagué cien pesos."),
+                ("Compro un casco.", "Compré un casco."),
+                ("Hablo con Don Luis.", "Hablé con Don Luis."),
+                ("Llamo a Ana.", "Llamé a Ana."),
+            )],
+        ),
+        ResponseDrill(kind="information", items=[ResponseItem(question=q, answer=a) for q, a in (
+            ("¿Qué necesita Ana?", "Necesita arreglar su bicicleta."),
+            ("¿Cuánto cuesta?", "Cuesta cien pesos."),
+            ("¿Para cuándo la necesita?", "La necesita para mañana."),
+            ("¿Qué le pasa a la bicicleta?", "Tiene una llanta ponchada."),
+        )]),
+        ResponseDrill(kind="choice", items=[ResponseItem(question=q, answer=a) for q, a in (
+            ("¿Cuesta cien o doscientos pesos?", "Cuesta cien pesos."),
+            ("¿La necesita hoy o mañana?", "La necesita mañana."),
+            ("¿Es Ana o Marta?", "Es Ana."),
+            ("¿Necesita una llanta o dos?", "Necesita una llanta."),
+        )]),
+        ResponseDrill(kind="yes_no", items=[ResponseItem(question=q, answer=a) for q, a in yes]),
+        ResponseDrill(kind="answer_no", items=[ResponseItem(question=q, answer=a) for q, a in (
+            ("¿Cuesta doscientos pesos?", "No, no cuesta doscientos pesos."),
+            ("¿La necesita para hoy?", "No, no la necesito para hoy."),
+            ("¿Tiene dos llantas ponchadas?", "No, no tiene dos llantas ponchadas."),
+            ("¿Es usted Don Luis?", "No, no soy Don Luis."),
+        )]),
+        trans("variation", "", [
+            ("I need to fix my car.", "Necesito arreglar mi carro."),
+            ("We need to fix our bicycle.", "Necesitamos arreglar nuestra bicicleta."),
+            ("She needs to fix her bicycle.", "Necesita arreglar su bicicleta."),
+            ("I need to sell my bicycle.", "Necesito vender mi bicicleta."),
+        ], model="Necesito arreglar mi bicicleta."),
+        *[d for d in script.drills if isinstance(d, TranslationDrill)],
+        trans("pattern", "how much does + noun cost", [
+            ("How much does the helmet cost?", "¿Cuánto cuesta el casco?"),
+            ("How much does the tire cost?", "¿Cuánto cuesta la llanta?"),
+            ("How much do the tires cost?", "¿Cuánto cuestan las llantas?"),
+            ("How much does the bicycle cost?", "¿Cuánto cuesta la bicicleta?"),
+        ]),
+        trans("review", "ser for identity", review),
+        trans("review", "ser for origin", [
+            ("I'm from Monterrey.", "Soy de Monterrey."), ("She's from Puebla.", "Es de Puebla."),
+            ("Are you from here?", "¿Usted es de aquí?"),
+            ("They're from Mexico City.", "Son de la Ciudad de México."),
+        ]),
+    ]  # fmt: skip
+    return script.model_copy(update={"drills": drills})
+
+
 @pytest.fixture(autouse=True)
 def _no_azure_key(monkeypatch):
     """Short English-homograph clips go to Azure when a key is set (tts.ClipCache); tests

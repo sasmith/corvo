@@ -14,6 +14,8 @@ points:
   level: A1
   band: N5
   title: Greetings and set phrases
+  category: phrases
+  drills: [{variation: {note: "Change the situation each time: time of day, thanking, apologizing, leaving, before eating"}}, {response: {kinds: [information]}}]
   description: Greet at different times of day, thank, apologize and take leave; set phrases like すみません,
     いただきます, お願いします. Use names with さん, never for oneself.
   examples:
@@ -26,6 +28,8 @@ points:
   level: A1
   band: N5
   title: X は Y です
+  category: structure
+  drills: [substitution, {transformation: {from: "affirmative です", to: "negative じゃありません"}}, {response: {kinds: [yes_no, answer_no]}}]
   description: Say who or what someone is with X は Y です; negative じゃありません (ではありません, more formal). The
     topic is often dropped when clear.
   examples:
@@ -38,6 +42,8 @@ points:
   level: A1
   band: N5
   title: Questions with か
+  category: question
+  drills: [{transformation: {from: statement, to: "question with か"}}, {response: {kinds: [yes_no, answer_no, information], note: "Use そうです / 違います, and keep 何, 誰, どこ where the answer goes"}}]
   description: Add か to the end of a polite sentence to ask a question; answer with はい / いいえ, そうです / 違います.
     Question words 何, 誰, どこ stay in place.
   examples:
@@ -50,6 +56,8 @@ points:
   level: A1
   band: N5
   title: の for possession and belonging
+  category: particle
+  drills: [substitution, {response: {kinds: [information], note: "Answer 誰のですか with the noun after の left out (先生のです)"}}, variation]
   description: A の B for "A's B", for affiliation and description (日本語の本); the noun after の can be left
     out when clear (私のです).
   examples:
@@ -62,6 +70,8 @@ points:
   level: A1
   band: N5
   title: も for "also"
+  category: particle
+  drills: [{transformation: {from: "X は", to: "X も"}}, {response: {kinds: [yes_no, answer_no], note: "Include negative も for 'not either'"}}, substitution]
   description: も replaces は (or が, を) to mean "also, too"; with a negative, "not either".
   examples:
   - 私も学生です。
@@ -73,6 +83,8 @@ points:
   level: A1
   band: N5
   title: これ・それ・あれ・どれ
+  category: agreement
+  drills: [{replacement: {note: "A noun cue forces これ to become この + noun"}}, {response: {kinds: [information, choice], note: "Answer from the other speaker's side: これ in the question becomes それ in the answer"}}]
   description: これ (near me), それ (near you), あれ (over there), どれ (which) stand alone; この, その, あの, どの go
     before a noun.
   examples:
@@ -86,6 +98,8 @@ points:
   level: A1
   band: N5
   title: Numbers
+  category: structure
+  drills: [{substitution: {note: "Drill the sound changes: さんびゃく, はっぴゃく, さんぜん, はっせん"}}, {response: {kinds: [information]}}]
   description: Count from 一 to 万, with よん/なな as the usual 4 and 7 and sound changes like さんびゃく, はっぴゃく,
     さんぜん; telephone numbers and ages with 歳.
   examples:
@@ -98,6 +112,8 @@ points:
   level: A1
   band: N5
   title: Prices and shopping
+  category: phrases
+  drills: [{response: {kinds: [information]}}, substitution, variation]
   description: Ask いくらですか, say prices in 円, and order with ～をください.
   examples:
   - これはいくらですか。——三百円です。
@@ -110,6 +126,8 @@ points:
   level: A1
   band: N5
   title: Clock time, days and dates
+  category: structure
+  drills: [{response: {kinds: [information]}}, {substitution: {note: "Focus on よじ, くじ, いっぷん, じゅっぷん, ついたち, はつか"}}]
   description: Say time with 時, 分, 半 (watch よじ, くじ, いっぷん, じゅっぷん); days of the week with 曜日; dates with
     月 and 日, including irregular days like ついたち, はつか.
   examples:
@@ -122,6 +140,8 @@ points:
   level: A1
   band: N5
   title: Verbs in ます and ません; を
+  category: verb_form
+  drills: [substitution, {transformation: {from: "ます", to: "ません"}}, {response: {kinds: [yes_no, answer_no]}}]
   description: Use verbs in the polite non-past ます (habits and the future) and its negative ません; を marks
     the object.
   examples:
@@ -134,6 +154,8 @@ points:
   level: A1
   band: N5
   title: に for points in time; から and まで
+  category: particle
+  drills: [{substitution: {note: "Mix cues that take に (七時, 日曜日) with cues that don't (毎日, 明日)"}}, {response: {kinds: [information]}}]
   description: に after clock times, dates and days (not after 今日, 毎日, 明日); から "from" and まで "until" for
     time and place.
   examples:
@@ -147,6 +169,8 @@ points:
   level: A1
   band: N5
   title: Going and coming with へ / に
+  category: particle
+  drills: [substitution, {response: {kinds: [information, answer_no], note: "The answer_no responses use どこへも行きません"}}]
   description: 行きます, 来ます, 帰ります with へ or に for the destination; どこへも行きません for "go nowhere".
   examples:
   - 明日、京都へ行きます。
@@ -158,6 +182,8 @@ points:
   level: A1
   band: N5
   title: で for place of action and means
+  category: particle
+  drills: [{substitution: {note: "Contrast で (place of action) with へ/に (destination)"}}, {response: {kinds: [information]}}]
   description: で marks where an action happens and the means or tool used (電車で, 箸で, 日本語で).
   examples:
   - 図書館で勉強します。
@@ -169,6 +195,8 @@ points:
   level: A1
   band: N5
   title: と for "and" and "with"
+  category: particle
+  drills: [substitution, {response: {kinds: [information], note: "Answer 誰と with either と or 一人で"}}]
   description: と joins nouns in a complete list ("A and B") and marks the person you do something with;
     一人で for alone.
   examples:
@@ -181,6 +209,8 @@ points:
   level: A1
   band: N5
   title: Past ました and ませんでした
+  category: verb_form
+  drills: [{transformation: {from: "non-past ます/ません", to: "past ました/ませんでした"}}, {response: {kinds: [yes_no, answer_no, information]}}, {transformation: {from: "です/じゃありません", to: "でした/じゃありませんでした"}}]
   description: Talk about the past with ました and its negative ませんでした; でした and じゃありませんでした for nouns.
   examples:
   - 昨日、映画を見ました。
@@ -192,6 +222,8 @@ points:
   level: A1
   band: N5
   title: 'Going to do something: ～に行きます'
+  category: structure
+  drills: [{transformation: {from: "two sentences (Xへ行きます。Yを買います。)", to: "Yを買いにXへ行きます"}}, substitution, {response: {kinds: [information]}}]
   description: ます-stem + に + 行きます / 来ます / 帰ります for the purpose of going somewhere; also noun + に (買い物に).
   examples:
   - デパートへ服を買いに行きます。
@@ -204,6 +236,8 @@ points:
   level: A1
   band: N5
   title: ここ・そこ・あそこ・どこ and location words
+  category: structure
+  drills: [substitution, {response: {kinds: [information]}}]
   description: ここ, そこ, あそこ, どこ (polite こちら, どちら) for places; noun + の + 上, 下, 中, 前, 後ろ, 隣, 近く to describe
     position.
   examples:
@@ -217,6 +251,8 @@ points:
   level: A1
   band: N5
   title: Existence with あります and います
+  category: structure
+  drills: [{substitution: {note: "The cue (a thing, or a person or animal) decides あります or います"}}, {transformation: {from: "place に X が あります", to: "X は place に あります"}}, {response: {kinds: [information, yes_no]}}]
   description: Place に thing が あります (things) / います (people and animals) for "there is"; thing は place
     に あります for where something is. Also あります for having.
   examples:
@@ -231,6 +267,8 @@ points:
   level: A1
   band: N5
   title: 'は vs が: first look'
+  category: particle
+  drills: [{response: {kinds: [information], note: "誰が / 何が questions are answered with が"}}, substitution, {transformation: {from: "new information with が", to: "follow-up topic with は"}}]
   description: は marks the topic (what we're talking about); が marks a new subject, the answer to 誰が /
     何が, and what exists. Question words never take は.
   examples:
@@ -243,6 +281,8 @@ points:
   level: A1
   band: N5
   title: い-adjectives
+  category: verb_form
+  drills: [{transformation: {from: "affirmative ～いです", to: "negative ～くないです"}}, {substitution: {note: "Include いい → よくない"}}, {response: {kinds: [yes_no, answer_no]}}]
   description: い-adjectives before nouns and with です; negative くないです (or くありません). いい becomes よくない.
   examples:
   - この料理はおいしいです。
@@ -255,6 +295,8 @@ points:
   level: A1
   band: N5
   title: な-adjectives
+  category: verb_form
+  drills: [{replacement: {note: "Mix い and な adjective cues before nouns so な is added or left out"}}, {transformation: {from: affirmative, to: "negative じゃありません"}}, {response: {kinds: [answer_no]}}]
   description: な-adjectives take な before nouns and です at the end; negative じゃありません like nouns.
   examples:
   - この町は静かです。
@@ -266,6 +308,8 @@ points:
   level: A1
   band: N5
   title: Adjectives in the past
+  category: verb_form
+  drills: [{transformation: {from: "non-past adjective", to: "past (かったです / でした)"}}, {response: {kinds: [yes_no, answer_no], note: "Answer no with あまり～なかったです"}}]
   description: 'い-adjectives: かったです and くなかったです; な-adjectives: でした and じゃありませんでした. Also とても and あまり～ない.'
   examples:
   - 旅行は楽しかったです。
@@ -279,6 +323,8 @@ points:
   level: A1
   band: N5
   title: 好き, 嫌い, 上手, 下手
+  category: structure
+  drills: [{substitution: {note: "The object takes が, not を"}}, {response: {kinds: [yes_no, answer_no, choice]}}]
   description: Say what you like and are good at with ～が好きです / 嫌いです / 上手です / 下手です; よく分かります with が too.
     Don't call yourself 上手.
   examples:
@@ -293,6 +339,8 @@ points:
   level: A1
   band: N5
   title: 'Counting things and people: つ and 人'
+  category: noun_class
+  drills: [{noun: {note: "Contrast the ひとつ…とお series with ひとり, ふたり, 三人"}}, {replacement: {note: "A cue for a thing or a person switches the counter"}}, {response: {kinds: [information]}}]
   description: ひとつ to とお for general things, ひとり, ふたり, then 三人 for people; the count goes after the particle
     (りんごを三つ). いくつ and 何人 ask how many.
   examples:
@@ -305,20 +353,39 @@ points:
 - id: ja.a1.counters_objects
   level: A1
   band: N5
-  title: Counters 本, 枚, 匹, 冊, 台, 杯
-  description: 本 (long things), 枚 (flat things), 匹 (small animals), 冊 (books), 台 (machines), 杯 (cups and
-    glasses), with sound changes like いっぽん, さんぼん, ろっぴき, いっぱい, さんばい.
+  title: Counters 本, 枚, 匹 and their sound changes
+  category: noun_class
+  drills: [{noun: {note: "Drill the sound changes: いっぽん/さんぼん/ろっぽん, いっぴき/さんびき"}}, {replacement: {note: "Changing the noun changes the counter (ビール 本, 切手 枚, 犬 匹)"}}, {response: {kinds: [information]}}]
+  description: 本 (long, thin things), 枚 (flat things), 匹 (small animals), with the sound changes after 一, 三, 六, 八,
+    十 (いっぽん, にほん, さんぼん, ろっぽん; いちまい, さんまい; いっぴき, さんびき, ろっぴき) and 何本 なんぼん, 何枚, 何匹 なんびき to ask.
   examples:
   - ビールを二本ください。
   - 切手を五枚買いました。
   - 犬が三匹います。
-  - コーヒーを一杯飲みました。
+  - 鉛筆が一本あります。
   requires:
   - ja.a1.counters_tsu_nin
+- id: ja.a1.counters_more
+  level: A1
+  band: N5
+  title: Counters 冊, 台, 個, 杯
+  category: noun_class
+  drills: [{replacement: {note: "Mix in nouns for 本, 枚, 匹 and つ so the learner has to choose the counter"}}, noun, {response: {kinds: [information]}}]
+  description: 冊 (books), 台 (machines and cars), 個 (small objects), 杯 (cups, glasses, bowls), with their sound changes
+    (いっさつ, はっさつ; いちだい; いっこ, ろっこ, はっこ; いっぱい, さんばい, ろっぱい), and choosing between them and 本, 枚, 匹, つ.
+  examples:
+  - 本を三冊借りました。
+  - 駐車場に車が二台あります。
+  - 消しゴムを一個ください。
+  - コーヒーを一杯飲みました。
+  requires:
+  - ja.a1.counters_objects
 - id: ja.a1.yori_ichiban
   level: A1
   band: N5
   title: Comparisons with より and 一番
+  category: comparison
+  drills: [{response: {kinds: [choice, information], note: "Answer どちら questions with ～のほうが and 一番 questions with the top item"}}, {transformation: {from: "A は大きいです / B は小さいです", to: "A は B より大きいです"}}, substitution]
   description: A は B より + adjective; AとBとどちらが…か for questions; ～の中で何が一番…か for superlatives.
   examples:
   - 東京は大阪より大きいです。
@@ -330,6 +397,8 @@ points:
   level: A1
   band: N5
   title: 'Wanting to do: ～たいです'
+  category: verb_form
+  drills: [{transformation: {from: "ます", to: "～たいです"}}, {transformation: {from: "～たいです", to: "～たくないです"}}, {response: {kinds: [yes_no, answer_no, information]}}]
   description: ます-stem + たいです for "want to" (を or が for the object); it conjugates like an い-adjective
     (たくないです). Used for oneself, and in questions to the listener.
   examples:
@@ -344,6 +413,8 @@ points:
   level: A1
   band: N5
   title: 'Wanting things: ほしい'
+  category: structure
+  drills: [substitution, {response: {kinds: [information, answer_no], note: "Answer no with 何もほしくないです"}}]
   description: Noun が ほしいです for "want something"; conjugates like an い-adjective. Not used directly about
     other people.
   examples:
@@ -356,6 +427,8 @@ points:
   level: A1
   band: N5
   title: 'Invitations: ませんか and ましょう'
+  category: verb_form
+  drills: [{transformation: {from: "ます", to: "ませんか / ましょう"}}, {response: {kinds: [yes_no, answer_no], note: "Accept with ～ましょう; refuse gently with ちょっと…"}}, variation]
   description: ませんか to invite politely, ましょう for "let's", ましょうか to offer or suggest. Decline gently with
     ちょっと….
   examples:
@@ -368,6 +441,8 @@ points:
   level: A1
   band: N5
   title: Reasons with から
+  category: structure
+  drills: [{transformation: {from: "two sentences", to: "reason から result"}}, {response: {kinds: [information], note: "Answer どうして with ～からです"}}]
   description: Sentence + から + result for "because"; どうして / なぜ to ask why, answered with ～からです.
   examples:
   - 時間がありませんから、タクシーで行きます。
@@ -380,6 +455,8 @@ points:
   level: A1
   band: N5
   title: Verb groups
+  category: verb_form
+  drills: [{transformation: {from: "dictionary form", to: "ます form", note: "Include look-alikes such as 帰る, 入る, 走る"}}, {politeness_level: {from: plain, to: polite}}]
   description: Sort verbs into う-verbs (書く→書きます), る-verbs (食べる→食べます) and the irregular する and 来る, using
     the dictionary entry; watch look-alikes such as 帰る (う-verb).
   examples:
@@ -393,6 +470,8 @@ points:
   level: A1
   band: N5
   title: The te-form and sequences
+  category: verb_form
+  drills: [{transformation: {from: "ます form", to: "te-form", note: "Group cues by te-form ending: いて, んで, って, して"}}, {transformation: {from: "separate sentences", to: "sentences joined with te-form, くて and で"}}, substitution]
   description: Make the te-form for each group (書いて, 飲んで, 待って, 話して, 食べて, 行って, して, 来て) and use it to link
     actions in order; い-adjectives くて, な-adjectives and nouns で.
   examples:
@@ -405,6 +484,8 @@ points:
   level: A1
   band: N5
   title: Requests with てください
+  category: structure
+  drills: [{transformation: {from: "ます", to: "てください"}}, variation, {transformation: {from: "てください", to: "てくださいませんか"}}]
   description: te-form + ください for polite requests and instructions; ～てくださいませんか is softer.
   examples:
   - ちょっと待ってください。
@@ -416,6 +497,8 @@ points:
   level: A1
   band: N5
   title: 'Ongoing actions and states: ています'
+  category: verb_form
+  drills: [{transformation: {from: "ます", to: "ています"}}, {response: {kinds: [information, answer_no], note: "The negative answer to 知っていますか is 知りません"}}, substitution]
   description: ています for actions in progress, habits and jobs, and resulting states (結婚しています, 住んでいます, 知っています;
     the negative is 知りません).
   examples:
@@ -429,6 +512,8 @@ points:
   level: A1
   band: N5
   title: 'Permission: てもいいです'
+  category: structure
+  drills: [{transformation: {from: "ます", to: "てもいいですか"}}, {response: {kinds: [yes_no, answer_no], note: "Answer yes with ええ、どうぞ; refuse with すみません、ちょっと…"}}]
   description: te-form + もいいですか to ask permission and もいいです to give it; refuse politely with すみません、ちょっと….
   examples:
   - 写真を撮ってもいいですか。
@@ -440,6 +525,8 @@ points:
   level: A1
   band: N5
   title: 'Prohibition: てはいけません'
+  category: structure
+  drills: [{transformation: {from: "てもいいです", to: "てはいけません"}}, {response: {kinds: [answer_no], note: "てもいいですか → いいえ、～てはいけません"}}, substitution]
   description: te-form + はいけません for "must not", for rules and signs; spoken ちゃいけません comes later.
   examples:
   - ここでたばこを吸ってはいけません。
@@ -451,6 +538,8 @@ points:
   level: A2
   band: N4
   title: The dictionary form
+  category: verb_form
+  drills: [{politeness_level: {from: "ます", to: "dictionary form"}}, {substitution: {note: "Use the frames ことができます, 前に and 趣味は～ことです"}}, {response: {kinds: [information]}}]
   description: 'Use the plain non-past (書く, 食べる, する, 来る) inside sentences: before ことができます, 前に, and with
     ～ことです for hobbies.'
   examples:
@@ -463,6 +552,8 @@ points:
   level: A2
   band: N4
   title: The ない form
+  category: verb_form
+  drills: [{transformation: {from: "ません", to: "ない"}}, {transformation: {from: "てください", to: "ないでください"}}, {response: {kinds: [answer_no]}}]
   description: Make the plain negative (書かない, 食べない, しない, 来ない; ある → ない); ないでください for "please don't".
   examples:
   - ここに車を止めないでください。
@@ -474,6 +565,8 @@ points:
   level: A2
   band: N4
   title: Must and needn't
+  category: structure
+  drills: [{transformation: {from: "ない form", to: "なければなりません"}}, {response: {kinds: [answer_no], note: "なければなりませんか → いいえ、なくてもいいです"}}, substitution]
   description: なければなりません / なければいけません for "must" (spoken なきゃ); なくてもいいです for "don't have to".
   examples:
   - 明日は早く起きなければなりません。
@@ -485,6 +578,8 @@ points:
   level: A2
   band: N4
   title: The た form
+  category: verb_form
+  drills: [{politeness_level: {from: "ました/ませんでした", to: "た/なかった"}}, {transformation: {from: "dictionary form", to: "た form"}}]
   description: Make the plain past (書いた, 食べた, した, 来た) and past negative なかった; い-adjectives かった, な-adjectives
     and nouns だった.
   examples:
@@ -498,6 +593,8 @@ points:
   level: A2
   band: N4
   title: Casual speech
+  category: politeness
+  drills: [{politeness_level: {from: polite, to: plain}}, {response: {kinds: [yes_no, answer_no], note: "Answer with うん / ううん and no だ"}}, variation]
   description: 'Talk with friends and family in plain forms: drop です/ます and question か (rising intonation),
     だ often dropped, うん / ううん; when to use casual vs polite.'
   examples:
@@ -511,6 +608,8 @@ points:
   level: A2
   band: N4
   title: 'Experience: たことがある'
+  category: structure
+  drills: [{transformation: {from: "ました", to: "たことがあります"}}, {response: {kinds: [yes_no, answer_no], note: "The answer_no responses use 一度も～ことがありません"}}]
   description: た form + ことがあります for "have ever done"; ～ことがありません for "never".
   examples:
   - 富士山に登ったことがあります。
@@ -522,6 +621,8 @@ points:
   level: A2
   band: N4
   title: 'Advice: たほうがいい'
+  category: structure
+  drills: [{transformation: {from: "dictionary / ない form", to: "たほうがいい / ないほうがいい"}}, variation, {response: {kinds: [information]}}]
   description: た form + ほうがいいです to give advice; ない form + ほうがいいです for "better not".
   examples:
   - 早く寝たほうがいいですよ。
@@ -533,6 +634,8 @@ points:
   level: A2
   band: N4
   title: 'Completion and regret: てしまう'
+  category: verb_form
+  drills: [{transformation: {from: "ました", to: "てしまいました"}}, {politeness_level: {from: "てしまった", to: "ちゃった / じゃった"}}]
   description: te-form + しまう for finishing something completely or for something regrettable; spoken ちゃう
     / じゃう.
   examples:
@@ -545,6 +648,8 @@ points:
   level: A2
   band: N4
   title: Describing nouns with clauses
+  category: structure
+  drills: [{transformation: {from: "two sentences", to: "a clause before the noun", note: "The は in the clause becomes が or の"}}, substitution, {response: {kinds: [information]}}]
   description: Put a plain-form clause before a noun (昨日買った本); the subject inside the clause takes が or
     の, not は.
   examples:
@@ -557,6 +662,8 @@ points:
   level: A2
   band: N4
   title: 'は vs が: inside longer sentences'
+  category: particle
+  drills: [{transformation: {from: "separate sentences", to: "main topic は + clause subject が"}}, substitution, {response: {kinds: [information]}}]
   description: Inside a modifying or subordinate clause the subject takes が; は stays with the main topic
     of the sentence. Compare 私は and 私が in the same sentence.
   examples:
@@ -570,6 +677,8 @@ points:
   level: A2
   band: N4
   title: 'Opinions: と思う'
+  category: structure
+  drills: [{transformation: {from: "polite statement", to: "plain form + と思います", note: "Nouns and な-adjectives need だ"}}, {response: {kinds: [information, yes_no]}}]
   description: Plain form + と思います for opinions and guesses (noun/な-adjective + だと思います); ～と思っています for a
     lasting view or plan.
   examples:
@@ -583,6 +692,8 @@ points:
   level: A2
   band: N4
   title: 'Quoting: と言う'
+  category: structure
+  drills: [{transformation: {from: "direct quote 「…」と言いました", to: "plain form + と言っていました"}}, substitution]
   description: Direct quotes with 「…」と言いました and indirect reported speech with plain form + と言っていました; ～という
     + noun for "called".
   examples:
@@ -595,6 +706,8 @@ points:
   level: A2
   band: N4
   title: 'When: ～とき'
+  category: structure
+  drills: [{transformation: {from: "two sentences", to: "～とき sentence"}}, {substitution: {note: "Contrast 行くとき with 行ったとき"}}, {response: {kinds: [information]}}]
   description: Plain form or adjective + とき (noun + のとき) for "when"; dictionary form vs た form before
     とき shows whether the action is done yet.
   examples:
@@ -608,6 +721,8 @@ points:
   level: A2
   band: N4
   title: Reasons with ので
+  category: structure
+  drills: [{transformation: {from: "から", to: "ので", note: "Nouns and な-adjectives take なので"}}, variation]
   description: Plain form + ので (noun/な-adjective + なので) for softer, more objective reasons than から; good
     for excuses and polite requests.
   examples:
@@ -621,6 +736,8 @@ points:
   level: A2
   band: N4
   title: Abilities with できる
+  category: structure
+  drills: [{transformation: {from: "ます", to: "ことができます"}}, {response: {kinds: [yes_no, answer_no]}}, substitution]
   description: Noun が できます and dictionary form + ことができます for abilities and possibilities.
   examples:
   - 彼女はピアノができます。
@@ -632,6 +749,8 @@ points:
   level: A2
   band: N4
   title: The potential form
+  category: verb_form
+  drills: [{transformation: {from: "ことができます", to: "potential form", note: "を becomes が"}}, {response: {kinds: [yes_no, answer_no]}}]
   description: う-verbs change to the え-row + る (書ける), る-verbs take られる (spoken れる), する → できる, 来る → 来られる;
     the object usually takes が.
   examples:
@@ -645,6 +764,8 @@ points:
   level: A2
   band: N4
   title: 'Becoming: ～くなる, ～になる'
+  category: structure
+  drills: [{replacement: {note: "Changing between い and な adjective cues switches くなる and になる"}}, {transformation: {from: "adjective です", to: "くなりました / になりました"}}, {transformation: {from: "なる", to: "する"}}]
   description: い-adjective → くなります, な-adjective and noun → になります for changes; ～くする / ～にする for making something
     so.
   examples:
@@ -658,6 +779,8 @@ points:
   level: A2
   band: N4
   title: 'Giving and receiving: あげる, くれる, もらう'
+  category: structure
+  drills: [{person_number: {note: "Change the giver and receiver (I, you, he, my sister) so the learner must choose あげる or くれる"}}, {transformation: {from: "X が私に くれました", to: "私は X に もらいました"}}, {response: {kinds: [information]}}]
   description: あげる for giving outward from me, くれる for giving to me or my group, もらう for receiving (from
     someone に / から). Choose by viewpoint, not just direction.
   examples:
@@ -671,6 +794,8 @@ points:
   level: A2
   band: N4
   title: 'Favors: てあげる, てくれる, てもらう'
+  category: structure
+  drills: [person_number, {transformation: {from: "てくれました", to: "てもらいました"}}, {transformation: {from: "てください", to: "てくれませんか / てもらえませんか"}}]
   description: te-form + あげる / くれる / もらう for doing favors, receiving them and getting someone to do something;
     ～てくれませんか, ～てもらえませんか for polite requests.
   examples:
@@ -684,6 +809,8 @@ points:
   level: A2
   band: N4
   title: Conditions with たら
+  category: verb_form
+  drills: [{transformation: {from: "た form", to: "たら conditional"}}, substitution, variation]
   description: た form + ら for "if" and "when (after)", the most widely usable conditional; also for suggestions
     (～たらどうですか).
   examples:
@@ -697,6 +824,8 @@ points:
   level: A2
   band: N4
   title: Conditions with ば
+  category: verb_form
+  drills: [{transformation: {from: "たら", to: "ば form"}}, {response: {kinds: [information], note: "どうすればいいですか questions"}}]
   description: The ば form (行けば, 食べれば, 安ければ, 静かなら) for general conditions and "if only"; ～ばいいですか to ask
     what to do.
   examples:
@@ -710,6 +839,8 @@ points:
   level: A2
   band: N4
   title: Natural results with と
+  category: structure
+  drills: [substitution, {transformation: {from: "two sentences", to: "dictionary form + と"}}]
   description: 'Dictionary form + と for something that always or automatically follows: directions, machines,
     nature. No requests or wishes in the result.'
   examples:
@@ -722,6 +853,8 @@ points:
   level: A2
   band: N4
   title: The volitional form
+  category: verb_form
+  drills: [{politeness_level: {from: "ましょう", to: volitional}}, {transformation: {from: "つもりです / ます", to: "ようと思っています"}}]
   description: Plain "let's" form (行こう, 食べよう, しよう, 来よう) for casual invitations; ～ようと思っています for plans.
   examples:
   - 一緒に帰ろう。
@@ -733,6 +866,8 @@ points:
   level: A2
   band: N4
   title: Intentions with つもり
+  category: structure
+  drills: [{transformation: {from: "ます", to: "つもりです / ないつもりです"}}, {response: {kinds: [information, answer_no]}}]
   description: Dictionary form + つもりです for firm plans; ない form + つもりです for "don't intend to". Compare
     with ～ようと思っています.
   examples:
@@ -745,6 +880,8 @@ points:
   level: A2
   band: N4
   title: 'Changes in ability or habit: ようになる'
+  category: structure
+  drills: [{transformation: {from: "potential / dictionary form", to: "ようになりました"}}, {transformation: {from: affirmative, to: "なくなりました"}}, substitution]
   description: Dictionary or potential form + ようになりました for something you now can do or now do; ～なくなりました
     for things that stopped.
   examples:
@@ -759,6 +896,8 @@ points:
   level: A2
   band: N4
   title: 'Making an effort: ようにする'
+  category: structure
+  drills: [{transformation: {from: "dictionary / ない form", to: "ようにしています"}}, variation]
   description: Dictionary or ない form + ようにしています for habits you try to keep; ～ようにしてください for careful requests.
   examples:
   - 毎日野菜を食べるようにしています。
@@ -770,6 +909,8 @@ points:
   level: A2
   band: N4
   title: 'Looks like: ～そう'
+  category: structure
+  drills: [{transformation: {from: "adjective / ます", to: "～そうです"}}, {replacement: {note: "Include いい → よさそう and the そうな + noun form"}}]
   description: ます-stem or adjective stem + そうです for what something looks like or seems about to do (おいしそう,
     降りそう); いい → よさそう; そうな + noun.
   examples:
@@ -783,6 +924,8 @@ points:
   level: B1
   band: N3
   title: 'Hearsay: ～そうだ'
+  category: structure
+  drills: [{transformation: {from: "plain statement", to: "plain form + そうです"}}, {substitution: {note: "Contrast with the looks-like そう: 降るそう vs 降りそう"}}]
   description: Plain form + そうです for "I heard that", often with ～によると for the source. Contrast with the
     looks-like そう.
   examples:
@@ -796,6 +939,8 @@ points:
   level: B1
   band: N3
   title: ～らしい
+  category: structure
+  drills: [{transformation: {from: "plain statement", to: "らしい"}}, variation]
   description: Plain form + らしい for "apparently", based on what you have heard or seen; noun + らしい for
     "typical of, like a real" (男らしい).
   examples:
@@ -808,6 +953,8 @@ points:
   level: B1
   band: N3
   title: 'Seems: ようだ and みたいだ'
+  category: structure
+  drills: [{transformation: {from: "plain statement", to: "ようです (noun の, な-adjective な)"}}, {politeness_level: {from: "ようです", to: "みたい"}}]
   description: Plain form + ようです (noun の, な-adjective な) for your own judgment from evidence; みたい is the
     casual version. Also ～のように / みたいに for "like".
   examples:
@@ -821,6 +968,8 @@ points:
   level: B1
   band: N3
   title: The passive
+  category: verb_form
+  drills: [{transformation: {from: active, to: passive, note: "The doer is marked with に"}}, substitution]
   description: う-verbs → あ-row + れる (書かれる), る-verbs → られる, される, 来られる; the doer takes に. For things done
     to people and for impersonal statements (この寺は…建てられた).
   examples:
@@ -834,6 +983,8 @@ points:
   level: B1
   band: N3
   title: The suffering passive
+  category: verb_form
+  drills: [{transformation: {from: "active (弟がケーキを食べた)", to: "suffering passive (弟にケーキを食べられた)"}}, variation]
   description: Use the passive when someone is annoyed or hurt by another's action, including what's done
     to their belongings (足を踏まれた) and intransitive verbs (雨に降られた).
   examples:
@@ -847,6 +998,8 @@ points:
   level: B1
   band: N3
   title: The causative
+  category: verb_form
+  drills: [{transformation: {from: "X が～ます", to: "Y は X に/を～させます"}}, substitution]
   description: う-verbs → あ-row + せる (行かせる), る-verbs → させる, させる, 来させる; for making or letting someone do
     something (person を or に).
   examples:
@@ -859,6 +1012,8 @@ points:
   level: B1
   band: N3
   title: 'Asking leave: させてください'
+  category: politeness
+  drills: [{transformation: {from: "てもいいですか", to: "させてください / させていただけませんか"}}, variation]
   description: Causative te-form + ください / いただけませんか to ask permission to do something yourself, politely;
     also させていただきます.
   examples:
@@ -871,6 +1026,8 @@ points:
   level: B1
   band: N3
   title: Disappointment with のに
+  category: structure
+  drills: [{transformation: {from: "～が / けど", to: "のに"}}, variation]
   description: Plain form + のに for "even though", with surprise or complaint (noun / な-adjective + なのに).
   examples:
   - 一生懸命勉強したのに、試験に落ちました。
@@ -882,6 +1039,8 @@ points:
   level: B1
   band: N3
   title: 'Even if: ～ても'
+  category: structure
+  drills: [{transformation: {from: "たら", to: "ても"}}, {substitution: {note: "Include いくら～ても and 何を～ても"}}]
   description: te-form + も for "even if, even though"; with question words for "no matter" (いくら～ても, 何を～ても).
   examples:
   - 雨が降っても、試合はあります。
@@ -893,6 +1052,8 @@ points:
   level: B1
   band: N3
   title: 'Expectation: はずだ'
+  category: structure
+  drills: [{transformation: {from: "plain statement", to: "はずです"}}, {response: {kinds: [answer_no], note: "Answer no with はずがない"}}]
   description: Plain form + はずです for what should be true based on reasons; はずがない for "can't possibly".
   examples:
   - 荷物は明日届くはずです。
@@ -904,6 +1065,8 @@ points:
   level: B1
   band: N3
   title: 'Purpose: ために and ように'
+  category: structure
+  drills: [{substitution: {note: "Volitional verbs take ために; potential and ない forms take ように"}}, {transformation: {from: "two sentences", to: "purpose clause"}}]
   description: Dictionary form or noun の + ために for a goal you control; potential or ない form + ように for
     an outcome you hope for.
   examples:
@@ -917,6 +1080,8 @@ points:
   level: B1
   band: N3
   title: 'は vs が: contrast and focus'
+  category: particle
+  drills: [{response: {kinds: [answer_no, information], note: "Contrastive は in partial denials; exclusive が in 誰が answers"}}, {substitution: {note: "X は Y が adjective frames"}}]
   description: は for contrast (肉は食べますが、魚は…); が for exclusive focus ("it's X that"); the X は Y が pattern
     (象は鼻が長い).
   examples:
@@ -930,6 +1095,8 @@ points:
   level: B1
   band: N3
   title: Honorific language (尊敬語)
+  category: politeness
+  drills: [{transformation: {from: "ます", to: "honorific (special verbs; お～になります)"}}, {response: {kinds: [information, yes_no], note: "The question is in honorific form; the answer about oneself is plain polite"}}, {transformation: {from: "てください", to: "お～ください"}}]
   description: 'Raise the other person: special verbs いらっしゃる, おっしゃる, 召し上がる, ご覧になる, なさる; お + ます-stem +
     になる; お～ください for polite requests.'
   examples:
@@ -943,6 +1110,8 @@ points:
   level: B1
   band: N3
   title: Humble language (謙譲語)
+  category: politeness
+  drills: [{transformation: {from: "ます", to: "humble (special verbs; お～します)"}}, {response: {kinds: [information], note: "An honorific question gets a humble answer (いらっしゃいますか → 参ります)"}}]
   description: 'Lower yourself and your group: 参る, 申す, いただく, 伺う, 拝見する, いたす; お + ます-stem + する; でございます in
     service settings.'
   examples:

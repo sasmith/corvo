@@ -19,7 +19,13 @@ from pathlib import Path
 import typst
 
 from .langs import get_language
-from .schema import LessonScript, SubstitutionDrill, TranslationDrill
+from .schema import (
+    LessonScript,
+    ResponseDrill,
+    SubstitutionDrill,
+    TransformationDrill,
+    TranslationDrill,
+)
 
 FONTS = resources.files("corvo.data") / "fonts"
 
@@ -75,7 +81,7 @@ TEMPLATE = r"""
 #block(fill: luma(246), inset: 10pt, radius: 3pt, width: 100%, d.grammar_note)
 ]
 
-#let drill-label = (mode) => if mode in d.at("drill_labels", default: (:)) [#d.drill_labels.at(mode)] else if mode == "gender" [Noun genders: give the article] else if mode == "measure_word" [Measure words: give the measure word] else if mode == "progressive" [Swap a word: each cue changes the previous sentence] else [Swap a word]
+#let drill-label = (mode) => if mode in d.at("drill_labels", default: (:)) [#d.drill_labels.at(mode)] else if mode == "gender" [Noun genders: give the article] else if mode == "measure_word" [Measure words: give the measure word] else if mode == "progressive" [Swap a word: each cue changes the previous sentence] else if mode == "replacement" [Replacement: each cue changes the previous sentence; make everything agree] else if mode == "person_number" [Change the person: say it for each subject] else [Swap a word]
 
 #if d.substitution.len() > 0 [
 == Substitution drills
@@ -88,11 +94,32 @@ TEMPLATE = r"""
 }
 ]
 
+#if d.at("transformation", default: ()).len() > 0 [
+== Change it
+#for x in d.transformation {
+  block(breakable: false)[
+    *#x.instruction_en* #text(size: 8.5pt, fill: luma(110))[(#x.from_form → #x.to_form)]
+    #enum(..x.items.map(it => tl(it.given)))
+  ]
+}
+]
+
+#if d.at("response", default: ()).len() > 0 [
+== Answer the question
+#for r in d.response {
+  block(breakable: false)[
+    #text(size: 8.5pt, fill: luma(110), r.label)
+    #enum(..r.items.map(it => [#tl(it.question) #if it.at("cue", default: "") != "" [#text(fill: luma(110))[(#tl(it.cue))]]]))
+  ]
+}
+]
+
 #if d.translation.len() > 0 [
 == Translate
 #for g in d.translation {
   block(breakable: false)[
     #if g.pattern != "" [*#g.pattern*]
+    #if g.at("model", default: "") != "" [#text(fill: luma(90))[Model: #tl(g.model)]]
     #enum(..g.items.map(it => it.prompt_en))
   ]
 }
@@ -114,6 +141,24 @@ TEMPLATE = r"""
   ]
 }
 ]
+#if d.at("transformation", default: ()).len() > 0 [
+== Change it
+#for x in d.transformation {
+  block(breakable: false)[
+    *#x.instruction_en*
+    #enum(..x.items.map(it => tl(it.answer)))
+  ]
+}
+]
+#if d.at("response", default: ()).len() > 0 [
+== Answer the question
+#for r in d.response {
+  block(breakable: false)[
+    #text(size: 8.5pt, fill: luma(110), r.label)
+    #enum(..r.items.map(it => tl(it.answer)))
+  ]
+}
+]
 #if d.translation.len() > 0 [
 == Translate
 #for g in d.translation {
@@ -130,12 +175,25 @@ TEMPLATE = r"""
 """
 
 
+_RESPONSE_LABELS = {
+    "choice": "Either-or questions",
+    "information": "Questions: answer with a whole sentence",
+    "yes_no": "Answer yes, with a whole sentence",
+    "answer_no": "Answer no, with a whole sentence",
+}
+
+
 def _data(script: LessonScript) -> str:
     lng = get_language(script.lang)
     names = {s.id: s.name for s in script.speakers}
     subs = [d.in_lesson_order(script.id) for d in script.drills if isinstance(d, SubstitutionDrill)]
-    subs.sort(key=lambda d: d.mode != lng.noun_drill.mode)  # same order as the audio
+    # Same order as the audio: noun drills, swap-a-word, then person-number.
+    subs.sort(key=lambda d: (d.mode != lng.noun_drill.mode, d.mode == "person_number"))
     trans = [d for d in script.drills if isinstance(d, TranslationDrill)]
+    order = {"variation": 0, "pattern": 1, "review": 2}
+    trans.sort(key=lambda d: order[d.kind])
+    transforms = [d for d in script.drills if isinstance(d, TransformationDrill)]
+    responses = [d for d in script.drills if isinstance(d, ResponseDrill)]
     payload = {
         "id": script.id,
         "lang": script.lang,
@@ -156,6 +214,12 @@ def _data(script: LessonScript) -> str:
         "translation": [t.model_dump() for t in trans],
         "review": [r.model_dump() for r in script.review],
     }
+    if transforms:
+        payload["transformation"] = [x.model_dump() for x in transforms]
+    if responses:
+        payload["response"] = [
+            {**r.model_dump(), "label": _RESPONSE_LABELS[r.kind]} for r in responses
+        ]
     if lng.pdf_fonts:
         payload["fonts"] = lng.pdf_fonts
         payload["target_fonts"] = lng.pdf_target_fonts

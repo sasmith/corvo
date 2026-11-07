@@ -870,18 +870,147 @@
    }
   ]
  },
- "planned_prompt": "Target language: es (dialect: es-MX). Learner level: A1.\n\nTopic: At a café.\n\nGrammar points to feature (tag dialog lines with these ids in grammar_tags):\n- es.a1.greetings: Greetings and courtesy. Greet, take leave, and use basic courtesy phrases at different times of day. e.g. Buenos días. / Buenas tardes. / Muchas gracias. / Perdón. / Con permiso.\n\nNew words: between 6 and 10.\n\nAssume a beginner who knows only greetings and the most common function words.\n\nDialog: 6-10 lines, at most 14 words per line.\n\nDrills: 1 gender drill(s) and 2 progressive drill(s), each with 8-12 cues; then 3 translation groups of 4-6 prompts each.\n\nGender cues: use each of these in the gender drill, as a bare cue without its article: la mano, el mapa.\n\nSubmit the complete lesson in the required format.",
+ "planned_later_prompt": "Target language: es (dialect: es-MX). Learner level: A1.\n\nTopic: At a café.\n\nGrammar points to feature (tag dialog lines with these ids in grammar_tags):\n- es.a1.greetings: Greetings and courtesy. Greet, take leave, and use basic courtesy phrases at different times of day. e.g. Buenos días. / Buenas tardes. / Muchas gracias. / Perdón. / Con permiso.\n\nNew words: between 6 and 10.\n\nThe learner already knows these words (use them; do not list them as new):\narreglar, ayudar, bicicleta, costar, llanta, mañana, pasar, ponchado\n\nDialog: 6-10 lines, at most 14 words per line.\n\nDrills: write exactly these, in this order:\n1. Response drills on es.a1.greetings: one group per kind (information), 4-6 questions each, every answer a full sentence. Focus: Cue the time of day (morning/afternoon/night) and have the learner give the matching greeting or leave-taking\n2. A variation drill (translation kind \"variation\") on es.a1.greetings: one model sentence from the dialog and 4-6 English variants of it.\nThen 3 translation groups of 4-6 prompts each: 2 of kind \"pattern\" on today's structures and 1 of kind \"review\", one on each of these earlier points: es.a1.cuanto_cuesta (Asking prices).\n\nSubmit the complete lesson in the required format.",
+ "planned_later_spec": {
+  "dialect": "es-MX",
+  "dialog_lines": [
+   6,
+   10
+  ],
+  "drill_plan": [
+   {
+    "from_form": "",
+    "kinds": [
+     "information"
+    ],
+    "note": "Cue the time of day (morning/afternoon/night) and have the learner give the matching greeting or leave-taking",
+    "noun_items": false,
+    "point": "es.a1.greetings",
+    "to_form": "",
+    "type": "response"
+   },
+   {
+    "from_form": "",
+    "kinds": [],
+    "note": "",
+    "noun_items": false,
+    "point": "es.a1.greetings",
+    "to_form": "",
+    "type": "variation"
+   }
+  ],
+  "gender_cues": [],
+  "gender_drills": 0,
+  "grammar_descriptions": {},
+  "grammar_points": [
+   "es.a1.greetings"
+  ],
+  "id": "es-0007",
+  "known_words": [
+   "arreglar",
+   "ayudar",
+   "bicicleta",
+   "costar",
+   "llanta",
+   "mañana",
+   "pasar",
+   "ponchado"
+  ],
+  "lang": "es",
+  "level": "A1",
+  "max_words_per_line": 14,
+  "measure_word_drills": 0,
+  "new_word_budget": [
+   6,
+   10
+  ],
+  "noun_items": [],
+  "progressive_drills": 0,
+  "required_words": [],
+  "response_items": [
+   4,
+   6
+  ],
+  "review": [
+   {
+    "answer": "Buenas tardes. ¿En qué le puedo ayudar?",
+    "prompt_en": "Good afternoon. How can I help you?",
+    "source_lesson": "es-0001"
+   },
+   {
+    "answer": "Buenas tardes. Necesito arreglar mi bicicleta.",
+    "prompt_en": "Good afternoon. I need to fix my bike.",
+    "source_lesson": "es-0001"
+   },
+   {
+    "answer": "Muy bien. ¿Para cuándo la necesita?",
+    "prompt_en": "All right. When do you need it by?",
+    "source_lesson": "es-0001"
+   },
+   {
+    "answer": "Para mañana, por favor. ¿Cuánto cuesta?",
+    "prompt_en": "By tomorrow, please. How much does it cost?",
+    "source_lesson": "es-0001"
+   },
+   {
+    "answer": "Perfecto. Muchas gracias.",
+    "prompt_en": "Perfect. Thank you very much.",
+    "source_lesson": "es-0001"
+   }
+  ],
+  "review_groups": 1,
+  "review_points": [
+   "es.a1.cuanto_cuesta"
+  ],
+  "situation": "",
+  "substitution_items": [
+   8,
+   12
+  ],
+  "topic": "At a café",
+  "transformation_items": [
+   6,
+   10
+  ],
+  "translation_items_per_pattern": [
+   4,
+   6
+  ],
+  "translation_patterns": 3,
+  "vocabulary_note": ""
+ },
+ "planned_prompt": "Target language: es (dialect: es-MX). Learner level: A1.\n\nTopic: At a café.\n\nGrammar points to feature (tag dialog lines with these ids in grammar_tags):\n- es.a1.greetings: Greetings and courtesy. Greet, take leave, and use basic courtesy phrases at different times of day. e.g. Buenos días. / Buenas tardes. / Muchas gracias. / Perdón. / Con permiso.\n\nNew words: between 6 and 10.\n\nAssume a beginner who knows only greetings and the most common function words.\n\nDialog: 6-10 lines, at most 14 words per line.\n\nDrills: write exactly these, in this order:\n1. Response drills on es.a1.greetings: one group per kind (information), 4-6 questions each, every answer a full sentence. Focus: Cue the time of day (morning/afternoon/night) and have the learner give the matching greeting or leave-taking\n2. A variation drill (translation kind \"variation\") on es.a1.greetings: one model sentence from the dialog and 4-6 English variants of it.\nThen 3 translation groups of 4-6 prompts each.\n\nSubmit the complete lesson in the required format.",
+ "planned_review": "You are a native-speaker editor and language teacher reviewing a short lesson for learners. Check the target-language text for: naturalness in the stated dialect (would a native speaker actually say this?), grammatical correctness, agreement errors in drill answers, translation accuracy, register consistency (tú vs usted), and level-appropriateness. In \"progressive\" substitution drills each cue changes the PREVIOUS answer (the first changes the model); check every step. In \"gender\" drills check every article. Within each substitution drill, answers must handle subject pronouns the same way as the model sentence: all implicit if the model's subject is implicit, all stated if it is stated; flag a drill that mixes them as an error. In \"replacement\" drills each cue changes the PREVIOUS answer; check every step's agreement. In response drills check that each answer is a natural full sentence that really answers its question (yes for yes_no, no for answer_no). In transformation drills check that each answer is its given sentence in the target form with nothing else changed. Report only real problems. Use severity \"error\" for anything wrong or clearly unnatural that should be fixed before a learner memorizes it; \"minor\" for stylistic nitpicks.\n",
  "planned_spec": {
   "dialect": "es-MX",
   "dialog_lines": [
    6,
    10
   ],
-  "gender_cues": [
-   "la mano",
-   "el mapa"
+  "drill_plan": [
+   {
+    "from_form": "",
+    "kinds": [
+     "information"
+    ],
+    "note": "Cue the time of day (morning/afternoon/night) and have the learner give the matching greeting or leave-taking",
+    "noun_items": false,
+    "point": "es.a1.greetings",
+    "to_form": "",
+    "type": "response"
+   },
+   {
+    "from_form": "",
+    "kinds": [],
+    "note": "",
+    "noun_items": false,
+    "point": "es.a1.greetings",
+    "to_form": "",
+    "type": "variation"
+   }
   ],
-  "gender_drills": 1,
+  "gender_cues": [],
+  "gender_drills": 0,
   "grammar_descriptions": {},
   "grammar_points": [
    "es.a1.greetings"
@@ -896,21 +1025,497 @@
    6,
    10
   ],
-  "progressive_drills": 2,
+  "noun_items": [],
+  "progressive_drills": 0,
   "required_words": [],
+  "response_items": [
+   4,
+   6
+  ],
   "review": [],
+  "review_groups": 0,
+  "review_points": [],
   "situation": "",
   "substitution_items": [
    8,
    12
   ],
   "topic": "At a café",
+  "transformation_items": [
+   6,
+   10
+  ],
   "translation_items_per_pattern": [
    4,
    6
   ],
   "translation_patterns": 3,
   "vocabulary_note": ""
+ },
+ "planned_system": "You write short audio language lessons in the tradition of the FSI courses and Pimsleur, for an adult learner who studies while running or driving. You produce content only; separate code decides pacing, build-up, repetition, and recall.\n\nWrite:\n- A short, natural, everyday dialog between two speakers in the target dialect. Spoken register; the kind of exchange a person really has. Prefer short lines.\n- An English translation of each line (natural English, not word-for-word).\n- Each line's `chunks`: the line cut into the short phrases a speaker says in one breath (2-5 words each, or a lone interjection), in order, punctuation attached, so that the chunks joined with single spaces (no spaces in Chinese) give the line back exactly. Learners build the line up from these, so cut where a speaker would pause: \"Sí, | hace treinta y dos grados.\" or \"Mañana llueve | y hace veinte grados.\" Never cut inside a number, a name, or a set phrase.\n- The new words: only words the learner is meeting for the first time. Give the dictionary lemma, and `form` when the dialog uses an inflected form (lemma \"costar\", form \"cuesta\").\n- A brief grammar note in English (3-5 sentences) on the lesson's grammar points.\n- Substitution drills. Each has a short model sentence taken from or close to the dialog, and cues in the target language. Every answer is a full sentence with everything adjusted to agree (gender, number, articles, adjectives, verb forms). Use a different model sentence for each drill. Two kinds:\n  - mode \"gender\" (noun-gender practice): the model has one noun with an article or determiner that shows gender. Each cue is a BARE singular noun with no article (\"carro\", never \"el carro\"); the answer puts it into the MODEL sentence with the right article and agreement. Mix masculine and feminine about evenly. If the request lists gender cues (nouns whose gender is easy to get wrong), use each of them as a cue; otherwise don't reach for such exceptions. Cue nouns may be any common, concrete nouns at the learner's level; they don't count toward the new-word budget.\n  - mode \"progressive\": each cue changes ONE element of the PREVIOUS answer (the first cue changes the model), so the sentence drifts step by step. Vary the part of speech: a verb given as its infinitive (cue \"querer\" turns \"Tengo una bicicleta.\" into \"Quiero una bicicleta.\"), a noun (\"gato\" -> \"Quiero un gato.\"), a determiner or quantifier (\"algunos\" -> \"Quiero algunos gatos.\"), a subject pronoun (\"nosotros\" -> \"Queremos algunos gatos.\"), an adjective, a possessive, a number. Every answer must be a natural sentence.\n  - Subject pronouns, in every substitution drill: follow the model sentence. If the model leaves the subject implicit (\"Somos maestros.\"), no answer states a subject pronoun; a pronoun cue changes only the verb (\"ustedes\" -> \"Son maestros.\"). If the model states its subject (\"El señor es maestro.\"), every answer states one (\"yo\" -> \"Yo soy maestro.\"). Never mix the two styles within a drill; use both styles across the lesson's drills.\n- Drills, as the request lists them (FSI style): write exactly the drills it lists and no others (the substitution modes above only when listed). Each drills the lesson's grammar point on the lesson's own sentences and vocabulary. Every answer is a natural, complete sentence a native speaker would say. Use a different model sentence for each substitution drill. The types:\n  - substitution mode \"replacement\": each cue replaces ONE slot of the PREVIOUS answer (the first cue changes the model), and the swap forces changes elsewhere (agreement of articles, demonstratives, adjectives, verb forms; a measure word or counter). Choose cues that force those changes; a cue is a word or short phrase in the target language. If the request gives noun review items for it, use each of them as a cue (the bare noun), so the learner has to supply what agrees with it.\n  - substitution mode \"simple\" (pattern drill): each cue is put into the MODEL sentence, exercising the new structure with different words.\n  - substitution mode \"person_number\": each cue is a subject (a person and number); the answer is the MODEL sentence for that subject, with the verb and whatever agrees changed. Cover every person and number the point uses.\n  - substitution mode \"gender\" (noun drill): as described above for that mode.\n  - transformation: `given` sentences in `from_form` and their `answer` in `to_form` (present -> past, affirmative -> negative, polite -> plain...), changing nothing else; `instruction_en` is one short English sentence the narrator says first (\"Change each sentence to the past.\").\n  - response: one drill per question group (`kind`): \"choice\" (either-or questions), \"information\" (question-word questions), \"yes_no\" (answered yes), \"answer_no\" (answered no). Each item is a `question` and a natural full-sentence `answer` that uses the lesson's structure: never a bare yes or no (\"Sí.\", \"No.\"), always the sentence (\"Sí, vivo en Monterrey.\", \"No, no vivo en Monterrey.\"). `cue` (optional) is a short target-language hint for an information answer (a place, a time).\n  - translation kind \"variation\": English variants of one target-language `model` sentence (put it in `model`), each changing a word or two of it; answers are the varied target sentences.\n  - translation kind \"review\": a group on an earlier grammar point the request names, mixed with today's vocabulary; its `pattern` names the point.\n- Spanish: in replacement drills, choose swaps that force agreement: a noun of the other gender or number changes its article, demonstrative and adjectives (\"Este edificio es moderno.\" -> casas -> \"Estas casas son modernas.\"); a subject changes the verb. Person-number drills use yo, tú, usted, él, ella, nosotros, ustedes, ellos, ellas (ustedes for plural you; never vosotros); for gustar-type verbs the cue is the person who likes (a mí, a ella, a ustedes) and the pronoun and verb change with it.\n- Translation groups. Each group drills one structure (`pattern`, in English, e.g. \"need to + verb\") with several English prompts that vary the subject, verb, object, and polarity (affirmative, negative, question) while keeping the structure. Start from dialog lines, then recombine. The first answer is the most natural one; add alternates only if common.\n\nRules:\n- title, setting, translations, glosses, grammar_note and prompt_en are English only: an English narrator voice reads them aloud. No ¿ ¡ ñ or target-language words in them except unavoidable names.\n- Stay inside the vocabulary and grammar described in the request. Use the learner's known words freely; introduce new words only within the budget.\n- Give speakers voice_role values from: female_1, male_1, female_2, male_2. Never narrator.\n- Speaker names in English text are pronounced natively automatically. If English text uses any other target-language word (a place, a dish), list it in `foreign_terms` exactly as written so it's pronounced natively too.\n",
+ "planned_tool_schema": {
+  "$defs": {
+   "DialogLine": {
+    "properties": {
+     "chunks": {
+      "description": "The line split into its natural spoken phrases (prosodic chunks), in order, so that joining them gives `text` back exactly. Never split a number, a name, or a set phrase.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "grammar_tags": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Grammar Tags",
+      "type": "array"
+     },
+     "speaker": {
+      "title": "Speaker",
+      "type": "string"
+     },
+     "text": {
+      "description": "Target-language text of the line.",
+      "title": "Text",
+      "type": "string"
+     },
+     "translation": {
+      "description": "Natural English translation.",
+      "title": "Translation",
+      "type": "string"
+     }
+    },
+    "required": [
+     "speaker",
+     "text",
+     "translation",
+     "chunks"
+    ],
+    "title": "DialogLine",
+    "type": "object"
+   },
+   "NewWord": {
+    "properties": {
+     "form": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Form as it appears in the dialog, if different.",
+      "title": "Form"
+     },
+     "gloss": {
+      "description": "Short English meaning.",
+      "title": "Gloss",
+      "type": "string"
+     },
+     "lemma": {
+      "description": "Dictionary form, e.g. 'costar' for 'cuesta'.",
+      "title": "Lemma",
+      "type": "string"
+     },
+     "pos": {
+      "default": "",
+      "description": "Part of speech, e.g. NOUN, VERB.",
+      "title": "Pos",
+      "type": "string"
+     }
+    },
+    "required": [
+     "lemma",
+     "gloss"
+    ],
+    "title": "NewWord",
+    "type": "object"
+   },
+   "ResponseDrill": {
+    "description": "FSI response drill: questions answered with full natural sentences.\n\nchoice:      either-or questions (¿Es de México o de Perú?).\ninformation: question-word questions (¿Dónde vive?).\nyes_no:      yes/no questions, answered yes with a full sentence (Sí, vive aquí.).\nanswer_no:   yes/no questions, answered no with a full sentence (No, no vive aquí.).",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/$defs/ResponseItem"
+      },
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+     },
+     "kind": {
+      "default": "information",
+      "enum": [
+       "choice",
+       "information",
+       "yes_no",
+       "answer_no"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "type": {
+      "const": "response",
+      "default": "response",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "ResponseDrill",
+    "type": "object"
+   },
+   "ResponseItem": {
+    "properties": {
+     "answer": {
+      "description": "A natural, full-sentence answer in the target language.",
+      "title": "Answer",
+      "type": "string"
+     },
+     "cue": {
+      "default": "",
+      "description": "Optional short target-language hint for what to answer (a place, a time), said after the question.",
+      "title": "Cue",
+      "type": "string"
+     },
+     "question": {
+      "description": "A question in the target language.",
+      "title": "Question",
+      "type": "string"
+     }
+    },
+    "required": [
+     "question",
+     "answer"
+    ],
+    "title": "ResponseItem",
+    "type": "object"
+   },
+   "Speaker": {
+    "properties": {
+     "id": {
+      "description": "Short id used by dialog lines, e.g. 'A'.",
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "voice_role": {
+      "enum": [
+       "narrator",
+       "female_1",
+       "male_1",
+       "female_2",
+       "male_2"
+      ],
+      "title": "Voice Role",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "voice_role"
+    ],
+    "title": "Speaker",
+    "type": "object"
+   },
+   "SubstitutionDrill": {
+    "description": "A model sentence and cues to substitute into it.\n\nsimple:      each cue is swapped into the model sentence (a pattern drill on the\n             lesson's structure).\ngender:      each cue is a bare noun (no article) swapped into the model sentence;\n             the learner supplies the article and agreement (noun-gender practice).\nmeasure_word: (Chinese) each cue is a bare noun swapped into the model sentence;\n             the learner supplies its measure word (Japanese: its counter).\nprogressive: each cue changes one element of the previous answer (verb as an\n             infinitive, noun, determiner, subject, adjective, ...); the first cue\n             changes the model.\nreplacement: FSI replacement drill: like progressive, each cue replaces one slot of\n             the previous answer, and the swap forces agreement elsewhere (Este\n             edificio es moderno. -> aquellos -> Aquellos edificios son modernos.\n             -> casas -> Aquellas casas son modernas.).\nperson_number: each cue is a subject (yo, ustedes, ella, ...) put into the model\n             sentence; the verb (and whatever agrees) changes for it.",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/$defs/SubstitutionItem"
+      },
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+     },
+     "mode": {
+      "default": "simple",
+      "enum": [
+       "simple",
+       "gender",
+       "replacement",
+       "person_number"
+      ],
+      "title": "Mode",
+      "type": "string"
+     },
+     "model": {
+      "description": "The model sentence in the target language.",
+      "title": "Model",
+      "type": "string"
+     },
+     "model_translation": {
+      "default": "",
+      "title": "Model Translation",
+      "type": "string"
+     },
+     "type": {
+      "const": "substitution",
+      "default": "substitution",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "model",
+     "items"
+    ],
+    "title": "SubstitutionDrill",
+    "type": "object"
+   },
+   "SubstitutionItem": {
+    "properties": {
+     "answer": {
+      "description": "The full new sentence.",
+      "title": "Answer",
+      "type": "string"
+     },
+     "cue": {
+      "description": "Target-language word or phrase to substitute in.",
+      "title": "Cue",
+      "type": "string"
+     }
+    },
+    "required": [
+     "cue",
+     "answer"
+    ],
+    "title": "SubstitutionItem",
+    "type": "object"
+   },
+   "TransformationDrill": {
+    "description": "FSI transformation drill: each sentence is changed from one form to another\n(present -> preterite, polite -> plain, affirmative -> negative).",
+    "properties": {
+     "from_form": {
+      "description": "e.g. 'present', 'polite', 'affirmative'.",
+      "title": "From Form",
+      "type": "string"
+     },
+     "instruction_en": {
+      "description": "What the narrator tells the learner to do, in English, e.g. 'Change each sentence to the past.'",
+      "title": "Instruction En",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/$defs/TransformationItem"
+      },
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+     },
+     "to_form": {
+      "description": "e.g. 'preterite', 'plain', 'negative'.",
+      "title": "To Form",
+      "type": "string"
+     },
+     "type": {
+      "const": "transformation",
+      "default": "transformation",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "from_form",
+     "to_form",
+     "instruction_en",
+     "items"
+    ],
+    "title": "TransformationDrill",
+    "type": "object"
+   },
+   "TransformationItem": {
+    "properties": {
+     "answer": {
+      "description": "The same sentence in the `to_form`.",
+      "title": "Answer",
+      "type": "string"
+     },
+     "given": {
+      "description": "The sentence in the `from_form`.",
+      "title": "Given",
+      "type": "string"
+     }
+    },
+    "required": [
+     "given",
+     "answer"
+    ],
+    "title": "TransformationItem",
+    "type": "object"
+   },
+   "TranslationDrill": {
+    "description": "English prompts that all exercise one structure, with varied words.\n\npattern:   a structure from this lesson (the default).\nvariation: FSI variation drill: English variants of one model sentence (`model`),\n           each changing a word or two of it.\nreview:    a structure from an earlier lesson (FSI review drills).",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/$defs/TranslationItem"
+      },
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+     },
+     "kind": {
+      "default": "pattern",
+      "enum": [
+       "pattern",
+       "variation",
+       "review"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "model": {
+      "default": "",
+      "description": "Variation drills only: the target-language model sentence the prompts vary.",
+      "title": "Model",
+      "type": "string"
+     },
+     "pattern": {
+      "default": "",
+      "description": "The shared structure in English, e.g. 'need to + verb'.",
+      "title": "Pattern",
+      "type": "string"
+     },
+     "type": {
+      "const": "translation",
+      "default": "translation",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "TranslationDrill",
+    "type": "object"
+   },
+   "TranslationItem": {
+    "properties": {
+     "answers": {
+      "description": "First answer is the one voiced.",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Answers",
+      "type": "array"
+     },
+     "prompt_en": {
+      "title": "Prompt En",
+      "type": "string"
+     }
+    },
+    "required": [
+     "prompt_en",
+     "answers"
+    ],
+    "title": "TranslationItem",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "dialect": {
+    "default": "es-MX",
+    "title": "Dialect",
+    "type": "string"
+   },
+   "dialog": {
+    "items": {
+     "$ref": "#/$defs/DialogLine"
+    },
+    "minItems": 1,
+    "title": "Dialog",
+    "type": "array"
+   },
+   "drills": {
+    "items": {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/SubstitutionDrill"
+      },
+      {
+       "$ref": "#/$defs/TranslationDrill"
+      },
+      {
+       "$ref": "#/$defs/ResponseDrill"
+      },
+      {
+       "$ref": "#/$defs/TransformationDrill"
+      }
+     ]
+    },
+    "title": "Drills",
+    "type": "array"
+   },
+   "foreign_terms": {
+    "description": "Target-language words that appear inside English fields (places, dishes) and should be pronounced natively. Speaker names are included automatically.",
+    "items": {
+     "type": "string"
+    },
+    "title": "Foreign Terms",
+    "type": "array"
+   },
+   "grammar_note": {
+    "default": "",
+    "title": "Grammar Note",
+    "type": "string"
+   },
+   "grammar_points": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Grammar Points",
+    "type": "array"
+   },
+   "lang": {
+    "default": "es",
+    "title": "Lang",
+    "type": "string"
+   },
+   "new_words": {
+    "items": {
+     "$ref": "#/$defs/NewWord"
+    },
+    "title": "New Words",
+    "type": "array"
+   },
+   "setting": {
+    "description": "One or two English sentences setting the scene.",
+    "title": "Setting",
+    "type": "string"
+   },
+   "speakers": {
+    "items": {
+     "$ref": "#/$defs/Speaker"
+    },
+    "minItems": 1,
+    "title": "Speakers",
+    "type": "array"
+   },
+   "title": {
+    "title": "Title",
+    "type": "string"
+   }
+  },
+  "required": [
+   "title",
+   "setting",
+   "speakers",
+   "dialog"
+  ],
+  "title": "LessonScript",
+  "type": "object"
  },
  "pool": [
   {
@@ -13616,7 +14221,7 @@
      "type": "object"
     },
     "SubstitutionDrill": {
-     "description": "A model sentence and cues to substitute into it.\n\nsimple:      each cue is swapped into the model sentence.\ngender:      each cue is a bare noun (no article) swapped into the model sentence;\n             the learner supplies the article and agreement (noun-gender practice).\nmeasure_word: (Chinese) each cue is a bare noun swapped into the model sentence;\n             the learner supplies its measure word.\nprogressive: each cue changes one element of the previous answer (verb as an\n             infinitive, noun, determiner, subject, adjective, ...); the first cue\n             changes the model.",
+     "description": "A model sentence and cues to substitute into it.\n\nsimple:      each cue is swapped into the model sentence (a pattern drill on the\n             lesson's structure).\ngender:      each cue is a bare noun (no article) swapped into the model sentence;\n             the learner supplies the article and agreement (noun-gender practice).\nmeasure_word: (Chinese) each cue is a bare noun swapped into the model sentence;\n             the learner supplies its measure word (Japanese: its counter).\nprogressive: each cue changes one element of the previous answer (verb as an\n             infinitive, noun, determiner, subject, adjective, ...); the first cue\n             changes the model.\nreplacement: FSI replacement drill: like progressive, each cue replaces one slot of\n             the previous answer, and the swap forces agreement elsewhere (Este\n             edificio es moderno. -> aquellos -> Aquellos edificios son modernos.\n             -> casas -> Aquellas casas son modernas.).\nperson_number: each cue is a subject (yo, ustedes, ella, ...) put into the model\n             sentence; the verb (and whatever agrees) changes for it.",
      "properties": {
       "items": {
        "items": {
@@ -13681,7 +14286,7 @@
      "type": "object"
     },
     "TranslationDrill": {
-     "description": "English prompts that all exercise one structure, with varied words.",
+     "description": "English prompts that all exercise one structure, with varied words.\n\npattern:   a structure from this lesson (the default).\nvariation: FSI variation drill: English variants of one model sentence (`model`),\n           each changing a word or two of it.\nreview:    a structure from an earlier lesson (FSI review drills).",
      "properties": {
       "items": {
        "items": {
@@ -13828,6 +14433,7 @@
    6,
    10
   ],
+  "drill_plan": [],
   "gender_cues": [],
   "gender_drills": 1,
   "grammar_descriptions": {},
@@ -13846,15 +14452,26 @@
    6,
    10
   ],
+  "noun_items": [],
   "progressive_drills": 2,
   "required_words": [],
+  "response_items": [
+   4,
+   6
+  ],
   "review": [],
+  "review_groups": 0,
+  "review_points": [],
   "situation": "",
   "substitution_items": [
    8,
    12
   ],
   "topic": "At a café",
+  "transformation_items": [
+   6,
+   10
+  ],
   "translation_items_per_pattern": [
    4,
    6
@@ -13869,7 +14486,26 @@
   "points": [
    {
     "band": "",
+    "category": "phrases",
     "description": "Greet, take leave, and use basic courtesy phrases at different times of day.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "Cue the time of day (morning/afternoon/night) and have the learner give the matching greeting or leave-taking",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "Buenos días.",
      "Buenas tardes.",
@@ -13885,7 +14521,34 @@
    },
    {
     "band": "",
+    "category": "structure",
     "description": "yo, tú, usted, él, ella, nosotros/nosotras, ustedes, ellos/ellas. In Mexico, ustedes is the only plural \"you\". Subject pronouns are usually dropped.\n",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Practise with ser; ustedes is the only plural 'you'",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "replacement"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Yo soy Ana.",
      "¿Usted es Don Luis?",
@@ -13899,7 +14562,34 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "Present tense of ser to say who someone is, where they're from, and what they do.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Swap names, places of origin (de + city) and professions into the model sentence",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information",
+       "yes_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Soy Alex.",
      "Ella es de Guadalajara.",
@@ -13915,7 +14605,31 @@
    },
    {
     "band": "",
+    "category": "noun_class",
     "description": "Every noun is masculine or feminine; el/la and un/una agree with it. Most -o nouns are masculine and most -a nouns feminine, with common exceptions (el día, el problema, el mapa, la mano, la foto).\n",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "noun"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "replacement"
+     },
+     {
+      "from_form": "definite article (el/la)",
+      "kinds": [],
+      "note": "",
+      "to_form": "indefinite article (un/una)",
+      "type": "transformation"
+     }
+    ],
     "examples": [
      "el carro",
      "la bicicleta",
@@ -13930,7 +14644,33 @@
    },
    {
     "band": "",
+    "category": "agreement",
     "description": "Plural nouns (-s after a vowel, -es after a consonant) with los/las/unos/unas.",
+    "drills": [
+     {
+      "from_form": "singular",
+      "kinds": [],
+      "note": "Contrast -s after a vowel with -es after a consonant, and change the article (los/las/unos/unas)",
+      "to_form": "plural",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "replacement"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "los carros",
      "las llantas",
@@ -13946,7 +14686,31 @@
    },
    {
     "band": "",
+    "category": "agreement",
     "description": "Adjectives agree in gender and number and usually follow the noun.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Swap the noun so the adjective has to change gender or number",
+      "to_form": "",
+      "type": "replacement"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "singular",
+      "kinds": [],
+      "note": "",
+      "to_form": "plural",
+      "type": "transformation"
+     }
+    ],
     "examples": [
      "una bicicleta nueva",
      "dos perros pequeños",
@@ -13962,7 +14726,34 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "Present tense of estar to say where something is and how someone is.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information",
+       "yes_no"
+      ],
+      "note": "Answer ¿Dónde está...? and ¿Cómo está...?",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "replacement"
+     }
+    ],
     "examples": [
      "¿Dónde está la estación?",
      "Estoy cansado.",
@@ -13978,7 +14769,34 @@
    },
    {
     "band": "",
+    "category": "structure",
     "description": "hay for existence (\"there is / there are\"), with indefinite articles or numbers.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "answer_no"
+      ],
+      "note": "Answer ¿Hay...? with Sí, hay... / No, no hay...",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "Hay una farmacia aquí.",
      "¿Hay un taller cerca?",
@@ -13994,7 +14812,34 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "All persons of regular -ar verbs in the present tense.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Put different -ar verbs into the model sentence",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Trabajo en una oficina.",
      "¿Hablas inglés?",
@@ -14010,7 +14855,34 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "All persons of regular -er and -ir verbs in the present tense.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Contrast nosotros comemos with nosotros vivimos (-emos vs -imos)",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information",
+       "yes_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Como a las dos.",
      "¿Dónde vives?",
@@ -14026,7 +14898,26 @@
    },
    {
     "band": "",
+    "category": "negation",
     "description": "Put no directly before the verb.",
+    "drills": [
+     {
+      "from_form": "affirmative",
+      "kinds": [],
+      "note": "",
+      "to_form": "negative",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "answer_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "No necesito nada.",
      "No es mi carro.",
@@ -14042,7 +14933,34 @@
    },
    {
     "band": "",
+    "category": "question",
     "description": "qué, quién, dónde, cuándo, cuánto, cómo, por qué; yes/no questions by intonation.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [
+       "information",
+       "choice"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "statement",
+      "kinds": [],
+      "note": "Cue a question word; also do yes/no questions made by intonation alone",
+      "to_form": "question",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "¿Qué necesita?",
      "¿Dónde está?",
@@ -14059,7 +14977,33 @@
    },
    {
     "band": "",
+    "category": "structure",
     "description": "Count, give phone numbers and quantities up to 100.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "Ask for phone numbers and quantities",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Use un/una agreement, e.g. veintiún carros / veintiuna llantas",
+      "to_form": "",
+      "type": "replacement"
+     }
+    ],
     "examples": [
      "dos perros",
      "quince pesos",
@@ -14073,7 +15017,33 @@
    },
    {
     "band": "",
+    "category": "question",
     "description": "¿Cuánto cuesta? / ¿Cuánto cuestan? with singular and plural nouns; answering with prices.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "A singular or plural noun cue forces cuesta/cuestan and es/son",
+      "to_form": "",
+      "type": "replacement"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "¿Cuánto cuesta la llanta?",
      "¿Cuánto cuestan los cascos?",
@@ -14090,7 +15060,34 @@
    },
    {
     "band": "",
+    "category": "politeness",
     "description": "Choose usted (formal) or tú (informal) and use the matching verb forms and pronouns (le, su vs te, tu).\n",
+    "drills": [
+     {
+      "from_form": "tú",
+      "kinds": [],
+      "note": "The verb ending and pronouns change together: te/tu → le/su",
+      "to_form": "usted",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information",
+       "yes_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "¿En qué le puedo ayudar?",
      "¿Cómo está usted?",
@@ -14106,7 +15103,34 @@
    },
    {
     "band": "",
+    "category": "agreement",
     "description": "mi, tu, su, nuestro agree with the thing owned; su is ambiguous and context decides.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Agreement follows the thing owned, not the owner: nuestro/nuestra/nuestros",
+      "to_form": "",
+      "type": "replacement"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "mi bicicleta",
      "tus llaves",
@@ -14123,7 +15147,35 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "Present tense of tener for possession, age, and fixed expressions (tener hambre, tener prisa).",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Include age and the fixed expressions (hambre, prisa, sed)",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "information",
+       "answer_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Tengo una bicicleta.",
      "Tiene cuarenta años.",
@@ -14139,7 +15191,33 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "Present tense of ir with a + place; a + el contracts to al.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Masculine place cues force the a + el → al contraction",
+      "to_form": "",
+      "type": "replacement"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "Answer ¿Adónde vas?",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Voy al taller.",
      "Vamos a la escuela.",
@@ -14155,7 +15233,34 @@
    },
    {
     "band": "",
+    "category": "structure",
     "description": "necesitar, querer, poder, preferir + infinitive to say what someone needs, wants, or can do.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "simple present (Compro un casco)",
+      "kinds": [],
+      "note": "",
+      "to_form": "verb + infinitive (Quiero comprar un casco)",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Necesito arreglar mi bicicleta.",
      "¿Puede ayudarme?",
@@ -14171,7 +15276,34 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "querer, preferir, empezar, cerrar change e to ie except in nosotros.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Contrast quiero/queremos: no stem change in nosotros",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "choice",
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Quiero un café.",
      "¿A qué hora empieza?",
@@ -14187,7 +15319,34 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "poder, costar, dormir, volver change o to ue except in nosotros.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Contrast puedo/podemos",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "¿Puedo pasar?",
      "¿Cuánto cuesta?",
@@ -14203,7 +15362,33 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "pedir, servir, repetir change e to i except in nosotros.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Contrast pido/pedimos",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Pido un taco.",
      "¿Me repite, por favor?",
@@ -14219,7 +15404,35 @@
    },
    {
     "band": "",
+    "category": "structure",
     "description": "me/te/le/nos/les gusta(n) + noun or infinitive; the thing liked is the subject.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Rotate the person through the pronoun (me/te/le/nos/les), not the verb",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "A singular or plural noun cue forces gusta/gustan",
+      "to_form": "",
+      "type": "replacement"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "answer_no",
+       "choice"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Me gusta el café.",
      "Le gustan los perros.",
@@ -14235,7 +15448,26 @@
    },
    {
     "band": "",
+    "category": "structure",
     "description": "¿Qué hora es?, es la una / son las tres, y media, menos cuarto, a las + time.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "Contrast ¿Qué hora es? with ¿A qué hora...?",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Contrast es la una with son las + hour",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "Son las tres y media.",
      "Es la una.",
@@ -14251,7 +15483,33 @@
    },
    {
     "band": "",
+    "category": "structure",
     "description": "Days of the week with el/los, months, dates, and para + a time as a deadline.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "el lunes (one occasion)",
+      "kinds": [],
+      "note": "",
+      "to_form": "los lunes (every week)",
+      "type": "transformation"
+     }
+    ],
     "examples": [
      "el lunes",
      "los sábados",
@@ -14268,7 +15526,33 @@
    },
    {
     "band": "",
+    "category": "agreement",
     "description": "este/esta/estos/estas and ese/esa/esos/esas agree with the noun.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "replacement"
+     },
+     {
+      "from_form": "este (near the speaker)",
+      "kinds": [],
+      "note": "",
+      "to_form": "ese (near the listener)",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "choice"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "este casco",
      "esa mochila",
@@ -14284,7 +15568,27 @@
    },
    {
     "band": "",
+    "category": "structure",
     "description": "lo, la, los, las replace a noun object and go before a conjugated verb.",
+    "drills": [
+     {
+      "from_form": "noun object",
+      "kinds": [],
+      "note": "",
+      "to_form": "lo/la/los/las before the verb",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "answer_no"
+      ],
+      "note": "Answer with the pronoun: ¿Tiene el libro? — Sí, lo tengo.",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "¿La necesita para mañana?",
      "Lo tengo.",
@@ -14301,7 +15605,34 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "Talk about plans with ir a + infinitive.",
+    "drills": [
+     {
+      "from_form": "present",
+      "kinds": [],
+      "note": "",
+      "to_form": "ir a + infinitive",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Voy a comprar pan.",
      "¿Vas a venir?",
@@ -14317,7 +15648,31 @@
    },
    {
     "band": "",
+    "category": "structure",
     "description": "tener que + infinitive (personal obligation) and hay que + infinitive (general).",
+    "drills": [
+     {
+      "from_form": "tener que (personal)",
+      "kinds": [],
+      "note": "",
+      "to_form": "hay que (general)",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "Tengo que trabajar.",
      "Hay que pagar en la caja."
@@ -14332,7 +15687,34 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "hago, pongo, salgo, traigo, vengo, digo, conozco, sé.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "information"
+      ],
+      "note": "Questions in tú get answers in yo: ¿Sales temprano? — Sí, salgo...",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "él/ella form",
+      "kinds": [],
+      "note": "",
+      "to_form": "yo form",
+      "type": "transformation"
+     }
+    ],
     "examples": [
      "Salgo a las siete.",
      "No sé.",
@@ -14348,7 +15730,33 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "llamarse, levantarse, ducharse, irse with me/te/se/nos/se; daily routines.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "Questions about daily routine",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "Me llamo Ana.",
      "Me levanto a las seis.",
@@ -14364,7 +15772,27 @@
    },
    {
     "band": "",
+    "category": "structure",
     "description": "siempre, a veces, casi nunca, nunca, todos los días, cada semana.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Include nunca before the verb (no no is needed)",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information",
+       "choice"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Siempre voy en bicicleta.",
      "Nunca como carne.",
@@ -14380,7 +15808,33 @@
    },
    {
     "band": "",
+    "category": "structure",
     "description": "en, cerca de, lejos de, al lado de, enfrente de, entre, a la derecha/izquierda.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "de + el contracts to del",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "Answer ¿Dónde está...?",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "El taller está al lado del banco.",
      "Está a la derecha."
@@ -14395,7 +15849,34 @@
    },
    {
     "band": "",
+    "category": "structure",
     "description": "ser for identity and characteristics; estar for location, states, and results.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Cues that need ser or estar, mixed together, e.g. nueva vs ponchada",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information",
+       "choice"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "La llanta es nueva.",
      "La llanta está ponchada.",
@@ -14412,7 +15893,33 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "estar + gerund for actions in progress right now.",
+    "drills": [
+     {
+      "from_form": "simple present",
+      "kinds": [],
+      "note": "",
+      "to_form": "present progressive",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "Answer ¿Qué estás haciendo?",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Estoy trabajando.",
      "¿Qué estás haciendo?",
@@ -14429,7 +15936,33 @@
    },
    {
     "band": "",
+    "category": "structure",
     "description": "me, te, le, nos, les for \"to/for someone\", including with dar, decir, prestar.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Rotate the recipient through me/te/le/nos/les",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "a + person",
+      "kinds": [],
+      "note": "",
+      "to_form": "indirect object pronoun",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Le doy el libro.",
      "¿Me presta su pluma?",
@@ -14445,7 +15978,34 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "Completed past actions with regular -ar, -er, -ir verbs.",
+    "drills": [
+     {
+      "from_form": "present",
+      "kinds": [],
+      "note": "",
+      "to_form": "preterite",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Ayer trabajé mucho.",
      "¿Comiste?",
@@ -14461,7 +16021,33 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "fui, tuve, hice, estuve, pude, puse, dije, vine, di.",
+    "drills": [
+     {
+      "from_form": "present",
+      "kinds": [],
+      "note": "",
+      "to_form": "preterite",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Fui al taller.",
      "Tuve un problema.",
@@ -14477,7 +16063,26 @@
    },
    {
     "band": "",
+    "category": "structure",
     "description": "Indirect before direct; le/les become se before lo/la/los/las.",
+    "drills": [
+     {
+      "from_form": "noun objects",
+      "kinds": [],
+      "note": "Practise le/les → se lo especially",
+      "to_form": "double object pronouns",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Se lo doy.",
      "¿Me la presta?",
@@ -14493,7 +16098,33 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "Past habits, descriptions, and background with the imperfect.",
+    "drills": [
+     {
+      "from_form": "present",
+      "kinds": [],
+      "note": "Cue with de niño / antes",
+      "to_form": "imperfect",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "De niño, jugaba fútbol.",
      "Era tarde y llovía.",
@@ -14509,7 +16140,33 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "Completed events vs ongoing background; an event interrupting a scene.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Combine a background in the imperfect with an interrupting event in the preterite",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Llovía cuando salí.",
      "Estaba en casa cuando llamaste."
@@ -14525,7 +16182,33 @@
    },
    {
     "band": "",
+    "category": "comparison",
     "description": "más/menos ... que, tan ... como, mejor, peor, mayor, menor.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "choice"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "más ... que",
+      "kinds": [],
+      "note": "",
+      "to_form": "tan ... como",
+      "type": "transformation"
+     }
+    ],
     "examples": [
      "Este casco es más caro que ese.",
      "Es tan rápido como el otro."
@@ -14540,7 +16223,31 @@
    },
    {
     "band": "",
+    "category": "comparison",
     "description": "el/la más ... de; the -ísimo intensifier.",
+    "drills": [
+     {
+      "from_form": "comparative",
+      "kinds": [],
+      "note": "",
+      "to_form": "superlative",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Noun swaps force the article and adjective to agree",
+      "to_form": "",
+      "type": "replacement"
+     },
+     {
+      "from_form": "muy + adjective",
+      "kinds": [],
+      "note": "",
+      "to_form": "-ísimo",
+      "type": "transformation"
+     }
+    ],
     "examples": [
      "Es la llanta más barata de la tienda.",
      "Está carísimo."
@@ -14555,7 +16262,33 @@
    },
    {
     "band": "",
+    "category": "particle",
     "description": "para for purpose, recipient, deadline, destination; por for cause, exchange, duration, through.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Mix cues so some need por and some para",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Es para mi hija.",
      "Gracias por la ayuda.",
@@ -14571,7 +16304,31 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "usted and ustedes commands for instructions and directions.",
+    "drills": [
+     {
+      "from_form": "present (usted)",
+      "kinds": [],
+      "note": "",
+      "to_form": "usted command",
+      "type": "transformation"
+     },
+     {
+      "from_form": "usted command",
+      "kinds": [],
+      "note": "",
+      "to_form": "ustedes command",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "Pase, por favor.",
      "Siga derecho.",
@@ -14588,7 +16345,24 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "Regular (habla, come) and irregular (ven, ten, pon, di, haz, sal, ve) tú commands.",
+    "drills": [
+     {
+      "from_form": "usted command",
+      "kinds": [],
+      "note": "Include the irregular forms and attached pronouns (dime)",
+      "to_form": "tú command",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "Ven aquí.",
      "Dime.",
@@ -14604,7 +16378,24 @@
    },
    {
     "band": "",
+    "category": "negation",
     "description": "no + subjunctive form for tú and usted.",
+    "drills": [
+     {
+      "from_form": "affirmative command",
+      "kinds": [],
+      "note": "Pronouns move in front of the verb: dímelo → no me lo digas",
+      "to_form": "negative command",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "No te preocupes.",
      "No toque eso, por favor.",
@@ -14620,7 +16411,35 @@
    },
    {
     "band": "",
+    "category": "negation",
     "description": "algo/nada, alguien/nadie, algún/ningún, también/tampoco; no + verb + nada.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [
+       "answer_no"
+      ],
+      "note": "¿Necesita algo? — No, no necesito nada.",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "affirmative",
+      "kinds": [],
+      "note": "",
+      "to_form": "negative",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no"
+      ],
+      "note": "Agree with también/tampoco",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "¿Necesita algo más?",
      "No hay nadie.",
@@ -14636,7 +16455,34 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "haber + participle; less common in Mexico than the preterite but needed.",
+    "drills": [
+     {
+      "from_form": "preterite",
+      "kinds": [],
+      "note": "",
+      "to_form": "present perfect",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no",
+       "answer_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "¿Ya has comido?",
      "Nunca he ido a Oaxaca."
@@ -14651,7 +16497,31 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "Future forms (iré, tendré, podré), and the future of probability.",
+    "drills": [
+     {
+      "from_form": "ir a + infinitive",
+      "kinds": [],
+      "note": "",
+      "to_form": "simple future",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "present (Creo que está en casa)",
+      "kinds": [],
+      "note": "",
+      "to_form": "future of probability (Estará en casa)",
+      "type": "transformation"
+     }
+    ],
     "examples": [
      "Mañana lloverá.",
      "¿Dónde estará Ana?"
@@ -14666,7 +16536,24 @@
    },
    {
     "band": "",
+    "category": "politeness",
     "description": "quisiera, podría, me gustaría, debería for polite requests and suggestions.",
+    "drills": [
+     {
+      "from_form": "direct request (Quiero / ¿Puede?)",
+      "kinds": [],
+      "note": "",
+      "to_form": "conditional (Quisiera / ¿Podría?)",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "variation"
+     }
+    ],
     "examples": [
      "Quisiera un café, por favor.",
      "¿Podría ayudarme?",
@@ -14682,7 +16569,24 @@
    },
    {
     "band": "",
+    "category": "structure",
     "description": "que and donde to describe people, things, and places.",
+    "drills": [
+     {
+      "from_form": "two sentences",
+      "kinds": [],
+      "note": "",
+      "to_form": "one sentence with que/donde",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "El taller que está en la esquina.",
      "La ciudad donde vivo."
@@ -14697,7 +16601,33 @@
    },
    {
     "band": "",
+    "category": "structure",
     "description": "acabar de (just did), volver a (again), dejar de (stop) + infinitive.",
+    "drills": [
+     {
+      "from_form": "simple verb",
+      "kinds": [],
+      "note": "",
+      "to_form": "acabar de / volver a / dejar de + infinitive",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "yes_no"
+      ],
+      "note": "",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Acabo de llegar.",
      "Volví a llamar.",
@@ -14713,7 +16643,26 @@
    },
    {
     "band": "",
+    "category": "phrases",
     "description": "hace frío/calor/sol, está lloviendo/nublado, hay neblina.",
+    "drills": [
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "Answer ¿Qué tiempo hace?",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "Keep hace, está and hay apart",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "Hace mucho calor.",
      "Está nublado.",
@@ -14729,7 +16678,31 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "querer que, pedir que, esperar que + present subjunctive.",
+    "drills": [
+     {
+      "from_form": "indicative statement (Vienes)",
+      "kinds": [],
+      "note": "",
+      "to_form": "querer que + subjunctive (Quiero que vengas)",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "Quiero que vengas.",
      "Espero que estés bien.",
@@ -14745,7 +16718,31 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "me alegra que, me molesta que, es importante que + subjunctive.",
+    "drills": [
+     {
+      "from_form": "indicative statement",
+      "kinds": [],
+      "note": "",
+      "to_form": "emotion phrase + subjunctive",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     }
+    ],
     "examples": [
      "Me alegra que estés aquí.",
      "Es importante que llegues temprano."
@@ -14760,7 +16757,33 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "no creo que, dudo que, no es verdad que + subjunctive; creo que + indicative.",
+    "drills": [
+     {
+      "from_form": "creo que + indicative",
+      "kinds": [],
+      "note": "",
+      "to_form": "no creo que + subjunctive",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "answer_no"
+      ],
+      "note": "¿Va a llover? — No, no creo que llueva.",
+      "to_form": "",
+      "type": "response"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     }
+    ],
     "examples": [
      "No creo que llueva.",
      "Creo que va a llover."
@@ -14775,7 +16798,31 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "cuando, en cuanto, hasta que + subjunctive for future events.",
+    "drills": [
+     {
+      "from_form": "habitual cuando + indicative",
+      "kinds": [],
+      "note": "",
+      "to_form": "future cuando + subjunctive",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "substitution"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     }
+    ],
     "examples": [
      "Cuando llegues, llámame.",
      "Espera hasta que termine."
@@ -14790,7 +16837,33 @@
    },
    {
     "band": "",
+    "category": "verb_form",
     "description": "si + imperfect subjunctive, conditional in the result.",
+    "drills": [
+     {
+      "from_form": "real condition (si + present, future)",
+      "kinds": [],
+      "note": "",
+      "to_form": "hypothetical (si + imperfect subjunctive, conditional)",
+      "type": "transformation"
+     },
+     {
+      "from_form": "",
+      "kinds": [],
+      "note": "",
+      "to_form": "",
+      "type": "person_number"
+     },
+     {
+      "from_form": "",
+      "kinds": [
+       "information"
+      ],
+      "note": "Answer ¿Qué harías si...?",
+      "to_form": "",
+      "type": "response"
+     }
+    ],
     "examples": [
      "Si tuviera tiempo, iría.",
      "¿Qué harías si ganaras?"

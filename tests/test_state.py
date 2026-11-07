@@ -115,7 +115,7 @@ def test_gender_drill_cues_are_recorded_as_cue_exposures_not_words(state, script
 def test_planner_rotates_gender_cues(state, script):
     from corvo.langs import get_language
 
-    cfg = StateConfig(gender_cues_per_lesson=2, gender_cue_gap=6)
+    cfg = StateConfig(gender_cues_per_lesson=2, gender_cue_gap=6, fsi_drills=False)  # legacy
     spec = plan_next(state, cfg, lang="es", topic="t")
     assert len(spec.gender_cues) == 2 and set(spec.gender_cues) <= set(
         get_language("es").gender_cue_pool

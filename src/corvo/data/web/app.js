@@ -687,11 +687,15 @@ function renderNotes(notes) {
 // its ETag). Grades are scheduled here at once and queued in localStorage, then sent to
 // POST /courses/<c>/reviews whenever the network allows; the server keeps the log and
 // returns the authoritative card states. So a session works offline once the deck and
-// its audio have been loaded.
+// its audio have been loaded. Reviews the server has confirmed are kept a while too
+// ("sent"), because a deck fetched before they reached it doesn't have them: a deck
+// that arrives mid-session is used when the session ends, and without them the cards
+// just answered would come back as due (Review.catchUp).
 
 const deckKey = "comenius-deck:" + course;
 const deckTagKey = "comenius-deck-etag:" + course;
 const pendingKey = "comenius-pending:" + course;
+const sentKey = "comenius-sent:" + course;
 const clientKey = "comenius-client";
 let deck = null, sched = null, current = null, shownAt = 0, revealed = false, lastShown = null;
 let freshDeck = null;  // a newer deck that arrived mid-session, used when it ends
@@ -712,6 +716,13 @@ function pending() { return readJSON(pendingKey) || []; }
 
 function savePending(list) { store.set(pendingKey, JSON.stringify(list)); }
 
+function sent() { return readJSON(sentKey) || []; }
+
+function saveSent(list) { store.set(sentKey, JSON.stringify(list)); }
+
+// A deck from the server: forget the confirmed reviews it already has.
+function fromServer(d) { saveSent(Review.unseen(d, sent(), Date.now())); return d; }
+
 function saveDeck() { if (deck) store.set(deckKey, JSON.stringify(deck)); }
 
 // Saving the deck (~200 kB of JSON) is kept off the tap: the pending reviews, saved at
@@ -722,15 +733,9 @@ function saveDeckSoon() {
   saveTimer = setTimeout(() => { saveTimer = null; saveDeck(); }, 1500);
 }
 
-// Re-apply reviews the server hasn't confirmed yet on top of its states.
+// Re-apply this device's reviews the deck may not have yet on top of its states.
 function applyPending(cardIds) {
-  const byId = new Map(deck.cards.map((c) => [c.id, c]));
-  for (const r of pending().sort((a, b) => a.at - b.at)) {
-    const c = byId.get(r.card);
-    if (!c || (cardIds && !cardIds.has(r.card))) continue;
-    if (c.state && c.state.last_review >= r.at) continue;
-    c.state = Review.review(sched, c.state, r.grade, r.at);
-  }
+  Review.catchUp(sched, deck, [...sent(), ...pending()], cardIds);
 }
 
 function useDeck(d) {
@@ -753,7 +758,7 @@ async function loadDeck() {
     if (!r.notModified) {
       const d = { settings: r.body.settings, cards: r.body.cards };
       if (reviewing()) freshDeck = { deck: d, etag: r.etag };
-      else { useDeck(d); saveDeck(); store.set(deckTagKey, r.etag || ""); }
+      else { useDeck(fromServer(d)); saveDeck(); store.set(deckTagKey, r.etag || ""); }
     }
   } catch (e) {
     if (e.status === 401 || e.status === 403) return;
@@ -792,6 +797,7 @@ async function syncReviews() {
     const r = await call("/courses/" + course + "/reviews",
       { method: "POST", body: JSON.stringify({ reviews: batch }) });
     const done = new Set([...r.accepted, ...r.duplicates]);
+    saveSent(Review.unseen(null, [...sent(), ...batch.filter((x) => done.has(x.id))], Date.now()));
     savePending(pending().filter((x) => !done.has(x.id)));
     if (deck) {
       const touched = new Set(Object.keys(r.states));
@@ -1037,14 +1043,14 @@ function closeReview() {
   current = null;
   saveDeck();
   if (freshDeck) {
-    useDeck(freshDeck.deck);
+    useDeck(fromServer(freshDeck.deck));  // plus the session's reviews (catchUp)
     saveDeck();
     store.set(deckTagKey, freshDeck.etag || "");
     freshDeck = null;
   }
   if (updateWaiting) { location.reload(); return; }
   showEntry();
-  prefetchAudio();
+  loadDeck();  // revalidate against the server's copy (and prefetch audio)
 }
 
 $("review-open").onclick = openReview;

@@ -315,7 +315,10 @@ and their Listened marks), rewritten whenever a lesson is published or a mark ch
 service worker's version, so phones pick up a new shell on their next visit.
 
 Flashcard review works offline once the page has been opened online: grades queue on the
-phone and sync later, and the clips of the next ~30 cards (due first, then new) are kept
+phone and sync later (each grade is queued, and sent, at once; the phone also keeps the
+ones the server has confirmed for two days and re-applies them to any deck fetched before
+they landed, so stopping a session partway can't bring answered cards back as due), and
+the clips of the next ~30 cards (due first, then new) are kept
 in the browser's Cache API. Reading the clips needs CORS on the feed's bucket; the stack
 sets it on its own bucket, and a feed in another bucket (`extra_feeds`) needs it once:
 `aws s3api put-bucket-cors --bucket <bucket> --cors-configuration file://infra/iam/feed-cors.json`.

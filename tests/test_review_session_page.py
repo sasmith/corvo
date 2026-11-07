@@ -1,0 +1,211 @@
+"""Flashcard sessions in the lesson page (app.js + review.js), run in node with a stub DOM.
+
+Regression (learner feedback 20261107-011131-d720dd, iPhone home-screen app): cards
+answered in a session came back as due after stopping partway. The review log showed it:
+8 cards graded at 14:07 were shown and graded again, in the same order, at 17:42.
+
+How: the page draws the deck it saved last time and fetches the server's copy at the
+same time. If that copy arrives while a session is open, the page keeps it aside and
+switches to it when the session ends. But it was fetched before the session's reviews
+reached the server, and those reviews were no longer queued (the server had confirmed
+them), so nothing put them back: the cards just answered were due again. The same
+happens if a GET reads the state just before a POST lands. Now the page keeps the
+reviews the server has confirmed for a while and re-applies them (Review.catchUp) to
+any deck that doesn't have them yet.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from corvo import srs
+
+WEB = Path(__file__).resolve().parents[1] / "src" / "corvo" / "data" / "web"
+needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+
+# A minimal browser (as in test_signin_page.py) plus a fake server: GET .../review can be
+# held and answered with the state from before the session; POST .../reviews applies
+# the reviews and returns the cards' new state.
+HARNESS = r"""
+const fs = require("fs");
+const [web, settingsJSON, scenario] = process.argv.slice(1);
+const settings = JSON.parse(settingsJSON);
+const out = { calls: [], button: [] };
+
+function stub(id) {
+  const fn = function () { return stub(); };
+  const el = new Proxy(fn, {
+    get(t, k) {
+      if (k in t.props) return t.props[k];
+      if (k === Symbol.toPrimitive) return () => "";
+      if (k === "style" || k === "dataset" || k === "classList") return stub();
+      if (k === "then") return undefined;
+      return stub();
+    },
+    set(t, k, v) {
+      t.props[k] = v;
+      if (id === "review-open" && k === "textContent") out.button.push(v);
+      return true;
+    },
+    apply() { return stub(); },
+  });
+  fn.props = { value: "", textContent: "", hidden: true };
+  return el;
+}
+const els = {};
+const url = new URL("https://heycorvo.com/c/x");
+global.window = global;
+global.AUTH = { signin: true, turnstile: null };
+global.location = { href: url.href, pathname: url.pathname, search: "", hash: "",
+                    origin: url.origin, reload() {} };
+global.history = { replaceState() {} };
+const mem = {};
+global.localStorage = {
+  getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); },
+  removeItem: (k) => { delete mem[k]; },
+};
+Object.defineProperty(global, "navigator", { value: { onLine: true }, configurable: true });
+const listeners = {};
+global.document = {
+  getElementById: (id) => (els[id] ||= stub(id)),
+  querySelector: () => null, querySelectorAll: () => [], createElement: () => stub(),
+  addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
+  hidden: false, title: "", body: stub("body"),
+};
+global.addEventListener = () => {};
+global.setInterval = () => 0;
+global.Audio = function () { return stub(); };
+
+// -- the deck: three review cards, all due today --------------------------------------
+global.Review = require(web + "/review.js");
+const R = global.Review;
+const f = R.scheduler(settings);
+const NOW = Date.now();
+const cards = ["a", "b", "c"].map((n) => {
+  const state = R.review(f, null, 4, NOW - 60 * 86400000);
+  state.due = NOW - 86400000;
+  return { id: n + "/0", note: n, ord: 0, kind: "vocab", template: "recognition",
+           lesson: "es-0001", fields: { word: n, meaning: n }, audio: null, state };
+});
+const before = () => ({ settings, cards: JSON.parse(JSON.stringify(cards)) });
+const server = before();  // the server's current state
+mem["comenius-deck:x"] = JSON.stringify(before());
+mem["comenius-deck-etag:x"] = '"old"';
+
+let held = [];  // GET .../review replies waiting to be released
+let stale = before();  // what a held GET read
+let tag = 0;
+global.fetch = async (u, opts = {}) => {
+  const path = new URL(u, url).pathname;
+  const method = opts.method || "GET";
+  const body = opts.body ? JSON.parse(opts.body) : null;
+  out.calls.push(method + " " + path);
+  const reply = (status, data, etag) => ({
+    ok: status < 400, status, headers: { get: (h) => (h === "etag" ? etag || null : null) },
+    json: async () => data,
+  });
+  if (path === "/courses/x/review") {
+    const copy = JSON.parse(JSON.stringify(stale));  // read now, before later POSTs
+    return new Promise((resolve) => held.push(() => resolve(reply(200, copy, '"v' + ++tag + '"'))));
+  }
+  if (path === "/courses/x/reviews") {
+    const states = {};
+    for (const r of body.reviews) {
+      const c = server.cards.find((x) => x.id === r.card);
+      c.state = R.review(f, c.state, r.grade, r.at);
+      states[c.id] = c.state;
+    }
+    return reply(200, { accepted: body.reviews.map((r) => r.id), duplicates: [], states });
+  }
+  return reply(304, {});  // the lesson list: unchanged
+};
+const tick = () => new Promise((r) => setTimeout(r, 5));
+const release = async () => { await tick(); const h = held; held = []; h.forEach((go) => go()); await tick(); };
+const key = (k) => listeners.keydown.forEach((fn) => fn({ key: k, preventDefault() {} }));
+
+eval(fs.readFileSync(web + "/app.js", "utf8") +
+     "\nglobal.page = { get deck() { return deck; }, get current() { return current; } };");
+
+(async () => {
+  listeners.DOMContentLoaded.forEach((fn) => fn());
+  await tick();  // the saved deck is drawn; the GET is in flight
+  els["review-open"].onclick();  // the learner opens a session before it's back
+  await release();  // the server's copy arrives mid-session: kept for the session's end
+  key(" "); key("3"); await tick();  // two cards answered (and confirmed by the server)
+  key(" "); key("4"); await tick();
+  if (scenario === "race") stale = before();  // a GET that read the state before the POSTs
+  else stale = JSON.parse(JSON.stringify(server));
+  els["rv-done"].onclick();  // stop partway
+  out.afterStop = R.counts(page.deck, Date.now());
+  await release();  // the GET the end of the session makes
+  out.settled = R.counts(page.deck, Date.now());
+  out.saved = R.counts(JSON.parse(mem["comenius-deck:x"]), Date.now());
+  out.sent = JSON.parse(mem["comenius-sent:x"] || "[]").length;
+  out.pending = JSON.parse(mem["comenius-pending:x"] || "[]").length;
+  // Reopening shows the card not yet answered, not the two that were.
+  els["review-open"].onclick();
+  out.next = page.current && page.current.id;
+  process.stdout.write(JSON.stringify(out));
+})().catch((e) => { console.error(e); process.exit(1); });
+"""
+
+
+def run(scenario: str) -> dict:
+    settings = {"fsrs": srs.Settings().to_json(), "new_per_day": 10, "day_starts_at": 4}
+    proc = subprocess.run(
+        ["node", "-e", HARNESS, str(WEB), json.dumps(settings), scenario],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert proc.returncode == 0, proc.stderr
+    return json.loads(proc.stdout)
+
+
+@needs_node
+@pytest.mark.parametrize("scenario", ["fresh", "race"])
+def test_answered_cards_stay_answered_after_stopping_partway(scenario):
+    out = run(scenario)
+    assert out["calls"].count("POST /courses/x/reviews") == 2
+    assert out["pending"] == 0  # both reviews were confirmed
+    # The deck fetched mid-session lacks the two reviews; they're put back.
+    assert out["afterStop"]["due"] == 1, out
+    assert out["settled"]["due"] == 1 and out["saved"]["due"] == 1
+    assert out["button"][-1] == "Review (1 due)"
+    assert out["next"] == "c/0"
+    # Confirmed reviews are forgotten once a deck from the server has them.
+    assert out["sent"] == (2 if scenario == "race" else 0)
+
+
+@needs_node
+def test_catch_up_skips_reviews_the_deck_already_has():
+    js = r"""
+    const R = require(process.argv[1] + "/review.js");
+    const f = R.scheduler(JSON.parse(process.argv[2]));
+    const t = Date.now() - 3600000;
+    const r1 = { card: "a/0", grade: 3, at: t }, r2 = { card: "a/0", grade: 1, at: t + 60000 };
+    const once = { cards: [{ id: "a/0", state: R.review(f, null, 3, t) }] };
+    const twice = R.catchUp(f, JSON.parse(JSON.stringify(once)), [r2, r1]);
+    const direct = R.review(f, R.review(f, null, 3, t), 1, t + 60000);
+    const empty = R.catchUp(f, { cards: [{ id: "a/0", state: null }] }, [r1, r2]);
+    process.stdout.write(JSON.stringify({
+      same: JSON.stringify(twice.cards[0].state) === JSON.stringify(direct),
+      fromEmpty: JSON.stringify(empty.cards[0].state) === JSON.stringify(direct),
+      unseen: R.unseen(once, [r1, r2], Date.now()).length,
+      old: R.unseen(null, [{ card: "a/0", grade: 3, at: Date.now() - 3 * 86400000 }],
+                    Date.now()).length,
+    }));
+    """
+    proc = subprocess.run(
+        ["node", "-e", js, str(WEB), json.dumps({})],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    out = json.loads(proc.stdout)
+    assert out == {"same": True, "fromEmpty": True, "unseen": 1, "old": 0}

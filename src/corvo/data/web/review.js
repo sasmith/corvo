@@ -168,8 +168,38 @@
     return due.concat(fresh.slice(0, room)).slice(0, n);
   }
 
+  // Bring a deck's card states up to date with this device's own reviews, in time
+  // order: ones not sent yet, and ones the server has confirmed but that a deck fetched
+  // (or saved) before they reached it lacks. Without the confirmed ones, a deck fetched
+  // during a session and used when it ends brings the session's cards back as due.
+  // A review already in a card's state (last_review >= at) is skipped, so applying one
+  // twice is harmless. `cardIds` (a Set) limits it to those cards. Changes `deck`.
+  function catchUp(f, deck, reviews, cardIds) {
+    const byId = new Map(deck.cards.map((c) => [c.id, c]));
+    for (const r of [...reviews].sort((a, b) => a.at - b.at)) {
+      const c = byId.get(r.card);
+      if (!c || (cardIds && !cardIds.has(r.card))) continue;
+      if (c.state && c.state.last_review >= r.at) continue;
+      c.state = review(f, c.state, r.grade, r.at);
+    }
+    return deck;
+  }
+
+  // The confirmed reviews worth keeping for catchUp: ones a deck from the server
+  // doesn't have yet (pass `deck` = null to skip that check), from the last two days.
+  const KEEP_SENT = 2 * DAY;
+  function unseen(deck, reviews, now) {
+    const byId = deck ? new Map(deck.cards.map((c) => [c.id, c])) : null;
+    return reviews.filter((r) => {
+      if (r.at < now - KEEP_SENT) return false;
+      const c = byId && byId.get(r.card);
+      return !(c && c.state && c.state.last_review >= r.at);
+    });
+  }
+
   return {
     NEW, LEARNING, REVIEW, RELEARNING,
     scheduler, review, preview, label, dayBounds, isDue, counts, next, upcoming, toTs, fromTs,
+    catchUp, unseen,
   };
 });

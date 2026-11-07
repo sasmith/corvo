@@ -1,0 +1,128 @@
+"""Hiding a course from your list, and deleting one made in the app (feedback
+20261107-163023-e0bd6b: "a way to delete or hide courses I'm not doing").
+
+POST /courses/<c>/hide is per account: /me marks the course "hidden" and the page lists
+it apart. A course every account that has it has hidden gets no new lessons (dispatch);
+one no account lists (a feed-only course) is untouched. POST /courses/<c>/delete removes
+an app-made course for good, for its owner or the admin only.
+"""
+
+import tomllib
+
+from tests.test_accounts import KEY, site, table  # noqa: F401 (fixtures)
+from tests.test_course_settings import ADMIN, _course
+from tests.test_intake_web import BUCKET, PAT, app  # noqa: F401 (fixtures)
+from tests.test_listened import REGION, aws, web  # noqa: F401 (fixtures)
+
+
+def _me(req, bearer):
+    status, me, _ = req("GET", "/me", bearer=bearer)
+    assert status == 200, me
+    return {c["course"]: c for c in me["courses"]}
+
+
+def test_hiding_a_course_is_per_account_and_pauses_it_only_when_everyone_hid_it(app):  # noqa: F811
+    from corvo import aws_lambda
+
+    req, acc, store, pat, login, models = app
+    name = _course(req, pat)
+    acc.put_user("friend@example.com", [name])
+    friend = login("friend@example.com")
+    assert _me(req, pat)[name]["hidden"] is False
+
+    status, out, _ = req("POST", f"/courses/{name}/hide", {"hidden": True}, bearer=pat)
+    assert status == 200 and out["hidden"] is True and out["hidden_courses"] == [name]
+    assert _me(req, pat)[name]["hidden"] is True
+    assert _me(req, friend)[name]["hidden"] is False  # the friend's list is their own
+    # The friend still has it showing, so its lessons keep coming.
+    assert aws_lambda.dispatch({}).get(name, {}).get("reason") != "hidden"
+
+    assert req("POST", f"/courses/{name}/hide", {"hidden": True}, bearer=friend)[0] == 200
+    assert acc.unwatched() == {name}
+    assert aws_lambda.dispatch({})[name] == {"queued": 0, "reason": "hidden"}
+    # The bundled alex-es (alex@example.com lists it, and still shows it) is untouched,
+    # and so is learner-es, which no account lists (a feed-only course).
+    assert "alex-es" not in acc.unwatched() and "learner-es" not in acc.unwatched()
+    # A run asked for by name still goes.
+    assert aws_lambda.dispatch({"course": name, "force": True})[name]["queued"] == 1
+
+    # Showing it again: in the list, and lessons pick up.
+    status, out, _ = req("POST", f"/courses/{name}/hide", {"hidden": False}, bearer=pat)
+    assert status == 200 and out["hidden_courses"] == []
+    assert _me(req, pat)[name]["hidden"] is False
+    assert acc.unwatched() == set()
+    assert aws_lambda.dispatch({})[name]["reason"] != "hidden"
+
+
+def test_hide_needs_an_account_that_has_the_course(app):  # noqa: F811
+    req, acc, store, pat, login, models = app
+    name = _course(req, pat)
+    url = f"/courses/{name}/hide"
+    assert req("POST", url, {"hidden": True})[0] == 401
+    assert req("POST", url, {"hidden": True}, bearer=login("alex@example.com"))[0] == 403
+    assert req("POST", url, {"hidden": "yes"}, bearer=pat)[0] == 400
+    assert req("GET", url, bearer=pat)[0] == 405
+    assert "hidden_courses" not in acc.user(PAT_EMAIL)
+
+
+PAT_EMAIL = PAT
+
+
+def test_the_owner_deletes_an_app_made_course_for_good(app):  # noqa: F811
+    req, acc, store, pat, login, models = app
+    name = _course(req, pat)
+    prefix = tomllib.loads(store.get(f"courses/{name}/course.toml").decode())["feed"]["prefix"]
+    s3 = __import__("boto3").client("s3", region_name=REGION)
+    s3.put_object(Bucket=BUCKET, Key=f"{prefix}/feed.xml", Body=b"<rss/>")
+    acc.put_user("friend@example.com", [name])
+    friend = login("friend@example.com")
+    req("POST", f"/courses/{name}/hide", {"hidden": True}, bearer=friend)
+
+    assert _me(req, pat)[name]["can_delete"] is True
+    assert _me(req, friend)[name]["can_delete"] is False
+    assert req("GET", f"/courses/{name}/settings", bearer=pat)[1]["can_delete"] is True
+    url = f"/courses/{name}/delete"
+    # Not the owner; no confirmation; the wrong one; nobody.
+    status, out, _ = req("POST", url, {"confirm": name}, bearer=friend)
+    assert status == 403 and "owner" in out["error"]
+    assert req("POST", url, {}, bearer=pat)[0] == 400
+    assert req("POST", url, {"confirm": "something-else"}, bearer=pat)[0] == 400
+    assert req("POST", url, {"confirm": name})[0] == 401
+    assert store.exists(f"courses/{name}/course.toml")
+
+    status, out, _ = req("POST", url, {"confirm": name}, bearer=pat)
+    assert status == 200 and out == {"course": name, "deleted": True}
+    assert not store.keys(f"courses/{name}/")
+    assert "Contents" not in s3.list_objects_v2(Bucket=BUCKET, Prefix=prefix + "/")
+    assert name not in acc.owners()
+    assert name not in acc.user(PAT_EMAIL)["courses"]
+    friend_rec = acc.user("friend@example.com")
+    assert name not in friend_rec["courses"] and name not in friend_rec.get("hidden_courses", [])
+    assert _me(req, pat) == {} and _me(req, friend) == {}
+    assert req("GET", f"/courses/{name}/lessons", bearer=pat)[0] in (403, 404)
+    # Its place is free again: Pat may set up another course.
+    assert req("GET", "/me", bearer=pat)[1]["can_start"] is True
+
+
+def test_a_bundled_course_is_not_deleted_from_the_app(site):  # noqa: F811
+    from corvo import signin as signin_mod
+
+    req, mail, acc, store = site
+    acc.put_user(ADMIN, ["alex-es"])
+    admin = signin_mod.bearer(KEY, acc.create_session(ADMIN, "code"))
+    me = _me(req, admin)
+    assert me["alex-es"]["settings"] is True and me["alex-es"]["can_delete"] is False
+    status, out, _ = req("POST", "/courses/alex-es/delete", {"confirm": "alex-es"}, bearer=admin)
+    assert status == 403 and "made in the app" in out["error"]
+    # Hiding it works like any other.
+    assert req("POST", "/courses/alex-es/hide", {"hidden": True}, bearer=admin)[0] == 200
+    assert _me(req, admin)["alex-es"]["hidden"] is True
+
+
+def test_the_admin_may_delete_someone_elses_app_course(app):  # noqa: F811
+    req, acc, store, pat, login, models = app
+    name = _course(req, pat)
+    acc.put_user(ADMIN, [name])
+    status, out, _ = req("POST", f"/courses/{name}/delete", {"confirm": name}, bearer=login(ADMIN))
+    assert status == 200, out
+    assert name not in acc.owners() and not store.keys(f"courses/{name}/")

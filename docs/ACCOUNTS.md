@@ -171,6 +171,19 @@ An account **owns** courses (`COURSE#<name>` items). Spend counts toward the own
 courses with no recorded owner belong to `admin_email` (Alex). An account can **open**
 the courses in its `courses` list.
 
+**Hiding and deleting (in the app).** The 👁 on a course row (or "Hide from my list" on
+its settings page) puts it in the account's `hidden_courses`; the list shows it under
+"Hidden courses", with Show to bring it back. It's per account and loses nothing. A
+course that some account lists and *every* account listing it has hidden gets no new
+lessons from the schedule (`Accounts.unwatched`, checked in `dispatch`); a course no
+account lists (a feed-only one like learner-es) is never paused this way, and a run asked for
+by name still goes. The settings page's "Delete this course…" (two taps) deletes an
+**app-made** course for good, for its owner or the admin only: the same as
+`corvo cloud delete-course` (`cloud.delete_app_course`: storage, feed, owner, every
+list). Bundled courses can't be deleted from the app. Routes: `POST
+/courses/<c>/hide {"hidden": bool}`, `POST /courses/<c>/delete {"confirm": "<c>"}`; tests
+in `tests/test_hide_delete_courses.py`.
+
 ### The old Cognito sign-in (removed)
 
 Until 2026-10-26 the page signed in with a Cognito user pool's forgot-password code, and

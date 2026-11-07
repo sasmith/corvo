@@ -186,10 +186,22 @@ def dispatch(event: dict[str, Any] | None = None, context: Any = None) -> dict[s
     queue = _required("QUEUE_URL")
     force = bool(event.get("force"))
     courses = [event["course"]] if event.get("course") else scheduled_courses()
+    # A course everyone who has it has hidden gets no new lessons (asked for by name,
+    # it still does).
+    unwatched: set[str] = set()
+    if not event.get("course") and (accounts := accounts_table()) is not None:
+        try:
+            unwatched = accounts.unwatched()
+        except Exception:
+            log.exception("reading hidden courses failed")
     today = datetime.now(UTC).strftime("%Y-%m-%d")
     sent: dict[str, Any] = {}
     caps = spend_guard()
     for name in courses:
+        if name in unwatched:
+            log.info("%s: hidden by everyone who has it; queueing 0", name)
+            sent[name] = {"queued": 0, "reason": "hidden"}
+            continue
         cfg = course_cfg(name)
         if not _under_caps(cfg, caps):
             sent[name] = {"queued": 0, "reason": "capped"}
@@ -628,6 +640,7 @@ def _cookies(event: dict[str, Any], headers: dict[str, str]) -> str:
 def _who(event: dict[str, Any], headers: dict[str, str], given: str) -> dict[str, Any]:
     """Who's asking: {"user", "via" ("session" or "cookie"), "why", "cookie"}, from a
     bearer token or the session cookie (signin.py)."""
+    from .accounts import HIDDEN
     from .signin import BEARER_PREFIX, set_cookie
 
     si = signin()
@@ -640,6 +653,7 @@ def _who(event: dict[str, Any], headers: dict[str, str], given: str) -> dict[str
                 "user": {
                     "email": user["email"],
                     "courses": list(user.get("courses", [])),
+                    "hidden": list(user.get(HIDDEN, [])),
                     "can_create": bool(user.get("can_create")),
                 },
                 "via": "session" if bearer else "cookie",
@@ -1443,6 +1457,8 @@ def _settings_api(
         from .cloud import _store
 
         body = cs.view(cfg, state_store=_store(cfg), shared=shared_store, editable=editable)
+        body["hidden"] = name in (user or {}).get("hidden", [])
+        body["can_delete"] = _can_delete(user, name)
         return _reply(200, body)
     if not editable:
         return _reply(403, {"error": "only the course's owner can change its settings"})
@@ -1470,6 +1486,94 @@ def _settings_api(
     return _reply(200, out)
 
 
+# Course actions that read who's asking even with the course's private link, and the
+# ones that need a signed-in account that has the course in its list.
+USER_ACTIONS = ("settings", "hide", "delete")
+SIGNED_IN_ACTIONS = ("hide", "delete")
+
+
+def _app_made(name: str) -> bool:
+    """Made in the app (its course.toml is in storage): the only courses the app deletes.
+    The bundled ones (Alex's, in the image) go by a repo change."""
+    accounts = accounts_table()
+    if accounts is None:
+        return False
+    items = _memoized("course-items", accounts.course_items)
+    return any(i["course"] == name and i.get("source") == "app" for i in items)
+
+
+def _can_delete(user: dict[str, Any] | None, name: str) -> bool:
+    """Delete a course for good: one made in the app, by its owner or the admin."""
+    return bool(user) and _app_made(name) and _can_edit(user, name)
+
+
+def _hide_api(name: str, event: dict[str, Any], user: dict[str, Any]) -> dict[str, Any]:
+    """POST /courses/<course>/hide {"hidden": true|false}: this account's list only.
+    When every account that has the course hides it, the schedule makes no new lessons
+    for it (dispatch); showing it again picks them up."""
+    try:
+        hidden = _json_body(event).get("hidden", True)
+        if not isinstance(hidden, bool):
+            raise TypeError("hidden must be true or false")
+    except (ValueError, TypeError, AttributeError) as e:
+        return _reply(400, {"error": f'body must be {{"hidden": true}}: {e}'})
+    accounts = accounts_table()
+    if accounts is None:
+        return _reply(503, {"error": "no accounts here"})
+    try:
+        now = accounts.set_hidden(user["email"], name, hidden)
+    except ValueError as e:
+        return _reply(403, {"error": str(e)})
+    log.info("%s: %s by %s", name, "hidden" if hidden else "shown", user["email"])
+    return _reply(200, {"course": name, "hidden": hidden, "hidden_courses": now})
+
+
+def _delete_api(name: str, cfg: Any, event: dict[str, Any], user: dict[str, Any]) -> dict[str, Any]:
+    """POST /courses/<course>/delete {"confirm": "<course>"}: delete an app-made course
+    for good (cloud.delete_app_course), for everyone who has it."""
+    from .cloud import app_course_files, delete_app_course
+
+    try:
+        confirm = _json_body(event).get("confirm")
+    except (ValueError, AttributeError):
+        confirm = None
+    if confirm != name:
+        return _reply(400, {"error": f'body must be {{"confirm": "{name}"}}'})
+    _memo.pop("course-items", None)
+    if not _can_delete(user, name):
+        why = (
+            "only a course made in the app can be deleted here"
+            if not _app_made(name)
+            else "only the course's owner can delete it"
+        )
+        return _reply(403, {"error": why})
+    accounts, store = accounts_table(), _shared_store()
+    if accounts is None or store is None:
+        return _reply(503, {"error": "no storage here"})
+    bucket = env("FEED_BUCKET") or (cfg.storage.url or "").removeprefix("s3://").split("/")[0]
+    files = app_course_files(store, name, bucket, env("REGION") or cfg.storage.region)
+    delete_app_course(store, accounts, name, files)
+    for key in (
+        "course-items",
+        f"course-toml:{name}",
+        f"course-overlay:{name}",
+        f"status:{cfg.storage.url}:{name}",
+        f"token:{cfg.storage.url}:{name}",
+    ):
+        _memo.pop(key, None)
+    for key in [k for k in _memo if k.startswith("can-edit:") and k.endswith(f":{name}")]:
+        _memo.pop(key, None)
+    _app_course(name)  # drops this container's copy of its course.toml
+    log.warning(
+        "%s deleted by %s: %d file(s), %d feed file(s)",
+        name,
+        user["email"],
+        len(files.keys),
+        len(files.feed_keys),
+    )
+    return _reply(200, {"course": name, "deleted": True})
+
+
 def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     """The course page and its API, behind a Lambda function URL (payload format 2.0).
 
@@ -1492,6 +1596,10 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     GET  /courses/<course>/settings     the settings as the form shows them (course_settings)
     POST /courses/<course>/settings     {lesson, schedule, review, start?, topics?}: save
                                          (the owner or the admin only); from the next lesson
+    POST /courses/<course>/hide         {"hidden": true|false}: off (or back on) this
+                                         account's list; /me marks it "hidden"
+    POST /courses/<course>/delete       {"confirm": "<course>"}: an app-made course, for
+                                         good (its owner or the admin; /me "can_delete")
     POST /courses/<course>/heard        {"lesson": "es-0012", "heard": true}
     GET  /courses/<course>/review       flashcards and their FSRS state (reviews.review_view)
     POST /courses/<course>/reviews      {"reviews": [{"id", "card", "grade", "at",
@@ -1556,12 +1664,21 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         if method != "GET":
             return _reply(405, {"error": "method not allowed"})
         courses = []
+        hidden = set(user.get("hidden", []))
         for name in user["courses"]:
             try:
                 title = app_title(course_cfg(name))
             except ConfigError:
                 continue  # in the map but not deployed (yet)
-            courses.append({"course": name, "title": title, "settings": _can_edit(user, name)})
+            courses.append(
+                {
+                    "course": name,
+                    "title": title,
+                    "settings": _can_edit(user, name),
+                    "hidden": name in hidden,
+                    "can_delete": _can_delete(user, name),
+                }
+            )
         me: dict[str, Any] = {
             "email": user["email"],
             "courses": courses,
@@ -1597,21 +1714,29 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         _memoized(f"token:{cfg.storage.url}:{name}", lambda: read_token(cfg, store)), given
     )
     user = None
-    if not link_ok or action == "settings":
+    if not link_ok or action in USER_ACTIONS:
         who = _who(event, headers, given)
         user = who["user"]
-        if user is None and not link_ok:
+        if user is None and (not link_ok or action in SIGNED_IN_ACTIONS):
             why = who.get("why")
             if not why or why == "signed out":
                 return _reply(401, {"error": "bad or missing token"})
             return _reply(403, {"error": why})
-        if user is not None and name not in user["courses"] and not link_ok:
+        if (
+            user is not None
+            and name not in user["courses"]
+            and (not link_ok or action in SIGNED_IN_ACTIONS)
+        ):
             return _reply(403, {"error": f"{user['email']} can't open {name}"})
         if who.get("via") == "cookie" and method != "GET" and not _same_origin(headers):
             return _reply(403, {"error": "wrong origin"})
 
     if action == "settings" and method in ("GET", "POST"):
         return _settings_api(method, name, cfg, event, user)
+    if action in SIGNED_IN_ACTIONS and user is not None and method == "POST":
+        if action == "hide":
+            return _hide_api(name, event, user)
+        return _delete_api(name, cfg, event, user)
     if method == "GET" and action == "lessons":
         from .cloud import CAPPED, CAPPED_NOTE, read_status
         from .listened import page_lessons, read_index

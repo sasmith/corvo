@@ -43,6 +43,8 @@ SESSION_SECONDS = 30 * 24 * 3600
 SESSION_TOUCH_SECONDS = 24 * 3600  # a session's expiry moves forward at most once a day
 CODE_ATTEMPTS = 5  # wrong guesses before a code is spent
 CODE_DIGITS = 6
+# A USER item's hidden courses ("hidden" is a DynamoDB reserved word).
+HIDDEN = "hidden_courses"
 
 
 def sha256(value: str) -> str:
@@ -254,6 +256,34 @@ class Accounts:
         for u in self.users():
             if course in u.get("courses", []):
                 self.set_user_field(u["email"], "courses", [c for c in u["courses"] if c != course])
+            if course in u.get(HIDDEN, []):
+                self.set_user_field(u["email"], HIDDEN, [c for c in u[HIDDEN] if c != course])
+
+    # -- hidden courses (an account's own list; GET /me shows them apart) ------------------
+
+    def set_hidden(self, email: str, course: str, hidden: bool) -> list[str]:
+        """Hide a course from the account's list, or show it again. Returns the
+        account's hidden courses (only ones it can open)."""
+        user = self.user(email)
+        if user is None:
+            raise ValueError(f"no account {email}")
+        if course not in user.get("courses", []):
+            raise ValueError(f"{email} can't open {course}")
+        now = set(user.get(HIDDEN, [])) & set(user["courses"])
+        now = now | {course} if hidden else now - {course}
+        self.set_user_field(email, HIDDEN, sorted(now) or None)
+        return sorted(now)
+
+    def unwatched(self) -> set[str]:
+        """Courses that some account has in its list and every such account has hidden:
+        nobody is doing them, so the schedule makes no new lessons for them."""
+        listed: set[str] = set()
+        shown: set[str] = set()
+        for u in self.users():
+            courses = set(u.get("courses", []))
+            listed |= courses
+            shown |= courses - set(u.get(HIDDEN, []))
+        return listed - shown
 
     def add_course(self, email: str, course: str) -> None:
         """Let an account open `course` (its list of courses)."""

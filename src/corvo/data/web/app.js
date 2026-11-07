@@ -388,7 +388,9 @@ function renderCourses(data) {
     note("Signed in as " + data.email + ".");
     return;
   }
-  for (const c of data.courses) {
+  const shown = data.courses.filter((c) => !c.hidden);
+  const hidden = data.courses.filter((c) => c.hidden);
+  for (const c of shown) {
     const li = document.createElement("li");
     li.className = "course";
     const row = document.createElement("div");
@@ -406,11 +408,72 @@ function renderCourses(data) {
       gear.title = "Course settings";
       row.append(gear);
     }
+    const hide = document.createElement("button");
+    hide.type = "button";
+    hide.className = "hide icon";
+    hide.innerHTML = EYE_OFF;
+    hide.setAttribute("aria-label", "Hide " + c.title);
+    hide.title = "Hide this course";
+    hide.onclick = () => setHidden(c, true, hide);
+    row.append(hide);
     li.append(row);
     list.append(li);
   }
+  if (!shown.length) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = "All your courses are hidden.";
+    list.append(li);
+  }
   if (data.intake || data.can_start) setup(false);
+  if (hidden.length) {
+    // Hidden courses: out of the way, one tap from coming back.
+    const li = document.createElement("li");
+    li.className = "course hidden-courses";
+    const box = document.createElement("details");
+    const sum = document.createElement("summary");
+    sum.textContent = "Hidden courses (" + hidden.length + ")";
+    box.append(sum);
+    for (const c of hidden) {
+      const row = document.createElement("div");
+      row.className = "course-row";
+      const a = document.createElement("a");
+      a.href = "/c/" + encodeURIComponent(c.course);
+      a.textContent = c.title;
+      const back = document.createElement("button");
+      back.type = "button";
+      back.className = "unhide";
+      back.textContent = "Show";
+      back.setAttribute("aria-label", "Show " + c.title + " in your list");
+      back.onclick = () => setHidden(c, false, back);
+      row.append(a, back);
+      box.append(row);
+    }
+    li.append(box);
+    list.append(li);
+  }
   note("Signed in as " + data.email + ".");
+}
+
+const EYE_OFF = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 ' +
+  '10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 ' +
+  '11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>';
+
+// Hide a course from this account's list, or show it again (POST /courses/<c>/hide).
+// When everyone who has a course hides it, no new lessons are made for it.
+async function setHidden(c, hidden, button) {
+  if (button) button.disabled = true;
+  try {
+    await call("/courses/" + encodeURIComponent(c.course) + "/hide",
+      { method: "POST", body: JSON.stringify({ hidden }) });
+    store.del(viewKey);  // the saved list is out of date
+    await start();
+    note(hidden ? "Hid " + c.title + ". It's under Hidden courses at the bottom of your list."
+      : c.title + " is back in your list.");
+  } catch (e) {
+    if (button) button.disabled = false;
+    note(e.status === 0 ? "You're offline; try again when you're back online." : e.message);
+  }
 }
 
 // One-tap subscribe links for the course's (private) feed.

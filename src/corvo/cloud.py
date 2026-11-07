@@ -54,6 +54,62 @@ def _store(cfg: Config) -> Storage:
     return store
 
 
+# -- deleting a course made in the app ---------------------------------------------
+
+
+@dataclass
+class CourseFiles:
+    """What deleting an app-made course removes: its files in storage and its feed."""
+
+    keys: list[str]
+    bucket: str
+    prefix: str
+    feed_keys: list[str]
+    region: str | None = None
+
+
+def app_course_files(store: Storage, name: str, bucket: str, region: str | None) -> CourseFiles:
+    """An app-made course's files: everything under courses/<name>/ in storage, and its
+    podcast feed (its course.toml's [feed] prefix, which must be under feeds/)."""
+    import tomllib
+
+    import boto3
+
+    from .config import COURSE_FILE
+
+    keys = store.keys(f"courses/{name}/")
+    toml = store.get(f"courses/{name}/{COURSE_FILE}")
+    feed = tomllib.loads(toml.decode()).get("feed", {}) if toml else {}
+    bucket = feed.get("bucket") or bucket
+    prefix = (feed.get("prefix") or "").strip("/")
+    region = feed.get("region") or region
+    feed_keys: list[str] = []
+    if bucket and prefix.startswith("feeds/") and len(prefix) > len("feeds/"):
+        s3 = boto3.client("s3", region_name=region)
+        for page in s3.get_paginator("list_objects_v2").paginate(
+            Bucket=bucket, Prefix=prefix + "/"
+        ):
+            feed_keys += [o["Key"] for o in page.get("Contents", [])]
+    return CourseFiles(keys, bucket, prefix, feed_keys, region)
+
+
+def delete_app_course(store: Storage, accounts: Any, name: str, files: CourseFiles) -> None:
+    """Delete an app-made course for good: its files, its feed, its owner record, and
+    it from every account's list (accounts.delete_course). Its feedback items stay."""
+    import boto3
+
+    for key in files.keys:
+        store.delete(key)
+    if files.feed_keys:
+        s3 = boto3.client("s3", region_name=files.region)
+        for i in range(0, len(files.feed_keys), 1000):
+            s3.delete_objects(
+                Bucket=files.bucket,
+                Delete={"Objects": [{"Key": k} for k in files.feed_keys[i : i + 1000]]},
+            )
+    accounts.delete_course(name)
+
+
 # -- pacing ------------------------------------------------------------------------
 
 

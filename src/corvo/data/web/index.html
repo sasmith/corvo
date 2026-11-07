@@ -93,6 +93,15 @@
   li.course a.gear { flex: none; display: inline-flex; color: var(--muted); padding: 0;
                      margin-right: -6px; }
   li.course.setup a { color: var(--accent); font-size: 17px; }
+  li.course button.hide { flex: none; color: var(--muted); margin-right: -6px; }
+  li.course a.gear + button.hide { margin-left: -8px; }
+  li.hidden-courses { background: none !important; border-style: dashed !important; }
+  li.hidden-courses summary { cursor: pointer; color: var(--muted); font-size: 17px; padding: 12px 0;
+                              min-height: 24px; }
+  li.hidden-courses .course-row a { color: var(--muted); font-size: 17px; font-weight: 500; }
+  li.hidden-courses button.unhide { flex: none; border: 1px solid var(--line); background: var(--card);
+                                    color: var(--accent); border-radius: 999px; padding: 6px 14px;
+                                    font-size: 15px; min-height: 36px; }
   li.course.setup .meta { margin: 0 0 8px; color: var(--muted); font-size: 15px; }
   .top { display: flex; gap: 12px; align-items: center; }
   .info { flex: 1; min-width: 0; }
@@ -273,6 +282,10 @@
                          border: 0; border-radius: var(--radius); background: var(--accent);
                          color: var(--on-accent); margin-top: 16px; }
   #intake button.start:disabled { opacity: .6; }
+  #intake .manage button.small { margin: 4px 8px 4px 0; min-height: 40px; }
+  #intake .manage button.danger { background: #c0392b; color: #fff; }
+  #intake .manage button.plain { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
+  #intake .manage .confirm p { margin: 12px 0 8px; }
   #intake .center { text-align: center; }
 
   /* lesson rows: 💬 feedback on the lesson */

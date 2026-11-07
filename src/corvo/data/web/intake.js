@@ -893,8 +893,69 @@ const Intake = (() => {
         }
       };
     }
-    box().replaceChildren(form);
+    box().replaceChildren(form, courseCard(name, v));
     window.scrollTo(0, 0);
+  }
+
+  // Hide the course from your list, or delete it for good (an app-made course, its
+  // owner or the admin). Outside the form: a read-only viewer may hide it too.
+  function courseCard(name, v) {
+    const url = (what) => "/courses/" + encodeURIComponent(name) + "/" + what;
+    const card = el("div", "card manage");
+    card.append(el("h2", null, "This course"));
+    let hidden = !!v.hidden;
+    const hint = el("p", "hint");
+    const hide = el("button", "small plain");
+    hide.type = "button";
+    const paint = () => {
+      hint.textContent = hidden
+        ? "Hidden: it's under Hidden courses at the bottom of your list."
+        : "Not doing it for now? Hide it from your list. Nothing is lost, and you can show it again any time.";
+      hide.textContent = hidden ? "Show in my list" : "Hide from my list";
+    };
+    paint();
+    hide.onclick = async () => {
+      hide.disabled = true;
+      note("");
+      try {
+        await call(url("hide"), { method: "POST", body: JSON.stringify({ hidden: !hidden }) });
+        hidden = !hidden;
+        paint();
+      } catch (e) {
+        note(e.status === 0 ? "You're offline; try again when you're back online." : e.message);
+      }
+      hide.disabled = false;
+    };
+    card.append(hint, hide);
+    if (v.can_delete) {
+      const del = el("button", "small danger", "Delete this course…");
+      del.type = "button";
+      const confirmBox = el("div", "confirm");
+      confirmBox.hidden = true;
+      const sure = el("button", "small danger", "Delete it for good");
+      sure.type = "button";
+      const keep = el("button", "small plain", "Keep it");
+      keep.type = "button";
+      confirmBox.append(el("p", null, "This deletes " + v.title + " for everyone who has it: its " +
+        "lessons, flashcards and progress, and its podcast feed. It can't be undone."), sure, keep);
+      del.onclick = () => { confirmBox.hidden = false; del.hidden = true; };
+      keep.onclick = () => { confirmBox.hidden = true; del.hidden = false; };
+      sure.onclick = async () => {
+        sure.disabled = keep.disabled = true;
+        sure.textContent = "Deleting…";
+        note("");
+        try {
+          await call(url("delete"), { method: "POST", body: JSON.stringify({ confirm: name }) });
+          location.href = "/";
+        } catch (e) {
+          sure.disabled = keep.disabled = false;
+          sure.textContent = "Delete it for good";
+          note(e.status === 0 ? "You're offline; try again when you're back online." : e.message);
+        }
+      };
+      card.append(el("p", "hint", "Done with it for good? Deleting can't be undone."), del, confirmBox);
+    }
+    return card;
   }
 
   return { start, settings };

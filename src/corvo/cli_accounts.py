@@ -586,41 +586,23 @@ def cloud_delete_course(
 ) -> None:
     """Delete a course made in the app: its files in storage (state, lessons, cost log,
     transcript), its podcast feed, its owner, and it from every account's list."""
-    import tomllib
-
-    import boto3
+    from .cloud import app_course_files, delete_app_course
 
     cfg, store, acc = _accounts(config, table)
     item = next((i for i in acc.course_items() if i["course"] == name), None)
     if item is None or item.get("source") != "app":
         typer.echo(f"{name} isn't a course made in the app; delete it by hand if you mean it.")
         raise typer.Exit(1)
-    keys = store.keys(f"courses/{name}/")
-    toml = store.get(f"courses/{name}/{COURSE_FILE}")
-    feed = tomllib.loads(toml.decode()).get("feed", {}) if toml else {}
-    bucket = feed.get("bucket") or (cfg.storage.url or "").removeprefix("s3://").split("/")[0]
-    prefix = (feed.get("prefix") or "").strip("/")
-    s3 = boto3.client("s3", region_name=feed.get("region") or cfg.storage.region)
-    feed_keys: list[str] = []
-    if bucket and prefix.startswith("feeds/"):
-        for page in s3.get_paginator("list_objects_v2").paginate(
-            Bucket=bucket, Prefix=prefix + "/"
-        ):
-            feed_keys += [o["Key"] for o in page.get("Contents", [])]
+    bucket = (cfg.storage.url or "").removeprefix("s3://").split("/")[0]
+    files = app_course_files(store, name, bucket, cfg.storage.region)
     typer.echo(
-        f"{name} (owner {item['owner']}): {len(keys)} file(s) in storage, "
-        f"{len(feed_keys)} in its feed s3://{bucket}/{prefix}/"
+        f"{name} (owner {item['owner']}): {len(files.keys)} file(s) in storage, "
+        f"{len(files.feed_keys)} in its feed s3://{files.bucket}/{files.prefix}/"
     )
     if not yes:
         typer.echo("Nothing deleted; add --yes.")
         return
-    for key in keys:
-        store.delete(key)
-    for i in range(0, len(feed_keys), 1000):
-        s3.delete_objects(
-            Bucket=bucket, Delete={"Objects": [{"Key": k} for k in feed_keys[i : i + 1000]]}
-        )
-    acc.delete_course(name)
+    delete_app_course(store, acc, name, files)
     typer.echo(f"Deleted {name}. (Lambdas drop their copy of its course.toml within a minute.)")
 
 

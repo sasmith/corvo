@@ -1180,6 +1180,38 @@ def cloud_cards(
             typer.echo(f"{lid}: {b.notes} notes, {b.media_uploaded} clips published")
 
 
+@cloud_app.command("annotate-formulas")
+def cloud_annotate_formulas(
+    lessons: Annotated[list[str], typer.Argument(help="Lesson ids, e.g. es-0009 es-0012.")],
+    act: Annotated[
+        str, typer.Option(help="Only routine acts whose name contains this, e.g. handing.")
+    ] = "",
+    yes: Annotated[bool, typer.Option("--yes", help="Write (default: dry run).")] = False,
+    backup: Annotated[
+        Path | None, typer.Option(help="Where to copy each cards.json first (needed with --yes).")
+    ] = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Add "also" and the note to published sentence cards that use a routine act's
+    variant ("Aquí está su pan": also aquí tiene), for lessons made before formulas.py.
+    Card ids, the production card and review history stay as they are; no audio."""
+    from .cards import annotate_past
+    from .storage import make_storage
+
+    if yes and backup is None:
+        raise typer.BadParameter("--yes needs --backup DIR")
+    cfg = _cloud_cfg(config)
+    store = make_storage(cfg.storage)
+    assert store is not None
+    done = annotate_past(cfg, store, lessons, act=act, write=yes, backup=backup)
+    for a in done:
+        typer.echo(f"{a.lesson} [{a.index}] {a.text}")
+        for f, v in a.added.items():
+            typer.echo(f"    {f}: {v}")
+    verb = "annotated" if yes else "would annotate (dry run; --yes --backup DIR to write)"
+    typer.echo(f"{len(done)} card(s) {verb}")
+
+
 @cloud_app.command("reviews")
 def cloud_reviews(
     rebuild: Annotated[

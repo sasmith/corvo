@@ -47,6 +47,15 @@ def lesson_data(script):
     return data
 
 
+def main_forms_only(data):
+    """The fixture lesson with "Muchas gracias" said as "Gracias": a fresh course's
+    planner hasn't introduced the variant yet (formulas.py), so a faked model that
+    returns the fixture as is would be sent back."""
+    raw = json.dumps(data, ensure_ascii=False)
+    raw = raw.replace("Muchas gracias", "Gracias").replace("Thank you very much", "Thank you")
+    return json.loads(raw)
+
+
 def make_spec():
     return LessonSpec(id="es-0009", topic="bike shop", new_word_budget=(6, 10))
 

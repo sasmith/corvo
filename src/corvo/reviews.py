@@ -294,6 +294,8 @@ def review_view(
         notes = by_lesson.get(lesson, [])
         for ord_ in (0, 1):
             for note in notes:
+                if ord_ and not note.produce and f"{note.guid}/{ord_}" not in states:
+                    continue  # a variant's line: listening card only (formulas.py)
                 if from_all or lesson in listened or f"{note.guid}/{ord_}" in states:
                     add(lesson, note, ord_)
     return {

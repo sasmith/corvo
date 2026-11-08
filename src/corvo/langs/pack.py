@@ -201,6 +201,51 @@ class Voices(_Model):
     elevenlabs_accent_tag: str = Field("", description='e.g. "[Mexican accent]" (Eleven v4).')
 
 
+class FormulaVariant(_Model):
+    """Another way to say a routine act: taught for recognition, after the main form."""
+
+    forms: list[str] = Field(
+        min_length=1, description='Its spellings, e.g. ["encantado", "encantada"].'
+    )
+    usage: str = Field(
+        "",
+        description="When it's used, if not just the same as the main form, e.g. 'agrees "
+        "with the speaker'.",
+    )
+    also_means: str = Field(
+        "",
+        description="Its own other meaning, which it may always be used for, e.g. 'here it "
+        "is (finding or pointing out something)'. Code can't tell the two uses apart, so "
+        "such a variant is left to the review, and its lines keep their production card.",
+    )
+
+
+class FormulaGroup(_Model):
+    """A routine act (handing something over, thanking, meeting someone...) with one
+    main form the learner produces and variants they learn to recognize (formulas.py:
+    produce one, recognize many, variants introduced in stages)."""
+
+    act: str = Field(description="What it does, in English, e.g. 'handing something over'.")
+    main: list[str] = Field(
+        min_length=1,
+        description='The production form and its inflections, e.g. ["aquí tiene", '
+        '"aquí tienes"] (usted, tú).',
+    )
+    meaning: str = Field("", description="How to translate the main form, e.g. 'Here you go'.")
+    variants: list[FormulaVariant] = Field(default_factory=list)
+    note: str = Field(
+        "",
+        description="One English line on the difference, for the PDF's grammar note and the "
+        "card backs once a variant has come up.",
+    )
+    introduce_after: int = Field(
+        3,
+        ge=0,
+        description="Lessons whose dialog uses the main form before variants may appear "
+        "(or sooner, once flashcard recall says a main-form line is known).",
+    )
+
+
 class Prompts(_Model):
     """The generator's language-specific prompt pieces (generate.system_prompt)."""
 
@@ -211,11 +256,9 @@ class Prompts(_Model):
         "", description="Language-specific notes on the FSI drill types (planned lessons)."
     )
     english_only: str = ""
-    formulas: str = Field(
-        "",
-        description="The language's everyday formulas (handing something over, paying...) "
-        "and the look-alikes to keep them apart from; after the shared formula rule, in "
-        "the generator's rules and the review.",
+    formulas: list[FormulaGroup] = Field(
+        default_factory=list,
+        description="Routine acts with a main form and recognition variants (formulas.py).",
     )
     names: str = ""
     review_checks: str = Field("", description="What the native-speaker review checks.")

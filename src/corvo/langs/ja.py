@@ -585,9 +585,7 @@ def align_romaji(text: str, romaji_text: str, strict: bool = True) -> list[str] 
                 hi = min(L, p + max(2 * len(k), 6) + 2)
                 # Ties go to the span nearest the dictionary reading's length: 月曜日
                 # getsuyōbi is げつよう|び, not げつよ|うび (both one other reading).
-                options += [
-                    (q, 1 + abs(q - p - len(k)) / 1000, True) for q in range(p + 1, hi + 1)
-                ]
+                options += [(q, 1 + abs(q - p - len(k)) / 1000, True) for q in range(p + 1, hi + 1)]
             elif k and not strict:  # a kana word spelled its own way (a name)
                 hi = min(L, p + len(k) + 6)
                 options += [(q, 3, False) for q in range(p + 1, hi + 1)]

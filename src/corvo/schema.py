@@ -218,6 +218,27 @@ class NounItem(BaseModel):
     )
 
 
+class FormulaUse(BaseModel):
+    """A routine act for this lesson (formulas.py): the main form to produce, the
+    variants unlocked for recognition in the dialog, and those not introduced yet."""
+
+    act: str
+    main: list[str]
+    meaning: str = ""
+    unlocked: list[str] = Field(
+        default_factory=list, description="Variant forms the dialog may use (with the note)."
+    )
+    locked: list[str] = Field(
+        default_factory=list, description="Variant forms not introduced yet: not used at all."
+    )
+    usage: dict[str, str] = Field(default_factory=dict, description="Variant form -> usage.")
+    also_means: dict[str, str] = Field(
+        default_factory=dict,
+        description="Variant form -> its own other meaning, which it may always be used for.",
+    )
+    note: str = ""
+
+
 class ReviewItem(BaseModel):
     """An item from an earlier lesson, prompted English -> target."""
 
@@ -291,6 +312,11 @@ class LessonScript(BaseModel):
         default_factory=list,
         exclude_if=lambda v: not v,
         description="Set from the spec: earlier grammar points drilled in review groups.",
+    )
+    formulas: list[FormulaUse] = Field(
+        default_factory=list,
+        exclude_if=lambda v: not v,
+        description="Set from the spec: routine acts, main forms and unlocked variants.",
     )
     foreign_terms: list[str] = Field(
         default_factory=list,
@@ -379,6 +405,11 @@ class LessonSpec(BaseModel):
         (4, 6), description="Questions per response group (one group per kind)."
     )
     transformation_items: tuple[int, int] = (6, 10)
+    formulas: list[FormulaUse] = Field(
+        default_factory=list,
+        description="Routine acts (formulas.py): produce the main form everywhere; unlocked "
+        "variants may appear in the dialog, locked ones nowhere.",
+    )
 
     @property
     def planned(self) -> bool:

@@ -157,20 +157,21 @@ def test_spanish_scripts_dump_without_pinyin(script):
 
 def test_spanish_prompts_and_cache_keys_are_unchanged():
     """The Spanish prompts are pinned byte for byte: a change regenerates every cached
-    Spanish lesson, so it should only ever be on purpose (last: one routine act, one
-    formula: generate._FORMULAS and es prompts.formulas, aquí tiene vs aquí está)."""
+    Spanish lesson, so it should only ever be on purpose (last: routine acts,
+    produce one, recognize many: formulas.RULE / formulas.REVIEW for es's
+    prompts.formulas, aquí tiene vs aquí está)."""
 
     def sha(text: str) -> str:
         return hashlib.sha256(text.encode()).hexdigest()
 
     assert sha(generate.system_prompt("es")) == (
-        "59c44c006908da7793b860a37d02f67b30672cea7b9edd49e341ab581e5b9121"
+        "54ff577f1025ed969102b6ec27c7678440a33b2517b6c9c7274046ac2d432785"
     )
     assert sha(generate.review_system("es")) == (
-        "5c4c8f0d72db909ddc40e829db1de7c130c90f8a07fead67c20845acf96b29a4"
+        "eff6ef65f24aa3f13e7c8115d0b50ee20ba0661c116980bc718522c03ef38efa"
     )
     spec = LessonSpec.from_file(ROOT / "examples/specs/es-0002.yaml")
-    assert generate._spec_hash(spec, LLMConfig()) == "f0b6eee093d0b98ef67b"
+    assert generate._spec_hash(spec, LLMConfig()) == "c696079e2e0864e5f769"
 
 
 def test_chinese_prompt_and_tool_schema():

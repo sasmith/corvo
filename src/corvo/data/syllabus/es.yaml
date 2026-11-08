@@ -30,7 +30,7 @@ points:
     category: phrases
     drills: [{response: {kinds: [information], note: "Cue the time of day (morning/afternoon/night) and have the learner give the matching greeting or leave-taking"}}, variation]
     description: Greet, take leave, and use basic courtesy phrases at different times of day.
-    examples: ["Buenos días.", "Buenas tardes.", "Muchas gracias.", "Perdón.", "Con permiso."]
+    examples: ["Buenos días.", "Buenas tardes.", "Gracias.", "Perdón.", "Con permiso."]
 
   - id: es.a1.subject_pronouns
     level: A1

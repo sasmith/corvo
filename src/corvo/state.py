@@ -380,6 +380,17 @@ class LearnerState:
             for r in rows
         ]
 
+    def dialogs(self, lang: str) -> list[list[str]]:
+        """Each recorded lesson's dialog lines, in lesson order (formulas.plan)."""
+        with self._db() as db:
+            rows = db.execute(
+                "SELECT script_json FROM lessons WHERE lang = ? ORDER BY lang_seq", (lang,)
+            ).fetchall()
+        return [
+            [line.text for line in LessonScript.model_validate_json(r["script_json"]).dialog]
+            for r in rows
+        ]
+
     # -- queue ---------------------------------------------------------------------
 
     def queue_add(self, lang: str, kind: QueueKind, text: str, lessons: int = 1) -> int:

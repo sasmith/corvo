@@ -17,6 +17,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from . import formulas
 from .config import LLMConfig
 from .langs import get_language
 from .llm import Backend, Turn, make_backend
@@ -60,25 +61,6 @@ _RULES = (
     "- Stay inside the vocabulary and grammar described in the request. Use the learner's "
     "known words freely; introduce new words only within the budget.\n"
     "- Give speakers voice_role values from: female_1, male_1, female_2, male_2. Never narrator.\n"
-)
-# One act, one formula: the learner reviews lines from many lessons side by side, so two
-# forms for the same routine act look interchangeable (feedback 20261107-171453-0e9af3:
-# a clerk handing over bread said "Aquí tiene" in one lesson and "Aquí está" in another).
-# The language's own formulas, if its pack lists them, follow (prompts.formulas).
-_FORMULAS = (
-    "- Everyday formulas: for a routine act (handing something over, paying, thanking, "
-    "greeting, apologizing, taking leave) use the standard formula a native speaker of the "
-    "dialect uses for that act, and the same one in every lesson: the learner reviews lines "
-    "from many lessons together, so two forms for one act look interchangeable. Keep a "
-    "near-synonym for its own, different meaning. Translate each formula by what it does, "
-    "the same way each time. If a lesson uses two formulas a learner could mix up, the "
-    "grammar note says in one sentence when each is used.\n"
-)
-_FORMULAS_REVIEW = (
-    "Everyday formulas: flag (as an error) a routine act (handing something over, paying, "
-    "thanking, greeting) that doesn't use the dialect's standard formula for it, a formula "
-    "used for an act it doesn't fit, and a translation that doesn't say what the formula "
-    "does. "
 )
 # Planned (FSI) lessons: the request lists the drills to write, chosen from the grammar
 # point; these replace the language's fixed noun drill + progressive drills.
@@ -144,8 +126,7 @@ def system_prompt(lang: str, planned: bool = False) -> str:
         + _TRANSLATION_GROUPS
         + lng.prompt_english_only
         + _RULES
-        + _FORMULAS
-        + lng.prompt_formulas
+        + (formulas.RULE if lng.formulas else "")
         + lng.prompt_names
     )
 
@@ -163,13 +144,12 @@ _FSI_REVIEW = (
 
 
 def review_system(lang: str, planned: bool = False) -> str:
-    lng = get_language(lang)
-    checks = lng.review_checks
+    checks = get_language(lang).review_checks
     if planned:
         checks = checks.rstrip() + " " + _FSI_REVIEW
-    checks = checks.rstrip() + " " + _FORMULAS_REVIEW
-    if lng.prompt_formulas:
-        checks += "This language's formulas:\n" + lng.prompt_formulas
+    lng = get_language(lang)
+    if lng.formulas:
+        checks = checks.rstrip() + " " + formulas.REVIEW
     return (
         "You are a native-speaker editor and language teacher reviewing a short lesson "
         "for learners. Check the target-language text for: naturalness in the stated "
@@ -250,12 +230,13 @@ def lesson_tool_schema(lang: str = "es", planned: bool = False) -> dict[str, Any
     lng = get_language(lang)
     schema = _strip_discriminators(LessonScript.model_json_schema())
     # The pipeline fills these in from the spec.
-    for key in ("id", "review", "topic", "noun_items", "review_points"):
+    for key in ("id", "review", "topic", "noun_items", "review_points", "formulas"):
         schema["properties"].pop(key, None)
         if key in schema.get("required", []):
             schema["required"].remove(key)
     schema["$defs"].pop("ReviewItem", None)  # only used by `review`
     schema["$defs"].pop("NounItem", None)  # only used by `noun_items`
+    schema["$defs"].pop("FormulaUse", None)  # only used by `formulas`
     defs = schema["$defs"]
     new_types = ("ResponseDrill", "ResponseItem", "TransformationDrill", "TransformationItem")
     if not planned:
@@ -330,6 +311,8 @@ def spec_prompt(spec: LessonSpec) -> str:
         f"Dialog: {spec.dialog_lines[0]}-{spec.dialog_lines[1]} lines, "
         f"at most {spec.max_words_per_line} words per line."
     )
+    if spec.formulas:
+        parts.append(formulas.spec_prompt(spec.formulas))
     if spec.planned:
         parts.append(_plan_prompt(spec))
         parts.append("Submit the complete lesson in the required format.")
@@ -455,6 +438,7 @@ _LATER_SPEC_FIELDS: dict[str, Any] = {
     "response_items": [4, 6],
     "transformation_items": [6, 10],
     "taught_points": [],
+    "formulas": [],
 }
 
 
@@ -566,12 +550,16 @@ class Generator:
                 data["noun_items"] = [i.model_dump() for i in spec.noun_items]
             if spec.review_points:
                 data["review_points"] = list(spec.review_points)
+            if spec.formulas:
+                data["formulas"] = [u.model_dump() for u in spec.formulas]
 
             problems: list[str] = []
             warnings: list[str] = []
             script: LessonScript | None = None
             try:
                 script = LessonScript.model_validate(data)
+                # Variants the dialog uses get their group's note (formulas.py).
+                script = formulas.add_notes(script)
             except ValidationError as e:
                 problems = [f"schema: {err['loc']}: {err['msg']}" for err in e.errors()]
 

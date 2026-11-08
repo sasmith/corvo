@@ -45,6 +45,8 @@ MODELS: dict[int, tuple[str, tuple[str, ...]]] = {
 }
 NOUN_MODEL_ID = 1_607_392_015
 TEMPLATES = {"vocab": ("recognition", "production"), "sentence": ("listening", "speaking")}
+# Sentence-note fields added for routine acts (formulas.py, annotate_formulas).
+FORMULA_FIELDS = ("also", "formula_note")
 
 
 def card_id(guid: str, ord_: int) -> str:
@@ -64,9 +66,11 @@ class Note:
     fields: dict[str, str]
     audio: str | None
     item: str = ""
+    produce: bool = True  # False: listening/recognition card only (formulas.py variants)
 
     def card_ids(self) -> list[str]:
-        return [card_id(self.guid, o) for o in range(len(TEMPLATES[self.kind]))]
+        n = len(TEMPLATES[self.kind]) if self.produce else 1
+        return [card_id(self.guid, o) for o in range(n)]
 
 
 @dataclass
@@ -135,6 +139,7 @@ def cards_doc(lesson: str, lang: str, notes: list[Note], media_base: str | None)
                 "item": n.item,
                 "fields": n.fields,
                 "audio": n.audio,
+                **({} if n.produce else {"produce": False}),
             }
             for n in notes
         ],
@@ -143,9 +148,38 @@ def cards_doc(lesson: str, lang: str, notes: list[Note], media_base: str | None)
 
 def notes_from_doc(doc: dict[str, Any]) -> list[Note]:
     return [
-        Note(n["guid"], n["kind"], n["key"], n["fields"], n.get("audio"), n.get("item", ""))
+        Note(
+            n["guid"],
+            n["kind"],
+            n["key"],
+            n["fields"],
+            n.get("audio"),
+            n.get("item", ""),
+            n.get("produce", True),
+        )
         for n in doc["notes"]
     ]
+
+
+def annotate_formulas(notes: list[Note], uses: list[Any]) -> int:
+    """Sentence notes using a routine act's formula (formulas.annotate) get `also` (the
+    other accepted forms) and `formula_note` fields; a line with a variant is listening
+    only. Returns how many notes changed."""
+    from .formulas import annotate
+
+    changed = 0
+    for n in notes:
+        if n.kind != "sentence":
+            continue
+        extra = annotate(uses, n.fields.get("text", ""))
+        if not extra:
+            continue
+        produce = extra.pop("produce", True)
+        fields = {**n.fields, **{k: v for k, v in extra.items() if v}}
+        if fields != n.fields or produce != n.produce:
+            n.fields, n.produce = fields, produce and n.produce
+            changed += 1
+    return changed
 
 
 def media_base(feed: Any) -> str | None:
@@ -156,12 +190,17 @@ def media_base(feed: Any) -> str | None:
         return None
 
 
-def write_cards(lesson_dir: Path, lang: str, feed: Any) -> Path | None:
-    """cards.json from the lesson's deck (render_lesson calls this after the deck)."""
+def write_cards(
+    lesson_dir: Path, lang: str, feed: Any, uses: list[Any] | None = None
+) -> Path | None:
+    """cards.json from the lesson's deck (render_lesson calls this after the deck);
+    `uses` is the script's routine acts (LessonScript.formulas)."""
     apkg = lesson_dir / "lesson.apkg"
     if not apkg.exists():
         return None
     notes, _ = notes_from_apkg(apkg.read_bytes(), lang)
+    if uses:  # the routine acts the lesson was planned with (formulas.py)
+        annotate_formulas(notes, uses)
     path = lesson_dir / CARDS
     doc = cards_doc(lesson_dir.name, lang, notes, media_base(feed))
     path.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -217,8 +256,79 @@ def backfill_lesson(
     if data is None:
         return Backfill(lesson, 0, 0, "no lesson.apkg")
     notes, media = notes_from_apkg(data, cfg.lang)
+    raw_script = store.get(cfg.storage_key("out", lesson, "script.json"))
+    if raw_script:  # the routine acts the lesson was planned with (formulas.py)
+        from .schema import FormulaUse
+
+        uses = json.loads(raw_script).get("formulas") or []
+        annotate_formulas(notes, [FormulaUse.model_validate(u) for u in uses])
+    old = store.get(key) if force else None
+    if old:  # keep annotations made since (corvo cloud annotate-formulas)
+        kept = {n.guid: n for n in notes_from_doc(json.loads(old))}
+        for n in notes:
+            if (k := kept.get(n.guid)) is not None:
+                n.fields.update({f: k.fields[f] for f in FORMULA_FIELDS if f in k.fields})
+                n.produce = n.produce and k.produce
     uploaded = put_media(cfg.feed, media, client=s3)
     doc = cards_doc(lesson, cfg.lang, notes, media_base(cfg.feed))
     store.put(key, json.dumps(doc, ensure_ascii=False, indent=1).encode())
     _cache.clear()
     return Backfill(lesson, len(notes), uploaded)
+
+
+@dataclass
+class Annotated:
+    lesson: str
+    index: int  # the dialog line (its place among the lesson's sentence notes)
+    text: str
+    added: dict[str, str]
+
+
+def annotate_past(
+    cfg: Any,
+    store: Any,
+    lessons: list[str],
+    *,
+    act: str = "",
+    write: bool = False,
+    backup: Path | None = None,
+) -> list[Annotated]:
+    """Annotate published lessons' sentence cards that use a routine act's variant
+    (formulas.py), for lessons made before staging: `also` (the main form) and
+    `formula_note` only. Card ids, items, the production card and review history are
+    left alone. `act`: only groups whose act contains it. With `write`, each changed
+    cards.json is first copied as it was to `backup`/<lesson>.cards.json."""
+    from .formulas import all_unlocked, find
+
+    uses = [u for u in all_unlocked(cfg.lang) if act.lower() in u.act.lower()]
+    out: list[Annotated] = []
+    for lesson in lessons:
+        key = cfg.storage_key("out", lesson, CARDS)
+        raw = store.get(key)
+        if raw is None:
+            continue
+        doc = json.loads(raw)
+        changed = False
+        line = -1
+        for n in doc["notes"]:
+            if n["kind"] != "sentence":
+                continue
+            line += 1  # sentence notes are the dialog lines, in order
+            text = n["fields"].get("text", "")
+            mine = [u for u in uses if find(u.main, u.unlocked, text)[1]]
+            note = Note(n["guid"], n["kind"], n["key"], dict(n["fields"]), n.get("audio"))
+            if not mine or not annotate_formulas([note], mine):
+                continue
+            added = {f: note.fields[f] for f in FORMULA_FIELDS if note.fields.get(f)}
+            if all(n["fields"].get(f) == v for f, v in added.items()):
+                continue
+            n["fields"].update(added)  # only these fields; `produce` stays as it was
+            out.append(Annotated(lesson, line, text, added))
+            changed = True
+        if changed and write:
+            assert backup is not None, "a backup directory is required"
+            backup.mkdir(parents=True, exist_ok=True)
+            (backup / f"{lesson}.{CARDS}").write_bytes(raw)
+            store.put(key, json.dumps(doc, ensure_ascii=False, indent=1).encode())
+    _cache.clear()
+    return out

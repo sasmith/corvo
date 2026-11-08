@@ -242,6 +242,12 @@ def validate_script(script: LessonScript, spec: LessonSpec | None = None) -> lis
                 f"{line.text!r} (each chunk whole words, in order, nothing added or left out)",
             )
 
+    # Routine acts: main forms in what the learner says, variants only once introduced.
+    from .formulas import check as check_formulas
+
+    for code, msg in check_formulas(script):
+        err(code, msg)
+
     if spec is None:
         return issues
 

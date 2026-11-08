@@ -1017,6 +1017,13 @@ function renderCard() {
     box.append(audioButton());
     if (c.kind === "vocab") box.append(meta());
   }
+  // Routine acts (formulas.py): the act's other accepted forms and the one-line note.
+  if (f.also) {
+    const speak = t === "speaking" || t === "production";
+    box.append(el("div", "meta also", (speak ? "Also accepted: " : "Also: ") + f.also));
+    if (speak) box.append(el("div", "meta", "Saying an accepted form counts as correct."));
+  }
+  if (f.formula_note) box.append(el("div", "meta", f.formula_note));
 }
 
 function renderControls() {

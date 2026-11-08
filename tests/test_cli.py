@@ -145,13 +145,13 @@ def test_anki_push_imports_every_lesson_deck_then_syncs(script, config, tmp_path
 def test_next_plans_generates_renders_and_records_in_sequence(
     script, config, tmp_path, monkeypatch
 ):
-    from .test_generate import FAKE_CLAUDE, lesson_data
+    from .test_generate import FAKE_CLAUDE, lesson_data, main_forms_only
 
     fake = tmp_path / "claude"
     fake.write_text(FAKE_CLAUDE)
     fake.chmod(0o755)
     lesson = tmp_path / "lesson.json"
-    lesson.write_text(json.dumps(lesson_data(script)))
+    lesson.write_text(json.dumps(main_forms_only(lesson_data(script))))
     monkeypatch.setenv("FAKE_CLAUDE_LESSON", str(lesson))
     monkeypatch.setenv("FAKE_CLAUDE_LOG", str(tmp_path / "calls.jsonl"))
     monkeypatch.chdir(tmp_path)

@@ -225,11 +225,9 @@ byte-identical to before.
   not bare), `gender_cue_pool`, `short_clips` (English homographs, the carrier context),
   `non_english_marks`, `voices` (single-provider `defaults`, the `pool`, `short_homograph`,
   `elevenlabs_accent_tag`), `spec_defaults`, `prompts` (the generator snippets and
-  `review_checks`; `formulas` lists the language's everyday formulas, e.g. Spanish
-  "Aquí tiene" for handing something over vs "Aquí está" for "here it is", and goes after
-  the shared rule `generate._FORMULAS` — one routine act, one formula in every lesson — in
-  both the generator's rules and the review), `course_toml_lesson`, and `notes` (for
-  people; not read).
+  `review_checks`; `formulas` lists routine acts, each with a `main` form to produce and
+  `variants` to recognize, a one-line `note` and `introduce_after`: see "Routine acts"
+  below), `course_toml_lesson`, and `notes` (for people; not read).
 - **Hooks** (`langs/hooks.py`): tokenizers `spaces` / `jieba`, scripts `latin` / `han`
   (punctuation, sentence ends, matching, English-field checks, PDF fonts), romanizer `pinyin`
   (checks, PDF ruby), syllable counters `spanish` / `han`, level scale `hsk` (the vocabulary
@@ -279,6 +277,45 @@ byte-identical to before.
    <code>.json --syllabus <code>.yaml`, and `corvo langs list` to see it (`(storage)`).
 6. Try it: a course with `lang = "<code>"`, a lesson generated and rendered
    (`corvo validate`, `corvo timeline --short-clips`), and listen.
+
+### Routine acts: produce one, recognize many (2026-11-07)
+From feedback 20261107-171453-0e9af3: alex-es had a clerk hand over bread with "Aquí tiene
+su café y su pan" (es-0002) and "Aquí está su pan" (es-0009), and both reached the review
+deck with nothing saying which to learn. Both are real Spanish; the trouble was no
+explanation and a messy English → Spanish card. The same goes for *mucho gusto* /
+*encantado*. Code: `src/corvo/formulas.py`.
+- **Pack data** (`prompts.formulas`, a list): per act, `main` (the production form and its
+  inflections, e.g. `["aquí tiene", "aquí tienes"]`), `meaning`, `variants` (`forms`,
+  `usage`, and `also_means` for a variant with its own other meaning: *aquí está* is also
+  "here it is"), a one-line English `note`, and `introduce_after` (default 3). Spanish has
+  five: handing over (*aquí tiene* / *aquí está*), meeting (*mucho gusto* / *encantado,
+  encantada*), thanking (*gracias* / *muchas gracias*), leave-taking (*adiós* / *hasta
+  luego*), apologizing (*perdón* / *disculpe*). Other languages have none yet: no rule and
+  no change to their prompts.
+- **Staging** (planner): a group's variants are unlocked once the main form has been in
+  `introduce_after` recorded lessons' dialogs (a main form inside a variant, "gracias" in
+  "muchas gracias", doesn't count), or a main-form line is "known" in flashcard recall.
+  The spec's `formulas` (copied onto the script) list main, unlocked and locked forms;
+  `generate.spec_prompt` tells the generator. Audio review items whose answer has a
+  variant are left out (they ask English → target).
+- **Checks**: `validate` errors on a variant in a drill or translation answer
+  (`formula_variant_in_drill`) and a locked variant in the dialog
+  (`formula_variant_too_early`), except variants with `also_means`, which code can't tell
+  from their own meaning; the review (`formulas.REVIEW`) checks those and the rest.
+- **Notes**: a dialog that uses a variant gets "Also: <note>" added to its grammar note
+  (the PDF), by code, once.
+- **Cards** (cards.json, made from the script at render): a sentence note with a main form
+  gets `also` (the unlocked variants) and `formula_note`; a note with a variant gets
+  `also` (the main form) and the note, and `"produce": false` (listening card only; the
+  page and recall skip the speaking card), unless the variant has `also_means`. The page
+  shows "Also accepted: …", "Saying an accepted form counts as correct." and the note on
+  speaking cards; "Also: …" and the note on listening cards. The Anki decks are
+  unchanged.
+- **Past lessons**: `corvo cloud annotate-formulas <lessons…> [--act handing] [--yes
+  --backup DIR]` adds `also` and `formula_note` to published sentence cards that use a
+  variant; card ids, items, both cards and review history stay, no audio is touched. Dry
+  run by default; with `--yes` each changed cards.json is copied to DIR first. A forced
+  `corvo cloud cards --force` keeps the annotations.
 
 ## L2. Pack generation and in-app requests
 - The language picker lists enabled packs; "Don't see yours? Request it".

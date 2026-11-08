@@ -317,7 +317,7 @@ def test_generation_reports_token_usage(script, tmp_path):
 
 def test_next_in_a_course_logs_costs_and_builds_its_feed(workdir, script, monkeypatch):
     from .conftest import every_drill
-    from .test_generate import FAKE_CLAUDE, lesson_data
+    from .test_generate import FAKE_CLAUDE, lesson_data, main_forms_only
 
     fake = workdir / "claude"
     fake.write_text(
@@ -330,7 +330,7 @@ def test_next_in_a_course_logs_costs_and_builds_its_feed(workdir, script, monkey
     fake.chmod(0o755)
     lesson = workdir / "lesson.json"
     # One drill of every FSI type, so the faked model passes whatever the planner asks for.
-    lesson.write_text(json.dumps(lesson_data(every_drill(script))))
+    lesson.write_text(json.dumps(main_forms_only(lesson_data(every_drill(script)))))
     monkeypatch.setenv("FAKE_CLAUDE_LESSON", str(lesson))
     monkeypatch.setenv("FAKE_CLAUDE_LOG", str(workdir / "calls.jsonl"))
     with (workdir / "corvo.toml").open("a") as f:

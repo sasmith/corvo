@@ -152,7 +152,7 @@ def render_lesson(
         from .cards import write_cards
 
         # The page's review cards: the deck's notes, read back from the deck itself.
-        if cards := write_cards(lesson_dir, script.lang, cfg.feed):
+        if cards := write_cards(lesson_dir, script.lang, cfg.feed, script.formulas):
             result.files[cards.name] = cards
 
     def write(name: str, text: str) -> None:

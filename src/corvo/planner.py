@@ -110,18 +110,39 @@ def plan_next(
     wanted = [
         w for e in queue if e.kind == "words" for w in e.words() if w.lower() not in known_words
     ]
+    lng = get_language(lang)
+    uses = []
+    review = state.due_review_items(lang, cfg.review_items, recall)
+    if lng.formulas:
+        from .formulas import has_variant, plan
+
+        known_lines = [
+            i.answer
+            for i in state.items(lang, "phrase")
+            if recall and (r := recall.get(i.id)) is not None and r.known
+        ]
+        uses = plan(lang, state.dialogs(lang), known_lines)
+        # Audio review asks English -> target, so it only asks for main forms: lines
+        # with a variant (aquí está, encantada...) stay on their listening cards. They
+        # stay due without advancing, so ask for every due item before trimming.
+        review = [
+            r
+            for r in state.due_review_items(lang, 10_000, recall)
+            if not has_variant(uses, r.answer)
+        ][: cfg.review_items]
     spec = LessonSpec(
         id=lesson_id or next_lesson_id(state, lang),
         lang=lang,
         dialect=syllabus.dialect,
         level=f"{level} ({point.band})" if point.band else level,
-        vocabulary_note=get_language(lang).vocabulary_note(point.band),
+        vocabulary_note=lng.vocabulary_note(point.band),
         topic=topic,
         situation=situation,
         grammar_points=grammar,
         required_words=list(dict.fromkeys(wanted))[: cfg.queue_words_per_lesson],
         known_words=state.known_words(lang),
-        review=state.due_review_items(lang, cfg.review_items, recall),
+        review=review,
+        formulas=uses,
     )
     if cfg.fsi_drills:
         return _plan_fsi_drills(spec, state, cfg, syllabus, known, recall)

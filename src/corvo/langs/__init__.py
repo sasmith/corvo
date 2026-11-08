@@ -159,6 +159,7 @@ class Language:
         self.prompt_drills = p.drills
         self.prompt_english_only = p.english_only
         self.prompt_names = p.names
+        self.prompt_formulas = p.formulas
         self.review_checks = p.review_checks
         # How a romanizer's readings show in the PDF: over the characters, and as a line.
         self.reading_ruby = pack.reading.ruby

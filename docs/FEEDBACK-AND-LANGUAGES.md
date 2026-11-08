@@ -225,7 +225,11 @@ byte-identical to before.
   not bare), `gender_cue_pool`, `short_clips` (English homographs, the carrier context),
   `non_english_marks`, `voices` (single-provider `defaults`, the `pool`, `short_homograph`,
   `elevenlabs_accent_tag`), `spec_defaults`, `prompts` (the generator snippets and
-  `review_checks`), `course_toml_lesson`, and `notes` (for people; not read).
+  `review_checks`; `formulas` lists the language's everyday formulas, e.g. Spanish
+  "Aquí tiene" for handing something over vs "Aquí está" for "here it is", and goes after
+  the shared rule `generate._FORMULAS` — one routine act, one formula in every lesson — in
+  both the generator's rules and the review), `course_toml_lesson`, and `notes` (for
+  people; not read).
 - **Hooks** (`langs/hooks.py`): tokenizers `spaces` / `jieba`, scripts `latin` / `han`
   (punctuation, sentence ends, matching, English-field checks, PDF fonts), romanizer `pinyin`
   (checks, PDF ruby), syllable counters `spanish` / `han`, level scale `hsk` (the vocabulary

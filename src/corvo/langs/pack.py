@@ -211,6 +211,12 @@ class Prompts(_Model):
         "", description="Language-specific notes on the FSI drill types (planned lessons)."
     )
     english_only: str = ""
+    formulas: str = Field(
+        "",
+        description="The language's everyday formulas (handing something over, paying...) "
+        "and the look-alikes to keep them apart from; after the shared formula rule, in "
+        "the generator's rules and the review.",
+    )
     names: str = ""
     review_checks: str = Field("", description="What the native-speaker review checks.")
 

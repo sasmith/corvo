@@ -16,6 +16,42 @@
       "voice_role": "female_1"
     }
   ],
+  "scene_plan": {
+    "speakers": [
+      {
+        "speaker": "L",
+        "goal": "take in a repair job and quote it",
+        "knows": [
+          "runs the repair shop"
+        ]
+      },
+      {
+        "speaker": "A",
+        "goal": "get her bike fixed by tomorrow",
+        "knows": [
+          "her bike has a flat tire"
+        ]
+      }
+    ],
+    "facts": [
+      {
+        "line": 1,
+        "fact": "Ana needs her bike fixed"
+      },
+      {
+        "line": 3,
+        "fact": "the tire is flat"
+      },
+      {
+        "line": 5,
+        "fact": "she needs it by tomorrow"
+      },
+      {
+        "line": 6,
+        "fact": "it costs 100 pesos"
+      }
+    ]
+  },
   "grammar_points": [
     "es.a1.necesitar_inf",
     "es.a1.usted",

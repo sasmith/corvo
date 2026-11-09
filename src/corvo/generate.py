@@ -34,6 +34,10 @@ _INTRO = (
     "content only; separate code decides pacing, build-up, repetition, and recall.\n"
     "\n"
     "Write:\n"
+    "- First, a brief `scene_plan` (hidden from the learner; short English phrases): each "
+    "speaker's goal and what they already know or have said before the dialog starts (why "
+    "they came, what they saw or asked for), then the facts the dialog establishes, one per "
+    "line that adds one. Then write the dialog against it.\n"
     "- A short, natural, everyday dialog between two speakers in the target dialect. "
     "Spoken register; the kind of exchange a person really has. Prefer short lines.\n"
     "- An English translation of each line (natural English, not word-for-word).\n"
@@ -46,7 +50,10 @@ _INTRO = (
     "set phrase.\n"
 )
 _GRAMMAR_NOTE = (
-    "- A brief grammar note in English (3-5 sentences) on the lesson's grammar points.\n"
+    "- A brief grammar note in English (3-5 sentences) on the lesson's grammar points. If "
+    "a realistic detail of the scene might surprise an English-speaking learner (e.g. a Mexican "
+    "rental listing names the kitchen and bathrooms, since a fitted kitchen isn't a given), "
+    "end with one sentence on it.\n"
 )
 _TRANSLATION_GROUPS = (
     "- Translation groups. Each group drills one structure (`pattern`, in English, e.g. "
@@ -56,6 +63,28 @@ _TRANSLATION_GROUPS = (
     "natural one; add alternates only if common.\n"
     "\n"
     "Rules:\n"
+)
+# Coherence and realism (feedback 20261109-165216-c05b6b): the generator's rule, and the
+# reviewer's rubric, for every language.
+COHERENCE_RULE = (
+    "- The dialog is one coherent, realistic scene. Track who knows what and who has what: "
+    "no line tells the listener as news something they already know, said or asked for; "
+    "nothing contradicts an earlier line or the setting; every answer fits its question; "
+    "each speaker has a plausible reason for each line; and the details (what is offered, "
+    "asked, listed, priced) are what people really say in the dialect's region.\n"
+)
+COHERENCE_REVIEW = (
+    "Then check the dialog as one scene, against its scene_plan (the generator's hidden "
+    "notes, not shown to learners; don't review its wording) and on its own: consistency "
+    "(no line presents as news something the listener already knows, said or asked for, "
+    "e.g. a renter who asked for the second-floor flat being told later \"but it's on the "
+    'second floor" as if that settled something new; no contradiction of an earlier line '
+    "or the setting; who knows and has what, a key, a bill, is tracked), responsiveness "
+    "(each answer fits its question), plausible motives (each speaker has a reason to say "
+    "each line), and real-world realism for the dialect's region (what listings, menus and "
+    "clerks actually say). Flag each violation as an error at the line, saying what to "
+    "change. A realistic detail likely to surprise an English-speaking learner that the "
+    "grammar note doesn't explain is minor. "
 )
 _RULES = (
     "- Stay inside the vocabulary and grammar described in the request. Use the learner's "
@@ -126,6 +155,7 @@ def system_prompt(lang: str, planned: bool = False) -> str:
         + _TRANSLATION_GROUPS
         + lng.prompt_english_only
         + _RULES
+        + COHERENCE_RULE
         + (formulas.RULE if lng.formulas else "")
         + lng.prompt_names
     )
@@ -155,6 +185,7 @@ def review_system(lang: str, planned: bool = False) -> str:
         "for learners. Check the target-language text for: naturalness in the stated "
         "dialect (would a native speaker actually say this?), grammatical correctness, "
         + checks
+        + COHERENCE_REVIEW
         + "Report only real problems. "
         'Use severity "error" for anything wrong or clearly unnatural that should be '
         'fixed before a learner memorizes it; "minor" for stylistic nitpicks.\n'
@@ -255,6 +286,13 @@ def lesson_tool_schema(lang: str = "es", planned: bool = False) -> dict[str, Any
             defs[name]["required"] = [*defs[name].get("required", []), "pinyin"]
         else:
             props.pop("pinyin")
+    props = schema["properties"]
+    # The scene plan: required (not nullable) for new lessons, written before the dialog.
+    props["scene_plan"] = {
+        "$ref": "#/$defs/ScenePlan",
+        "description": props["scene_plan"]["description"],
+    }
+    schema["required"] = [*schema.get("required", []), "scene_plan"]
     line = defs["DialogLine"]
     line["properties"]["chunks"] = {
         "type": "array",
@@ -563,6 +601,8 @@ class Generator:
             except ValidationError as e:
                 problems = [f"schema: {err['loc']}: {err['msg']}" for err in e.errors()]
 
+            if script is not None and script.scene_plan is None:
+                problems.append("schema: scene_plan: write the scene plan before the dialog")
             if script is not None:
                 best = script
                 checks = validate_script(script, spec)

@@ -9,6 +9,19 @@
     {"id": "T", "name": "Tanaka", "voice_role": "male_1"},
     {"id": "Y", "name": "Yuki", "voice_role": "female_1"}
   ],
+  "scene_plan": {
+    "speakers": [
+      {"speaker": "T", "goal": "take Yuki's order", "knows": ["works the café counter"]},
+      {"speaker": "Y", "goal": "order coffee and cake", "knows": []}
+    ],
+    "facts": [
+      {"line": 1, "fact": "Yuki wants one coffee"},
+      {"line": 3, "fact": "hot coffee and two cakes"},
+      {"line": 4, "fact": "total 1,200 yen"},
+      {"line": 6, "fact": "tea is 400 yen"},
+      {"line": 7, "fact": "Yuki adds a tea"}
+    ]
+  },
   "grammar_points": ["ja.a1.greetings", "ja.a1.desu", "ja.a1.counters_tsu_nin"],
   "new_words": [
     {"lemma": "コーヒー", "pinyin": "kōhī", "pos": "NOUN", "gloss": "coffee"},

@@ -206,7 +206,9 @@ flag for human review):
   code checks the IDs are introduced-or-current. (Imperfect — tags are
   self-reported — so a second LLM pass spot-checks the tags.)
 - **Naturalness review**: a separate LLM pass, prompted as a native-speaker
-  editor for the pinned dialect, flags stilted or unidiomatic lines.
+  editor for the pinned dialect, flags stilted or unidiomatic lines. It also checks
+  the dialog as one scene (consistency, responsiveness, plausible motives, regional
+  realism) against the generator's hidden scene plan; see `corvo.review_cases`.
 - **Drill correctness**: substitution outputs re-derived and checked for
   agreement (gender, number, verb form) by the review pass.
 

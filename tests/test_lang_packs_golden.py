@@ -24,7 +24,10 @@ FIXTURES = Path(__file__).resolve().parent.parent / "fixtures" / "lessons"
 
 PROVIDERS = ["espeak", "azure", "openai", "kokoro", "polly", "elevenlabs"]
 BANDS = ["", "A1", "HSK1", "HSK2", "HSK3", "HSK4", "HSK6"]
-SKIP_KEYS = {"id", "lang", "dialect", "speaker", "voice_role", "pos", "grammar_tags", "mode"}
+SKIP_KEYS = {
+    "id", "lang", "dialect", "speaker", "voice_role", "pos", "grammar_tags", "mode",
+    "scene_plan",  # hidden notes for the reviewer, never spoken or shown
+}  # fmt: skip
 EXTRA = {
     "es": [
         "Son treinta y dos pesos.",

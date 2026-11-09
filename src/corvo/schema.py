@@ -27,6 +27,33 @@ class Speaker(BaseModel):
     voice_role: VoiceRole
 
 
+class SpeakerPlan(BaseModel):
+    speaker: str = Field(description="The speaker's id, e.g. 'A'.")
+    goal: str = Field(description="What this speaker wants from the conversation, in English.")
+    knows: list[str] = Field(
+        default_factory=list,
+        description="What this speaker already knows or has said before line 0 (why they "
+        "came, what they saw in an ad), short English phrases.",
+    )
+
+
+class PlanFact(BaseModel):
+    line: int = Field(description="Index (0-based) of the dialog line that establishes it.")
+    fact: str = Field(description="The fact, short English phrase; both speakers know it after.")
+
+
+class ScenePlan(BaseModel):
+    """The generator's hidden plan of the scene, written before the dialog so the dialog
+    stays coherent: who wants what, who knows what at the start, and what each line
+    establishes. Kept in the script for the reviewer; never rendered."""
+
+    speakers: list[SpeakerPlan] = Field(min_length=1)
+    facts: list[PlanFact] = Field(
+        default_factory=list,
+        description="The facts the dialog establishes, in order, one per new piece of information.",
+    )
+
+
 class NewWord(BaseModel):
     lemma: str = Field(description="Dictionary form, e.g. 'costar' for 'cuesta'.")
     form: str | None = Field(
@@ -297,6 +324,15 @@ class LessonScript(BaseModel):
     topic: str = Field(default="", description="Set from the spec; leave empty.")
     setting: str = Field(description="One or two English sentences setting the scene.")
     speakers: list[Speaker] = Field(min_length=1)
+    # Written before the dialog (field order is the tool schema's order); older lessons
+    # have none.
+    scene_plan: ScenePlan | None = Field(
+        default=None,
+        exclude_if=lambda v: v is None,
+        description="Plan the scene before writing the dialog (hidden from the learner): "
+        "each speaker's goal and what they know at the start, then the facts the dialog "
+        "establishes line by line.",
+    )
     grammar_points: list[str] = Field(default_factory=list)
     new_words: list[NewWord] = Field(default_factory=list)
     dialog: list[DialogLine] = Field(min_length=1)

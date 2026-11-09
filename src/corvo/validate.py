@@ -169,6 +169,24 @@ def validate_script(script: LessonScript, spec: LessonSpec | None = None) -> lis
         if lng.non_english(text):
             err("non_english_text", f"{where} must be English only (read by narrator): {text!r}")
 
+    # The scene plan (hidden; the reviewer checks the dialog against it) names real
+    # speakers and real lines.
+    if script.scene_plan is not None:
+        ids = {s.id for s in script.speakers}
+        planned = [p.speaker for p in script.scene_plan.speakers]
+        for sid in planned:
+            if sid not in ids:
+                err("scene_plan_speaker", f"scene_plan speaker {sid!r} not in speakers {ids}")
+        for sid in sorted(ids - set(planned)):
+            err("scene_plan_speaker", f"scene_plan has no goal for speaker {sid!r}")
+        for f in script.scene_plan.facts:
+            if not 0 <= f.line < len(script.dialog):
+                err(
+                    "scene_plan_line",
+                    f"scene_plan fact {f.fact!r}: line {f.line} is not a dialog line "
+                    f"(0-{len(script.dialog) - 1})",
+                )
+
     # New words appear in the dialog
     dialog_text = " ".join(d.text for d in script.dialog)
     dialog_tokens = lng.folded_tokens(dialog_text)

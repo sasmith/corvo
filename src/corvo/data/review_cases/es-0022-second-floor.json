@@ -1,0 +1,995 @@
+{
+ "id": "es-0022-second-floor",
+ "source": "feedback 20261109-165216-c05b6b (alex-es es-0022, as published 2026-11-08)",
+ "problem": "Daniel came to rent the second-floor apartment (dialog[1]); when the elevator is out, the landlady answers 'Pero el departamento está en el segundo piso' (dialog[8]) as if that were news that settles it.",
+ "must_flag": [
+  8
+ ],
+ "spec": {
+  "id": "es-0022",
+  "lang": "es",
+  "dialect": "es-MX",
+  "level": "A1",
+  "topic": "Asking a landlord about an apartment for rent",
+  "situation": "",
+  "grammar_points": [
+   "es.a1.stem_e_i"
+  ],
+  "grammar_descriptions": {},
+  "new_word_budget": [
+   6,
+   10
+  ],
+  "required_words": [],
+  "known_words": [
+   "amable",
+   "aquí",
+   "bienvenido",
+   "casa",
+   "encantado",
+   "llamarse",
+   "mucho gusto",
+   "nuevo",
+   "vecino",
+   "vivir",
+   "buenos días",
+   "café",
+   "comer",
+   "gracias",
+   "muy",
+   "pan dulce",
+   "por favor",
+   "querer",
+   "tener",
+   "de",
+   "doctor",
+   "dónde",
+   "ingeniero",
+   "maestro",
+   "mamá",
+   "papá",
+   "ser",
+   "calle",
+   "cerca",
+   "derecha",
+   "disculpar",
+   "en",
+   "estación",
+   "estar",
+   "mapa",
+   "tren",
+   "aguacate",
+   "bueno",
+   "costar",
+   "cuánto",
+   "kilo",
+   "limón",
+   "manzana",
+   "peso",
+   "tomate",
+   "veinte",
+   "alto",
+   "bonito",
+   "familia",
+   "foto",
+   "hermano",
+   "mi",
+   "pequeño",
+   "perro",
+   "simpático",
+   "tu",
+   "baño",
+   "cafetería",
+   "cansado",
+   "elevador",
+   "habitación",
+   "hotel",
+   "llave",
+   "piso",
+   "reservación",
+   "segundo",
+   "claro",
+   "conmigo",
+   "haber",
+   "hora",
+   "mañana",
+   "parque",
+   "perfecto",
+   "qué",
+   "tres",
+   "verse",
+   "bolillo",
+   "comprar",
+   "concha",
+   "efectivo",
+   "llevar",
+   "necesitar",
+   "pagar",
+   "también",
+   "tarjeta",
+   "abrir",
+   "cajuela",
+   "cien",
+   "deber",
+   "grande",
+   "lejos",
+   "maleta",
+   "mercado",
+   "recibir",
+   "vender",
+   "caminar",
+   "desayunar",
+   "llegar",
+   "oficina",
+   "siempre",
+   "tarde",
+   "temprano",
+   "té",
+   "agua",
+   "cenar",
+   "cuenta",
+   "cómo",
+   "menú",
+   "pollo",
+   "sopa",
+   "traer",
+   "autobús",
+   "calor",
+   "diez",
+   "grado",
+   "hacer",
+   "hoy",
+   "llover",
+   "minuto",
+   "treinta",
+   "camisa",
+   "mediano",
+   "otro",
+   "pantalón",
+   "probarse",
+   "quedar",
+   "talla",
+   "cocina",
+   "cocinar",
+   "hablar",
+   "jardín",
+   "pasar",
+   "poder",
+   "sala",
+   "su",
+   "ver",
+   "amigo",
+   "domingo",
+   "fin de semana",
+   "futbol",
+   "gustar",
+   "jugar",
+   "nuestro",
+   "sábado",
+   "año",
+   "boleto",
+   "ida y vuelta",
+   "mitad",
+   "o",
+   "para",
+   "prisa",
+   "próximo",
+   "salir",
+   "sencillo",
+   "adónde",
+   "arroba",
+   "correo",
+   "gimnasio",
+   "ir",
+   "mandar",
+   "número",
+   "punto",
+   "teléfono",
+   "descansar",
+   "dolor",
+   "garganta",
+   "jarabe",
+   "medicina",
+   "pastilla",
+   "preferir",
+   "resfriado",
+   "tomar",
+   "arreglar",
+   "bicicleta",
+   "cerrar",
+   "empezar",
+   "freno",
+   "listo",
+   "llanta",
+   "asiento",
+   "cada",
+   "dormir",
+   "junto",
+   "pasillo",
+   "ventana",
+   "viernes",
+   "volver"
+  ],
+  "vocabulary_note": "",
+  "review": [
+   {
+    "prompt_en": "Do you have a map, please?",
+    "answer": "¿Tiene un mapa, por favor?",
+    "source_lesson": "es-0004"
+   },
+   {
+    "prompt_en": "Yes, here are the tomatoes.",
+    "answer": "Sí, aquí están los tomates.",
+    "source_lesson": "es-0005"
+   },
+   {
+    "prompt_en": "apple",
+    "answer": "manzana",
+    "source_lesson": "es-0005"
+   },
+   {
+    "prompt_en": "I'd like a coffee, please.",
+    "answer": "Yo quiero un café, por favor.",
+    "source_lesson": "es-0002"
+   },
+   {
+    "prompt_en": "Here's my mom. She's a teacher.",
+    "answer": "Aquí está mi mamá. Es maestra.",
+    "source_lesson": "es-0006"
+   }
+  ],
+  "dialog_lines": [
+   6,
+   10
+  ],
+  "max_words_per_line": 14,
+  "gender_drills": 0,
+  "gender_cues": [],
+  "measure_word_drills": 0,
+  "progressive_drills": 0,
+  "substitution_items": [
+   8,
+   12
+  ],
+  "translation_patterns": 3,
+  "translation_items_per_pattern": [
+   4,
+   6
+  ],
+  "drill_plan": [
+   {
+    "type": "person_number",
+    "point": "es.a1.stem_e_i",
+    "from_form": "",
+    "to_form": "",
+    "kinds": [],
+    "note": "Contrast pido/pedimos",
+    "noun_items": false
+   },
+   {
+    "type": "substitution",
+    "point": "es.a1.stem_e_i",
+    "from_form": "",
+    "to_form": "",
+    "kinds": [],
+    "note": "",
+    "noun_items": false
+   },
+   {
+    "type": "response",
+    "point": "es.a1.stem_e_i",
+    "from_form": "",
+    "to_form": "",
+    "kinds": [
+     "information"
+    ],
+    "note": "",
+    "noun_items": false
+   },
+   {
+    "type": "noun",
+    "point": "es.a1.stem_e_i",
+    "from_form": "",
+    "to_form": "",
+    "kinds": [],
+    "note": "",
+    "noun_items": true
+   }
+  ],
+  "noun_items": [
+   {
+    "noun": "ciudad",
+    "form": "la ciudad",
+    "gloss": "city",
+    "reading": "",
+    "marker": "la",
+    "point": ""
+   },
+   {
+    "noun": "pan",
+    "form": "el pan",
+    "gloss": "bread",
+    "reading": "",
+    "marker": "el",
+    "point": ""
+   },
+   {
+    "noun": "moto",
+    "form": "la moto",
+    "gloss": "motorcycle",
+    "reading": "",
+    "marker": "la",
+    "point": ""
+   },
+   {
+    "noun": "día",
+    "form": "el día",
+    "gloss": "day",
+    "reading": "",
+    "marker": "el",
+    "point": ""
+   }
+  ],
+  "review_points": [
+   "es.a1.greetings"
+  ],
+  "review_groups": 1,
+  "taught_points": [
+   "es.a1.greetings",
+   "es.a1.subject_pronouns",
+   "es.a1.ser_identity",
+   "es.a1.gender_articles",
+   "es.a1.plurals",
+   "es.a1.adjective_agreement",
+   "es.a1.estar_location",
+   "es.a1.hay",
+   "es.a1.present_ar",
+   "es.a1.present_er_ir",
+   "es.a1.negation",
+   "es.a1.questions",
+   "es.a1.numbers",
+   "es.a1.cuanto_cuesta",
+   "es.a1.usted",
+   "es.a1.possessives",
+   "es.a1.tener",
+   "es.a1.ir_a_place",
+   "es.a1.necesitar_inf",
+   "es.a1.stem_e_ie",
+   "es.a1.stem_o_ue"
+  ],
+  "response_items": [
+   4,
+   6
+  ],
+  "transformation_items": [
+   6,
+   10
+  ],
+  "formulas": []
+ },
+ "script": {
+  "id": "es-0022",
+  "lang": "es",
+  "dialect": "es-MX",
+  "title": "An Apartment for Rent",
+  "topic": "Asking a landlord about an apartment for rent",
+  "setting": "Daniel stops by a building in Mexico City to ask the landlady, Señora Ruiz, about an apartment for rent on the second floor.",
+  "speakers": [
+   {
+    "id": "A",
+    "name": "Señora Ruiz",
+    "voice_role": "female_1"
+   },
+   {
+    "id": "B",
+    "name": "Daniel",
+    "voice_role": "male_1"
+   }
+  ],
+  "grammar_points": [
+   "es.a1.stem_e_i"
+  ],
+  "new_words": [
+   {
+    "lemma": "rentar",
+    "form": null,
+    "pos": "VERB",
+    "gloss": "to rent"
+   },
+   {
+    "lemma": "departamento",
+    "form": null,
+    "pos": "NOUN",
+    "gloss": "apartment"
+   },
+   {
+    "lemma": "servir",
+    "form": "sirvo",
+    "pos": "VERB",
+    "gloss": "to serve, to help; to work (function)"
+   },
+   {
+    "lemma": "pedir",
+    "form": "pide",
+    "pos": "VERB",
+    "gloss": "to ask for, to order"
+   },
+   {
+    "lemma": "depósito",
+    "form": null,
+    "pos": "NOUN",
+    "gloss": "deposit"
+   },
+   {
+    "lemma": "mes",
+    "form": null,
+    "pos": "NOUN",
+    "gloss": "month"
+   },
+   {
+    "lemma": "repetir",
+    "form": "repite",
+    "pos": "VERB",
+    "gloss": "to repeat"
+   },
+   {
+    "lemma": "pero",
+    "form": null,
+    "pos": "CONJ",
+    "gloss": "but"
+   }
+  ],
+  "dialog": [
+   {
+    "speaker": "A",
+    "text": "Buenos días. ¿En qué le sirvo?",
+    "translation": "Good morning. How can I help you?",
+    "chunks": [
+     "Buenos días.",
+     "¿En qué le sirvo?"
+    ],
+    "grammar_tags": [
+     "es.a1.stem_e_i"
+    ]
+   },
+   {
+    "speaker": "B",
+    "text": "Buenos días. Quiero rentar el departamento del segundo piso.",
+    "translation": "Good morning. I want to rent the apartment on the second floor.",
+    "chunks": [
+     "Buenos días.",
+     "Quiero rentar",
+     "el departamento",
+     "del segundo piso."
+    ],
+    "grammar_tags": []
+   },
+   {
+    "speaker": "A",
+    "text": "Claro. Tiene dos habitaciones, cocina y un baño.",
+    "translation": "Sure. It has two bedrooms, a kitchen and a bathroom.",
+    "chunks": [
+     "Claro.",
+     "Tiene dos habitaciones,",
+     "cocina y un baño."
+    ],
+    "grammar_tags": []
+   },
+   {
+    "speaker": "B",
+    "text": "Perfecto. ¿Usted pide depósito?",
+    "translation": "Perfect. Do you ask for a deposit?",
+    "chunks": [
+     "Perfecto.",
+     "¿Usted pide depósito?"
+    ],
+    "grammar_tags": [
+     "es.a1.stem_e_i"
+    ]
+   },
+   {
+    "speaker": "A",
+    "text": "Sí, pido un mes de depósito.",
+    "translation": "Yes, I ask for one month's deposit.",
+    "chunks": [
+     "Sí,",
+     "pido un mes",
+     "de depósito."
+    ],
+    "grammar_tags": [
+     "es.a1.stem_e_i"
+    ]
+   },
+   {
+    "speaker": "B",
+    "text": "Perdón, ¿me repite, por favor?",
+    "translation": "Sorry, could you repeat that, please?",
+    "chunks": [
+     "Perdón,",
+     "¿me repite,",
+     "por favor?"
+    ],
+    "grammar_tags": [
+     "es.a1.stem_e_i"
+    ]
+   },
+   {
+    "speaker": "A",
+    "text": "Un mes de depósito. Aquí tiene la llave para ver el departamento.",
+    "translation": "One month's deposit. Here you go, the key to see the apartment.",
+    "chunks": [
+     "Un mes de depósito.",
+     "Aquí tiene la llave",
+     "para ver",
+     "el departamento."
+    ],
+    "grammar_tags": []
+   },
+   {
+    "speaker": "B",
+    "text": "Gracias. ¿Sirve el elevador?",
+    "translation": "Thanks. Does the elevator work?",
+    "chunks": [
+     "Gracias.",
+     "¿Sirve el elevador?"
+    ],
+    "grammar_tags": [
+     "es.a1.stem_e_i"
+    ]
+   },
+   {
+    "speaker": "A",
+    "text": "No, no sirve. Pero el departamento está en el segundo piso.",
+    "translation": "No, it doesn't work. But the apartment is on the second floor.",
+    "chunks": [
+     "No, no sirve.",
+     "Pero el departamento",
+     "está en el segundo piso."
+    ],
+    "grammar_tags": [
+     "es.a1.stem_e_i"
+    ]
+   },
+   {
+    "speaker": "B",
+    "text": "Perfecto. Muchas gracias.",
+    "translation": "Perfect. Thank you very much.",
+    "chunks": [
+     "Perfecto.",
+     "Muchas gracias."
+    ],
+    "grammar_tags": []
+   }
+  ],
+  "grammar_note": "Some verbs change the e in their stem to i in the present tense: pedir (to ask for, to order), servir (to serve, to help, or in Mexico to work), and repetir (to repeat). You say pido, pides, pide, piden, but in the we form the stem stays the same: pedimos. Sirvo and repito work the same way, with servimos and repetimos. Two handy set phrases: the polite question a shopkeeper asks to mean how can I help you, and the polite request to ask someone to repeat. In Mexico, saying the elevator does not serve means it is out of order.\n\nAlso: Gracias is thank you; muchas gracias is a warmer \"thank you very much\".",
+  "drills": [
+   {
+    "type": "substitution",
+    "mode": "person_number",
+    "model": "Pido un mes de depósito.",
+    "model_translation": "I ask for one month's deposit.",
+    "items": [
+     {
+      "cue": "nosotros",
+      "answer": "Pedimos un mes de depósito."
+     },
+     {
+      "cue": "tú",
+      "answer": "Pides un mes de depósito."
+     },
+     {
+      "cue": "nosotras",
+      "answer": "Pedimos un mes de depósito."
+     },
+     {
+      "cue": "usted",
+      "answer": "Pide un mes de depósito."
+     },
+     {
+      "cue": "él",
+      "answer": "Pide un mes de depósito."
+     },
+     {
+      "cue": "ella",
+      "answer": "Pide un mes de depósito."
+     },
+     {
+      "cue": "ustedes",
+      "answer": "Piden un mes de depósito."
+     },
+     {
+      "cue": "ellos",
+      "answer": "Piden un mes de depósito."
+     },
+     {
+      "cue": "ellas",
+      "answer": "Piden un mes de depósito."
+     }
+    ]
+   },
+   {
+    "type": "substitution",
+    "mode": "simple",
+    "model": "Yo siempre pido pollo.",
+    "model_translation": "I always order chicken.",
+    "items": [
+     {
+      "cue": "sopa",
+      "answer": "Yo siempre pido sopa."
+     },
+     {
+      "cue": "té",
+      "answer": "Yo siempre pido té."
+     },
+     {
+      "cue": "café",
+      "answer": "Yo siempre pido café."
+     },
+     {
+      "cue": "agua",
+      "answer": "Yo siempre pido agua."
+     },
+     {
+      "cue": "pan dulce",
+      "answer": "Yo siempre pido pan dulce."
+     },
+     {
+      "cue": "conchas",
+      "answer": "Yo siempre pido conchas."
+     },
+     {
+      "cue": "bolillos",
+      "answer": "Yo siempre pido bolillos."
+     },
+     {
+      "cue": "aguacate",
+      "answer": "Yo siempre pido aguacate."
+     }
+    ]
+   },
+   {
+    "type": "response",
+    "kind": "information",
+    "items": [
+     {
+      "question": "¿Qué pide usted?",
+      "answer": "Pido un mes de depósito.",
+      "cue": "un mes de depósito"
+     },
+     {
+      "question": "¿Qué piden ustedes?",
+      "answer": "Pedimos un mes de depósito.",
+      "cue": "un mes de depósito"
+     },
+     {
+      "question": "¿Qué pide la señora Ruiz?",
+      "answer": "La señora Ruiz pide un mes de depósito.",
+      "cue": "un mes de depósito"
+     },
+     {
+      "question": "¿Qué no sirve?",
+      "answer": "El elevador no sirve.",
+      "cue": "el elevador"
+     },
+     {
+      "question": "¿Qué departamento pide Daniel?",
+      "answer": "Daniel pide el departamento del segundo piso.",
+      "cue": "del segundo piso"
+     }
+    ]
+   },
+   {
+    "type": "substitution",
+    "mode": "gender",
+    "model": "El departamento no me sirve.",
+    "model_translation": "The apartment doesn't work for me.",
+    "items": [
+     {
+      "cue": "ciudad",
+      "answer": "La ciudad no me sirve."
+     },
+     {
+      "cue": "día",
+      "answer": "El día no me sirve."
+     },
+     {
+      "cue": "moto",
+      "answer": "La moto no me sirve."
+     },
+     {
+      "cue": "pan",
+      "answer": "El pan no me sirve."
+     },
+     {
+      "cue": "llave",
+      "answer": "La llave no me sirve."
+     },
+     {
+      "cue": "mapa",
+      "answer": "El mapa no me sirve."
+     },
+     {
+      "cue": "habitación",
+      "answer": "La habitación no me sirve."
+     },
+     {
+      "cue": "hotel",
+      "answer": "El hotel no me sirve."
+     },
+     {
+      "cue": "hora",
+      "answer": "La hora no me sirve."
+     },
+     {
+      "cue": "elevador",
+      "answer": "El elevador no me sirve."
+     }
+    ]
+   },
+   {
+    "type": "translation",
+    "pattern": "pedir + thing (ask for, order)",
+    "items": [
+     {
+      "prompt_en": "I ask for one month's deposit.",
+      "answers": [
+       "Pido un mes de depósito."
+      ]
+     },
+     {
+      "prompt_en": "We order coffee and pan dulce.",
+      "answers": [
+       "Pedimos café y pan dulce."
+      ]
+     },
+     {
+      "prompt_en": "Do you ask for a deposit? (formal)",
+      "answers": [
+       "¿Usted pide depósito?",
+       "¿Pide depósito?"
+      ]
+     },
+     {
+      "prompt_en": "They don't order soup.",
+      "answers": [
+       "No piden sopa."
+      ]
+     },
+     {
+      "prompt_en": "My brother always orders chicken.",
+      "answers": [
+       "Mi hermano siempre pide pollo."
+      ]
+     }
+    ]
+   },
+   {
+    "type": "translation",
+    "pattern": "repetir and servir",
+    "items": [
+     {
+      "prompt_en": "Could you repeat that, please? (formal)",
+      "answers": [
+       "¿Me repite, por favor?"
+      ]
+     },
+     {
+      "prompt_en": "How can I help you? (formal)",
+      "answers": [
+       "¿En qué le sirvo?"
+      ]
+     },
+     {
+      "prompt_en": "The elevator doesn't work.",
+      "answers": [
+       "El elevador no sirve."
+      ]
+     },
+     {
+      "prompt_en": "The teacher repeats the number.",
+      "answers": [
+       "El maestro repite el número."
+      ]
+     },
+     {
+      "prompt_en": "We repeat the phone number.",
+      "answers": [
+       "Repetimos el número de teléfono."
+      ]
+     }
+    ]
+   },
+   {
+    "type": "translation",
+    "kind": "review",
+    "pattern": "Greetings and courtesy",
+    "items": [
+     {
+      "prompt_en": "Good morning. Nice to meet you.",
+      "answers": [
+       "Buenos días. Mucho gusto."
+      ]
+     },
+     {
+      "prompt_en": "Thank you. Goodbye.",
+      "answers": [
+       "Gracias. Adiós."
+      ]
+     },
+     {
+      "prompt_en": "Sorry, could you repeat that, please?",
+      "answers": [
+       "Perdón, ¿me repite, por favor?"
+      ]
+     },
+     {
+      "prompt_en": "Good morning, welcome.",
+      "answers": [
+       "Buenos días, bienvenido."
+      ]
+     },
+     {
+      "prompt_en": "Here you go, the key. (formal)",
+      "answers": [
+       "Aquí tiene la llave."
+      ]
+     }
+    ]
+   }
+  ],
+  "review": [
+   {
+    "prompt_en": "Do you have a map, please?",
+    "answer": "¿Tiene un mapa, por favor?",
+    "source_lesson": "es-0004"
+   },
+   {
+    "prompt_en": "Yes, here are the tomatoes.",
+    "answer": "Sí, aquí están los tomates.",
+    "source_lesson": "es-0005"
+   },
+   {
+    "prompt_en": "apple",
+    "answer": "manzana",
+    "source_lesson": "es-0005"
+   },
+   {
+    "prompt_en": "I'd like a coffee, please.",
+    "answer": "Yo quiero un café, por favor.",
+    "source_lesson": "es-0002"
+   },
+   {
+    "prompt_en": "I have photos of my family here.",
+    "answer": "Aquí tengo fotos de mi familia.",
+    "source_lesson": "es-0006"
+   }
+  ],
+  "noun_items": [
+   {
+    "noun": "ciudad",
+    "form": "la ciudad",
+    "gloss": "city",
+    "reading": "",
+    "marker": "la",
+    "point": ""
+   },
+   {
+    "noun": "pan",
+    "form": "el pan",
+    "gloss": "bread",
+    "reading": "",
+    "marker": "el",
+    "point": ""
+   },
+   {
+    "noun": "moto",
+    "form": "la moto",
+    "gloss": "motorcycle",
+    "reading": "",
+    "marker": "la",
+    "point": ""
+   },
+   {
+    "noun": "día",
+    "form": "el día",
+    "gloss": "day",
+    "reading": "",
+    "marker": "el",
+    "point": ""
+   }
+  ],
+  "review_points": [
+   "es.a1.greetings"
+  ],
+  "formulas": [
+   {
+    "act": "handing something over (a clerk, waiter or seller giving the customer the item, change or ticket; a customer handing over the money)",
+    "main": [
+     "aquí tiene",
+     "aquí tienes"
+    ],
+    "meaning": "Here you go / Here's your ...",
+    "unlocked": [
+     "aquí está"
+    ],
+    "locked": [],
+    "usage": {
+     "aquí está": "said handing something over too, mostly in Mexico"
+    },
+    "also_means": {
+     "aquí está": "here it is (finding or pointing out something: \"Aquí está la estación.\")"
+    },
+    "note": "Aquí tiene (aquí tienes with tú) is what you say handing something over; you'll also hear aquí está, which also means \"here it is\" when someone finds or points out something."
+   },
+   {
+    "act": "meeting someone",
+    "main": [
+     "mucho gusto"
+    ],
+    "meaning": "Nice to meet you",
+    "unlocked": [
+     "encantado",
+     "encantada"
+    ],
+    "locked": [],
+    "usage": {
+     "encantado": "agrees with the speaker: a man says encantado, a woman encantada",
+     "encantada": "agrees with the speaker: a man says encantado, a woman encantada"
+    },
+    "also_means": {},
+    "note": "Mucho gusto works for anyone; encantado (said by a man) or encantada (by a woman) means the same, \"pleased to meet you\"."
+   },
+   {
+    "act": "thanking",
+    "main": [
+     "gracias"
+    ],
+    "meaning": "Thank you / Thanks",
+    "unlocked": [
+     "muchas gracias"
+    ],
+    "locked": [],
+    "usage": {
+     "muchas gracias": "stronger: thank you very much"
+    },
+    "also_means": {},
+    "note": "Gracias is thank you; muchas gracias is a warmer \"thank you very much\"."
+   },
+   {
+    "act": "taking leave",
+    "main": [
+     "adiós"
+    ],
+    "meaning": "Goodbye",
+    "unlocked": [],
+    "locked": [
+     "hasta luego"
+    ],
+    "usage": {
+     "hasta luego": "\"see you later\", an everyday goodbye even when you won't"
+    },
+    "also_means": {},
+    "note": "Adiós is goodbye; hasta luego, \"see you later\", is just as common as an everyday goodbye."
+   },
+   {
+    "act": "apologizing or excusing yourself",
+    "main": [
+     "perdón"
+    ],
+    "meaning": "Sorry / Excuse me",
+    "unlocked": [
+     "disculpe"
+    ],
+    "locked": [],
+    "usage": {
+     "disculpe": "polite (usted), often to get someone's attention"
+    },
+    "also_means": {},
+    "note": "Perdón is sorry or excuse me; disculpe is a polite (usted) excuse me, often to get someone's attention."
+   }
+  ],
+  "foreign_terms": [
+   "pan dulce"
+  ]
+ }
+}

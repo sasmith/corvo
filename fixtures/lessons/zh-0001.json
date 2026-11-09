@@ -9,6 +9,19 @@
     {"id": "C", "name": "Chen Ming", "voice_role": "male_1"},
     {"id": "W", "name": "Wang Li", "voice_role": "female_1"}
   ],
+  "scene_plan": {
+    "speakers": [
+      {"speaker": "C", "goal": "take Wang Li's order", "knows": ["works the café counter"]},
+      {"speaker": "W", "goal": "buy a coffee and pay by phone", "knows": []}
+    ],
+    "facts": [
+      {"line": 1, "fact": "a coffee, no sugar"},
+      {"line": 3, "fact": "a large one"},
+      {"line": 4, "fact": "28 yuan"},
+      {"line": 5, "fact": "adds a cake; wants to pay by phone"},
+      {"line": 6, "fact": "phone is fine; 45 yuan in all"}
+    ]
+  },
   "grammar_points": ["zh.a1.measure_words", "zh.a1.haishi_or", "zh.a1.modal_verbs"],
   "new_words": [
     {"lemma": "咖啡", "pinyin": "kāfēi", "pos": "NOUN", "gloss": "coffee"},

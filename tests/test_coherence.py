@@ -1,6 +1,6 @@
-"""Dialog coherence and realism (feedback 20261109-165216-c05b6b): the hidden scene plan
-written before the dialog, the rubric in every language's reviewer, and the stored
-es-0022 case the reviewer must flag."""
+"""Dialog coherence and realism (feedback 20261109-165216-c05b6b, 20261109-184529-210bd1):
+the hidden scene plan written before the dialog, the rubric in every language's
+reviewer, and the stored es-0022 and es-0023 cases the reviewer must flag."""
 
 from __future__ import annotations
 
@@ -36,8 +36,12 @@ def test_tool_schema_requires_the_plan_before_the_dialog(lang, planned):
     assert props.index("scene_plan") < props.index("dialog")
     assert schema["properties"]["scene_plan"]["$ref"] == "#/$defs/ScenePlan"  # not nullable
     plan = schema["$defs"]["ScenePlan"]
-    assert set(plan["properties"]) == {"speakers", "facts"}
-    assert set(schema["$defs"]["SpeakerPlan"]["properties"]) == {"speaker", "goal", "knows"}
+    assert set(plan["properties"]) == {"speakers", "flow", "facts"}
+    assert list(plan["properties"]).index("flow") < list(plan["properties"]).index("facts")
+    assert set(plan["required"]) >= {"speakers", "flow"}
+    speaker = schema["$defs"]["SpeakerPlan"]
+    assert set(speaker["properties"]) == {"speaker", "reason", "goal", "knows"}
+    assert set(speaker["required"]) >= {"speaker", "reason", "goal"}
     assert set(schema["$defs"]["PlanFact"]["properties"]) == {"line", "fact"}
 
 
@@ -46,6 +50,8 @@ def test_plan_round_trips_and_older_lessons_have_none():
     script = LessonScript.model_validate(data)
     assert isinstance(script.scene_plan, ScenePlan)
     assert script.scene_plan.speakers[1].goal == "get her bike fixed by tomorrow"
+    assert script.scene_plan.speakers[1].reason == "her bike has a flat tire"
+    assert script.scene_plan.flow[0] == "greeting"
     assert script.model_dump(mode="json")["scene_plan"] == data["scene_plan"]
     data.pop("scene_plan")
     old = LessonScript.model_validate(data)
@@ -87,9 +93,34 @@ def test_every_language_plans_and_reviews_the_scene(lang, planned):
     assert "`scene_plan`" in system and system.index("`scene_plan`") < system.index("dialog")
     assert COHERENCE_RULE in system
     assert COHERENCE_REVIEW in review
-    for check in ("consistency", "responsiveness", "plausible motives", "realism"):
+    for check in (
+        "consistency",
+        "responsiveness",
+        "believable order",
+        "plausible motives",
+        "sensible advice and instructions",
+        "objections handled",
+        "realism",
+    ):
         assert check in review
+    for rule in ("real order", "believable scope and duration", "an alternative, an explanation"):
+        assert rule in COHERENCE_RULE
+    assert "only to use a" in COHERENCE_RULE and "only to use a lesson word" in COHERENCE_REVIEW
+    assert "reason for being there" in system and "`flow`" in system
     assert "surprise an English-speaking learner" in system  # the culture line in the note
+
+
+def test_a_plan_needs_a_flow_and_reasons():
+    from pydantic import ValidationError
+
+    data = fixture()
+    data["scene_plan"]["flow"] = []
+    with pytest.raises(ValidationError):
+        LessonScript.model_validate(data)
+    data = fixture()
+    del data["scene_plan"]["speakers"][0]["reason"]
+    with pytest.raises(ValidationError):
+        LessonScript.model_validate(data)
 
 
 def _generator(client, tmp_path):
@@ -139,6 +170,24 @@ def test_the_es_0022_case_is_stored():
     assert "segundo piso" in lines[1].text  # he came for the second-floor flat
     assert "segundo piso" in lines[case.must_flag[0]].text  # ... and is told it as news
     assert case.spec.id == "es-0022" and case.script.scene_plan is None  # as published
+
+
+def test_the_es_0023_case_is_stored():
+    case = {c.id: c for c in load_cases()}["es-0023-doctor"]
+    lines = case.script.dialog
+    assert case.must_flag == [4, 6, 8]
+    assert "estómago" in lines[1].text  # he came about his stomach
+    assert "picante" in lines[4].text  # ... and is asked out of nowhere about spicy food
+    assert lines[6].text.startswith("Hoy no debe")  # "not today": no believable scope
+    assert "no me gusta la sopa" in lines[7].text and "sopa" in lines[8].text  # ignored
+    assert case.spec.id == "es-0023" and case.script.scene_plan is None
+
+
+def test_flagged_needs_every_line_of_a_multi_line_case():
+    case = {c.id: c for c in load_cases()}["es-0023-doctor"]
+    err = lambda where: {"location": where, "problem": "x", "severity": "error"}  # noqa: E731
+    assert flagged(case, [err("dialog[4]"), err("dialog[6]")]) == [8]
+    assert flagged(case, [err("dialog[4]"), err("dialog[6]"), err("dialog line 8")]) == []
 
 
 def test_flagged_reads_review_issues():

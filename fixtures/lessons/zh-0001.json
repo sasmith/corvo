@@ -11,9 +11,10 @@
   ],
   "scene_plan": {
     "speakers": [
-      {"speaker": "C", "goal": "take Wang Li's order", "knows": ["works the café counter"]},
-      {"speaker": "W", "goal": "buy a coffee and pay by phone", "knows": []}
+      {"speaker": "C", "reason": "works the café counter", "goal": "take Wang Li's order", "knows": ["works the café counter"]},
+      {"speaker": "W", "reason": "stopped in for a coffee", "goal": "buy a coffee and pay by phone", "knows": []}
     ],
+    "flow": ["greeting", "order", "size", "price", "add-on and payment", "close"],
     "facts": [
       {"line": 1, "fact": "a coffee, no sugar"},
       {"line": 3, "fact": "a large one"},

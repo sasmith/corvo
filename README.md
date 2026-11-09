@@ -100,13 +100,16 @@ off, and generation counts against your plan's usage limits.
 Generation runs code checks (new-word budget, required words, English-only
 narrator text, drill sanity) and a native-speaker review pass, regenerating up
 to three times. A `<id>.report.json` next to the script records what happened.
-Before the dialog the model writes a short hidden `scene_plan` (each speaker's goal,
-what they know at the start, the facts each line establishes), and the review checks
-the dialog as a scene against it: consistency (nothing the listener already knows is
-told as news), answers that fit their questions, plausible motives and regional
-realism. `uv run python -m corvo.review_cases` runs the live reviewer on stored
-lessons it must flag (`src/corvo/data/review_cases/`, e.g. es-0022's second-floor
-exchange).
+Before the dialog the model writes a short hidden `scene_plan` (why each speaker is
+there, their goal and what they know at the start, the `flow` such a scene really
+follows, the facts each line establishes), and the review reads the dialog line by
+line as a real scene against it: consistency (nothing the listener already knows is
+told as news), answers that fit their questions, a believable order (no topic jumps
+without a lead-in), plausible motives (no line there only to drill a word), sensible
+advice with a believable scope, objections met with an alternative or a reason, and
+regional realism. `uv run python -m corvo.review_cases` runs the live reviewer on
+stored lessons it must flag (`src/corvo/data/review_cases/`: es-0022's second-floor
+exchange, es-0023's doctor visit).
 
 ### A course that builds on itself
 

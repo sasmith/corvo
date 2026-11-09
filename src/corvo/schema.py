@@ -29,6 +29,10 @@ class Speaker(BaseModel):
 
 class SpeakerPlan(BaseModel):
     speaker: str = Field(description="The speaker's id, e.g. 'A'.")
+    reason: str = Field(
+        description="Why this speaker is in the scene (works there, came about a symptom), "
+        "in English."
+    )
     goal: str = Field(description="What this speaker wants from the conversation, in English.")
     knows: list[str] = Field(
         default_factory=list,
@@ -44,10 +48,17 @@ class PlanFact(BaseModel):
 
 class ScenePlan(BaseModel):
     """The generator's hidden plan of the scene, written before the dialog so the dialog
-    stays coherent: who wants what, who knows what at the start, and what each line
-    establishes. Kept in the script for the reviewer; never rendered."""
+    stays coherent: why each speaker is there, what they want and know at the start, the
+    order such a scene really goes in, and what each line establishes. Kept in the script
+    for the reviewer; never rendered."""
 
     speakers: list[SpeakerPlan] = Field(min_length=1)
+    flow: list[str] = Field(
+        min_length=1,
+        description="The steps such a scene really goes through, in order, short English "
+        "phrases (a doctor's visit: greeting, reason for the visit, follow-up questions that "
+        "arise from it, advice or instructions, close).",
+    )
     facts: list[PlanFact] = Field(
         default_factory=list,
         description="The facts the dialog establishes, in order, one per new piece of information.",

@@ -1,6 +1,7 @@
 """Stored review cases: published lessons with a known dialog problem that the reviewer
 (generate.review_system) must flag as an error. They pin the coherence and realism
-rubric (feedback 20261109-165216-c05b6b) against the real model:
+rubric (feedback 20261109-165216-c05b6b, es-0022; 20261109-184529-210bd1, es-0023)
+against the real model:
 
     uv run python -m corvo.review_cases [--model M] [--backend claude-code|api]
 

@@ -1,0 +1,1168 @@
+{
+ "id": "es-0023-doctor",
+ "source": "feedback 20261109-184529-210bd1 (alex-es es-0023, as published 2026-11-09)",
+ "problem": "Carlos came because his stomach hurts; the doctor jumps from fever and tiredness to '¿Le gusta la comida picante?' with no lead-in (dialog[4]); the advice is to skip chiles 'today' only (dialog[6]); when he says he doesn't like soup she just repeats 'eat soup' with no alternative or explanation (dialog[8]).",
+ "must_flag": [
+  4,
+  6,
+  8
+ ],
+ "spec": {
+  "id": "es-0023",
+  "lang": "es",
+  "dialect": "es-MX",
+  "level": "A1",
+  "topic": "Describing symptoms to a doctor",
+  "situation": "",
+  "grammar_points": [
+   "es.a1.gustar"
+  ],
+  "grammar_descriptions": {},
+  "new_word_budget": [
+   6,
+   10
+  ],
+  "required_words": [],
+  "known_words": [
+   "amable",
+   "aquí",
+   "bienvenido",
+   "casa",
+   "encantado",
+   "llamarse",
+   "mucho gusto",
+   "nuevo",
+   "vecino",
+   "vivir",
+   "buenos días",
+   "café",
+   "comer",
+   "gracias",
+   "muy",
+   "pan dulce",
+   "por favor",
+   "querer",
+   "tener",
+   "de",
+   "doctor",
+   "dónde",
+   "ingeniero",
+   "maestro",
+   "mamá",
+   "papá",
+   "ser",
+   "calle",
+   "cerca",
+   "derecha",
+   "disculpar",
+   "en",
+   "estación",
+   "estar",
+   "mapa",
+   "tren",
+   "aguacate",
+   "bueno",
+   "costar",
+   "cuánto",
+   "kilo",
+   "limón",
+   "manzana",
+   "peso",
+   "tomate",
+   "veinte",
+   "alto",
+   "bonito",
+   "familia",
+   "foto",
+   "hermano",
+   "mi",
+   "pequeño",
+   "perro",
+   "simpático",
+   "tu",
+   "baño",
+   "cafetería",
+   "cansado",
+   "elevador",
+   "habitación",
+   "hotel",
+   "llave",
+   "piso",
+   "reservación",
+   "segundo",
+   "claro",
+   "conmigo",
+   "haber",
+   "hora",
+   "mañana",
+   "parque",
+   "perfecto",
+   "qué",
+   "tres",
+   "verse",
+   "bolillo",
+   "comprar",
+   "concha",
+   "efectivo",
+   "llevar",
+   "necesitar",
+   "pagar",
+   "también",
+   "tarjeta",
+   "abrir",
+   "cajuela",
+   "cien",
+   "deber",
+   "grande",
+   "lejos",
+   "maleta",
+   "mercado",
+   "recibir",
+   "vender",
+   "caminar",
+   "desayunar",
+   "llegar",
+   "oficina",
+   "siempre",
+   "tarde",
+   "temprano",
+   "té",
+   "agua",
+   "cenar",
+   "cuenta",
+   "cómo",
+   "menú",
+   "pollo",
+   "sopa",
+   "traer",
+   "autobús",
+   "calor",
+   "diez",
+   "grado",
+   "hacer",
+   "hoy",
+   "llover",
+   "minuto",
+   "treinta",
+   "camisa",
+   "mediano",
+   "otro",
+   "pantalón",
+   "probarse",
+   "quedar",
+   "talla",
+   "cocina",
+   "cocinar",
+   "hablar",
+   "jardín",
+   "pasar",
+   "poder",
+   "sala",
+   "su",
+   "ver",
+   "amigo",
+   "domingo",
+   "fin de semana",
+   "futbol",
+   "gustar",
+   "jugar",
+   "nuestro",
+   "sábado",
+   "año",
+   "boleto",
+   "ida y vuelta",
+   "mitad",
+   "o",
+   "para",
+   "prisa",
+   "próximo",
+   "salir",
+   "sencillo",
+   "adónde",
+   "arroba",
+   "correo",
+   "gimnasio",
+   "ir",
+   "mandar",
+   "número",
+   "punto",
+   "teléfono",
+   "descansar",
+   "dolor",
+   "garganta",
+   "jarabe",
+   "medicina",
+   "pastilla",
+   "preferir",
+   "resfriado",
+   "tomar",
+   "arreglar",
+   "bicicleta",
+   "cerrar",
+   "empezar",
+   "freno",
+   "listo",
+   "llanta",
+   "asiento",
+   "cada",
+   "dormir",
+   "junto",
+   "pasillo",
+   "ventana",
+   "viernes",
+   "volver",
+   "departamento",
+   "depósito",
+   "mes",
+   "pedir",
+   "pero",
+   "rentar",
+   "repetir",
+   "servir"
+  ],
+  "vocabulary_note": "",
+  "review": [
+   {
+    "prompt_en": "Do you have a map, please?",
+    "answer": "¿Tiene un mapa, por favor?",
+    "source_lesson": "es-0004"
+   },
+   {
+    "prompt_en": "Yes, here are the tomatoes.",
+    "answer": "Sí, aquí están los tomates.",
+    "source_lesson": "es-0005"
+   },
+   {
+    "prompt_en": "The photos are really nice. Where's your mom?",
+    "answer": "Las fotos son muy bonitas. ¿Dónde está tu mamá?",
+    "source_lesson": "es-0006"
+   },
+   {
+    "prompt_en": "Yes, he's a small dog and very friendly.",
+    "answer": "Sí, es un perro pequeño y muy simpático.",
+    "source_lesson": "es-0006"
+   },
+   {
+    "prompt_en": "Yes, and my sister is little. She's really nice.",
+    "answer": "Sí, y mi hermana es pequeña. Es muy simpática.",
+    "source_lesson": "es-0006"
+   }
+  ],
+  "dialog_lines": [
+   6,
+   10
+  ],
+  "max_words_per_line": 14,
+  "gender_drills": 0,
+  "gender_cues": [],
+  "measure_word_drills": 0,
+  "progressive_drills": 0,
+  "substitution_items": [
+   8,
+   12
+  ],
+  "translation_patterns": 3,
+  "translation_items_per_pattern": [
+   4,
+   6
+  ],
+  "drill_plan": [
+   {
+    "type": "person_number",
+    "point": "es.a1.gustar",
+    "from_form": "",
+    "to_form": "",
+    "kinds": [],
+    "note": "Rotate the person through the pronoun (me/te/le/nos/les), not the verb",
+    "noun_items": false
+   },
+   {
+    "type": "replacement",
+    "point": "es.a1.gustar",
+    "from_form": "",
+    "to_form": "",
+    "kinds": [],
+    "note": "A singular or plural noun cue forces gusta/gustan",
+    "noun_items": false
+   },
+   {
+    "type": "response",
+    "point": "es.a1.gustar",
+    "from_form": "",
+    "to_form": "",
+    "kinds": [
+     "yes_no",
+     "answer_no",
+     "choice"
+    ],
+    "note": "",
+    "noun_items": false
+   },
+   {
+    "type": "noun",
+    "point": "es.a1.gustar",
+    "from_form": "",
+    "to_form": "",
+    "kinds": [],
+    "note": "",
+    "noun_items": true
+   }
+  ],
+  "noun_items": [
+   {
+    "noun": "calle",
+    "form": "la calle",
+    "gloss": "street",
+    "reading": "",
+    "marker": "la",
+    "point": ""
+   },
+   {
+    "noun": "reloj",
+    "form": "el reloj",
+    "gloss": "watch",
+    "reading": "",
+    "marker": "el",
+    "point": ""
+   },
+   {
+    "noun": "programa",
+    "form": "el programa",
+    "gloss": "program",
+    "reading": "",
+    "marker": "el",
+    "point": ""
+   },
+   {
+    "noun": "noche",
+    "form": "la noche",
+    "gloss": "night",
+    "reading": "",
+    "marker": "la",
+    "point": ""
+   }
+  ],
+  "review_points": [
+   "es.a1.subject_pronouns"
+  ],
+  "review_groups": 1,
+  "taught_points": [
+   "es.a1.greetings",
+   "es.a1.subject_pronouns",
+   "es.a1.ser_identity",
+   "es.a1.gender_articles",
+   "es.a1.plurals",
+   "es.a1.adjective_agreement",
+   "es.a1.estar_location",
+   "es.a1.hay",
+   "es.a1.present_ar",
+   "es.a1.present_er_ir",
+   "es.a1.negation",
+   "es.a1.questions",
+   "es.a1.numbers",
+   "es.a1.cuanto_cuesta",
+   "es.a1.usted",
+   "es.a1.possessives",
+   "es.a1.tener",
+   "es.a1.ir_a_place",
+   "es.a1.necesitar_inf",
+   "es.a1.stem_e_ie",
+   "es.a1.stem_o_ue",
+   "es.a1.stem_e_i"
+  ],
+  "response_items": [
+   4,
+   6
+  ],
+  "transformation_items": [
+   6,
+   10
+  ],
+  "formulas": [
+   {
+    "act": "handing something over (a clerk, waiter or seller giving the customer the item, change or ticket; a customer handing over the money)",
+    "main": [
+     "aquí tiene",
+     "aquí tienes"
+    ],
+    "meaning": "Here you go / Here's your ...",
+    "unlocked": [
+     "aquí está"
+    ],
+    "locked": [],
+    "usage": {
+     "aquí está": "said handing something over too, mostly in Mexico"
+    },
+    "also_means": {
+     "aquí está": "here it is (finding or pointing out something: \"Aquí está la estación.\")"
+    },
+    "note": "Aquí tiene (aquí tienes with tú) is what you say handing something over; you'll also hear aquí está, which also means \"here it is\" when someone finds or points out something."
+   },
+   {
+    "act": "meeting someone",
+    "main": [
+     "mucho gusto"
+    ],
+    "meaning": "Nice to meet you",
+    "unlocked": [
+     "encantado",
+     "encantada"
+    ],
+    "locked": [],
+    "usage": {
+     "encantado": "agrees with the speaker: a man says encantado, a woman encantada",
+     "encantada": "agrees with the speaker: a man says encantado, a woman encantada"
+    },
+    "also_means": {},
+    "note": "Mucho gusto works for anyone; encantado (said by a man) or encantada (by a woman) means the same, \"pleased to meet you\"."
+   },
+   {
+    "act": "thanking",
+    "main": [
+     "gracias"
+    ],
+    "meaning": "Thank you / Thanks",
+    "unlocked": [
+     "muchas gracias"
+    ],
+    "locked": [],
+    "usage": {
+     "muchas gracias": "stronger: thank you very much"
+    },
+    "also_means": {},
+    "note": "Gracias is thank you; muchas gracias is a warmer \"thank you very much\"."
+   },
+   {
+    "act": "taking leave",
+    "main": [
+     "adiós"
+    ],
+    "meaning": "Goodbye",
+    "unlocked": [],
+    "locked": [
+     "hasta luego"
+    ],
+    "usage": {
+     "hasta luego": "\"see you later\", an everyday goodbye even when you won't"
+    },
+    "also_means": {},
+    "note": "Adiós is goodbye; hasta luego, \"see you later\", is just as common as an everyday goodbye."
+   },
+   {
+    "act": "apologizing or excusing yourself",
+    "main": [
+     "perdón"
+    ],
+    "meaning": "Sorry / Excuse me",
+    "unlocked": [
+     "disculpe"
+    ],
+    "locked": [],
+    "usage": {
+     "disculpe": "polite (usted), often to get someone's attention"
+    },
+    "also_means": {},
+    "note": "Perdón is sorry or excuse me; disculpe is a polite (usted) excuse me, often to get someone's attention."
+   }
+  ]
+ },
+ "script": {
+  "id": "es-0023",
+  "lang": "es",
+  "dialect": "es-MX",
+  "title": "At the Doctor's: What Hurts and What You Like",
+  "topic": "Describing symptoms to a doctor",
+  "setting": "Carlos visits his doctor because his stomach hurts. She asks about his symptoms and what he likes to eat.",
+  "speakers": [
+   {
+    "id": "D",
+    "name": "Doctora Ruiz",
+    "voice_role": "female_1"
+   },
+   {
+    "id": "C",
+    "name": "Carlos",
+    "voice_role": "male_1"
+   }
+  ],
+  "grammar_points": [
+   "es.a1.gustar"
+  ],
+  "new_words": [
+   {
+    "lemma": "doler",
+    "form": "duele",
+    "pos": "VERB",
+    "gloss": "to hurt"
+   },
+   {
+    "lemma": "estómago",
+    "form": null,
+    "pos": "NOUN",
+    "gloss": "stomach"
+   },
+   {
+    "lemma": "fiebre",
+    "form": null,
+    "pos": "NOUN",
+    "gloss": "fever"
+   },
+   {
+    "lemma": "desde",
+    "form": null,
+    "pos": "ADP",
+    "gloss": "since"
+   },
+   {
+    "lemma": "ayer",
+    "form": null,
+    "pos": "ADV",
+    "gloss": "yesterday"
+   },
+   {
+    "lemma": "comida",
+    "form": null,
+    "pos": "NOUN",
+    "gloss": "food"
+   },
+   {
+    "lemma": "picante",
+    "form": null,
+    "pos": "ADJ",
+    "gloss": "spicy"
+   },
+   {
+    "lemma": "chile",
+    "form": "chiles",
+    "pos": "NOUN",
+    "gloss": "chili pepper"
+   },
+   {
+    "lemma": "solo",
+    "form": null,
+    "pos": "ADV",
+    "gloss": "only"
+   }
+  ],
+  "dialog": [
+   {
+    "speaker": "D",
+    "text": "Buenos días, Carlos. ¿Qué tiene hoy?",
+    "translation": "Good morning, Carlos. What's wrong today?",
+    "chunks": [
+     "Buenos días, Carlos.",
+     "¿Qué tiene hoy?"
+    ],
+    "grammar_tags": []
+   },
+   {
+    "speaker": "C",
+    "text": "Me duele mucho el estómago, doctora.",
+    "translation": "My stomach hurts a lot, doctor.",
+    "chunks": [
+     "Me duele mucho",
+     "el estómago, doctora."
+    ],
+    "grammar_tags": [
+     "es.a1.gustar"
+    ]
+   },
+   {
+    "speaker": "D",
+    "text": "¿Tiene fiebre también?",
+    "translation": "Do you have a fever too?",
+    "chunks": [
+     "¿Tiene fiebre también?"
+    ],
+    "grammar_tags": []
+   },
+   {
+    "speaker": "C",
+    "text": "No, pero estoy muy cansado desde ayer.",
+    "translation": "No, but I've been very tired since yesterday.",
+    "chunks": [
+     "No,",
+     "pero estoy muy cansado",
+     "desde ayer."
+    ],
+    "grammar_tags": []
+   },
+   {
+    "speaker": "D",
+    "text": "¿Le gusta la comida picante?",
+    "translation": "Do you like spicy food?",
+    "chunks": [
+     "¿Le gusta",
+     "la comida picante?"
+    ],
+    "grammar_tags": [
+     "es.a1.gustar"
+    ]
+   },
+   {
+    "speaker": "C",
+    "text": "Sí, me gustan mucho los chiles.",
+    "translation": "Yes, I really like chiles.",
+    "chunks": [
+     "Sí,",
+     "me gustan mucho",
+     "los chiles."
+    ],
+    "grammar_tags": [
+     "es.a1.gustar"
+    ]
+   },
+   {
+    "speaker": "D",
+    "text": "Hoy no debe comer chiles. Solo sopa y agua.",
+    "translation": "Today you shouldn't eat chiles. Only soup and water.",
+    "chunks": [
+     "Hoy no debe",
+     "comer chiles.",
+     "Solo sopa y agua."
+    ],
+    "grammar_tags": []
+   },
+   {
+    "speaker": "C",
+    "text": "Pero no me gusta la sopa.",
+    "translation": "But I don't like soup.",
+    "chunks": [
+     "Pero no me gusta",
+     "la sopa."
+    ],
+    "grammar_tags": [
+     "es.a1.gustar"
+    ]
+   },
+   {
+    "speaker": "D",
+    "text": "Necesita descansar y comer sopa.",
+    "translation": "You need to rest and eat soup.",
+    "chunks": [
+     "Necesita descansar",
+     "y comer sopa."
+    ],
+    "grammar_tags": []
+   },
+   {
+    "speaker": "C",
+    "text": "Bueno. Gracias, doctora. Adiós.",
+    "translation": "Okay. Thank you, doctor. Goodbye.",
+    "chunks": [
+     "Bueno.",
+     "Gracias, doctora.",
+     "Adiós."
+    ],
+    "grammar_tags": []
+   }
+  ],
+  "grammar_note": "With gustar, the thing you like is the subject, and the person who likes it is shown by a pronoun: me, te, le, nos, les. Use gusta with one thing or with a verb (me gusta la sopa, me gusta caminar), and gustan with plural things (me gustan los chiles). To be clear or to add emphasis, add a phrase like a mí, a ella or a Carlos before the pronoun. To say no, put no before the pronoun: no me gusta la sopa. The verb doler, to hurt, works the same way: me duele el estómago means my stomach hurts.",
+  "drills": [
+   {
+    "type": "substitution",
+    "mode": "person_number",
+    "model": "A mí me gusta la sopa.",
+    "model_translation": "I like soup.",
+    "items": [
+     {
+      "cue": "a ti",
+      "answer": "A ti te gusta la sopa."
+     },
+     {
+      "cue": "a usted",
+      "answer": "A usted le gusta la sopa."
+     },
+     {
+      "cue": "a él",
+      "answer": "A él le gusta la sopa."
+     },
+     {
+      "cue": "a ella",
+      "answer": "A ella le gusta la sopa."
+     },
+     {
+      "cue": "a nosotros",
+      "answer": "A nosotros nos gusta la sopa."
+     },
+     {
+      "cue": "a ustedes",
+      "answer": "A ustedes les gusta la sopa."
+     },
+     {
+      "cue": "a ellos",
+      "answer": "A ellos les gusta la sopa."
+     },
+     {
+      "cue": "a ellas",
+      "answer": "A ellas les gusta la sopa."
+     },
+     {
+      "cue": "a Carlos",
+      "answer": "A Carlos le gusta la sopa."
+     }
+    ]
+   },
+   {
+    "type": "substitution",
+    "mode": "replacement",
+    "model": "Me gusta la sopa.",
+    "model_translation": "I like soup.",
+    "items": [
+     {
+      "cue": "chiles",
+      "answer": "Me gustan los chiles."
+     },
+     {
+      "cue": "a ella",
+      "answer": "Le gustan los chiles."
+     },
+     {
+      "cue": "café",
+      "answer": "Le gusta el café."
+     },
+     {
+      "cue": "manzanas",
+      "answer": "Le gustan las manzanas."
+     },
+     {
+      "cue": "a nosotros",
+      "answer": "Nos gustan las manzanas."
+     },
+     {
+      "cue": "pan dulce",
+      "answer": "Nos gusta el pan dulce."
+     },
+     {
+      "cue": "conchas",
+      "answer": "Nos gustan las conchas."
+     },
+     {
+      "cue": "a ustedes",
+      "answer": "Les gustan las conchas."
+     },
+     {
+      "cue": "té",
+      "answer": "Les gusta el té."
+     },
+     {
+      "cue": "caminar",
+      "answer": "Les gusta caminar."
+     },
+     {
+      "cue": "a ti",
+      "answer": "Te gusta caminar."
+     }
+    ]
+   },
+   {
+    "type": "response",
+    "kind": "yes_no",
+    "items": [
+     {
+      "question": "¿Le gusta la comida picante?",
+      "answer": "Sí, me gusta la comida picante."
+     },
+     {
+      "question": "¿Te gustan los chiles?",
+      "answer": "Sí, me gustan los chiles."
+     },
+     {
+      "question": "¿A Carlos le gusta el café?",
+      "answer": "Sí, a Carlos le gusta el café."
+     },
+     {
+      "question": "¿A ustedes les gusta caminar?",
+      "answer": "Sí, nos gusta caminar."
+     },
+     {
+      "question": "¿A la doctora le gustan los perros?",
+      "answer": "Sí, a la doctora le gustan los perros."
+     }
+    ]
+   },
+   {
+    "type": "response",
+    "kind": "answer_no",
+    "items": [
+     {
+      "question": "¿Te gusta la sopa?",
+      "answer": "No, no me gusta la sopa."
+     },
+     {
+      "question": "¿Le gustan las pastillas?",
+      "answer": "No, no me gustan las pastillas."
+     },
+     {
+      "question": "¿A ustedes les gusta el jarabe?",
+      "answer": "No, no nos gusta el jarabe."
+     },
+     {
+      "question": "¿A Carlos le gusta tomar medicina?",
+      "answer": "No, a Carlos no le gusta tomar medicina."
+     },
+     {
+      "question": "¿Te gusta el futbol?",
+      "answer": "No, no me gusta el futbol."
+     }
+    ]
+   },
+   {
+    "type": "response",
+    "kind": "choice",
+    "items": [
+     {
+      "question": "¿Te gusta el café o el té?",
+      "answer": "Me gusta el té."
+     },
+     {
+      "question": "¿Le gustan los chiles o los tomates?",
+      "answer": "Me gustan los chiles."
+     },
+     {
+      "question": "¿A Carlos le gusta la sopa o el pollo?",
+      "answer": "A Carlos le gusta el pollo."
+     },
+     {
+      "question": "¿A ustedes les gusta caminar o jugar futbol?",
+      "answer": "Nos gusta jugar futbol."
+     },
+     {
+      "question": "¿Te gustan las manzanas o los limones?",
+      "answer": "Me gustan las manzanas."
+     }
+    ]
+   },
+   {
+    "type": "substitution",
+    "mode": "gender",
+    "model": "Me gusta el parque.",
+    "model_translation": "I like the park.",
+    "items": [
+     {
+      "cue": "calle",
+      "answer": "Me gusta la calle."
+     },
+     {
+      "cue": "reloj",
+      "answer": "Me gusta el reloj."
+     },
+     {
+      "cue": "programa",
+      "answer": "Me gusta el programa."
+     },
+     {
+      "cue": "noche",
+      "answer": "Me gusta la noche."
+     },
+     {
+      "cue": "mercado",
+      "answer": "Me gusta el mercado."
+     },
+     {
+      "cue": "cocina",
+      "answer": "Me gusta la cocina."
+     },
+     {
+      "cue": "jardín",
+      "answer": "Me gusta el jardín."
+     },
+     {
+      "cue": "ventana",
+      "answer": "Me gusta la ventana."
+     },
+     {
+      "cue": "hotel",
+      "answer": "Me gusta el hotel."
+     },
+     {
+      "cue": "camisa",
+      "answer": "Me gusta la camisa."
+     }
+    ]
+   },
+   {
+    "type": "translation",
+    "pattern": "like + singular or plural noun (gusta / gustan)",
+    "items": [
+     {
+      "prompt_en": "I like spicy food.",
+      "answers": [
+       "Me gusta la comida picante."
+      ]
+     },
+     {
+      "prompt_en": "Do you like chiles? (formal)",
+      "answers": [
+       "¿Le gustan los chiles?"
+      ]
+     },
+     {
+      "prompt_en": "She doesn't like soup.",
+      "answers": [
+       "No le gusta la sopa.",
+       "A ella no le gusta la sopa."
+      ]
+     },
+     {
+      "prompt_en": "We like apples.",
+      "answers": [
+       "Nos gustan las manzanas."
+      ]
+     },
+     {
+      "prompt_en": "They don't like pills.",
+      "answers": [
+       "No les gustan las pastillas.",
+       "A ellos no les gustan las pastillas."
+      ]
+     }
+    ]
+   },
+   {
+    "type": "translation",
+    "pattern": "like to + verb (gusta + infinitive)",
+    "items": [
+     {
+      "prompt_en": "I like to walk.",
+      "answers": [
+       "Me gusta caminar."
+      ]
+     },
+     {
+      "prompt_en": "Do you like to cook? (informal)",
+      "answers": [
+       "¿Te gusta cocinar?"
+      ]
+     },
+     {
+      "prompt_en": "We don't like to take medicine.",
+      "answers": [
+       "No nos gusta tomar medicina."
+      ]
+     },
+     {
+      "prompt_en": "He likes to play soccer on Saturdays.",
+      "answers": [
+       "Le gusta jugar futbol los sábados.",
+       "A él le gusta jugar futbol los sábados."
+      ]
+     },
+     {
+      "prompt_en": "They like to eat chiles.",
+      "answers": [
+       "Les gusta comer chiles."
+      ]
+     }
+    ]
+   },
+   {
+    "type": "translation",
+    "kind": "review",
+    "pattern": "Subject pronouns",
+    "items": [
+     {
+      "prompt_en": "She is a doctor.",
+      "answers": [
+       "Ella es doctora."
+      ]
+     },
+     {
+      "prompt_en": "We are tired.",
+      "answers": [
+       "Nosotros estamos cansados."
+      ]
+     },
+     {
+      "prompt_en": "They live near here.",
+      "answers": [
+       "Ellos viven cerca de aquí."
+      ]
+     },
+     {
+      "prompt_en": "You have a fever. (formal)",
+      "answers": [
+       "Usted tiene fiebre."
+      ]
+     },
+     {
+      "prompt_en": "I am an engineer.",
+      "answers": [
+       "Yo soy ingeniero."
+      ]
+     }
+    ]
+   }
+  ],
+  "review": [
+   {
+    "prompt_en": "Do you have a map, please?",
+    "answer": "¿Tiene un mapa, por favor?",
+    "source_lesson": "es-0004"
+   },
+   {
+    "prompt_en": "Yes, here are the tomatoes.",
+    "answer": "Sí, aquí están los tomates.",
+    "source_lesson": "es-0005"
+   },
+   {
+    "prompt_en": "The photos are really nice. Where's your mom?",
+    "answer": "Las fotos son muy bonitas. ¿Dónde está tu mamá?",
+    "source_lesson": "es-0006"
+   },
+   {
+    "prompt_en": "Yes, he's a small dog and very friendly.",
+    "answer": "Sí, es un perro pequeño y muy simpático.",
+    "source_lesson": "es-0006"
+   },
+   {
+    "prompt_en": "Yes, and my sister is little. She's really nice.",
+    "answer": "Sí, y mi hermana es pequeña. Es muy simpática.",
+    "source_lesson": "es-0006"
+   }
+  ],
+  "noun_items": [
+   {
+    "noun": "calle",
+    "form": "la calle",
+    "gloss": "street",
+    "reading": "",
+    "marker": "la",
+    "point": ""
+   },
+   {
+    "noun": "reloj",
+    "form": "el reloj",
+    "gloss": "watch",
+    "reading": "",
+    "marker": "el",
+    "point": ""
+   },
+   {
+    "noun": "programa",
+    "form": "el programa",
+    "gloss": "program",
+    "reading": "",
+    "marker": "el",
+    "point": ""
+   },
+   {
+    "noun": "noche",
+    "form": "la noche",
+    "gloss": "night",
+    "reading": "",
+    "marker": "la",
+    "point": ""
+   }
+  ],
+  "review_points": [
+   "es.a1.subject_pronouns"
+  ],
+  "formulas": [
+   {
+    "act": "handing something over (a clerk, waiter or seller giving the customer the item, change or ticket; a customer handing over the money)",
+    "main": [
+     "aquí tiene",
+     "aquí tienes"
+    ],
+    "meaning": "Here you go / Here's your ...",
+    "unlocked": [
+     "aquí está"
+    ],
+    "locked": [],
+    "usage": {
+     "aquí está": "said handing something over too, mostly in Mexico"
+    },
+    "also_means": {
+     "aquí está": "here it is (finding or pointing out something: \"Aquí está la estación.\")"
+    },
+    "note": "Aquí tiene (aquí tienes with tú) is what you say handing something over; you'll also hear aquí está, which also means \"here it is\" when someone finds or points out something."
+   },
+   {
+    "act": "meeting someone",
+    "main": [
+     "mucho gusto"
+    ],
+    "meaning": "Nice to meet you",
+    "unlocked": [
+     "encantado",
+     "encantada"
+    ],
+    "locked": [],
+    "usage": {
+     "encantado": "agrees with the speaker: a man says encantado, a woman encantada",
+     "encantada": "agrees with the speaker: a man says encantado, a woman encantada"
+    },
+    "also_means": {},
+    "note": "Mucho gusto works for anyone; encantado (said by a man) or encantada (by a woman) means the same, \"pleased to meet you\"."
+   },
+   {
+    "act": "thanking",
+    "main": [
+     "gracias"
+    ],
+    "meaning": "Thank you / Thanks",
+    "unlocked": [
+     "muchas gracias"
+    ],
+    "locked": [],
+    "usage": {
+     "muchas gracias": "stronger: thank you very much"
+    },
+    "also_means": {},
+    "note": "Gracias is thank you; muchas gracias is a warmer \"thank you very much\"."
+   },
+   {
+    "act": "taking leave",
+    "main": [
+     "adiós"
+    ],
+    "meaning": "Goodbye",
+    "unlocked": [],
+    "locked": [
+     "hasta luego"
+    ],
+    "usage": {
+     "hasta luego": "\"see you later\", an everyday goodbye even when you won't"
+    },
+    "also_means": {},
+    "note": "Adiós is goodbye; hasta luego, \"see you later\", is just as common as an everyday goodbye."
+   },
+   {
+    "act": "apologizing or excusing yourself",
+    "main": [
+     "perdón"
+    ],
+    "meaning": "Sorry / Excuse me",
+    "unlocked": [
+     "disculpe"
+    ],
+    "locked": [],
+    "usage": {
+     "disculpe": "polite (usted), often to get someone's attention"
+    },
+    "also_means": {},
+    "note": "Perdón is sorry or excuse me; disculpe is a polite (usted) excuse me, often to get someone's attention."
+   }
+  ],
+  "foreign_terms": [
+   "gusta",
+   "gustan",
+   "gustar",
+   "doler",
+   "me",
+   "te",
+   "le",
+   "nos",
+   "les",
+   "a mí",
+   "a ella",
+   "a Carlos",
+   "me gusta la sopa",
+   "me gusta caminar",
+   "me gustan los chiles",
+   "no me gusta la sopa",
+   "me duele el estómago"
+  ]
+ }
+}

@@ -11,9 +11,10 @@
   ],
   "scene_plan": {
     "speakers": [
-      {"speaker": "T", "goal": "take Yuki's order", "knows": ["works the café counter"]},
-      {"speaker": "Y", "goal": "order coffee and cake", "knows": []}
+      {"speaker": "T", "reason": "works the café counter", "goal": "take Yuki's order", "knows": ["works the café counter"]},
+      {"speaker": "Y", "reason": "stopped in for a coffee", "goal": "order coffee and cake", "knows": []}
     ],
+    "flow": ["greeting", "order", "size and extras", "price", "add-on", "pay and close"],
     "facts": [
       {"line": 1, "fact": "Yuki wants one coffee"},
       {"line": 3, "fact": "hot coffee and two cakes"},

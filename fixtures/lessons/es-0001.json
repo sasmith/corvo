@@ -20,6 +20,7 @@
     "speakers": [
       {
         "speaker": "L",
+        "reason": "runs the repair shop",
         "goal": "take in a repair job and quote it",
         "knows": [
           "runs the repair shop"
@@ -27,11 +28,19 @@
       },
       {
         "speaker": "A",
+        "reason": "her bike has a flat tire",
         "goal": "get her bike fixed by tomorrow",
         "knows": [
           "her bike has a flat tire"
         ]
       }
+    ],
+    "flow": [
+      "greeting",
+      "what's wrong with the bike",
+      "when she needs it",
+      "price",
+      "close"
     ],
     "facts": [
       {

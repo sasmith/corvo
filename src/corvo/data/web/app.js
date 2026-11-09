@@ -241,6 +241,7 @@ function show(view) {
   $("intake").hidden = view !== "intake";
   $("admin").hidden = view !== "admin";
   $("review-open").hidden = view !== "list" || !course || !deck;
+  $("retired-open").hidden = $("review-open").hidden || !retiredNotes().length;
   $("subscribe").hidden = view !== "list" || !course || !$("feed-url").value;
   $("refresh").hidden = view !== "list" || !course;
   $("settings-link").hidden = view !== "list" || !course || !canEdit;
@@ -762,7 +763,9 @@ const sentKey = "comenius-sent:" + course;
 const clientKey = "comenius-client";
 let deck = null, sched = null, current = null, shownAt = 0, revealed = false, lastShown = null;
 let freshDeck = null;  // a newer deck that arrived mid-session, used when it ends
-// This session's grades, newest last, for Undo: {entry, before: the card's state before}.
+// This session's grades and retires, newest last, for Undo: {entry, before: the card's
+// state before} (a grade) or {entry, was: its note's {retired, retired_at} before,
+// revealed} (a retire).
 let undoStack = [];
 const UNDO_DEPTH = 20;
 
@@ -838,10 +841,13 @@ async function loadDeck() {
 function reviewing() { return !$("review").hidden; }
 
 function showEntry() {
-  const b = $("review-open");
-  if (!deck || !course) { b.hidden = true; return; }
+  const b = $("review-open"), r = $("retired-open");
+  if (!deck || !course) { b.hidden = r.hidden = true; return; }
   const n = Review.counts(deck, Date.now()).total;
   b.hidden = $("list").hidden;
+  const k = retiredNotes().length;
+  r.hidden = b.hidden || !k;
+  r.textContent = "Retired from review (" + k + ")";
   if (!deck.cards.length) {
     b.textContent = "Flashcards: mark a lesson Listened to get its cards";
     b.className = "review-open idle"; b.disabled = true;
@@ -868,6 +874,12 @@ async function syncReviews() {
     if (deck) {
       const touched = new Set(Object.keys(r.states));
       for (const c of deck.cards) if (touched.has(c.id)) c.state = r.states[c.id];
+      const retire = r.retire || {};
+      for (const c of deck.cards) {
+        if (!(c.note in retire)) continue;
+        c.retired = !!retire[c.note].retired; c.retired_at = retire[c.note].at;
+        touched.add(c.id);
+      }
       applyPending(touched);
       saveDeckSoon();
     }
@@ -1062,6 +1074,8 @@ function showNext() {
   revealed = false;
   renderCounts();
   renderUndo();
+  renderRetire();
+  $("rv-note").textContent = "";
   if (!current) {
     $("rv-card").replaceChildren(el("div", "target", "All done for now"),
       el("div", "meta", "Come back later for more."));
@@ -1102,40 +1116,133 @@ function grade(g) {
   setTimeout(syncReviews, 0);
 }
 
-// Take the last grade back (a mis-tap): the card goes back to its state before it and is
-// shown again, answer up, to grade afresh. A grade not sent yet is just dropped from the
-// queue; one the server may have is taken back with an undo entry (reviews.py), which
-// also lets catchUp put the card back if a deck from the server still has the grade.
+// Retire the card's word or sentence (feedback 20261109-161916-9ec643: "too easy, like
+// mamá"): a retire line for its note (reviews.py), so none of its cards come up again
+// until it's brought back from "Retired from review" on the course page. Undo takes it
+// back like a grade.
+function retire() {
+  if (!current || !deck) return;
+  tapAt = performance.now();
+  const now = Date.now();
+  const card = current;
+  const entry = { id: uuid(), card: card.id, retire: true, at: now, client: clientId() };
+  undoStack.push({ entry, was: { retired: !!card.retired, retired_at: card.retired_at == null ? null : card.retired_at },
+                   revealed });
+  if (undoStack.length > UNDO_DEPTH) undoStack.shift();
+  setRetired(card.note, true, now);
+  savePending([...pending(), entry]);
+  showNext();
+  $("rv-note").textContent = "Retired “" + cardText(card).target + "”. Undo brings it back.";
+  saveDeckSoon();
+  setTimeout(syncReviews, 0);
+}
+
+function setRetired(note, retired, at) {
+  for (const c of deck.cards) if (c.note === note) { c.retired = retired; c.retired_at = at; }
+}
+
+function cardText(c) {
+  const f = c.fields;
+  return c.kind === "vocab" ? { target: f.word, meaning: f.meaning }
+    : { target: f.text, meaning: f.translation };
+}
+
+function renderRetire() {
+  const b = $("rv-retire");
+  b.hidden = !current;
+  if (current) b.textContent = current.kind === "vocab" ? "Retire this word" : "Retire this sentence";
+}
+
+// Take the last grade (a mis-tap) or retire back: a graded card goes back to its state
+// before it and is shown again, answer up, to grade afresh; a retired one comes back as
+// it was shown. One not sent yet is just dropped from the queue; one the server may have
+// is taken back with an undo entry (reviews.py), which also lets catchUp put the card
+// back if a deck from the server still has it.
 function undo() {
   const last = undoStack.pop();
   if (!last || !deck) return renderUndo();
   tapAt = performance.now();
-  const { entry, before } = last;
+  const { entry, before, was } = last;
   const queued = pending();
   const unsent = !syncing && queued.some((x) => x.id === entry.id);
   const rest = queued.filter((x) => x.id !== entry.id);
   if (!unsent) {
-    rest.push({ id: uuid(), undo: entry.id, card: entry.card, at: Date.now(), client: clientId(),
-                undone_at: entry.at, before });
+    const line = { id: uuid(), undo: entry.id, card: entry.card, at: Date.now(), client: clientId(),
+                   undone_at: entry.at };
+    if (was) line.was = was; else line.before = before;
+    rest.push(line);
   }
   savePending(rest);
   const card = deck.cards.find((c) => c.id === entry.card);
   if (!card) { showNext(); return; }
-  card.state = before ? JSON.parse(JSON.stringify(before)) : null;
+  if (was) setRetired(card.note, was.retired, was.retired_at);
+  else card.state = before ? JSON.parse(JSON.stringify(before)) : null;
   current = card;
-  revealed = true;
+  revealed = was ? last.revealed : true;
   lastShown = card.id;
   shownAt = Date.now();
+  $("rv-note").textContent = "";
   renderCounts();
   renderCard();
   renderControls();
   renderUndo();
+  renderRetire();
+  if (was && !revealed && (card.template === "recognition" || card.template === "listening")) play(card.audio);
   preloadNext();
   saveDeckSoon();
   setTimeout(syncReviews, 0);
 }
 
 function renderUndo() { $("rv-undo").hidden = !undoStack.length; }
+
+// "Retired from review": the retired words and sentences, newest first, each with Bring
+// back (a retire: false line). The list stays put while open, so a mis-tap can be
+// retired again from it.
+function retiredNotes() {
+  if (!deck) return [];
+  const notes = new Map();
+  for (const c of deck.cards) {
+    if (!c.retired) continue;
+    if (!notes.has(c.note) || c.ord < notes.get(c.note).ord) notes.set(c.note, c);
+  }
+  return [...notes.values()].sort((a, b) => (b.retired_at || 0) - (a.retired_at || 0));
+}
+
+function openRetired() {
+  const list = $("retired-list");
+  list.replaceChildren();
+  for (const c of retiredNotes()) {
+    const t = cardText(c), li = el("li"), what = el("div", "what", t.target);
+    what.append(el("small", null, t.meaning));
+    const b = el("button", null, "Bring back");
+    b.type = "button";
+    b.onclick = () => {
+      const back = b.textContent === "Bring back";
+      setRetiredFromList(c, !back);
+      b.textContent = back ? "Retire again" : "Bring back";
+    };
+    li.append(what, b);
+    list.append(li);
+  }
+  const d = $("retired");
+  if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+}
+
+function setRetiredFromList(card, retired) {
+  if (!deck) return;
+  const now = Date.now();
+  setRetired(card.note, retired, now);
+  savePending([...pending(), { id: uuid(), card: card.id, retire: retired, at: now, client: clientId() }]);
+  saveDeckSoon();
+  setTimeout(syncReviews, 0);
+}
+
+function closeRetired() {
+  const d = $("retired");
+  if (d.close) d.close(); else d.removeAttribute("open");
+  showEntry();
+  prefetchAudio();
+}
 
 function openReview() {
   if (!deck) return;
@@ -1168,6 +1275,10 @@ function closeReview() {
 $("review-open").onclick = openReview;
 $("rv-done").onclick = closeReview;
 $("rv-undo").onclick = undo;
+$("rv-retire").onclick = retire;
+$("retired-open").onclick = openRetired;
+$("retired-close").onclick = closeRetired;
+$("retired").addEventListener("close", showEntry);
 document.addEventListener("keydown", (ev) => {
   if ($("review").hidden) return;
   if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && ev.key.toLowerCase() === "z") {
@@ -1177,6 +1288,7 @@ document.addEventListener("keydown", (ev) => {
   if (ev.key === " " || ev.key === "Enter") { ev.preventDefault(); revealed ? grade(3) : reveal(); }
   else if (/^[1-4]$/.test(ev.key)) { ev.preventDefault(); revealed ? grade(Number(ev.key)) : reveal(); }
   else if (ev.key === "u" || ev.key === "z" || ev.key === "Backspace") { ev.preventDefault(); undo(); }
+  else if (ev.key === "x") { ev.preventDefault(); retire(); }
   else if (ev.key === "r" || ev.key === "p") {
     ev.preventDefault();
     if (current) { tapAt = performance.now(); play(current.audio); }

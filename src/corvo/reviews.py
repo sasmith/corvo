@@ -14,6 +14,14 @@ log stays append-only: {"id": "<client uuid>", "undo": "<review id>", "card": ..
 <when it was undone>, "client": ...}. Replay leaves out the reviews undone and the undo
 lines themselves; an undo that arrives before its review (or without one) is harmless.
 
+A learner can retire a word or sentence they don't need to practise (too easy, e.g.
+"mamá"; feedback 20261109-161916-9ec643) from the card in front of them, and bring it
+back later: {"id": ..., "card": "<guid>/<ord>", "retire": true|false, "at": ..., "client":
+...}. It counts for the card's note, so all its cards (a word's recognition and
+production cards both stop); the note's latest retire line not undone decides. Its
+cards keep their FSRS state and history; they're just not shown (review.js) or counted
+as due, and recall treats the item as known. An undo line can take a retire line back.
+
 The page queues reviews while offline and sends them with POST .../reviews. A review's
 `id` is made on the device, so a batch sent twice (a retry after a lost reply, two tabs)
 is stored once. Reviews are replayed in time order, so ones synced late from another
@@ -59,6 +67,8 @@ def clean_entry(raw: Any, now_ms: int | None = None) -> dict[str, Any]:
         raise ValueError("a review must be an object")
     if "undo" in raw:
         return _clean_undo(raw, now_ms)
+    if "retire" in raw:
+        return _clean_retire(raw, now_ms)
     try:
         entry = {
             "id": str(raw["id"]),
@@ -106,14 +116,56 @@ def _clean_undo(raw: dict[str, Any], now_ms: int | None) -> dict[str, Any]:
     return entry
 
 
+def _clean_retire(raw: dict[str, Any], now_ms: int | None) -> dict[str, Any]:
+    if not isinstance(raw["retire"], bool):
+        raise ValueError("retire must be true or false")
+    try:
+        entry = {
+            "id": str(raw["id"]),
+            "card": str(raw["card"]),
+            "retire": raw["retire"],
+            "at": int(raw["at"]),
+            "client": str(raw.get("client") or "")[:100],
+        }
+    except (KeyError, TypeError, ValueError) as e:
+        raise ValueError(f"bad retire: {e}") from None
+    if not 0 < len(entry["id"]) <= 100:
+        raise ValueError("bad retire id")
+    card = entry["card"]
+    if not 2 < len(card) <= 200 or "/" not in card or not card.rpartition("/")[2].isdigit():
+        raise ValueError(f"bad card id {card!r}")
+    if not EARLIEST <= entry["at"] <= (now_ms or _now_ms()) + DAY:
+        raise ValueError("retire time is out of range")
+    return entry
+
+
 def is_undo(entry: dict[str, Any]) -> bool:
     return "undo" in entry
 
 
+def is_retire(entry: dict[str, Any]) -> bool:
+    return "retire" in entry
+
+
+def note_of(card: str) -> str:
+    """The note guid of a card id ("<guid>/<ord>"; a guid may contain "/")."""
+    return card.rpartition("/")[0]
+
+
 def graded(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The reviews that count: not undo lines, and not undone."""
+    """The reviews that count: not undo or retire lines, and not undone."""
     undone = {e["undo"] for e in entries if is_undo(e)}
-    return [e for e in entries if not is_undo(e) and e["id"] not in undone]
+    return [e for e in entries if not is_undo(e) and not is_retire(e) and e["id"] not in undone]
+
+
+def retirements(entries: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Per note guid, {"retired": bool, "at": ms} from its latest retire line not undone."""
+    undone = {e["undo"] for e in entries if is_undo(e)}
+    lines = [e for e in entries if is_retire(e) and e["id"] not in undone]
+    out: dict[str, dict[str, Any]] = {}
+    for e in sorted(lines, key=lambda e: (e["at"], e["id"])):
+        out[note_of(e["card"])] = {"retired": e["retire"], "at": e["at"]}
+    return out
 
 
 def read_log(cfg: Config, store: Storage) -> list[dict[str, Any]]:
@@ -136,11 +188,18 @@ class Replay:
     cards: dict[str, Card] = field(default_factory=dict)  # card id → state (+ first_review)
     before: dict[str, int] = field(default_factory=dict)  # review id → card state before it
     entries: list[dict[str, Any]] = field(default_factory=list)  # in replay order
+    retire: dict[str, dict[str, Any]] = field(default_factory=dict)  # retirements()
+
+    @property
+    def retired(self) -> set[str]:
+        """The note guids retired now."""
+        return {n for n, r in self.retire.items() if r["retired"]}
 
 
 def replay(entries: list[dict[str, Any]], scheduler: Scheduler) -> Replay:
     """Card states from the log: every review not undone, applied in time order."""
     out = Replay(entries=sorted(graded(entries), key=lambda e: (e["at"], e["id"])))
+    out.retire = retirements(entries)
     for e in out.entries:
         card = out.cards.get(e["card"])
         out.before[e["id"]] = card["state"] if card else NEW
@@ -158,21 +217,31 @@ def write_state(cfg: Config, store: Storage, result: Replay) -> None:
         "rebuilt_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "log_entries": len(result.entries),
         "cards": result.cards,
+        "retire": result.retire,
     }
     store.put(cfg.storage_key(*STATE), json.dumps(body, separators=(",", ":")).encode())
 
 
 def read_state(cfg: Config, store: Storage) -> dict[str, Card]:
     """The derived card states (rebuilt from the log if the file is missing)."""
+    return _read_state_doc(cfg, store)["cards"]
+
+
+def read_retire(cfg: Config, store: Storage) -> dict[str, dict[str, Any]]:
+    """Per note guid, {"retired": bool, "at": ms} from its latest retire line."""
+    return _read_state_doc(cfg, store).get("retire") or {}
+
+
+def _read_state_doc(cfg: Config, store: Storage) -> dict[str, Any]:
     data = store.get(cfg.storage_key(*STATE))
     if data:
-        return json.loads(data)["cards"]
+        return json.loads(data)
     entries = read_log(cfg, store)
     if not entries:
-        return {}
+        return {"cards": {}}
     result = replay(entries, scheduler_for(cfg))
     write_state(cfg, store, result)
-    return result.cards
+    return {"cards": result.cards, "retire": result.retire}
 
 
 def rebuild(cfg: Config, store: Storage) -> Replay:
@@ -189,6 +258,8 @@ class SyncResult:
     accepted: list[str]
     duplicates: list[str]
     states: dict[str, Card | None]  # the cards these touched, after them (None: unreviewed)
+    # the touched cards' notes: {"retired": bool, "at": ms of the latest retire line | None}
+    retire: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 def sync(cfg: Config, store: Storage, raw: list[Any], now_ms: int | None = None) -> SyncResult:
@@ -218,7 +289,9 @@ def sync(cfg: Config, store: Storage, raw: list[Any], now_ms: int | None = None)
     if accepted or not store.exists(cfg.storage_key(*STATE)):
         write_state(cfg, store, result)
     touched = {e["card"] for e in entries}
-    return SyncResult(accepted, duplicates, {c: result.cards.get(c) for c in touched})
+    notes = {note_of(c) for c in touched}
+    retire = {n: result.retire.get(n) or {"retired": False, "at": None} for n in notes}
+    return SyncResult(accepted, duplicates, {c: result.cards.get(c) for c in touched}, retire)
 
 
 # -- days and due cards ----------------------------------------------------------------
@@ -257,12 +330,15 @@ def review_view(
     New cards come from lessons marked Listened (or from every published lesson when
     `review.new_cards_from = "published"`), lesson by lesson, each lesson's
     recognition/listening cards before its production cards. Cards already reviewed come
-    whatever lesson they're from.
+    whatever lesson they're from. A retired note's cards come with "retired": true (the
+    page leaves them out of sessions and lists them to bring back); "retired_at" is the
+    time of the note's latest retire line, so the page can tell which of its own it has.
     """
     from .cards import TEMPLATES, load_deck
 
     deck = load_deck(cfg, store, published)
     states = read_state(cfg, store)
+    retire = read_retire(cfg, store)
     cards: list[dict[str, Any]] = []
     placed: set[str] = set()
 
@@ -283,6 +359,8 @@ def review_view(
                 "fields": note.fields,
                 "audio": base + note.audio if base and note.audio else None,
                 "state": states.get(cid),
+                "retired": bool((retire.get(note.guid) or {}).get("retired")),
+                "retired_at": (retire.get(note.guid) or {}).get("at"),
             }
         )
 
@@ -320,6 +398,7 @@ class Stats:
     reviews_today: int
     retention: float | None  # share of review-state cards recalled, last 30 days
     retention_reviews: int
+    retired_notes: int = 0  # words and sentences retired from review
 
 
 def stats(
@@ -333,8 +412,9 @@ def stats(
     start, end = day_bounds(now, cfg.review.timezone, cfg.review.day_starts_at)
     result = replay(read_log(cfg, store), scheduler_for(cfg))
     view = review_view(cfg, store, published, listened)
-    due = sum(1 for c in view["cards"] if is_due(result.cards.get(c["id"]), now, end))
-    waiting = sum(1 for c in view["cards"] if c["id"] not in result.cards)
+    live = [c for c in view["cards"] if not c["retired"]]
+    due = sum(1 for c in live if is_due(result.cards.get(c["id"]), now, end))
+    waiting = sum(1 for c in live if c["id"] not in result.cards)
     new_today = sum(1 for c in result.cards.values() if c["first_review"] >= start)
     since = now - RETENTION_DAYS * DAY
     graded = [e for e in result.entries if e["at"] >= since and result.before[e["id"]] == REVIEW]
@@ -347,4 +427,5 @@ def stats(
         reviews_today=sum(1 for e in result.entries if e["at"] >= start),
         retention=recalled / len(graded) if graded else None,
         retention_reviews=len(graded),
+        retired_notes=len(result.retired),
     )

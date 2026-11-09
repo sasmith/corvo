@@ -1220,7 +1220,7 @@ def cloud_reviews(
     config: ConfigOpt = None,
 ) -> None:
     """Flashcard review totals; --rebuild replays the log into the card state."""
-    from .reviews import graded, read_log
+    from .reviews import graded, read_log, retirements
     from .reviews import rebuild as rebuild_state
     from .storage import make_storage
 
@@ -1231,6 +1231,9 @@ def cloud_reviews(
     kept = len(graded(log))
     undone = sum(1 for e in log if "undo" in e)
     typer.echo(f"Review log: {kept} review(s)" + (f" ({undone} undone)" if undone else ""))
+    retired = sum(1 for r in retirements(log).values() if r["retired"])
+    if retired:
+        typer.echo(f"Retired by the learner: {retired} word(s)/sentence(s)")
     if rebuild:
         result = rebuild_state(cfg, store)
         typer.echo(f"Rebuilt the state of {len(result.cards)} card(s) from the log.")

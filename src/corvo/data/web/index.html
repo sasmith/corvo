@@ -194,6 +194,24 @@
   #rv-controls .show { grid-column: 1 / -1; background: var(--accent); color: var(--on-accent); }
   #rv-controls .g1 { background: #c2453a; } #rv-controls .g2 { background: #b7791f; }
   #rv-controls .g3 { background: #2f7d4f; } #rv-controls .g4 { background: #2f6fd6; }
+  #rv-extra { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-height: 44px; }
+  #rv-note { flex: 1; font-size: 13px; color: var(--muted); }
+  #rv-retire { background: none; border: 0; color: var(--muted); font-size: 15px; padding: 8px 0 8px 8px;
+               min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+  .review-retired { display: block; margin: 4px auto 0; background: none; border: 0; color: var(--muted);
+                    font-size: 15px; padding: 8px; min-height: 44px; }
+  dialog#retired { width: min(560px, calc(100vw - 24px)); max-height: 80vh; border: 1px solid var(--line);
+                   border-radius: var(--radius); background: var(--card); color: var(--ink);
+                   padding: 0; box-shadow: var(--shadow); }
+  dialog#retired::backdrop { background: rgba(0, 0, 0, .35); }
+  dialog#retired form { margin: 0; border: 0; }
+  dialog#retired h2 { font-size: 20px; margin: 0 0 4px; }
+  #retired-list { list-style: none; margin: 12px 0; padding: 0; }
+  #retired-list li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+  #retired-list .what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  #retired-list .what small { display: block; color: var(--muted); font-size: 15px; }
+  #retired-list button { flex: none; width: auto; margin: 0; padding: 8px 12px; min-height: 44px; border-radius: 10px;
+                         border: 1.5px solid var(--accent); background: none; color: var(--accent); font-size: 15px; }
   #rv-sync { text-align: center; font-size: 13px; color: var(--muted); min-height: 1.2em; padding-bottom: 4px; }
   .kbd { display: none; } @media (hover: hover) and (pointer: fine) { .kbd { display: inline; } }
 
@@ -391,6 +409,7 @@
 </form>
 <section class="study" aria-label="Study">
 <button id="review-open" class="review-open" type="button" hidden></button>
+<button id="retired-open" class="review-retired" type="button" hidden></button>
 <details id="subscribe" hidden>
   <summary>Listen in your podcast app</summary>
   <div class="feed">
@@ -432,6 +451,15 @@
     </div>
   </form>
 </dialog>
+<dialog id="retired">
+  <form method="dialog">
+    <h2>Retired from review</h2>
+    <p class="hint">Words and sentences you retired don't come up in flashcards. Bring one back
+      and it picks up where it left off.</p>
+    <ul id="retired-list"></ul>
+    <button type="submit" id="retired-close">Close</button>
+  </form>
+</dialog>
 <section id="review" hidden>
   <div id="rv-top">
     <button id="rv-done" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Done</button>
@@ -439,6 +467,7 @@
     <div id="rv-counts"></div>
   </div>
   <div id="rv-card"></div>
+  <div id="rv-extra"><span id="rv-note" aria-live="polite"></span><button id="rv-retire" type="button" hidden title="Too easy? Stop reviewing it (X). Undo brings it back."></button></div>
   <div id="rv-sync"></div>
   <div id="rv-controls"></div>
 </section>

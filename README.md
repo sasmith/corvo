@@ -335,6 +335,12 @@ in the browser's Cache API. Reading the clips needs CORS on the feed's bucket; t
 sets it on its own bucket, and a feed in another bucket (`extra_feeds`) needs it once:
 `aws s3api put-bucket-cors --bucket <bucket> --cors-configuration file://infra/iam/feed-cors.json`.
 
+**Retire this word / sentence** (under a flashcard, or X) stops a word or sentence the
+learner doesn't need to practise (too easy) from coming up: both its cards leave review,
+keeping their schedule, and lesson planning treats it as known. Undo takes it back, and
+**Retired from review (N)** under the Review button lists them with Bring back. It's a
+retire line in the append-only review log (`reviews.py`); `corvo cloud reviews` counts them.
+
 **Listen in your podcast app** (at the top of a course page, for whoever can open the page)
 shows the course's private feed URL with a Copy button and one-tap links for Apple
 Podcasts, Overcast, and Pocket Casts; any other app takes the URL through its "Add by URL" /

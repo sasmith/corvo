@@ -95,14 +95,17 @@
     return state.due <= now;
   }
 
-  // Counts for "Review (N due)" and the session header.
+  // Counts for "Review (N due)" and the session header. Retired cards (a word or
+  // sentence the learner said they don't need: reviews.py) don't count, except that
+  // one first reviewed today still used up a new card.
   function counts(deck, now) {
     const [start, end] = dayBounds(now, deck.settings.day_starts_at);
     let due = 0, learning = 0, newToday = 0, waiting = 0;
     for (const c of deck.cards) {
       const s = c.state;
+      if (s && s.first_review >= start) newToday++;
+      if (c.retired) continue;
       if (!s) { waiting++; continue; }
-      if (s.first_review >= start) newToday++;
       if (isDue(s, now, end)) {
         if (s.state === REVIEW) due++; else learning++;
       }
@@ -120,7 +123,7 @@
   // The next card to show, or null when the session is done. Order: learning steps that
   // are due, then review cards due today (oldest first), then new cards in lesson order
   // (a new card waits a day if its sibling was already reviewed today), then learning
-  // steps due within 20 minutes.
+  // steps due within 20 minutes. Retired cards never come.
   function next(deck, now, skip) {
     const [start, end] = dayBounds(now, deck.settings.day_starts_at);
     let learning = null, review = null, ahead = null, newToday = 0;
@@ -130,7 +133,7 @@
       if (!s) continue;
       if (s.first_review >= start) newToday++;
       if (s.last_review >= start) touched.add(c.note);
-      if (c.id === skip) continue;
+      if (c.id === skip || c.retired) continue;
       if (s.state === LEARNING || s.state === RELEARNING) {
         if (s.due <= now) { if (!learning || s.due < learning.state.due) learning = c; }
         else if (s.due <= now + LEARN_AHEAD) { if (!ahead || s.due < ahead.state.due) ahead = c; }
@@ -142,7 +145,7 @@
     if (review) return review;
     if (newToday < newLimit(deck)) {
       for (const c of deck.cards) {
-        if (!c.state && c.id !== skip && !touched.has(c.note)) return c;
+        if (!c.state && !c.retired && c.id !== skip && !touched.has(c.note)) return c;
       }
     }
     return ahead;
@@ -157,8 +160,9 @@
     let newToday = 0;
     for (const c of deck.cards) {
       const s = c.state;
+      if (s && s.first_review >= start) newToday++;
+      if (c.retired) continue;
       if (!s) { fresh.push(c); continue; }
-      if (s.first_review >= start) newToday++;
       if (s.state === REVIEW ? s.due < end : s.state !== NEW && s.due <= now + LEARN_AHEAD) {
         due.push(c);
       }
@@ -179,15 +183,30 @@
   // take a grade back: the review undone is left out, and a card whose state still ends
   // with it (last_review == undone_at: the server had it, but not the undo yet) goes
   // back to `before`, its state before that grade.
+  //
+  // Retire lines ({card, retire: true|false, at}) retire a card's note, all its cards, or
+  // bring it back; a card whose `retired_at` is that late already has it. An undo of
+  // one carries `was` ({retired, retired_at} before it) and puts that back on cards that
+  // still show the retire line undone (retired_at == undone_at).
   function catchUp(f, deck, reviews, cardIds) {
     const byId = new Map(deck.cards.map((c) => [c.id, c]));
+    const siblings = (id) => {
+      const c = byId.get(id);
+      return c ? deck.cards.filter((x) => x.note === c.note) : [];
+    };
     const undone = new Set();
     for (const u of reviews) {
       if (u.undo == null) continue;
       undone.add(u.undo);
       const c = byId.get(u.card);
       if (!c || (cardIds && !cardIds.has(u.card))) continue;
-      if (c.state && c.state.last_review === u.undone_at) {
+      if (u.was) {
+        for (const x of siblings(u.card)) {
+          if (x.retired_at === u.undone_at) {
+            x.retired = !!u.was.retired; x.retired_at = u.was.retired_at == null ? null : u.was.retired_at;
+          }
+        }
+      } else if (c.state && c.state.last_review === u.undone_at) {
         c.state = u.before ? JSON.parse(JSON.stringify(u.before)) : null;
       }
     }
@@ -195,6 +214,13 @@
       if (r.undo != null || undone.has(r.id)) continue;
       const c = byId.get(r.card);
       if (!c || (cardIds && !cardIds.has(r.card))) continue;
+      if (r.retire != null) {
+        for (const x of siblings(r.card)) {
+          if (x.retired_at != null && x.retired_at >= r.at) continue;
+          x.retired = !!r.retire; x.retired_at = r.at;
+        }
+        continue;
+      }
       if (c.state && c.state.last_review >= r.at) continue;
       c.state = review(f, c.state, r.grade, r.at);
     }
@@ -209,6 +235,7 @@
     return reviews.filter((r) => {
       if (r.at < now - KEEP_SENT) return false;
       const c = byId && byId.get(r.card);
+      if (r.retire != null) return !(c && c.retired_at != null && c.retired_at >= r.at);
       return !(c && c.state && c.state.last_review >= r.at);
     });
   }

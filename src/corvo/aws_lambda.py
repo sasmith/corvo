@@ -1604,7 +1604,8 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     GET  /courses/<course>/review       flashcards and their FSRS state (reviews.review_view)
     POST /courses/<course>/reviews      {"reviews": [{"id", "card", "grade", "at",
                                          "elapsed_ms", "client"}]}: adds them to the log
-                                         (each id once), returns the cards' new state
+                                         (each id once), returns the cards' new state;
+                                         undo and retire lines too (reviews.py)
     GET  /app.js, /sw.js, ...           the app shell (STATIC, from data/web)
 
     GETs carry an ETag and answer a matching If-None-Match with 304. API calls carry
@@ -1795,6 +1796,7 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
                 "accepted": result.accepted,
                 "duplicates": result.duplicates,
                 "states": result.states,
+                "retire": result.retire,
             },
         )
     return _reply(405, {"error": "method not allowed"})

@@ -93,6 +93,14 @@ const cards = ["a", "b", "c"].map((n) => {
            lesson: "es-0001", fields: { word: n, meaning: n }, audio: null, state };
 });
 const before = () => ({ settings, cards: JSON.parse(JSON.stringify(cards)) });
+if (scenario.startsWith("retire")) {
+  // Word a's production card too, due as well: retiring a/0 retires the whole note.
+  const state = R.review(f, null, 4, NOW - 60 * 86400000);
+  state.due = NOW - 86400000;
+  cards.push({ id: "a/1", note: "a", ord: 1, kind: "vocab", template: "production",
+               lesson: "es-0001", fields: { word: "a", meaning: "a" }, audio: null, state });
+}
+for (const c of cards) { c.retired = false; c.retired_at = null; }
 const server = before();  // the server's current state
 const initial = Object.fromEntries(before().cards.map((c) => [c.id, c.state]));
 const serverLog = [];  // what POST .../reviews has stored
@@ -124,19 +132,29 @@ global.fetch = async (u, opts = {}) => {
     const accepted = [], duplicates = [];
     for (const r of body.reviews) {
       if (seen.has(r.id)) { duplicates.push(r.id); continue; }
-      const { before: _b, undone_at: _u, ...line } = r;  // the server keeps only its fields
+      const { before: _b, undone_at: _u, was: _w, ...line } = r;  // the server keeps its fields
       serverLog.push(line); seen.add(r.id); accepted.push(r.id);
     }
     const undone = new Set(serverLog.filter((x) => x.undo).map((x) => x.undo));
-    const states = {};
+    const states = {}, retire = {};
     for (const id of new Set(body.reviews.map((r) => r.card))) {
       let s = JSON.parse(JSON.stringify(initial[id]));
-      const log = serverLog.filter((x) => x.card === id && !x.undo && !undone.has(x.id));
+      const log = serverLog.filter((x) => x.card === id && !x.undo && x.retire == null &&
+                                   !undone.has(x.id));
       for (const r of log.sort((a, b) => a.at - b.at)) s = R.review(f, s, r.grade, r.at);
       server.cards.find((x) => x.id === id).state = s;
       states[id] = s;
+      // As reviews.retirements: the note's latest retire line not undone.
+      const note = id.split("/")[0];
+      const lines = serverLog.filter((x) => x.retire != null && !undone.has(x.id) &&
+                                     x.card.split("/")[0] === note).sort((a, b) => a.at - b.at);
+      const last = lines[lines.length - 1];
+      retire[note] = last ? { retired: last.retire, at: last.at } : { retired: false, at: null };
+      for (const c of server.cards) {
+        if (c.note === note) { c.retired = retire[note].retired; c.retired_at = retire[note].at; }
+      }
     }
-    return reply(200, { accepted, duplicates, states });
+    return reply(200, { accepted, duplicates, states, retire });
   }
   return reply(304, {});  // the lesson list: unchanged
 };
@@ -146,7 +164,9 @@ const key = (k) => listeners.keydown.forEach((fn) => fn({ key: k, preventDefault
 
 eval(fs.readFileSync(web + "/app.js", "utf8") +
      "\nglobal.page = { get deck() { return deck; }, get current() { return current; },\n" +
-     "  get revealed() { return revealed; }, sync: () => syncReviews() };");
+     "  get revealed() { return revealed; }, sync: () => syncReviews(),\n" +
+     "  bringBack: (id) =>\n" +
+     "    setRetiredFromList(deck.cards.find((c) => c.id === id), false) };");
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const stateOf = (d, id) => d.cards.find((c) => c.id === id).state;
@@ -196,8 +216,56 @@ async function undoFlow() {
   process.stdout.write(JSON.stringify(out));
 }
 
+// Retire (learner feedback 20261109-161916-9ec643): a too-easy word stops coming up.
+async function retireFlow() {
+  const retiredOf = (d) => d.cards.filter((c) => c.retired).map((c) => c.id).sort();
+  listeners.DOMContentLoaded.forEach((fn) => fn());
+  await tick();
+  await release();  // the server's copy, before the session
+  els["review-open"].onclick();
+  out.first = page.current.id;
+  out.retireLabel = els["rv-retire"].textContent;
+  out.dueBefore = R.counts(page.deck, Date.now()).due;
+  if (scenario === "retire-offline") offline = true;
+  key("x"); await tick();  // before even showing the answer
+  out.afterRetire = page.current.note;
+  out.note = els["rv-note"].textContent;
+  out.retired = retiredOf(page.deck);
+  out.dueAfter = R.counts(page.deck, Date.now()).due;
+  out.undoShown = !els["rv-undo"].hidden;
+  const kind = (r) => (r.undo ? "undo" : r.retire != null ? "retire:" + r.retire : "g" + r.grade);
+  key("u");
+  out.queuedAfterUndo = queued().map(kind);
+  await tick();
+  out.back = page.current.id === out.first && !page.revealed;
+  out.retiredAfterUndo = retiredOf(page.deck);
+  key("x"); await tick();  // retired for good
+  key(" "); key("3"); await tick();  // the next card, graded
+  // The deck from the server arrives without the retire (read before it landed).
+  stale = before();
+  els["rv-done"].onclick();
+  await release();
+  out.retiredAfterStale = retiredOf(page.deck);
+  out.button = els["review-open"].textContent;
+  out.retiredButton = els["retired-open"].textContent;
+  out.retiredButtonShown = !els["retired-open"].hidden;
+  offline = false;
+  await page.sync(); await tick();
+  out.serverRetired = retiredOf(server);
+  out.log = serverLog.map(kind);
+  // Brought back from "Retired from review".
+  page.bringBack("a/1");
+  await tick(); await page.sync(); await tick();
+  out.retiredAfterBack = retiredOf(page.deck);
+  out.serverAfterBack = retiredOf(server);
+  out.dueAfterBack = R.counts(page.deck, Date.now()).due;
+  out.pending = queued().length;
+  process.stdout.write(JSON.stringify(out));
+}
+
 (async () => {
   if (scenario.startsWith("undo")) return undoFlow();
+  if (scenario.startsWith("retire")) return retireFlow();
   listeners.DOMContentLoaded.forEach((fn) => fn());
   await tick();  // the saved deck is drawn; the GET is in flight
   els["review-open"].onclick();  // the learner opens a session before it's back
@@ -268,6 +336,76 @@ def test_undo_survives_a_deck_that_still_has_the_grade():
     assert out["queued"] == ["undo"] and out["restored"], out
     assert out["serverHasGrade"] and out["staleFixed"], out  # catchUp put the card back
     assert out["serverFixed"], out  # and once online, the server drops the grade too
+
+
+@needs_node
+@pytest.mark.parametrize("scenario", ["retire", "retire-offline"])
+def test_retire_stops_a_word_coming_up_until_brought_back(scenario):
+    out = run(scenario)
+    assert out["first"] == "a/0" and out["retireLabel"] == "Retire this word", out
+    # Both of a's cards go, before the answer was even shown; the session moves on.
+    assert out["retired"] == ["a/0", "a/1"] and out["afterRetire"] != "a", out
+    assert out["dueBefore"] == 4 and out["dueAfter"] == 2, out
+    assert out["note"].startswith("Retired “a”") and out["undoShown"], out
+    # Undo brings it back as it was shown; a sent retire is taken back with an undo line.
+    assert out["back"] and out["retiredAfterUndo"] == [], out
+    assert out["queuedAfterUndo"] == (["undo"] if scenario == "retire" else []), out
+    # A deck from the server without the retire (yet) doesn't bring the word back.
+    assert out["retiredAfterStale"] == ["a/0", "a/1"], out
+    assert out["button"] == "Review (1 due)", out
+    assert out["retiredButton"] == "Retired from review (1)", out
+    assert out["serverRetired"] == ["a/0", "a/1"], out
+    assert out["log"] == (
+        ["retire:true", "undo", "retire:true", "g3"]
+        if scenario == "retire"
+        else ["retire:true", "g3"]
+    ), out
+    # Bring back: due again (with its old schedule), here and on the server.
+    assert out["retiredAfterBack"] == [] and out["serverAfterBack"] == [], out
+    assert out["dueAfterBack"] == 3 and out["pending"] == 0, out
+
+
+@needs_node
+def test_catch_up_applies_retire_lines_and_their_undos():
+    js = r"""
+    const R = require(process.argv[1] + "/review.js");
+    const f = R.scheduler(JSON.parse(process.argv[2]));
+    const t = Date.now() - 3600000;
+    const mk = () => ({ cards: ["a/0", "a/1", "b/0"].map((id) => (
+      { id, note: id[0], state: null, retired: false, retired_at: null })) });
+    const ret = { id: "x1", card: "a/1", retire: true, at: t };
+    const back = { id: "x2", card: "a/0", retire: false, at: t + 1000 };
+    const one = R.catchUp(f, mk(), [ret]);
+    const both = R.catchUp(f, mk(), [back, ret]);  // time order, not list order
+    // A deck that has the retire, and an undo of it the server hasn't had yet.
+    const had = mk();
+    for (const c of had.cards) if (c.note === "a") { c.retired = true; c.retired_at = t; }
+    const undo = { id: "u1", undo: "x1", card: "a/1", at: t + 2000, undone_at: t,
+                   was: { retired: false, retired_at: null } };
+    const undone = R.catchUp(f, JSON.parse(JSON.stringify(had)), [ret, undo]);
+    // A newer line from another device wins over this device's older one.
+    const newer = mk();
+    for (const c of newer.cards) if (c.note === "a") c.retired_at = t + 5000;
+    const kept = R.catchUp(f, newer, [ret]);
+    const ids = (d) => d.cards.filter((c) => c.retired).map((c) => c.id);
+    const day = { settings: { day_starts_at: 4, new_per_day: 10 }, cards: one.cards };
+    process.stdout.write(JSON.stringify({
+      one: ids(one), both: ids(both), undone: ids(undone), kept: ids(kept),
+      next: R.next(day, Date.now(), null).id,
+      unseen: [R.unseen(had, [ret], Date.now()).length, R.unseen(mk(), [ret], Date.now()).length],
+    }));
+    """
+    proc = subprocess.run(
+        ["node", "-e", js, str(WEB), json.dumps({})], capture_output=True, text=True, check=True
+    )
+    assert json.loads(proc.stdout) == {
+        "one": ["a/0", "a/1"],
+        "both": [],
+        "undone": [],
+        "kept": [],
+        "next": "b/0",
+        "unseen": [0, 1],
+    }
 
 
 @needs_node

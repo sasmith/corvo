@@ -8,7 +8,8 @@ Cards map to items through their notes (cards.py): a vocab note teaches a word
   exposure schedule says it's done.
 - **known**: every reviewed card is a review card with stability of at least
   `review.known_after_days` and no recent lapse. It comes up in lesson review half as
-  often (one extra interval at its stage).
+  often (one extra interval at its stage). A word or sentence the learner retired from
+  flashcards ("too easy") is known too, whatever its reviews say.
 
 Items without reviews keep the exposure schedule (state.py).
 """
@@ -69,6 +70,12 @@ def item_recall(
             and r.min_stability is not None
             and r.min_stability >= known_after_days
         )
+    # A word or sentence the learner retired from flashcards (too easy) is known.
+    retired = getattr(result, "retired", set())
+    for cid, item in card_items.items():
+        if cid.rpartition("/")[0] in retired:
+            r = out.setdefault(item, ItemRecall(item))
+            r.known, r.struggling = True, False
     return out
 
 

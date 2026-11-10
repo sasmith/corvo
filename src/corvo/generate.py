@@ -119,7 +119,12 @@ _FSI_DRILLS = (
     "and no others (the substitution modes above only when listed). Each drills the "
     "lesson's grammar point on the lesson's own sentences and vocabulary. Every answer is "
     "a natural, complete sentence a native speaker would say. Use a different model "
-    "sentence for each substitution drill. The types:\n"
+    "sentence for each substitution drill. Vary what the drills practise: no two drills "
+    "in the lesson practise the same thing (the same verb in the same form, the same "
+    "sentence with one slot swapped); across them, swap different slots (verbs, objects, "
+    "nouns, places, time expressions). At most one drill only changes the person or "
+    "ending of a single verb (the person-number drill, when the request lists one). "
+    "Within a drill, no two cues give the same answer. The types:\n"
     '  - substitution mode "replacement": each cue replaces ONE slot of the PREVIOUS '
     "answer (the first cue changes the model), and the swap forces changes elsewhere "
     "(agreement of articles, demonstratives, adjectives, verb forms; a measure word or "
@@ -127,11 +132,16 @@ _FSI_DRILLS = (
     "the target language. If the request gives noun review items for it, use each of "
     "them as a cue (the bare noun), so the learner has to supply what agrees with it.\n"
     '  - substitution mode "simple" (pattern drill): each cue is put into the MODEL '
-    "sentence, exercising the new structure with different words.\n"
+    "sentence, exercising the new structure with different words. On a verb-form point "
+    "each cue changes the verb or its subject too (another verb the point covers, as its "
+    "infinitive, or a subject with a new object), so the learner forms the point anew in "
+    "every answer: never one unchanging verb form with only the object swapped.\n"
     '  - substitution mode "person_number": each cue is a subject (a person and number); '
     "the answer is the MODEL sentence for that subject, with the verb and whatever "
-    "agrees changed. Cover every person and number the point uses, but never the model's "
-    "own subject (its answer wouldn't change).\n"
+    "agrees changed. Cover every person and number the point uses, once each: when "
+    "several subjects share a form, use one of them, unless something else in the "
+    "sentence changes with it; never the model's own subject (its answer wouldn't "
+    "change). The drill may be shorter than the other drills.\n"
     '  - substitution mode "{noun_mode}" (noun drill): as described above for that mode.\n'
     "  - transformation: `given` sentences in `from_form` and their `answer` in `to_form` "
     "(present -> past, affirmative -> negative, polite -> plain...), changing nothing "
@@ -190,7 +200,11 @@ _FSI_REVIEW = (
     "else changed. Flag (as an error) any response-drill question, answer or cue that "
     "uses words or structures beyond the lesson's dialog, its new words and the grammar "
     "points already taught plus today's (listed before the lesson), such as numbers, "
-    "prices or times before their points. "
+    "prices or times before their points. Flag as an error two drills that practise the "
+    "same thing (the same verb in the same form, the same sentence with one slot "
+    "swapped), more than one drill that only changes the person or ending of a single "
+    "verb, two cues in one drill with the same answer, and a pattern drill on a "
+    "verb-form point whose answers all repeat one verb form. "
 )
 
 
@@ -432,7 +446,13 @@ def _plan_prompt(spec: LessonSpec) -> str:
                 "person_number": "A person-number drill",
                 "progressive": "A progressive drill",
             }[d.type]
-            line = f'{name} (substitution mode "{mode}"){on}, {s_lo}-{s_hi} cues.'
+            if d.type == "person_number":  # one cue per distinct form; can't reach s_lo
+                line = (
+                    f'{name} (substitution mode "{mode}"){on}, one cue per distinct '
+                    f"answer, at most {s_hi} cues."
+                )
+            else:
+                line = f'{name} (substitution mode "{mode}"){on}, {s_lo}-{s_hi} cues.'
         elif d.type == "noun":
             line = (
                 f"A {lng.noun_drill.prompt_label} drill (substitution mode "

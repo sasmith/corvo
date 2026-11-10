@@ -39,9 +39,9 @@ def every_drill(script: LessonScript) -> LessonScript:
             items=[TranslationItem(prompt_en=p, answers=[a]) for p, a in pairs],
         )  # fmt: skip
 
+    # One cue per distinct form (feedback 20261109-182656-78f87d).
     people = [("nosotros", "Necesitamos"), ("ella", "Necesita"), ("ustedes", "Necesitan"),
-              ("tú", "Necesitas"), ("ellos", "Necesitan"), ("usted", "Necesita"),
-              ("mis amigos", "Necesitan"), ("él", "Necesita")]  # fmt: skip
+              ("tú", "Necesitas")]  # fmt: skip
     review = [("I'm Ana.", "Soy Ana."), ("He's a mechanic.", "Es mecánico."),
               ("We're from Monterrey.", "Somos de Monterrey."),
               ("Are you Don Luis?", "¿Usted es Don Luis?")]  # fmt: skip

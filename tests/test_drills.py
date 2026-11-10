@@ -415,11 +415,7 @@ def _fsi_script(script: LessonScript) -> LessonScript:
                 ("ella", "Necesita arreglar la bicicleta."),
                 ("ustedes", "Necesitan arreglar la bicicleta."),
                 ("tú", "Necesitas arreglar la bicicleta."),
-                ("ellos", "Necesitan arreglar la bicicleta."),
-                ("usted", "Necesita arreglar la bicicleta."),
-                ("mis amigos", "Necesitan arreglar la bicicleta."),
-                ("él", "Necesita arreglar la bicicleta."),
-            )],
+            )],  # one cue per distinct form (feedback 20261109-182656-78f87d)
         ),
         TransformationDrill(
             from_form="present", to_form="preterite",

@@ -97,9 +97,16 @@ genders, Swap a word, Say it in Spanish, Review, Listen again):
    - **Swap a word**: *replacement* drills, where each cue replaces one slot of
      the previous answer and forces agreement (*Este carro es nuevo* → (casas)
      *Estas casas son nuevas* → (aquellas) *Aquellas casas son nuevas*); pattern
-     (*simple*) substitution drills on the new structure; legacy *progressive*.
+     (*simple*) substitution drills on the new structure (on a verb-form point each
+     cue changes the verb or subject too, not one verb form with only the object
+     swapped); legacy *progressive*.
    - **Change the person**: person-number drills (*Necesito…* → (ustedes)
-     *Necesitan…*).
+     *Necesitan…*), one cue per distinct form (no *usted*, *él* and *ella* all
+     giving *Necesita…*), so they may be shorter than the others.
+   - No two drills in a lesson practise the same thing, and at most one only
+     changes the person of a single verb; `validate` rejects repeated answers in a
+     drill and a one-form pattern drill on a verb-form point, the reviewer flags
+     the rest (feedback 20261109-182656-78f87d).
    - **Change it**: transformation drills, with a narrated instruction
      (present → preterite, affirmative → negative, polite → plain in Japanese).
    - **Answer the question**: response drills, a question, a pause, then the

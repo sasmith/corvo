@@ -73,6 +73,68 @@ def _check_response(lng: Language, drill: ResponseDrill, err, warn) -> None:
 
 
 _SUB_TYPES = {"replacement", "substitution", "person_number", "progressive", "noun"}
+# Fewest cues a person-number drill may have: one per distinct form, which in Spanish
+# (es-MX, model's own subject excluded) is 4.
+PERSON_NUMBER_MIN_CUES = 3
+
+
+def _norm(lng: Language, text: str) -> str:
+    return fold_accents(lng.strip_punct(text).lower()).strip()
+
+
+def _check_repeats(lng: Language, drill: SubstitutionDrill, err) -> None:
+    """No two cues of a drill give the same answer (a person-number drill through
+    usted, él and ella says "Pide un mes de depósito." three times; feedback
+    20261109-182656-78f87d)."""
+    seen: dict[str, str] = {}
+    for item in drill.items:
+        key = _norm(lng, item.answer)
+        if key in seen:
+            err(
+                "substitution_repeated_answer",
+                f"{drill.mode} drill {drill.model!r}: cues {seen[key]!r} and {item.cue!r} "
+                f"both give {item.answer!r}; keep one cue per distinct answer",
+            )
+        else:
+            seen[key] = item.cue
+
+
+def _one_form(lng: Language, drill: SubstitutionDrill) -> bool:
+    """Whether every answer of a pattern drill is the same frame with only its cue
+    swapped in ("Yo siempre pido pollo." -> sopa, té, café...: pido every time)."""
+    if len(drill.items) < 3:
+        return False
+    frames = set()
+    for item in drill.items:
+        cue = {fold_accents(t.lower()) for t in lng.tokens(item.cue)}
+        frames.add(
+            tuple(t for t in (fold_accents(t.lower()) for t in lng.tokens(item.answer))
+                  if t not in cue)
+        )  # fmt: skip
+    return len(frames) == 1
+
+
+def _check_variety(script: LessonScript, spec: LessonSpec, lng: Language, err) -> None:
+    """On a verb-form point, a pattern drill forms the point anew in each answer rather
+    than repeating one verb form with only the object swapped."""
+    syllabus = load_syllabus(spec.lang)
+    verb_points = [
+        d
+        for d in spec.drill_plan
+        if d.type == "substitution"
+        and d.point in syllabus
+        and syllabus.get(d.point).category == "verb_form"
+    ]
+    if not verb_points:
+        return
+    for d in script.drills:
+        if isinstance(d, SubstitutionDrill) and d.mode == "simple" and _one_form(lng, d):
+            err(
+                "pattern_drill_one_form",
+                f"pattern drill {d.model!r}: every answer keeps the same verb form and only "
+                "swaps the cue; on a verb-form point each cue should change the verb or its "
+                "subject too (another verb the point covers, or a subject with a new object)",
+            )
 
 
 def _check_plan(script: LessonScript, spec: LessonSpec, lng: Language, err, warn) -> None:
@@ -229,6 +291,7 @@ def validate_script(script: LessonScript, spec: LessonSpec | None = None) -> lis
                     f"replacement drill {drill.model!r}: no cue changes more than its own "
                     "slot; pick cues that force agreement",
                 )
+            _check_repeats(lng, drill, err)
         elif isinstance(drill, TranslationDrill):
             for item in drill.items:
                 if not item.answers[0].strip():
@@ -300,6 +363,7 @@ def validate_script(script: LessonScript, spec: LessonSpec | None = None) -> lis
             err(f"too_few_{mode}_drills", f"{have} {mode} substitution drills; need {need}")
     if spec.planned:
         _check_plan(script, spec, lng, err, warn)
+        _check_variety(script, spec, lng, err)
     lo, hi = spec.substitution_items
     if spec.gender_cues:
         used = {
@@ -313,10 +377,13 @@ def validate_script(script: LessonScript, spec: LessonSpec | None = None) -> lis
             if noun not in used:
                 warn("gender_cue_unused", f"gender cue {cue!r} is not a cue in the gender drill")
     for d in subs:
-        if not lo <= len(d.items) <= hi:
+        # A person-number drill has one cue per distinct form (Spanish: 4-5), so it
+        # may be shorter than the others (feedback 20261109-182656-78f87d).
+        d_lo = min(lo, PERSON_NUMBER_MIN_CUES) if d.mode == "person_number" else lo
+        if not d_lo <= len(d.items) <= hi:
             err(
                 "substitution_item_count",
-                f"{d.mode} drill {d.model!r} has {len(d.items)} cues; need {lo}-{hi}",
+                f"{d.mode} drill {d.model!r} has {len(d.items)} cues; need {d_lo}-{hi}",
             )
     trans = [d for d in script.drills if isinstance(d, TranslationDrill) and d.kind != "variation"]
     if len(trans) < spec.translation_patterns:

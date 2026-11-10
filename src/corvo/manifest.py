@@ -13,7 +13,31 @@ from pathlib import Path
 from typing import Any
 
 MANIFEST = "manifest.json"
-ENTRY_KEYS = ("id", "title", "setting", "lang", "dialect", "duration_s", "chapters", "rendered_at")
+ENTRY_KEYS = (
+    "id",
+    "title",
+    "setting",
+    "lang",
+    "dialect",
+    "duration_s",
+    "chapters",
+    "rendered_at",
+    "version",
+)
+
+
+def version(e: dict[str, Any]) -> int:
+    """A lesson's version: 1, or more once it has been replaced (replace.py)."""
+    return int(e.get("version") or 1)
+
+
+def file_stem(e: dict[str, Any]) -> str:
+    """The name of a lesson's published files (<stem>.mp3, .pdf, .apkg, .txt) and of its
+    episode GUID: the lesson id, with "-v<n>" from its second version on. A replaced
+    lesson gets new names, so the CDN (which keeps episodes for days) and podcast apps
+    (which never fetch an episode twice) see a new one."""
+    n = version(e)
+    return e["id"] if n <= 1 else f"{e['id']}-v{n}"
 
 
 def entry(meta: dict[str, Any], lesson_dir: Path) -> dict[str, Any]:

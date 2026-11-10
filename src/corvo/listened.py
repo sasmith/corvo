@@ -23,6 +23,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from .config import Config
+from .manifest import file_stem, version
 from .storage import Storage
 
 LISTENED = "listened.json"
@@ -114,17 +115,19 @@ def lessons_view(
         if "lesson.mp3" not in files:
             continue  # not in the feed
         lid = e["id"]
-        out.append(
-            {
-                "id": lid,
-                "title": e.get("title", lid),
-                "date": e.get("rendered_at", "")[:10],
-                "duration_s": e.get("duration_s"),
-                "audio": f"{base}/{lid}.mp3" if base else None,
-                "pdf": f"{base}/{lid}.pdf" if base and "lesson.pdf" in files else None,
-                "heard": lid in listened,
-            }
-        )
+        stem = file_stem(e)  # a replaced lesson's files have new names
+        row = {
+            "id": lid,
+            "title": e.get("title", lid),
+            "date": e.get("rendered_at", "")[:10],
+            "duration_s": e.get("duration_s"),
+            "audio": f"{base}/{stem}.mp3" if base else None,
+            "pdf": f"{base}/{stem}.pdf" if base and "lesson.pdf" in files else None,
+            "heard": lid in listened,
+        }
+        if version(e) > 1:
+            row["version"] = version(e)
+        out.append(row)
     return out
 
 
@@ -172,6 +175,10 @@ def write_index(
     if listened is None:
         listened = read_listened(cfg, store)
     index = build_index(cfg, entries, listened)
+    from .replace import read as read_replace
+
+    if (current := read_replace(cfg, store)["current"]) is not None:
+        index["replace"] = current  # a new version of a lesson (replace.py)
     store.put(cfg.storage_key(*INDEX), json.dumps(index, ensure_ascii=False).encode())
     return index
 

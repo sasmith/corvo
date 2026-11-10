@@ -561,6 +561,9 @@ function renderLessons(data) {
       a.setAttribute("aria-label", "PDF of " + l.title);
       meta.append(a);
     }
+    const rep = data.replace && data.replace.lesson === l.id ? data.replace : null;
+    const repText = replaceStatus(rep);
+    if (repText) meta.append(el("span", "replace-tag", repText));
     const button = li.querySelector(".toggle");
     const showHeard = (heard) => {
       button.textContent = heard ? "✓ Listened" : "Listened?";
@@ -593,7 +596,60 @@ function renderLessons(data) {
     list.append(li);
   }
   markNext();
+  // A new version being made (replace.py): look again until it's done.
+  clearTimeout(replacePoll);
+  const r = data.replace;
+  if (r && (r.status === "queued" || r.status === "working")) replacePoll = setTimeout(start, 20000);
 }
+
+// -- a new version of a lesson (replace.py; POST /courses/<c>/replace) -------------------
+// From a lesson's 💬 form, for whoever may change the course's settings. The lesson's
+// row says how it's going.
+
+let replacePoll = null, replaceArmed = false;
+const REPLACE_HINT = "Not happy with this lesson? Corvo can make a new version of it: the same " +
+  "grammar and review, a new scene, made with your current settings and the latest fixes. It " +
+  "takes a few minutes and takes this one's place here and in your podcast app.";
+
+function replaceStatus(rep) {
+  if (rep && (rep.status === "queued" || rep.status === "working")) return "Making a new version…";
+  if (rep && rep.status === "failed") return rep.message || "Couldn't make a new version";
+  if (rep && rep.status === "done") return "New version";
+  return "";
+}
+
+function resetReplace(lesson) {
+  replaceArmed = false;
+  $("fb-replace").hidden = !(lesson && canEdit);
+  $("fb-replace-hint").textContent = REPLACE_HINT;
+  $("fb-replace-go").hidden = false;
+  $("fb-replace-go").disabled = false;
+  $("fb-replace-go").textContent = "Make a new version";
+}
+
+$("fb-replace-go").onclick = async () => {
+  const l = fbTarget && fbTarget.lesson;
+  if (!l) return;
+  const go = $("fb-replace-go");
+  if (!replaceArmed) {  // a second tap: it costs a lesson
+    replaceArmed = true;
+    go.textContent = "Yes, replace “" + l.title + "”";
+    return;
+  }
+  go.disabled = true;
+  try {
+    await call("/courses/" + course + "/replace",
+      { method: "POST", body: JSON.stringify({ lesson: l.id }) });
+    go.hidden = true;
+    $("fb-replace-hint").textContent = "Making a new version of this lesson. It'll be here in a " +
+      "few minutes, in this one's place; your podcast app gets it as a new episode.";
+    start();
+  } catch (e) {
+    resetReplace(l);
+    $("fb-replace-hint").textContent = e.status === 0
+      ? "You're offline; try again when you're back online." : "Couldn't do that: " + e.message;
+  }
+};
 
 function paint(data) {
   show("list");
@@ -657,6 +713,7 @@ function openFeedback(target) {
   $("fb-send").hidden = false;
   $("fb-send").disabled = false;
   $("fb-cancel").textContent = "Cancel";
+  resetReplace(l);
   $("menu").open = false;
   const d = $("feedback");
   if (d.showModal) d.showModal(); else d.setAttribute("open", "");
@@ -713,6 +770,11 @@ function pollFeedback(id, n) {
       if (r.done) {
         fbResult(r.message);
         if (r.applied && r.applied.length && course) start();  // shows the note
+        if (r.applied && r.applied.length && !replaceArmed && !$("fb-replace").hidden) {
+          $("fb-replace-hint").textContent = "That's changed from your next lesson. Want it in " +
+            "this one too? Corvo can make a new version of it with the change: the same grammar " +
+            "and review, a new scene. It takes a few minutes.";
+        }
         return;
       }
     } catch (e) {

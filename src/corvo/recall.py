@@ -93,7 +93,11 @@ def load_recall(cfg: Any, store: Any = None, now_ms: int | None = None) -> dict[
     log = read_log(cfg, store)
     if not log:
         return {}
-    deck = load_deck(cfg, store, published_ids(remote_entries(cfg, store)))
+    from .manifest import version
+
+    entries = remote_entries(cfg, store)
+    versions = {e["id"]: version(e) for e in entries}
+    deck = load_deck(cfg, store, published_ids(entries), versions)
     return item_recall(
         deck.items(),
         replay(log, scheduler_for(cfg)),

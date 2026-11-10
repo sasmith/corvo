@@ -100,7 +100,9 @@ def render_lesson(
     pdf: bool = True,
     anki: bool = True,
     out_dir: Path | None = None,
+    version: int | None = None,
 ) -> RenderResult:
+    """`version`: the lesson's version when it replaces an earlier one (replace.py)."""
     lesson_dir = (out_dir or cfg.out_dir) / script.id
     lesson_dir.mkdir(parents=True, exist_ok=True)
 
@@ -187,6 +189,8 @@ def render_lesson(
         "rendered_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "files": sorted(result.files),
     }
+    if version and version > 1:
+        meta["version"] = version
     if dropped and first_cast is not None:
         # Recast because a provider was out of credits: what was dropped, and the cast
         # the lesson would have had.

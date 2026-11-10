@@ -338,6 +338,10 @@
   .fb-buttons { display: flex; gap: 8px; }
   .fb-buttons button { flex: 1; }
   .fb-buttons button.secondary { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
+  .fb-replace { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .fb-replace .hint { margin: 0 0 8px; }
+  .fb-replace button { width: 100%; background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
+  #list .meta .replace-tag { color: var(--accent); font-weight: 600; }
   .sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
   /* Alex's feedback inbox (admin.js) */
@@ -448,6 +452,10 @@
     <div class="fb-buttons">
       <button type="button" id="fb-cancel" class="secondary">Cancel</button>
       <button type="submit" id="fb-send">Send</button>
+    </div>
+    <div id="fb-replace" class="fb-replace" hidden>
+      <p id="fb-replace-hint" class="hint"></p>
+      <button type="button" id="fb-replace-go" class="secondary">Make a new version</button>
     </div>
   </form>
 </dialog>

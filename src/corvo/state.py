@@ -182,6 +182,56 @@ def _due(seq: int, stage: int) -> int | None:
     return seq + REVIEW_INTERVALS[stage] if stage < len(REVIEW_INTERVALS) else None
 
 
+def _introduce(
+    db: sqlite3.Connection, script: LessonScript, seq: int, kept: set[str] | None = None
+) -> None:
+    """Record what lesson `seq` teaches: its grammar points, new words and dialog lines.
+    A new item starts at stage 0; one known already is "used" (seen again in new
+    material, which doesn't advance its stage), except one in `kept`: an item the
+    lesson's earlier version introduced (replace_lesson), which stays its "new" item."""
+    kept = set(kept or ())
+
+    def introduce(kind: ItemKind, key: str, answer: str, prompt_en: str) -> None:
+        iid = item_id(script.lang, kind, key)
+        existing = db.execute("SELECT first_seq FROM items WHERE id = ?", (iid,)).fetchone()
+        if existing is None:
+            db.execute(
+                "INSERT INTO items VALUES (?,?,?,?,?,?,?,?)",
+                (iid, script.lang, kind, answer, prompt_en, seq, 0, _due(seq, 0)),
+            )
+            role = "new"
+        elif iid in kept:
+            kept.discard(iid)
+            role = "new"  # the new version teaches it too, in its own words
+            db.execute("UPDATE items SET prompt_en = ? WHERE id = ?", (prompt_en, iid))
+        else:
+            role = "used"
+            # An assumed word (intake) gets its English from the first lesson using it.
+            db.execute(
+                "UPDATE items SET prompt_en = ? WHERE id = ? AND first_seq = 0 "
+                "AND prompt_en = answer",
+                (prompt_en, iid),
+            )
+        db.execute("INSERT OR IGNORE INTO exposures VALUES (?,?,?)", (iid, seq, role))
+
+    for g in script.grammar_points:
+        introduce("grammar", g, g, g)
+    for w in script.new_words:
+        introduce("word", w.lemma, w.lemma, w.gloss)
+    for line in script.dialog:
+        introduce("phrase", line.text, line.text, line.translation)
+
+
+def _taught_ids(script: LessonScript) -> set[str]:
+    """The item ids `_introduce` records for a script."""
+    lang = script.lang
+    return (
+        {item_id(lang, "grammar", g) for g in script.grammar_points}
+        | {item_id(lang, "word", w.lemma) for w in script.new_words}
+        | {item_id(lang, "phrase", line.text) for line in script.dialog}
+    )
+
+
 def _next_seq(db: sqlite3.Connection, lang: str) -> int:
     (last,) = db.execute(
         "SELECT COALESCE(MAX(lang_seq), 0) FROM lessons WHERE lang = ?", (lang,)
@@ -273,32 +323,7 @@ class LearnerState:
                     seq,
                 ),
             )
-
-            def introduce(kind: ItemKind, key: str, answer: str, prompt_en: str) -> None:
-                iid = item_id(script.lang, kind, key)
-                existing = db.execute("SELECT stage FROM items WHERE id = ?", (iid,)).fetchone()
-                if existing is None:
-                    db.execute(
-                        "INSERT INTO items VALUES (?,?,?,?,?,?,?,?)",
-                        (iid, script.lang, kind, answer, prompt_en, seq, 0, _due(seq, 0)),
-                    )
-                    role = "new"
-                else:
-                    role = "used"  # seen again in new material; doesn't advance its stage
-                    # An assumed word (intake) gets its English from the first lesson using it.
-                    db.execute(
-                        "UPDATE items SET prompt_en = ? WHERE id = ? AND first_seq = 0 "
-                        "AND prompt_en = answer",
-                        (prompt_en, iid),
-                    )
-                db.execute("INSERT OR IGNORE INTO exposures VALUES (?,?,?)", (iid, seq, role))
-
-            for g in script.grammar_points:
-                introduce("grammar", g, g, g)
-            for w in script.new_words:
-                introduce("word", w.lemma, w.lemma, w.gloss)
-            for line in script.dialog:
-                introduce("phrase", line.text, line.text, line.translation)
+            _introduce(db, script, seq)
             _record_cues(db, script, seq)
 
             # Review items prompted in this lesson advance a stage.
@@ -316,6 +341,50 @@ class LearnerState:
                     (stage, _due(seq, stage), iid),
                 )
                 db.execute("INSERT OR IGNORE INTO exposures VALUES (?,?,?)", (iid, seq, "review"))
+            return seq
+
+    def replace_lesson(self, script: LessonScript) -> int:
+        """Swap a recorded lesson's script for a new version of it (replace.py), keeping
+        its number. The new version comes from the same spec, so it teaches the same
+        grammar and asks the same review items (their stages stay as they are); what it
+        introduces can differ: items only the old version introduced, and nothing
+        later used, are forgotten, the new version's are introduced at this lesson's
+        number, and the noun-drill cues are recorded again. Returns the lesson number."""
+        prefix = f"{script.lang}:"
+        with self._db() as db:
+            row = db.execute(
+                "SELECT lang_seq FROM lessons WHERE id = ? AND lang = ?", (script.id, script.lang)
+            ).fetchone()
+            if row is None:
+                raise ValueError(f"lesson {script.id} isn't recorded")
+            seq = row["lang_seq"]
+            introduced = {
+                r[0]
+                for r in db.execute(
+                    "SELECT id FROM items WHERE lang = ? AND first_seq = ?", (script.lang, seq)
+                )
+            }
+            # Everything this lesson recorded except its reviews (the same in both versions).
+            db.execute(
+                "DELETE FROM exposures WHERE lesson_seq = ? AND role != 'review' "
+                "AND substr(item_id, 1, ?) = ?",
+                (seq, len(prefix), prefix),
+            )
+            new = _taught_ids(script)
+            for iid in introduced - new:
+                (later,) = db.execute(
+                    "SELECT MIN(lesson_seq) FROM exposures WHERE item_id = ?", (iid,)
+                ).fetchone()
+                if later is None:
+                    db.execute("DELETE FROM items WHERE id = ?", (iid,))
+                else:  # a later lesson used it: that's where it's from now
+                    db.execute("UPDATE items SET first_seq = ? WHERE id = ?", (later, iid))
+            _introduce(db, script, seq, kept=introduced & new)
+            _record_cues(db, script, seq)
+            db.execute(
+                "UPDATE lessons SET title = ?, script_json = ? WHERE id = ?",
+                (script.title, script.model_dump_json(), script.id),
+            )
             return seq
 
     def assume_grammar(self, lang: str, point_ids: list[str]) -> int:

@@ -209,21 +209,27 @@ def write_cards(
 
 # -- reading the deck from storage ----------------------------------------------------
 
-_cache: dict[str, dict[str, Any] | None] = {}  # lessons don't change once published
+# A lesson's cards don't change once published, except when the lesson is replaced
+# (replace.py), which gives it a new version: the version is part of the cache key.
+_cache: dict[str, dict[str, Any] | None] = {}
 
 
-def load_deck(cfg: Any, store: Any, lessons: list[str]) -> Deck:
-    """The notes of these lessons (in this order), from their cards.json in storage."""
+def load_deck(
+    cfg: Any, store: Any, lessons: list[str], versions: dict[str, int] | None = None
+) -> Deck:
+    """The notes of these lessons (in this order), from their cards.json in storage.
+    `versions`: lesson id → its version (manifest.version), for lessons past 1."""
     deck = Deck()
     current = media_base(cfg.feed)  # clips live under the feed, wherever it is now
     where = getattr(store, "bucket", None) or str(getattr(store, "root", id(store)))
     where += "/" + (getattr(store, "prefix", "") or "")
     for lid in lessons:
         key = cfg.storage_key("out", lid, CARDS)
-        if _cache.get(where + key) is None:
+        memo = f"{where}{key}#v{(versions or {}).get(lid, 1)}"
+        if _cache.get(memo) is None:
             raw = store.get(key)
-            _cache[where + key] = json.loads(raw) if raw else None
-        doc = _cache[where + key]
+            _cache[memo] = json.loads(raw) if raw else None
+        doc = _cache[memo]
         if doc is None:
             continue
         deck.media[lid] = current or doc.get("media") or ""

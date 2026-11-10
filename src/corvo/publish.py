@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from . import manifest
 from .config import FeedConfig
 from .feed import ARTWORK, ARTWORK_NAME, build_feed, feed_xml
 
@@ -158,11 +159,13 @@ def _publish_lessons(
         return key
 
     result = PublishResult(feed_url=f"{base}/feed.xml")
+    by_id = {e["id"]: e for e in entries}
     for lesson_dir in lesson_dirs:
         lid = lesson_dir.name
+        stem = manifest.file_stem(by_id.get(lid, {"id": lid}))  # "-v2": a replaced lesson
         for name, ext in (*SITE_FILES, ("transcript.txt", "txt")):
             if (lesson_dir / name).exists():
-                result.uploaded.append(put(f"{lid}.{ext}", (lesson_dir / name).read_bytes()))
+                result.uploaded.append(put(f"{stem}.{ext}", (lesson_dir / name).read_bytes()))
         clips = sorted((lesson_dir / "media").glob("*.mp3"))
         put_media(cfg, {p.name: p.read_bytes() for p in clips}, client=s3)
     result.uploaded.append(put(ARTWORK_NAME, ARTWORK.read_bytes()))

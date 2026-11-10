@@ -323,7 +323,11 @@ def is_due(card: Card | None, now_ms: int, day_end: int) -> bool:
 
 
 def review_view(
-    cfg: Config, store: Storage, published: list[str], listened: set[str]
+    cfg: Config,
+    store: Storage,
+    published: list[str],
+    listened: set[str],
+    versions: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     """GET .../review: settings, and the cards the page may show, in introduction order.
 
@@ -336,7 +340,7 @@ def review_view(
     """
     from .cards import TEMPLATES, load_deck
 
-    deck = load_deck(cfg, store, published)
+    deck = load_deck(cfg, store, published, versions)
     states = read_state(cfg, store)
     retire = read_retire(cfg, store)
     cards: list[dict[str, Any]] = []

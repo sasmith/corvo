@@ -213,11 +213,20 @@ SYNCED = ("lesson.apkg", "lesson.pdf", "meta.json")
 def pull_outputs(cfg: Config, store: Storage) -> list[Path]:
     """Download decks, PDFs, and metadata of lessons rendered elsewhere into out_dir.
 
-    Files already present locally are left alone (lessons don't change once made).
+    Files already present locally are left alone (lessons don't change once made),
+    except a lesson replaced since (replace.py): its manifest version is newer than the
+    local meta.json's, so its files are fetched again.
     """
     from .storage import download
 
     prefix = cfg.storage_key("out") + "/"
+    remote = {e["id"]: manifest.version(e) for e in remote_entries(cfg, store)}
+    stale: set[str] = set()
+    for lid, n in remote.items():
+        meta = cfg.out_dir / lid / "meta.json"
+        if n > 1 and meta.exists():
+            if manifest.version(json.loads(meta.read_text(encoding="utf-8"))) < n:
+                stale.add(lid)
     pulled = []
     for key in store.keys(prefix):
         rel = key[len(prefix) :]
@@ -225,7 +234,7 @@ def pull_outputs(cfg: Config, store: Storage) -> list[Path]:
         if len(parts) != 2 or parts[1] not in SYNCED:
             continue
         path = cfg.out_dir / rel
-        if not path.exists() and download(store, key, path):
+        if (not path.exists() or parts[0] in stale) and download(store, key, path):
             pulled.append(path)
     download(store, prefix + manifest.MANIFEST, cfg.out_dir / manifest.MANIFEST)
     return pulled

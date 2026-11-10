@@ -52,12 +52,13 @@ def feed_xml(
     items: list[str] = []
     for meta in entries:
         lid = meta["id"]
+        stem = manifest.file_stem(meta)  # a replaced lesson's files and GUID are new
         files = meta.get("files", {})
         links = []
         for ext in ("pdf", "apkg"):
             if f"lesson.{ext}" in files:
                 label = "PDF companion" if ext == "pdf" else "Anki deck"
-                links.append(f'<a href="{base}/{lid}.{ext}">{label}</a>')
+                links.append(f'<a href="{base}/{stem}.{ext}">{label}</a>')
         chapters = "".join(
             f"<li>{_hms(c['start_s'])} {escape(c['title'])}</li>" for c in meta.get("chapters", [])
         )
@@ -69,10 +70,10 @@ def feed_xml(
             "    <item>\n"
             f"      <title>{escape(lid)}: {escape(meta['title'])}</title>\n"
             f"      <link>{escape(link)}</link>\n"
-            f'      <guid isPermaLink="false">{escape(cfg.guid_prefix)}-{escape(lid)}</guid>\n'
+            f'      <guid isPermaLink="false">{escape(cfg.guid_prefix)}-{escape(stem)}</guid>\n'
             f"      <pubDate>{format_datetime(pub)}</pubDate>\n"
             f"      <description><![CDATA[{desc}]]></description>\n"
-            f'      <enclosure url="{base}/{lid}.mp3" length="{files["lesson.mp3"]}" '
+            f'      <enclosure url="{base}/{stem}.mp3" length="{files["lesson.mp3"]}" '
             'type="audio/mpeg"/>\n'
             f"      <itunes:duration>{_hms(meta['duration_s'])}</itunes:duration>\n"
             f"      <itunes:episode>{len(items) + 1}</itunes:episode>\n"
@@ -112,12 +113,12 @@ def build_feed(
     site_dir.mkdir(parents=True, exist_ok=True)
     entries = [e for e in episodes(out_dir) if (out_dir / e["id"] / "lesson.mp3").exists()]
     for meta in entries:
-        lid, lesson_dir = meta["id"], out_dir / meta["id"]
+        stem, lesson_dir = manifest.file_stem(meta), out_dir / meta["id"]
         for name, ext in (("lesson.mp3", "mp3"), ("lesson.pdf", "pdf"), ("lesson.apkg", "apkg")):
             if name in meta["files"] and (lesson_dir / name).exists():
-                shutil.copy2(lesson_dir / name, site_dir / f"{lid}.{ext}")
+                shutil.copy2(lesson_dir / name, site_dir / f"{stem}.{ext}")
         if (lesson_dir / "transcript.txt").exists():
-            shutil.copy2(lesson_dir / "transcript.txt", site_dir / f"{lid}.txt")
+            shutil.copy2(lesson_dir / "transcript.txt", site_dir / f"{stem}.txt")
     shutil.copy2(ARTWORK, site_dir / ARTWORK_NAME)
     feed = site_dir / "feed.xml"
     feed.write_text(feed_xml(entries, cfg, base, new_feed_url), encoding="utf-8")

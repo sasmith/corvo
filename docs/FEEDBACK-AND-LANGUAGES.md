@@ -204,6 +204,48 @@ the approval now carries the go-ahead.
   no-agent cron (the worker's fence). The parent bug card's item `20261107-011131-d720dd [0]`
   was marked done with `corvo feedback done`.
 
+### A new version of a lesson (2026-11-09)
+From feedback 20261110-013730-f04783 (alex-es, es-0023): "an option to regenerate or reject
+a lesson ... a replacement lesson after those changes are incorporated". Settings changes
+only reached future lessons, and a lesson stayed as published. Code: `src/corvo/replace.py`
+(the module doc has the details).
+- **Asking**: the lesson's 💬 form has "Make a new version" under Send, for the course's
+  owner or the admin (`can_edit`); a second tap confirms ("Yes, replace “<title>”"). When
+  the feedback just sent changed a setting, the form says the new version would have it.
+  `POST /courses/<c>/replace {"lesson"}` (403 for anyone else, 404 not published, 409 one
+  already being made or no spec kept, 429 past 3 a day, 402 capped) records the request
+  in `courses/<c>/replace.json` and queues `{"course", "replace": <id>}` on the lesson
+  queue, in the course's FIFO group (after, never during, its other runs). The record is
+  copied into the course index, so the row reads "Making a new version…", then "New
+  version" (or why not) for 3 days, from the same one read; the page looks again every
+  20 s while one is being made.
+- **Making it** (the worker, `replace_lesson`; `corvo cloud replace <id>` runs it here):
+  the lesson's own spec from storage, plus a note asking for a different scene than the
+  old title's, generated with today's prompts and checks and no generation cache, then
+  rendered with today's settings and voices. So it teaches the same grammar and asks the
+  same review items and the later lessons still follow on. Same id and number; the
+  manifest entry gets `version` n+1, and the files and episode GUID are `<id>-v<n>`
+  (`manifest.file_stem`): the CDN keeps episodes 7 days and podcast apps never fetch an
+  episode twice, so the feed shows a new episode in the old one's place. The row links
+  the new files and is no longer Listened. The state swaps the lesson's script
+  (`LearnerState.replace_lesson`): reviews and their stages stay, items only the old
+  version introduced go (or move to the later lesson that used them), the new version's
+  are introduced at the lesson's number. Flashcards come from the new cards.json (the
+  deck cache is keyed by version): cards both versions share keep their history.
+- **Kept / failed**: the old version's script, meta, timeline, transcript and cards go to
+  `courses/<c>/replaced/<id>/v<n>/` (its audio stays at its old name); the new spec to
+  `replaced/<id>/v<n+1>/spec.yaml`. A version that fails its checks isn't published, goes
+  to `review/<id>-v<n>/`, and doesn't pause the course; the worker never re-raises (a
+  retry would spend again) and Alex gets an SNS alert. Costs go to the course's log
+  under the lesson's id and count against its caps.
+- `corvo sync` fetches a replaced lesson's deck, PDF and meta again (its version is newer
+  than the local meta.json's). Anki keeps the old version's notes as well.
+- Not done (yet): replacing automatically once a content fix for the item ships, and a
+  replacement that also takes a new topic or start point (it re-uses the lesson's plan).
+- Tests: `tests/test_replace.py` (state, names and feed, the whole run against moto, a
+  failed check and the cap, request limits, `pull_outputs`, the API and the worker),
+  `tests/test_replace_page.py` (the form and the row in node).
+
 ## L1. Language packs (refactor)
 A language becomes a **pack**: data (word lists, voices per provider, accent tag, short-clip
 context, prompt snippets, review checks, dialect defaults, syllabus) in a JSON/YAML file loaded

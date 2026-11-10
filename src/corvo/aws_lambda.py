@@ -358,6 +358,12 @@ def work(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         caps = spend_guard()
         if not _under_caps(cfg, caps):
             results[name] = {"status": "capped", "lesson": None, "message": "spending cap"}
+            if body.get("replace"):
+                from .cloud import _store
+                from .replace import FAILED, set_status
+
+                why = "New lessons are paused for the rest of the month (spending cap)."
+                set_status(cfg, _store(cfg), str(body["replace"]), FAILED, message=why)
             continue
         first = [True]
 
@@ -377,6 +383,9 @@ def work(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
                 alert_once(caps.store, v, caps.spend.month, alert)
             return v
 
+        if body.get("replace"):
+            results[name] = _replace(cfg, str(body["replace"]), guard)
+            continue
         try:
             result = run_course(
                 cfg, force=bool(body.get("force")), guard=guard, settings_store=_shared_store()
@@ -404,6 +413,30 @@ def work(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
             "message": result.message,
         }
     return results
+
+
+def _replace(cfg: Config, lesson: str, guard: Any) -> dict[str, Any]:
+    """A queued request for a new version of a lesson (replace.py). Never re-raised: a
+    retry would spend again, and the old version stays either way; Alex is told."""
+    from .replace import FAILED, replace_lesson, set_status
+
+    name = cfg.course or ""
+    try:
+        result = replace_lesson(cfg, lesson, guard=guard)
+    except Exception as e:
+        log.exception("%s: replacing %s failed", name, lesson)
+        try:
+            from .cloud import _store
+
+            why = "That didn't work; the old version stays. You can ask again later."
+            set_status(cfg, _store(cfg), lesson, FAILED, message=why)
+        finally:
+            alert(f"Corvo: {name} {lesson} replacement failed", f"{type(e).__name__}: {e}")
+        return {"status": FAILED, "lesson": lesson, "message": str(e)[:500]}
+    log.info("%s: %s %s", name, result.status, result.message)
+    if result.status == FAILED:
+        alert(f"Corvo: {name} {lesson} replacement failed", result.message)
+    return {"status": result.status, "lesson": lesson, "message": result.message}
 
 
 # -- the learner's page and its API (Lambda function URL) ---------------------------
@@ -1488,8 +1521,41 @@ def _settings_api(
 
 # Course actions that read who's asking even with the course's private link, and the
 # ones that need a signed-in account that has the course in its list.
-USER_ACTIONS = ("settings", "hide", "delete")
+USER_ACTIONS = ("settings", "hide", "delete", "replace")
 SIGNED_IN_ACTIONS = ("hide", "delete")
+
+
+def _replace_api(
+    name: str, cfg: Any, store: Any, event: dict[str, Any], user: dict[str, Any] | None
+) -> dict[str, Any]:
+    """POST /courses/<course>/replace {"lesson": "es-0023"}: queue a new version of a
+    published lesson (replace.py); the course's owner or the admin only."""
+    from .replace import ReplaceRefused, request
+
+    if not _can_edit(user, name):
+        return _reply(403, {"error": "only the course's owner can replace its lessons"})
+    try:
+        lesson = str(_json_body(event)["lesson"])
+    except (ValueError, KeyError, TypeError):
+        return _reply(400, {"error": 'body must be {"lesson": "<id>"}'})
+    from .cloud import CAPPED, read_status
+
+    if read_status(cfg, store).get("status") == CAPPED:  # the worker checks again
+        return _reply(402, {"error": "New lessons are paused for the rest of the month."})
+    try:
+        current = request(cfg, store, lesson, (user or {}).get("email", "?"))
+    except ReplaceRefused as e:
+        return _reply(e.status, {"error": str(e)})
+    import boto3
+
+    boto3.client("sqs").send_message(
+        QueueUrl=_required("QUEUE_URL"),
+        MessageBody=json.dumps({"course": name, "replace": lesson}),
+        MessageGroupId=name,  # after (never during) the course's other runs
+        MessageDeduplicationId=f"{name}-replace-{lesson}-{current['at']}"[:128],
+    )
+    log.info("%s: new version of %s asked for by %s", name, lesson, current.get("by"))
+    return _reply(202, {"replace": current})
 
 
 def _app_made(name: str) -> bool:
@@ -1601,6 +1667,9 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     POST /courses/<course>/delete       {"confirm": "<course>"}: an app-made course, for
                                          good (its owner or the admin; /me "can_delete")
     POST /courses/<course>/heard        {"lesson": "es-0012", "heard": true}
+    POST /courses/<course>/replace      {"lesson": "es-0023"}: queue a new version of it
+                                         (replace.py; the owner or the admin only); GET
+                                         .../lessons then says how it's going ("replace")
     GET  /courses/<course>/review       flashcards and their FSRS state (reviews.review_view)
     POST /courses/<course>/reviews      {"reviews": [{"id", "card", "grade", "at",
                                          "elapsed_ms", "client"}]}: adds them to the log
@@ -1742,13 +1811,20 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         from .cloud import CAPPED, CAPPED_NOTE, read_status
         from .listened import page_lessons, read_index
 
-        body = page_lessons(cfg, read_index(cfg, store))
+        index = read_index(cfg, store)
+        body = page_lessons(cfg, index)
         status = _memoized(f"status:{cfg.storage.url}:{name}", lambda: read_status(cfg, store))
         if status.get("status") == CAPPED:
             body["notice"] = CAPPED_NOTE
         body["can_edit"] = _can_edit(user, name) if user else False
         body["feedback_notes"] = _feedback_notes(name)
+        from .replace import page_view
+
+        if (shown := page_view({"current": index.get("replace")})) is not None:
+            body["replace"] = shown
         return _api_get(headers, body)
+    if method == "POST" and action == "replace":
+        return _replace_api(name, cfg, store, event, user)
     if method == "POST" and action == "heard":
         try:
             body = _json_body(event)
@@ -1773,7 +1849,10 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         lessons = read_index(cfg, store)["lessons"]
         published = sorted(x["id"] for x in lessons)  # in lesson order
         heard = {x["id"] for x in lessons if x["heard"]}
-        return _api_get(headers, {"course": name, **review_view(cfg, store, published, heard)})
+        versions = {x["id"]: x["version"] for x in lessons if x.get("version")}
+        return _api_get(
+            headers, {"course": name, **review_view(cfg, store, published, heard, versions)}
+        )
     if method == "POST" and action == "reviews":
         from .reviews import sync
 

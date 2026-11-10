@@ -1384,6 +1384,24 @@ def cloud_heard(
     typer.echo(f"Unheard now: {len(waiting)}" + (f" ({', '.join(waiting)})" if waiting else ""))
 
 
+@cloud_app.command("replace")
+def cloud_replace(
+    lesson: Annotated[str, typer.Argument(help="The published lesson, e.g. es-0023.")],
+    config: ConfigOpt = None,
+) -> None:
+    """Make a new version of a published lesson here and put it in its place, as the
+    page's "Make a new version" does on AWS (replace.py; uses your [llm] backend). No
+    daily limit; the outcome goes in replace.json like the page's."""
+    from .replace import replace_lesson
+
+    cfg = _cloud_cfg(config)
+    _warn_skipped_voices(cfg, None)
+    result = replace_lesson(cfg, lesson)
+    typer.echo(f"{result.status}: {result.message}")
+    if result.status != "ok":
+        raise typer.Exit(1)
+
+
 @cloud_app.command("index")
 def cloud_index(config: ConfigOpt = None) -> None:
     """Rebuild the page's episode list (web/index.json) from the manifest and Listened

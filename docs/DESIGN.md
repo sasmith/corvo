@@ -111,7 +111,12 @@ genders, Swap a word, Say it in Spanish, Review, Listen again):
      (present → preterite, affirmative → negative, polite → plain in Japanese).
    - **Answer the question**: response drills, a question, a pause, then the
      model answer in the other voice; groups of choice, information, yes/no and
-     "answer no" questions, always answered with a full sentence.
+     "answer no" questions, always answered with a full sentence. Each item
+     practises something different: `validate` warns when two answers share a
+     content phrase (3 words with 2 content words; 2 content words in zh/ja) and
+     rejects a phrase in three answers or two repeated phrases, and the reviewer
+     flags answers built around one chunk (es-0022 said *un mes de depósito*
+     three times; feedback 20261109-182656-78f87d).
    - **Noun genders / Measure words / Counters**: no longer a fixed slot. The
      pack's noun items (*el mapa*, 一张桌子, 鉛筆を一本 *ippon*) are review items in
      a spaced rotation (due first, new ones only when caught up, tapered by their

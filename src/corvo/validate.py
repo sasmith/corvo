@@ -70,6 +70,52 @@ def _check_response(lng: Language, drill: ResponseDrill, err, warn) -> None:
             err("response_repeats_question", f"answer {item.answer!r} repeats the question")
         if not item.question.rstrip().rstrip('"”»」）)').endswith(("?", "？", "か", "か。")):
             warn("response_not_question", f"response prompt {item.question!r} isn't a question")
+    _check_response_phrases(lng, drill, err, warn)
+
+
+def _content_phrases(lng: Language, answer: str) -> set[tuple[str, ...]]:
+    """The answer's content phrases: every run of 3 words with at least 2 content words
+    (not function, yes/no or negation words), or with a segmented script (whose tokens
+    are already words with their particles) every run of 2 content words. "Sí, me gusta
+    la sopa" has "gusta la sopa"; "No, no me gusta" has none."""
+    plain = lng.function_words | lng.yes_no_words | lng.negation_words
+    plain = {fold_accents(w.lower()) for w in plain}
+    toks = [fold_accents(t.lower()) for t in lng.tokens(answer)]
+    size, need = (3, 2) if lng.pack.hooks.tokenizer == "spaces" else (2, 2)
+    return {
+        tuple(toks[i : i + size])
+        for i in range(len(toks) - size + 1)
+        if sum(t not in plain for t in toks[i : i + size]) >= need
+    }
+
+
+def _check_response_phrases(lng: Language, drill: ResponseDrill, err, warn) -> None:
+    """Each answer of a response drill says something of its own: a content phrase shared
+    by two answers is a warning, by three or more (or two phrases each shared) an error
+    (es-0022's information drill answered "... un mes de depósito." three times; feedback
+    20261109-182656-78f87d)."""
+    where: dict[tuple[str, ...], set[int]] = {}
+    for i, item in enumerate(drill.items):
+        for p in _content_phrases(lng, item.answer):
+            where.setdefault(p, set()).add(i)
+    shared: dict[frozenset[int], tuple[str, ...]] = {}
+    for p, answers in where.items():
+        if len(answers) > 1:
+            shared.setdefault(frozenset(answers), p)  # overlapping windows of one chunk
+    if not shared:
+        return
+    extra = sum(len(a) - 1 for a in shared)
+    sep = "" if lng.pack.hooks.tokenizer != "spaces" else " "
+    said = "; ".join(
+        f"{sep.join(p)!r} in {len(a)} answers"
+        for a, p in sorted(shared.items(), key=lambda x: -len(x[0]))
+    )
+    msg = (
+        f"{drill.kind} response drill repeats a phrase across its answers ({said}); "
+        "build each answer around something different (another question word, verb, "
+        "object or part of the dialog)"
+    )
+    (err if extra > 1 else warn)("response_repeated_phrase", msg)
 
 
 _SUB_TYPES = {"replacement", "substitution", "person_number", "progressive", "noun"}

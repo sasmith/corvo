@@ -157,7 +157,10 @@ _FSI_DRILLS = (
     "from this lesson's dialog, the known words, and the grammar points already taught "
     "(listed in the request) plus today's: nothing from later points. In particular no "
     "numbers, prices, times or dates before the points that teach them; when an answer "
-    "needs content, take it from the dialog.\n"
+    "needs content, take it from the dialog. Each item practises something different "
+    "(another question word, verb, object, or a yes/no contrast), with its content from "
+    "a different part of the dialog: no two answers built around the same phrase or "
+    "chunk (not three answers ending \"... un mes de depósito.\").\n"
     '  - translation kind "variation": English variants of one target-language `model` '
     "sentence (put it in `model`), each changing a word or two of it; answers are the "
     "varied target sentences.\n"
@@ -204,7 +207,10 @@ _FSI_REVIEW = (
     "same thing (the same verb in the same form, the same sentence with one slot "
     "swapped), more than one drill that only changes the person or ending of a single "
     "verb, two cues in one drill with the same answer, and a pattern drill on a "
-    "verb-form point whose answers all repeat one verb form. "
+    "verb-form point whose answers all repeat one verb form. Flag as an error a response "
+    "drill whose answers are built around the same phrase or chunk (the same object or "
+    "detail from the dialog in several answers) rather than each practising something "
+    "different. "
 )
 
 

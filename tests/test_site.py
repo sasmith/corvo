@@ -235,9 +235,9 @@ def test_site_policy_is_scoped_to_the_zone_and_identities():
     req = site["SiteCertificateRequest"]["Condition"]["ForAllValues:StringLike"]
     assert req["acm:DomainNames"] == ["heycorvo.com", "*.heycorvo.com"]
     ident = f"arn:aws:ses:{t.region}:{t.account}:identity/"
+    # Only the domain: per-address identities were for the SES sandbox (none since 2026-11).
     assert [r for r in site["SiteMail"]["Resource"] if r.startswith(ident)] == [
         ident + "heycorvo.com",
-        ident + "admin@example.com",
     ]
     for s in site.values():  # no wildcard actions
         acts = s["Action"] if isinstance(s["Action"], list) else [s["Action"]]

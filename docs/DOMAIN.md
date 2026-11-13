@@ -19,8 +19,7 @@ Settings are in `infra/targets.json` under `targets.corvo.domain`:
   "zone_id": "Z…",              // the hosted zone the registration made
   "certificate_arn": "arn:aws:acm:us-east-1:…",   // the CorvoCert stack's output
   "dmarc_rua": "admin@example.com",
-  "mail_test_recipients": ["admin@example.com"],   // verified while SES is in the sandbox
-  "mail_verified_outside_stack": ["admin@example.com"],  // already an SES identity: the stack skips it
+  "mail_test_recipients": [],   // only if SES is in the sandbox: addresses the stack verifies
   "enforce_origin": false       // true: the function URL redirects/refuses direct requests
 }
 ```
@@ -94,8 +93,9 @@ subscription. Keep the mirror for about four weeks, then ask Alex before droppin
 - The Web, Worker and Dispatcher functions get `CORVO_MAIL_FROM=login@heycorvo.com` and
   `CORVO_MAIL_CONFIGURATION_SET`. The boundary allows `ses:SendEmail` only from
   `*@heycorvo.com`.
-- **Sandbox:** until production access is granted, SES sends only to verified
-  addresses. The stack verifies `mail_test_recipients` (each gets a link to click).
+- **Production access** since 2026-11 (below): SES sends to any address, up to 50,000 a
+  day and 14 a second. If it were ever back in the sandbox, SES would send only to
+  verified addresses; the stack verifies `mail_test_recipients` (each gets a link to click).
 
 Test (operator profile):
 
@@ -169,16 +169,26 @@ aws sesv2 put-account-details --region us-east-2 --production-access-enabled \
 The text is in [`(not kept)`]((not kept)). AWS answers by email to the
 account's address and on the case in Support Center, usually within a day.
 
-**Status (2026-10-26): DENIED.** Submitted 17:03 PT with `(not kept)`; AWS
-denied it the same day, Support case **<support case>**. Alex chose to **stay in the
-sandbox** for now and not reply to the case (it can be reopened later by replying to
-that case in Support Center, or by resubmitting).
+**Status: GRANTED (2026-11).** Production access is on, on the same Support case
+**<support case>**. Confirmed 2026-11-12 with `aws sesv2 get-account`:
+`ProductionAccessEnabled: true`, 50,000 messages a day, 14 a second, `EnforcementStatus:
+HEALTHY`, and account-level suppression for BOUNCE and COMPLAINT. The same day the
+per-person email identities made for the sandbox (Alex's address and three invitees')
+were deleted; `heycorvo.com` is the only identity left.
 
-While in the sandbox (200 messages a day, 1 a second, verified recipients only):
+What production access changed: the code reads `ProductionAccessEnabled` live
+(signin.py, `corvo invite`), so invitees no longer get an AWS verification email, and
+`invite create` makes no SES identity. The sandbox path is still in the code in case
+access is ever taken away. The sign-in caps (100 emails a day, 3 waiting addresses per
+invite use) stay as abuse caps (ACCOUNTS.md); they aren't SES limits.
 
-- `corvo invite create --email <address>` (or the invite page) makes the invitee's
-  address an SES identity. They must click the verification link AWS emails them before
-  sign-in mail can reach them (ACCOUNTS.md, "SES sandbox"). `mail_test_recipients` is
-  only for Alex's own test address now.
+**History (2026-10-26): denied.** The first request was submitted 17:03 PT with
+`(not kept)`, and AWS denied it the same day. Alex chose to stay in the sandbox
+for a while. In the sandbox (200 messages a day, 1 a second, verified recipients only):
+
+- `corvo invite create --email <address>` (or the invite page) made the invitee's
+  address an SES identity. They had to click the verification link AWS emailed them
+  before sign-in mail could reach them (ACCOUNTS.md, "If SES is in the sandbox").
+  `mail_test_recipients` was only for Alex's own test address.
 - Sign-in mail comes from `login@heycorvo.com` (signin.py). (The old Cognito pool and
   its default sender are gone.)

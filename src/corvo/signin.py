@@ -17,15 +17,15 @@ Sessions last 30 days from last use (accounts.py). The cookie is `__Host-corvo`
 under the stack's session key; the bearer token is the same with a `cv1.` prefix.
 
 Abuse limits: at most 5 sign-in emails per address and 20 per IP an hour, a daily cap
-on all sign-in mail (under SES's sandbox quota of 200), Cloudflare Turnstile on the
-form (when its keys are in the secret), no mail to addresses that bounced or complained,
-and the same reply whether or not an address has an account.
+on all sign-in mail (our own abuse cap, far under SES's quota), Cloudflare Turnstile on
+the form (when its keys are in the secret), no mail to addresses that bounced or
+complained, and the same reply whether or not an address has an account.
 
-SES sandbox (production access denied, docs/DOMAIN.md): mail reaches only verified
-addresses. An invitee's address is made an SES identity (AWS emails them a link to
-click); until it's verified the page asks them to click it. All of this keys off
-`ProductionAccessEnabled` (sesv2 GetAccount), so it switches off by itself once AWS
-grants production access.
+SES has production access (granted 2026-11, docs/DOMAIN.md), so sign-in mail goes to any
+address. The sandbox path stays in case access is ever taken away; it keys off
+`ProductionAccessEnabled` (sesv2 GetAccount). In the sandbox, mail reaches only verified
+addresses, so an invitee's address is made an SES identity (AWS emails them a link to
+click), and until it's verified the page asks them to click it.
 """
 
 from __future__ import annotations
@@ -128,7 +128,7 @@ def clear_cookie() -> str:
 
 @dataclass
 class Mailer:
-    """SES (v2) for sign-in mail, and the sandbox checks."""
+    """SES (v2) for sign-in mail, and the checks used only if SES is in the sandbox."""
 
     sender: str
     site: str  # https://heycorvo.com
@@ -176,7 +176,7 @@ class Mailer:
         return self.production() or self.identity_status(email) == "verified"
 
     def request_verification(self, email: str) -> str:
-        """Ask SES to email `email` its verification link (sandbox). Returns the status
+        """Ask SES to email `email` its verification link (sandbox only). Returns the status
         before: an expired (failed) request is made again."""
         status = self.identity_status(email)
         if status == "failed":

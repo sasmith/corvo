@@ -54,7 +54,7 @@ class Site:
     zone_id: str  # its Route 53 hosted zone (made by the registration)
     certificate_arn: str  # us-east-1, for apex and www (the <Name>Cert stack)
     dmarc_rua: str | None = None  # where DMARC aggregate reports go
-    mail_test_recipients: tuple[str, ...] = ()  # verified while SES is in the sandbox
+    mail_test_recipients: tuple[str, ...] = ()  # only needed if SES is in the sandbox
     enforce_origin: bool = False  # direct function-URL requests: redirect/refuse
 
     @property
@@ -556,8 +556,9 @@ class CorvoStack(Stack):
         web.add_environment(
             self._env_prefix + "SESSION_KEY", session_key.secret_value.unsafe_unwrap()
         )
-        # Sign-in mail from login@<domain>; in the SES sandbox, each invitee's address
-        # is made an identity (AWS mails them a link) and checked before mail goes out.
+        # Sign-in mail from login@<domain>. If SES is ever in the sandbox again (production
+        # access since 2026-11), each invitee's address is made an identity (AWS mails
+        # them a link) and checked before mail goes out.
         identity_arn = f"arn:aws:ses:{self.region}:{self.account}:identity"
         web.add_to_role_policy(
             iam.PolicyStatement(
@@ -773,7 +774,8 @@ class CorvoStack(Stack):
             mail_from_domain=f"mail.{site.domain}",
             configuration_set=config_set,
         )
-        # SES in the sandbox sends only to verified addresses: each gets a link to click.
+        # Only for the SES sandbox, which sends only to verified addresses (each gets a
+        # link to click). Empty since production access (2026-11).
         for i, addr in enumerate(site.mail_test_recipients):
             ses.EmailIdentity(self, f"MailTestRecipient{i}", identity=ses.Identity.email(addr))
         route53.TxtRecord(

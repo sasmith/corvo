@@ -166,7 +166,7 @@ class Target:
         }
 
     def mail_identity_arns(self) -> list[str]:
-        """SES identities the stack manages: the domain and the sandbox test recipients."""
+        """SES identities the stack manages: the domain and any sandbox test recipients."""
         names = [self.domain_name, *((self.domain or {}).get("mail_test_recipients") or ())]
         return [f"arn:aws:ses:{self.region}:{self.account}:identity/{n}" for n in names if n]
 

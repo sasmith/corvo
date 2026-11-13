@@ -96,6 +96,7 @@ def _when(ts: int | float) -> str:
 invite_app = typer.Typer(no_args_is_help=True, help="Invite links: the only way to sign up.")
 app.add_typer(invite_app, name="invite")
 
+# Printed only if SES is in the sandbox (production access since 2026-11; docs/DOMAIN.md).
 AWS_NOTE = (
     "SES is in the sandbox, so Amazon Web Services emails {who} a verification link "
     'first (from no-reply-aws@amazon.com, subject "Amazon Web Services – Email Address '

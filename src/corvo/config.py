@@ -494,10 +494,15 @@ class AccountsConfig(BaseModel):
 
     per_email_per_hour: int = Field(5, description="Sign-in emails to one address an hour.")
     per_ip_per_hour: int = Field(20, description="Sign-in emails asked for by one IP an hour.")
-    sends_per_day: int = Field(100, description="All sign-in emails a day (SES sandbox: 200).")
+    sends_per_day: int = Field(
+        100, description="All sign-in emails a day: an abuse cap, far under SES's quota."
+    )
     verifies_per_ip_per_hour: int = Field(30, description="Code tries from one IP an hour.")
     pending_per_invite_use: int = Field(
-        3, description="Different addresses that may wait on one invite use (SES sandbox)."
+        3,
+        description="Different addresses that may wait on AWS verification per invite use, "
+        "so a link can't send AWS mail to many people. An abuse cap, used only if SES is "
+        "in the sandbox.",
     )
     admin_email: str = Field(
         "admin@example.com",

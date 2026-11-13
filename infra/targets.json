@@ -33,8 +33,7 @@
         "zone_id": "Z0000000000EXAMPLE",
         "certificate_arn": "arn:aws:acm:us-east-1:123456789012:certificate/00000000-0000-0000-0000-000000000000",
         "dmarc_rua": "admin@example.com",
-        "mail_test_recipients": ["admin@example.com"],
-        "mail_verified_outside_stack": ["admin@example.com"],
+        "mail_test_recipients": [],
         "enforce_origin": false
       }
     }

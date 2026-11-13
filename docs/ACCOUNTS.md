@@ -48,7 +48,8 @@ Tests: `tests/test_accounts.py`.
 
 - At most **5 sign-in emails per address an hour**, and **20 per IP an hour**. Both are
   counted before the address is looked up.
-- At most **100 sign-in emails a day** in all. SES's sandbox allows 200.
+- At most **100 sign-in emails a day** in all. This is an abuse cap, far under SES's
+  quota (50,000 a day since production access).
 - 30 code tries per IP an hour.
 - **Turnstile** on the form when `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET` are in the
   `corvo/api-keys` secret. Without them, the form has no challenge.
@@ -78,14 +79,16 @@ offers **Set up your course**, the in-app intake (below). Each use makes one acc
 atomic counter), and an invite with `--email` works only for that address. There is no
 other way to sign up.
 
-### SES sandbox (production access denied; see DOMAIN.md)
+### If SES is in the sandbox (production access since 2026-11; see DOMAIN.md)
 
-All of this keys off `ProductionAccessEnabled` (`sesv2 get-account`), so it switches off
-by itself once AWS grants production access.
+SES has production access, so none of this happens now: invitees get the sign-in email
+straight away, and `invite create` makes no SES identity. The code keeps the sandbox path
+in case access is ever taken away. It keys off `ProductionAccessEnabled`
+(`sesv2 get-account`), read live, so it would switch back on by itself. In the sandbox:
 
 - `invite create --email x` makes `x` an SES identity, so AWS sends them a verification
-  email (from no-reply-aws@amazon.com). **Tell the invitee to expect it and click it.** The
-  CLI prints that reminder.
+  email (from no-reply-aws@amazon.com). The invitee has to click it; the CLI prints a
+  reminder to tell them.
 - For an invite without `--email`, the page does the same when they enter their address.
   It says: "check your inbox for an email from Amazon Web Services and click the link in
   it. Then come back here and press Send again."
@@ -93,8 +96,8 @@ by itself once AWS grants production access.
   it verified. AWS's verification link lasts 24 hours; after that, asking again on the page
   makes a new one.
 - Sign-in mail goes only to verified addresses. One invite use can have at most 3
-  addresses waiting, so a link can't be used to send AWS mail to many people.
-- The daily cap (100) is kept under the sandbox's 200.
+  addresses waiting (an abuse cap), so a link can't be used to send AWS mail to many people.
+- The sandbox allows 200 emails a day, above the daily cap (100).
 
 ## Setting up a course in the app (the intake)
 

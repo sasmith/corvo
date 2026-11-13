@@ -695,3 +695,52 @@ def test_time_is_real_by_default(table):
     acc = Accounts(table)
     login = acc.start_login("alex@example.com")
     assert login.expires > time.time()
+
+
+class _FakeSes:
+    """sesv2 for `corvo invite create`: the account's mode and the identities made."""
+
+    class exceptions:  # noqa: N801 (boto3's shape)
+        class NotFoundException(Exception):
+            pass
+
+    def __init__(self, production: bool):
+        self.production, self.created, self.deleted = production, [], []
+
+    def get_account(self):
+        return {"ProductionAccessEnabled": self.production}
+
+    def get_email_identity(self, EmailIdentity):  # noqa: N803
+        raise self.exceptions.NotFoundException(EmailIdentity)
+
+    def create_email_identity(self, EmailIdentity):  # noqa: N803
+        self.created.append(EmailIdentity)
+
+    def delete_email_identity(self, EmailIdentity):  # noqa: N803
+        self.deleted.append(EmailIdentity)
+
+
+@pytest.mark.parametrize("production", [True, False])
+def test_invite_create_makes_an_ses_identity_only_in_the_sandbox(
+    acc, monkeypatch, capsys, production
+):
+    from corvo import cli_accounts
+
+    ses = _FakeSes(production)
+    monkeypatch.setattr(cli_accounts, "_accounts", lambda c, t: (_cli_cfg(), None, acc))
+    monkeypatch.setattr(cli_accounts, "_ses", lambda region: ses)
+    monkeypatch.setattr(cli_accounts, "_web_url", lambda store, url, region=None: SITE)
+    cli_accounts.invite_create(email="New@Example.com", uses=1, expires="14d", note="")
+    out = capsys.readouterr().out
+    assert f"{SITE}/join/" in out
+    if production:
+        assert ses.created == [] and "Amazon Web Services" not in out
+    else:
+        assert ses.created == ["new@example.com"] and "Amazon Web Services" in out
+
+
+def _cli_cfg():  # noqa: N802
+    """A CorvoConfig-like object: invite_create reads only cfg.storage.region."""
+    from types import SimpleNamespace
+
+    return SimpleNamespace(storage=SimpleNamespace(region=REGION))

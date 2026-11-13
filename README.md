@@ -382,8 +382,8 @@ uv run corvo accounts list
 uv run corvo accounts add admin@example.com --course alex-es    # or remove / signout
 ```
 
-Run these as `AWS_PROFILE=corvo-operator`. The full runbook (sign-in, invites, the SES
-sandbox, rate limits, spending caps) is [docs/ACCOUNTS.md](docs/ACCOUNTS.md).
+Run these as `AWS_PROFILE=corvo-operator`. The full runbook (sign-in, invites, SES,
+rate limits, spending caps) is [docs/ACCOUNTS.md](docs/ACCOUNTS.md).
 
 #### When a voice service runs out of credits
 

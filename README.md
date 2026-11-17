@@ -323,7 +323,11 @@ elsewhere from `[storage]`, then pushes them to Anki and the reMarkable
 
 Each course has a private page, `<WebUrl>/c/<course>#t=<token>`, served by the stack's
 `Web` Lambda (a function URL). It lists published lessons, newest first, with the PDF and
-a **Listened** toggle; full lessons play in the podcast app. Open it in Safari and use
+a **Listened** toggle, and plays lessons in the app (a ▶ on each row and a player bar with
+lock-screen controls, resume across devices, speed and offline copies of the next two;
+once 80% of a lesson has been played it's marked Listened by itself, with Undo: see
+[docs/PLAYER.md](docs/PLAYER.md), including what iOS allows a home-screen app compared
+with a podcast app). Podcast apps still work too. Open it in Safari and use
 Share → Add to Home Screen: it installs as the "Corvo" app, and the token stays in the
 link, so there's no login. The token lives in storage (`data/courses/<course>/web/token`),
 never in git.

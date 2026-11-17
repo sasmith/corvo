@@ -326,7 +326,7 @@ async function request(path, options = {}) {
     try {
       res = await fetch(path, {
         method: options.method || "GET", body: options.body, headers, cache: "no-store",
-        credentials: "same-origin",
+        credentials: "same-origin", keepalive: !!options.keepalive,
       });
     } catch (e) {
       throw failure("offline", 0);
@@ -527,7 +527,9 @@ function renderLessons(data) {
     return next;
   };
   const marks = new Map();  // lesson id → its <li>
-  const markNext = () => {
+  shownLessons = data.lessons;
+  heardViews.clear();
+  markNextUp = () => {
     const next = nextUp();
     for (const [id, li] of marks) {
       const on = !!next && id === next.id;
@@ -545,6 +547,18 @@ function renderLessons(data) {
       '<button class="toggle" type="button"></button></div>';
     marks.set(l.id, li);
     li.querySelector(".title").textContent = l.title;
+    if (l.audio) {
+      // ▶ in the app (player.js); the podcast feed is still there for podcast apps.
+      const play = el("button", "icon play");
+      play.type = "button";
+      play.dataset.lesson = l.id;
+      play.dataset.title = l.title;
+      play.setAttribute("aria-label", "Play " + l.title);
+      play.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" ' +
+        'fill="currentColor" stroke="none"/></svg>';
+      play.onclick = () => { if (window.Player) Player.toggle(l.id); };
+      li.querySelector(".row-actions").append(play);
+    }
     const talk = el("button", "icon", "💬");
     talk.type = "button";
     talk.setAttribute("aria-label", "Feedback on " + l.title);
@@ -561,6 +575,9 @@ function renderLessons(data) {
       a.setAttribute("aria-label", "PDF of " + l.title);
       meta.append(a);
     }
+    const resume = el("span", "resume");  // "Stopped at 4:12" (player.js)
+    resume.hidden = true;
+    meta.append(resume);
     const rep = data.replace && data.replace.lesson === l.id ? data.replace : null;
     const repText = replaceStatus(rep);
     if (repText) meta.append(el("span", "replace-tag", repText));
@@ -571,35 +588,71 @@ function renderLessons(data) {
       button.setAttribute("aria-pressed", heard ? "true" : "false");
       li.classList.toggle("heard", heard);
     };
+    heardViews.set(l.id, showHeard);
     showHeard(l.heard);
     button.onclick = async () => {
       const heard = !l.heard;
       button.disabled = true;
-      showHeard(heard);
-      try {
-        const r = await call("/courses/" + course + "/heard",
-          { method: "POST", body: JSON.stringify({ lesson: l.id, heard }) });
-        l.heard = heard;
-        markNext();
-        const cached = readJSON(viewKey);  // keep the saved list in step
-        if (cached) { cached.data = data; store.set(viewKey, JSON.stringify(cached)); }
-        note(r.queued ? "Thanks! A new lesson will be ready in a few minutes." : "");
-        if (heard) loadDeck();  // its cards may now be in the deck
-      } catch (e) {
-        showHeard(l.heard);
-        note(e.status === 0 ? "You're offline; try again when you're back online."
-          : "Couldn't save that: " + e.message);
-      } finally {
-        button.disabled = false;
-      }
+      const ok = await setHeard(l.id, heard);
+      // Unmarked by hand: the player doesn't mark it again by itself.
+      if (ok && !heard && window.Player) Player.noAuto(l.id);
+      button.disabled = false;
     };
     list.append(li);
   }
-  markNext();
+  markNextUp();
+  if (window.Player && playerReady) Player.setLessons(data.lessons);
   // A new version being made (replace.py): look again until it's done.
   clearTimeout(replacePoll);
   const r = data.replace;
   if (r && (r.status === "queued" || r.status === "working")) replacePoll = setTimeout(start, 20000);
+}
+
+// -- Listened (POST /courses/<c>/heard): the row's button, and the player at 80% -------
+
+let shownLessons = [];          // the lessons on the page, newest first
+const heardViews = new Map();   // lesson id → (heard) => draw its row's button
+let markNextUp = () => {};      // move "Next up" after a change
+let playerReady = false;        // player.js has been set up (after the deferred scripts)
+
+// Mark a lesson Listened (or not). True when the server has it.
+async function setHeard(id, heard) {
+  const l = shownLessons.find((x) => x.id === id);
+  if (!l) return false;
+  const show = heardViews.get(id) || (() => {});
+  show(heard);
+  try {
+    const r = await call("/courses/" + course + "/heard",
+      { method: "POST", body: JSON.stringify({ lesson: id, heard }) });
+    l.heard = heard;
+    markNextUp();
+    const cached = readJSON(viewKey);  // keep the saved list in step
+    const saved = cached && cached.data && (cached.data.lessons || []).find((x) => x.id === id);
+    if (saved) { saved.heard = heard; store.set(viewKey, JSON.stringify(cached)); }
+    note(r.queued ? "Thanks! A new lesson will be ready in a few minutes." : "");
+    if (heard) loadDeck();  // its cards may now be in the deck
+    if (window.Player && playerReady) Player.setLessons(shownLessons);
+    return true;
+  } catch (e) {
+    show(l.heard);
+    note(e.status === 0 ? "You're offline; try again when you're back online."
+      : "Couldn't save that: " + e.message);
+    return false;
+  }
+}
+
+// The in-app player (player.js), once the deferred scripts are in.
+if (course && !settingsPage) {
+  scriptsReady.then(() => {
+    if (typeof Player === "undefined") return;
+    Player.init({
+      course, call, store, setHeard,
+      title: () => $("title").textContent,
+      closed: () => { if (updateWaiting && !reviewing()) location.reload(); },
+    });
+    playerReady = true;
+    if (shownLessons.length) Player.setLessons(shownLessons);
+  });
 }
 
 // -- a new version of a lesson (replace.py; POST /courses/<c>/replace) -------------------
@@ -661,8 +714,8 @@ function paint(data) {
 // -- feedback (feedback.py; POST /feedback) ---------------------------------------------
 // 💬 on a lesson row (that lesson, with an optional position), the header's 💬 (this
 // course) and ⋯ → Send feedback (general) open one form. The position is filled in from
-// an in-app player when one is playing that lesson (an <audio data-lesson="<id>">; the
-// page has none today: lessons are heard in podcast apps). After sending, the page asks
+// the in-app player when it has that lesson (its <audio data-lesson="<id>">, player.js);
+// otherwise it's typed. After sending, the page asks
 // a few times what became of it, so an automatic settings change shows at once.
 
 const CHIPS = [["language", "Language"], ["voices", "Voices"], ["difficulty", "Too hard / too easy"],
@@ -1308,6 +1361,7 @@ function closeRetired() {
 
 function openReview() {
   if (!deck) return;
+  if (window.Player && playerReady) Player.pause();  // one thing at a time in your ears
   document.body.classList.add("reviewing");
   $("review").hidden = false;
   lastShown = null;
@@ -1395,8 +1449,13 @@ async function start() {
 }
 
 $("refresh").onclick = () => { note(""); start(); };
+function playerBusy() { return !!(window.Player && playerReady && Player.busy()); }
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { saveDeck(); return; }
+  if (document.hidden) {
+    saveDeck();
+    if (updateWaiting && !reviewing() && !playerBusy() && !linking) location.reload();
+    return;
+  }
   if (!$("review").hidden) { syncReviews(); return; }
   if (!$("list").hidden) start();
 });
@@ -1408,8 +1467,9 @@ if ("serviceWorker" in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!hadController) { prefetchAudio(); return; }  // first install: nothing stale
-    // A deploy: move onto the new shell now, or when the review session ends.
-    if (reviewing() || linking) updateWaiting = true; else location.reload();
+    // A deploy: move onto the new shell now, or when the review session ends (or the
+    // lesson playing is paused and the app put away, or the player closed).
+    if (reviewing() || linking || playerBusy()) updateWaiting = true; else location.reload();
   });
   navigator.serviceWorker.register("/sw.js").catch(() => {});
 }

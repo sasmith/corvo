@@ -448,6 +448,7 @@ JS = "text/javascript; charset=utf-8"
 # a version made from these files, so a deploy that changes any of them updates the app.
 STATIC = {
     "/app.js": ("app.js", JS),
+    "/player.js": ("player.js", JS),
     "/intake.js": ("intake.js", JS),
     "/admin.js": ("admin.js", JS),
     "/review.js": ("review.js", JS),
@@ -1667,6 +1668,9 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     POST /courses/<course>/delete       {"confirm": "<course>"}: an app-made course, for
                                          good (its owner or the admin; /me "can_delete")
     POST /courses/<course>/heard        {"lesson": "es-0012", "heard": true}
+    GET  /courses/<course>/positions    {"positions": {lesson: {pos, dur, played, at}}}:
+                                         where the in-app player is in each lesson
+    POST /courses/<course>/positions    {"positions": {lesson: {...}}}: merge (positions.py)
     POST /courses/<course>/replace      {"lesson": "es-0023"}: queue a new version of it
                                          (replace.py; the owner or the admin only); GET
                                          .../lessons then says how it's going ("replace")
@@ -1842,6 +1846,22 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
             queued = True
         log.info("%s: %s heard=%s (queued run: %s)", name, lesson, heard, queued)
         return _reply(200, {"lesson": lesson, "heard": heard, "queued": queued})
+    if action == "positions" and method in ("GET", "POST"):
+        from .positions import read_positions, save_positions
+
+        if method == "GET":
+            return _api_get(headers, {"positions": read_positions(cfg, store)})
+        from .listened import read_index
+
+        try:
+            updates = _json_body(event)["positions"]
+            if not isinstance(updates, dict) or len(updates) > 100:
+                raise ValueError("positions must be an object of at most 100 lessons")
+            known = {x["id"] for x in read_index(cfg, store)["lessons"]}
+            saved = save_positions(cfg, store, updates, known)
+        except (ValueError, KeyError, TypeError, IndexError) as e:
+            return _reply(400, {"error": f"bad positions: {e}"})
+        return _reply(200, {"positions": saved})
     if method == "GET" and action == "review":
         from .listened import read_index
         from .reviews import review_view

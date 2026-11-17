@@ -342,6 +342,52 @@
   .fb-replace .hint { margin: 0 0 8px; }
   .fb-replace button { width: 100%; background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
   #list .meta .replace-tag { color: var(--accent); font-weight: 600; }
+  #list .meta .resume { color: var(--accent); }
+  .row-actions .icon.play { color: var(--accent); }
+  .row-actions .icon.play.on { background: var(--soft); }
+  @media (max-width: 430px) {
+    #list > li.lesson { padding-left: 12px; padding-right: 10px; }
+    li.lesson .top { gap: 4px; }
+    li.lesson .row-actions .icon { width: 36px; }
+    li.lesson .toggle { width: 96px; font-size: 14px; padding: 0 4px; }
+  }
+
+  /* the lesson player (player.js): a bar at the bottom while a lesson is loaded */
+  body.has-player .page { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+  body.reviewing #player, body.reviewing #toast { display: none; }
+  #player { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--card);
+            border-top: 1px solid var(--line); box-shadow: 0 -4px 18px rgba(0, 0, 0, .08);
+            padding: 8px var(--gutter-r) calc(8px + env(safe-area-inset-bottom)) var(--gutter-l); }
+  #player > * { max-width: var(--col); margin-left: auto; margin-right: auto; }
+  .pl-top { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+  .pl-title { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; white-space: nowrap;
+              overflow: hidden; text-overflow: ellipsis; }
+  .pl-time { flex: none; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #pl-close { width: 36px; height: 36px; color: var(--muted); margin-right: -8px; font-size: 22px; }
+  #pl-seek { display: block; width: 100%; margin: 4px auto; accent-color: var(--accent); height: 24px; }
+  .pl-controls { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  .pl-speed { flex: none; min-width: 56px; min-height: 40px; border: 1.5px solid var(--line);
+              background: none; color: var(--ink); border-radius: 999px; font-size: 15px;
+              font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pl-mid { display: flex; align-items: center; gap: 8px; }
+  .pl-skip { position: relative; }
+  .pl-skip small { position: absolute; font-size: 9px; font-weight: 700; top: 50%; left: 50%;
+                   transform: translate(-50%, -38%); }
+  #pl-play { width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--accent);
+             color: var(--on-accent); display: inline-flex; align-items: center; justify-content: center; }
+  #pl-play svg.i { width: 26px; height: 26px; }
+  .pl-next { flex: none; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted);
+             min-height: 40px; max-width: 96px; line-height: 1.2; }
+  .pl-next input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--accent); }
+  #toast { position: fixed; left: 50%; transform: translateX(-50%); z-index: 31;
+           bottom: calc(150px + env(safe-area-inset-bottom)); width: max-content;
+           max-width: calc(100vw - 32px); display: flex; align-items: center; gap: 12px;
+           padding: 8px 8px 8px 16px; border-radius: 999px; background: var(--ink); color: var(--bg);
+           font-size: 15px; box-shadow: var(--shadow); }
+  #toast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #toast button { flex: none; border: 0; background: none; color: var(--accent); font-weight: 700;
+                  font-size: 15px; min-height: 36px; padding: 0 10px; }
+  @media (prefers-color-scheme: dark) { #toast button { color: #2f7d4f; } }
   .sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
   /* Alex's feedback inbox (admin.js) */
@@ -434,6 +480,25 @@
 <section id="intake" hidden></section>
 <section id="admin" hidden></section>
 </div>
+<section id="player" hidden aria-label="Lesson player">
+  <audio id="lesson-audio" preload="metadata" playsinline webkit-playsinline x-webkit-airplay="allow" data-lesson=""></audio>
+  <div class="pl-top">
+    <div id="pl-title" class="pl-title"></div>
+    <span id="pl-time" class="pl-time"></span>
+    <button id="pl-close" class="icon" type="button" aria-label="Close the player" title="Close">×</button>
+  </div>
+  <input id="pl-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Position in the lesson">
+  <div class="pl-controls">
+    <button id="pl-speed" class="pl-speed" type="button" aria-label="Speed" title="Speed: 0.8×, 1×, 1.2×">1×</button>
+    <div class="pl-mid">
+      <button id="pl-back" class="icon pl-skip" type="button" aria-label="Back 15 seconds"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v5h5"/></svg><small>15</small></button>
+      <button id="pl-play" type="button" aria-label="Play"></button>
+      <button id="pl-fwd" class="icon pl-skip" type="button" aria-label="Forward 15 seconds"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v5h-5"/></svg><small>15</small></button>
+    </div>
+    <label class="pl-next"><input id="pl-autonext" type="checkbox">Auto-play next</label>
+  </div>
+</section>
+<div id="toast" role="status" aria-live="polite" hidden><span id="toast-text"></span><button id="toast-undo" type="button">Undo</button></div>
 <dialog id="feedback">
   <form id="feedback-form" method="dialog">
     <h2 id="fb-title">Send feedback</h2>
@@ -481,6 +546,7 @@
 </section>
 <script>const AUTH = /*AUTH*/null;  // {signin, turnstile}, filled in by the server</script>
 <script src="/app.js" defer></script>
+<script src="/player.js" defer></script>
 <script src="/intake.js" defer></script>
 <script src="/admin.js" defer></script>
 <script src="/ts-fsrs.js" defer></script>

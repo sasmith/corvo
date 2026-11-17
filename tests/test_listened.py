@@ -379,7 +379,10 @@ def test_app_shell_is_served_with_a_versioned_service_worker(web):
         '<script src="/app.js" defer></script>',
     ):
         assert needed in page
-    assert "Play here" not in page and "Play here" not in call("GET", "/app.js")[1]
+    # The in-app player (player.js) is back, alongside the podcast feed.
+    assert '<script src="/player.js" defer></script>' in page
+    assert '<audio id="lesson-audio"' in page and 'id="subscribe"' in page
+    assert "navigator.mediaSession" in call("GET", "/player.js")[1]
 
     # Any change to the shell is a new version, so a deploy replaces the cached one.
     html = aws_lambda._page_html()

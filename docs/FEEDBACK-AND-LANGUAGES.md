@@ -61,8 +61,8 @@ is wrong), learner told on the page ("changed from your next lesson"), and Alex 
   `aws_lambda` (`POST /feedback`, `GET /feedback/<id>`, `/admin/feedback`,
   `/admin/api/feedback[/<id>/approve|reject|edit|undo]`), `cli_feedback.py`, the page in
   `data/web/app.js` (💬 on rows, the header's 💬 for the course, ⋯ → Send feedback; the
-  position is typed, or filled from an in-app `<audio data-lesson>` if one is playing — the
-  page has no player since "Play here" was dropped in e4fad17, so that's for later) and
+  position is typed, or filled from the in-app player's `<audio data-lesson>` when it has
+  that lesson (`data/web/player.js`, docs/PLAYER.md)) and
   `data/web/admin.js`.
 - Infra: a `FeedbackTriage` Lambda (same image, `corvo.aws_lambda.feedback_triage`), started by
   the Web Lambda for each new item and swept every 10 minutes (`FeedbackSweep`) for anything

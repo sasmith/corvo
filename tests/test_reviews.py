@@ -22,8 +22,12 @@ H = 3_600_000
 WEB = Path(__file__).resolve().parent.parent / "src" / "corvo" / "data" / "web"
 
 
-def _cfg() -> Config:
-    return Config(course="learner-es", feed=FeedConfig(bucket="b", region="us-east-2", prefix="f"))
+def _cfg(focus: str = "even") -> Config:
+    """A course whose cards all use one scheduler and come in plain lesson order (the
+    log machinery); focus "speaking" has its own tests below."""
+    cfg = Config(course="learner-es", feed=FeedConfig(bucket="b", region="us-east-2", prefix="f"))
+    cfg.review.focus = focus
+    return cfg
 
 
 def _r(i, card, grade, at, client="phone"):
@@ -64,7 +68,7 @@ def test_replaying_the_log_rebuilds_the_state_whatever_the_sync_order(store, tmp
     card = None
     for e in sorted(phone + laptop, key=lambda e: e["at"]):
         card = sched.review(card, e["grade"], e["at"])
-    assert {k: v for k, v in after_sync["g1/0"].items() if k != "first_review"} == card
+    assert {k: v for k, v in after_sync["g1/0"].items() if k not in reviews.EXTRA} == card
 
     store.delete(cfg.storage_key(*reviews.STATE))
     assert reviews.rebuild(cfg, store).cards == after_sync
@@ -106,9 +110,9 @@ def test_an_undone_grade_no_longer_counts(store):
     after = reviews.sync(cfg, store, [_r(3, "g1/0", 4, T0 + 80_000)], T0).states["g1/0"]
     assert good is not None and after is not None
     direct = srs.Scheduler().review(
-        {k: v for k, v in good.items() if k != "first_review"}, 4, T0 + 80_000
+        {k: v for k, v in good.items() if k not in reviews.EXTRA}, 4, T0 + 80_000
     )
-    assert {k: v for k, v in after.items() if k != "first_review"} == direct
+    assert {k: v for k, v in after.items() if k not in reviews.EXTRA} == direct
     assert reviews.rebuild(cfg, store).cards["g1/0"] == after
     # Sent twice, an undo counts once.
     again = reviews.sync(cfg, store, [_undo(1, "phone-2", "g1/0", T0 + 70_000)], T0)

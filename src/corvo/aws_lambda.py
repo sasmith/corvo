@@ -220,7 +220,32 @@ def dispatch(event: dict[str, Any] | None = None, context: Any = None) -> dict[s
         sent[name] = {"queued": count, "reason": d.reason}
     if not event.get("course"):
         _check_credits()
+        sent["_fsrs"] = fit_due_courses(context)
     return sent
+
+
+def fit_due_courses(context: Any = None) -> dict[str, str]:
+    """Refit the FSRS parameters of every course whose fit is a week old (fsrs_fit.py),
+    after the lessons are queued, within the dispatcher's time. A failure is logged and
+    leaves that course's parameters as they were."""
+    from . import fsrs_fit
+    from .cloud import _store
+
+    out: dict[str, str] = {}
+    for name in all_courses():
+        if context is not None and context.get_remaining_time_in_millis() < 20_000:
+            out[name] = "no time left; tomorrow"
+            continue
+        try:
+            cfg = course_cfg(name)
+            store = _store(cfg)
+            doc = fsrs_fit.run(cfg, store) if store is not None else None
+            out[name] = doc["status"] if doc else "not due"
+        except Exception as e:
+            log.exception("%s: fitting FSRS parameters failed", name)
+            out[name] = f"failed: {type(e).__name__}"
+    log.info("FSRS fits: %s", out)
+    return out
 
 
 # -- spending caps (spend.py) ---------------------------------------------------------

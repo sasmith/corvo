@@ -109,6 +109,15 @@ class CourseLessonSettings(LessonSettings):
     )
 
 
+class CourseReviewSettings(ReviewSettings):
+    """The page's [review] keys: an intake's, and what the flashcards favour (None:
+    unchanged, e.g. from an older page)."""
+
+    focus: Literal["speaking", "even"] | None = Field(
+        None, description="'speaking': favour saying sentences; 'even': lesson order."
+    )
+
+
 class CourseSettings(BaseModel):
     """What the settings page sends (and shows)."""
 
@@ -116,7 +125,7 @@ class CourseSettings(BaseModel):
 
     lesson: CourseLessonSettings
     schedule: ScheduleSettings
-    review: ReviewSettings
+    review: CourseReviewSettings
     speech: SpeechSettings | None = Field(None, description="Speech speed; None: unchanged.")
     voices: VoiceSettings | None = Field(None, description="Excluded voices; None: unchanged.")
     start: str | None = Field(None, description="Syllabus id lessons go on from.")
@@ -141,6 +150,8 @@ def toml_values(s: CourseSettings | dict[str, Any]) -> dict[str, dict[str, Any]]
     out = {k: dict(data[k]) for k in ("lesson", "schedule", "review") if data.get(k)}
     if out.get("lesson", {}).get("romaji", "") is None:
         del out["lesson"]["romaji"]  # not a Japanese course: nothing to write
+    if out.get("review", {}).get("focus", "") is None:
+        del out["review"]["focus"]  # not sent: unchanged
     if out.get("schedule", {}).get("pacing") == "heard":
         out["schedule"].pop("lessons_per_week", None)  # only used by time pacing
     if data.get("speech"):
@@ -245,6 +256,7 @@ def view(
             "review": {
                 "new_per_day": cfg.review.new_per_day,
                 "new_cards_from": cfg.review.new_cards_from,
+                "focus": cfg.review.focus,
             },
             "speech": {
                 "buildup_rate": cfg.lesson.buildup_rate,
@@ -255,12 +267,26 @@ def view(
             "topics": topics,
         },
         "voice_pool": pool_voices(cfg),
+        "scheduling": _scheduling(cfg, state_store),
         "known": sorted(known, key=_order(cfg.lang)),
         "taught": sorted(st["taught"], key=_order(cfg.lang)),
         "lessons": st["lessons"],
         "pending": bool(pending),
         "syllabus": syllabus_steps(cfg.lang),
     }
+
+
+def _scheduling(cfg: Config, store: Storage | None) -> dict[str, Any]:
+    """How the course's flashcards are scheduled (fsrs_fit.summary), for the page."""
+    from .fsrs_fit import read_fit, summary
+
+    if not cfg.review.fit_parameters:
+        return {"fitted": False, "off": True}
+    try:
+        return summary(read_fit(cfg, store) if store is not None else None)
+    except Exception:
+        log.exception("%s: reading the FSRS fit failed", cfg.course)
+        return {"fitted": False}
 
 
 def _order(lang: str):

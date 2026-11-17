@@ -101,6 +101,12 @@ if (scenario.startsWith("retire")) {
                lesson: "es-0001", fields: { word: "a", meaning: "a" }, audio: null, state });
 }
 for (const c of cards) { c.retired = false; c.retired_at = null; }
+if (scenario === "suggest") {
+  // a: Easy three times running; b: remembered for over a year; c: Easy twice only.
+  cards[0].state.easy_run = 3;
+  cards[1].state.easy_run = 0; cards[1].state.stability = 400;
+  cards[2].state.easy_run = 2;
+}
 const server = before();  // the server's current state
 const initial = Object.fromEntries(before().cards.map((c) => [c.id, c.state]));
 const serverLog = [];  // what POST .../reviews has stored
@@ -263,7 +269,36 @@ async function retireFlow() {
   process.stdout.write(JSON.stringify(out));
 }
 
+// "Retire this? You know it": offered on a card the learner clearly knows, once its
+// answer is up; one tap retires it (Undo takes it back); nothing is retired unasked.
+async function suggestFlow() {
+  const label = () => els["rv-retire"].textContent;
+  const kind = (r) => (r.undo ? "undo" : r.retire != null ? "retire:" + r.retire : "g" + r.grade);
+  listeners.DOMContentLoaded.forEach((fn) => fn());
+  await tick();
+  await release();
+  els["review-open"].onclick();
+  out.seen = [];
+  out.seen.push([page.current.id, label()]);
+  key(" "); out.seen.push([page.current.id, label()]);
+  key("4"); await tick();  // a: Easy again; not retired for it
+  out.seen.push([page.current.id, label()]);
+  key(" "); out.seen.push([page.current.id, label()]);
+  key("x"); await tick();  // b: the learner takes the offer
+  out.retired = page.deck.cards.filter((c) => c.retired).map((c) => c.id);
+  key("u"); await tick();  // and changes their mind
+  out.afterUndo = page.deck.cards.filter((c) => c.retired).map((c) => c.id);
+  out.back = [page.current.id, page.revealed, label()];
+  key("3"); await tick();
+  key(" "); out.seen.push([page.current.id, label()]);  // c: Easy only twice
+  key("3"); await tick();
+  await page.sync(); await tick();
+  out.log = serverLog.map(kind);
+  process.stdout.write(JSON.stringify(out));
+}
+
 (async () => {
+  if (scenario === "suggest") return suggestFlow();
   if (scenario.startsWith("undo")) return undoFlow();
   if (scenario.startsWith("retire")) return retireFlow();
   listeners.DOMContentLoaded.forEach((fn) => fn());
@@ -290,7 +325,12 @@ async function retireFlow() {
 
 
 def run(scenario: str) -> dict:
-    settings = {"fsrs": srs.Settings().to_json(), "new_per_day": 10, "day_starts_at": 4}
+    settings = {
+        "fsrs": srs.Settings().to_json(),
+        "new_per_day": 10,
+        "day_starts_at": 4,
+        "retire_suggest": {"easy_run": 3, "stability": 365.0},
+    }
     proc = subprocess.run(
         ["node", "-e", HARNESS, str(WEB), json.dumps(settings), scenario],
         capture_output=True,
@@ -299,6 +339,24 @@ def run(scenario: str) -> dict:
     )
     assert proc.returncode == 0, proc.stderr
     return json.loads(proc.stdout)
+
+
+@needs_node
+def test_a_known_card_offers_retiring_but_never_retires_itself():
+    out = run("suggest")
+    offer, word = "Retire this? You know it", "Retire this word"
+    # Offered once the answer is up, on a (Easy x3) and b (stability > a year); not on c.
+    assert out["seen"] == [
+        ["a/0", word],
+        ["a/0", offer],
+        ["b/0", word],
+        ["b/0", offer],
+        ["c/0", word],
+    ], out
+    # One tap retires b, with Undo; a, graded Easy once more, stays.
+    assert out["retired"] == ["b/0"] and out["afterUndo"] == [], out
+    assert out["back"] == ["b/0", True, offer], out
+    assert out["log"] == ["g4", "retire:true", "undo", "g3", "g3"], out
 
 
 @needs_node

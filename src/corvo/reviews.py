@@ -50,12 +50,83 @@ def _now_ms() -> int:
     return int(datetime.now(UTC).timestamp() * 1000)
 
 
-def settings_for(cfg: Config) -> Settings:
-    return Settings(desired_retention=cfg.review.desired_retention)
+RECEPTIVE_STEPS = (10,)  # one right answer graduates a recognition/listening card
+RECEPTIVE_RETENTION_DROP = 0.05  # and it aims a little lower: longer intervals
+RECEPTIVE_SHARE = 0.25  # "speaking": at most this share of a day's new cards are receptive
+EASY_RUN_TO_RETIRE = 3  # Easy this many times in a row: suggest retiring the card
+STABLE_TO_RETIRE = 365.0  # or FSRS stability (days) this long
 
 
-def scheduler_for(cfg: Config) -> Scheduler:
-    return Scheduler(settings_for(cfg))
+def is_receptive(card_id: str) -> bool:
+    """Template 0 of a note: word recognition or sentence listening (cards.TEMPLATES);
+    template 1 is production (meaning → word, meaning → say the sentence)."""
+    return card_id.rpartition("/")[2] == "0"
+
+
+def settings_for(cfg: Config, store: Storage | None = None) -> Settings:
+    """The course's scheduler settings: its fitted FSRS parameters (fsrs_fit.py) when it
+    has them and [review] fit_parameters is on, else the FSRS-6 defaults."""
+    from .fsrs_fit import fitted_parameters
+
+    params = fitted_parameters(cfg, store) if store is not None else None
+    if params is None:
+        return Settings(desired_retention=cfg.review.desired_retention)
+    return Settings(parameters=params, desired_retention=cfg.review.desired_retention)
+
+
+def receptive_settings_for(cfg: Config, main: Settings) -> Settings | None:
+    """With [review] focus = "speaking", recognition and listening cards graduate after
+    one right answer and are scheduled for a slightly lower retention (longer intervals);
+    None when they're scheduled like the rest."""
+    if cfg.review.focus != "speaking":
+        return None
+    return Settings(
+        parameters=main.parameters,
+        desired_retention=round(max(0.7, main.desired_retention - RECEPTIVE_RETENTION_DROP), 4),
+        learning_steps=RECEPTIVE_STEPS,
+        relearning_steps=main.relearning_steps,
+        maximum_interval=main.maximum_interval,
+    )
+
+
+@dataclass
+class CourseScheduler:
+    """The scheduler for each card of a course: production cards use `main`, recognition
+    and listening cards `receptive` when the course has one."""
+
+    main: Scheduler
+    receptive: Scheduler | None = None
+
+    def for_card(self, card_id: str) -> Scheduler:
+        if self.receptive is not None and is_receptive(card_id):
+            return self.receptive
+        return self.main
+
+    def fingerprint(self) -> str:
+        """Changes whenever any card would be scheduled differently (cards.json is rebuilt)."""
+        import hashlib
+
+        parts = [self.main.settings.to_json()]
+        if self.receptive is not None:
+            parts.append(self.receptive.settings.to_json())
+        return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def scheduler_for(cfg: Config, store: Storage | None = None) -> CourseScheduler:
+    main = settings_for(cfg, store)
+    receptive = receptive_settings_for(cfg, main)
+    return CourseScheduler(Scheduler(main), Scheduler(receptive) if receptive else None)
+
+
+def suggest_retire(state: Card | None) -> bool:
+    """A card to offer retiring ("Retire this? You know it"): rated Easy the last
+    EASY_RUN_TO_RETIRE times in a row, or remembered for very long (stability). Only
+    ever a suggestion: the learner taps to retire (review.js suggestRetire is the same)."""
+    if not state or state.get("state") != REVIEW:
+        return False
+    return (state.get("easy_run") or 0) >= EASY_RUN_TO_RETIRE or (
+        state.get("stability") or 0
+    ) >= STABLE_TO_RETIRE
 
 
 # -- the log -------------------------------------------------------------------------
@@ -196,26 +267,39 @@ class Replay:
         return {n for n, r in self.retire.items() if r["retired"]}
 
 
-def replay(entries: list[dict[str, Any]], scheduler: Scheduler) -> Replay:
-    """Card states from the log: every review not undone, applied in time order."""
+EXTRA = ("first_review", "easy_run")  # kept beside the FSRS state, not part of it
+
+
+def replay(entries: list[dict[str, Any]], scheduler: Scheduler | CourseScheduler) -> Replay:
+    """Card states from the log: every review not undone, applied in time order.
+
+    Besides the FSRS state, a card keeps `first_review` (when it was introduced) and
+    `easy_run` (how many of its latest grades in a row were Easy), as review.js does.
+    """
     out = Replay(entries=sorted(graded(entries), key=lambda e: (e["at"], e["id"])))
     out.retire = retirements(entries)
+    pick = scheduler.for_card if isinstance(scheduler, CourseScheduler) else None
     for e in out.entries:
         card = out.cards.get(e["card"])
         out.before[e["id"]] = card["state"] if card else NEW
-        state = {k: v for k, v in card.items() if k != "first_review"} if card else None
+        state = {k: v for k, v in card.items() if k not in EXTRA} if card else None
         if state and e["at"] < (state.get("last_review") or 0):
             continue  # can't happen after sorting; guards hand-edited logs
-        new = scheduler.review(state, e["grade"], e["at"])
+        sched = pick(e["card"]) if pick else scheduler
+        new = sched.review(state, e["grade"], e["at"])
         new["first_review"] = card["first_review"] if card else e["at"]
+        new["easy_run"] = ((card or {}).get("easy_run") or 0) + 1 if e["grade"] == 4 else 0
         out.cards[e["card"]] = new
     return out
 
 
-def write_state(cfg: Config, store: Storage, result: Replay) -> None:
+def write_state(
+    cfg: Config, store: Storage, result: Replay, scheduler: CourseScheduler | None = None
+) -> None:
     body = {
         "rebuilt_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "log_entries": len(result.entries),
+        "scheduler": (scheduler or scheduler_for(cfg, store)).fingerprint(),
         "cards": result.cards,
         "retire": result.retire,
     }
@@ -233,20 +317,26 @@ def read_retire(cfg: Config, store: Storage) -> dict[str, dict[str, Any]]:
 
 
 def _read_state_doc(cfg: Config, store: Storage) -> dict[str, Any]:
+    """cards.json, rebuilt from the log when it's missing or was made with other
+    scheduler settings (new fitted parameters, a changed focus or retention)."""
+    sched = scheduler_for(cfg, store)
     data = store.get(cfg.storage_key(*STATE))
     if data:
-        return json.loads(data)
+        doc = json.loads(data)
+        if doc.get("scheduler") == sched.fingerprint():
+            return doc
     entries = read_log(cfg, store)
     if not entries:
         return {"cards": {}}
-    result = replay(entries, scheduler_for(cfg))
-    write_state(cfg, store, result)
+    result = replay(entries, sched)
+    write_state(cfg, store, result, sched)
     return {"cards": result.cards, "retire": result.retire}
 
 
 def rebuild(cfg: Config, store: Storage) -> Replay:
-    result = replay(read_log(cfg, store), scheduler_for(cfg))
-    write_state(cfg, store, result)
+    sched = scheduler_for(cfg, store)
+    result = replay(read_log(cfg, store), sched)
+    write_state(cfg, store, result, sched)
     return result
 
 
@@ -285,9 +375,10 @@ def sync(cfg: Config, store: Storage, raw: list[Any], now_ms: int | None = None)
                 break
         else:
             raise RuntimeError("the review log kept changing underneath; try again")
-    result = replay(log, scheduler_for(cfg))
+    sched = scheduler_for(cfg, store)
+    result = replay(log, sched)
     if accepted or not store.exists(cfg.storage_key(*STATE)):
-        write_state(cfg, store, result)
+        write_state(cfg, store, result, sched)
     touched = {e["card"] for e in entries}
     notes = {note_of(c) for c in touched}
     retire = {n: result.retire.get(n) or {"retired": False, "at": None} for n in notes}
@@ -372,22 +463,37 @@ def review_view(
     for lesson, note in deck.notes:
         by_lesson.setdefault(lesson, []).append(note)
     from_all = cfg.review.new_cards_from == "published"
+    speaking = cfg.review.focus == "speaking"
+    # Within a lesson: "even" puts every recognition/listening card before the production
+    # ones; "speaking" puts saying its sentences first, then producing its words, then
+    # the rest (review.js also gives production cards most of the daily new cards).
+    order: list[tuple[int, str | None]] = (
+        [(1, "sentence"), (1, "vocab"), (0, "sentence"), (0, "vocab")]
+        if speaking
+        else [(0, None), (1, None)]
+    )
     for lesson in published:
         notes = by_lesson.get(lesson, [])
-        for ord_ in (0, 1):
+        for ord_, kind in order:
             for note in notes:
+                if kind is not None and note.kind != kind:
+                    continue
                 if ord_ and not note.produce and f"{note.guid}/{ord_}" not in states:
                     continue  # a variant's line: listening card only (formulas.py)
                 if from_all or lesson in listened or f"{note.guid}/{ord_}" in states:
                     add(lesson, note, ord_)
-    return {
-        "settings": {
-            "fsrs": settings_for(cfg).to_json(),
-            "new_per_day": cfg.review.new_per_day,
-            "day_starts_at": cfg.review.day_starts_at,
-        },
-        "cards": cards,
+    sched = scheduler_for(cfg, store)
+    settings: dict[str, Any] = {
+        "fsrs": sched.main.settings.to_json(),
+        "new_per_day": cfg.review.new_per_day,
+        "day_starts_at": cfg.review.day_starts_at,
+        "focus": cfg.review.focus,
+        "retire_suggest": {"easy_run": EASY_RUN_TO_RETIRE, "stability": STABLE_TO_RETIRE},
     }
+    if sched.receptive is not None:
+        settings["fsrs_receptive"] = sched.receptive.settings.to_json()
+        settings["receptive_share"] = RECEPTIVE_SHARE
+    return {"settings": settings, "cards": cards}
 
 
 # -- stats (cloud status) ----------------------------------------------------------------
@@ -414,7 +520,7 @@ def stats(
 ) -> Stats:
     now = now_ms or _now_ms()
     start, end = day_bounds(now, cfg.review.timezone, cfg.review.day_starts_at)
-    result = replay(read_log(cfg, store), scheduler_for(cfg))
+    result = replay(read_log(cfg, store), scheduler_for(cfg, store))
     view = review_view(cfg, store, published, listened)
     live = [c for c in view["cards"] if not c["retired"]]
     due = sum(1 for c in live if is_due(result.cards.get(c["id"]), now, end))

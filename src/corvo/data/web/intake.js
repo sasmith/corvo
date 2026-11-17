@@ -726,6 +726,30 @@ const Intake = (() => {
       from.append(lab);
     });
     fc.append(el("div", "label", "A lesson's cards come"), from);
+    if (prop.review.focus !== undefined) {
+      // A course's settings page only (the intake's plan leaves the default).
+      const focus = el("div", "choices");
+      [["speaking", "Saying it yourself, sentences first"],
+       ["even", "An even mix, recognising words first"]].forEach(([v, label]) => {
+        const lab = el("label", "choice");
+        const r = el("input");
+        r.type = "radio"; r.name = "cards-focus"; r.value = v; r.checked = prop.review.focus === v;
+        r.onchange = () => { prop.review.focus = v; };
+        lab.append(r, " " + label);
+        focus.append(lab);
+      });
+      fc.append(el("div", "label", "New cards favour"), focus,
+        el("p", "hint", "Saying it yourself gives most new cards to the ones that show the " +
+          "English and ask you to say the sentence or word; recognition cards you get right " +
+          "move on sooner."));
+    }
+    const sch = opts.scheduling;
+    if (sch && !sch.off) {
+      fc.append(el("p", "hint", sch.fitted
+        ? "Scheduling is fitted to your own " + sch.reviews + " reviews (updated weekly)."
+        : "Scheduling uses the standard FSRS settings until you've done " + (sch.needs || 200) +
+          " reviews of cards on a later day (" + (sch.reviews || 0) + " so far); then it fits them to you."));
+    }
     form.append(fc);
 
     return {
@@ -804,6 +828,7 @@ const Intake = (() => {
       pickLabel: "Where you are now",
       backLabel: "Back to where you are now",
       topicsHint: "What the next lessons are about, first first.",
+      scheduling: v.scheduling,
     });
     const speech = { ...(s.speech || { buildup_rate: 0.9, max_tempo: 1.1 }) };
     const excluded = new Set((s.voices || {}).exclude || []);

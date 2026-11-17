@@ -1239,6 +1239,108 @@ def cloud_reviews(
         typer.echo(f"Rebuilt the state of {len(result.cards)} card(s) from the log.")
 
 
+@cloud_app.command("fsrs")
+def cloud_fsrs(
+    fit: Annotated[
+        bool, typer.Option(help="Fit now (even if the last fit is under a week old) and save.")
+    ] = False,
+    effect: Annotated[
+        bool,
+        typer.Option(help="Compare intervals and daily reviews: defaults vs fitted, by focus."),
+    ] = False,
+    days: Annotated[int, typer.Option(help="Days to simulate for --effect.")] = 30,
+    config: ConfigOpt = None,
+) -> None:
+    """The course's FSRS parameters: fitted to its review log, or the defaults (fsrs_fit.py)."""
+    import json as json_
+
+    from . import fsrs_effect, fsrs_fit
+    from .cloud import remote_entries
+    from .listened import published_ids, read_listened
+    from .reviews import (
+        RECEPTIVE_SHARE,
+        CourseScheduler,
+        read_log,
+        receptive_settings_for,
+        review_view,
+    )
+    from .srs import Scheduler, Settings
+    from .storage import ReadOnlyStorage, make_storage
+
+    cfg = _cloud_cfg(config)
+    store = make_storage(cfg.storage)
+    assert store is not None
+    if fit:
+        doc = fsrs_fit.run(cfg, store, force=True)
+    else:
+        doc = fsrs_fit.read_fit(cfg, store)
+    if doc:
+        typer.echo(json_.dumps({k: v for k, v in doc.items() if k != "candidate"}, indent=1))
+    else:
+        typer.echo("Not fitted yet: scheduling uses the FSRS-6 defaults.")
+    if not effect:
+        return
+
+    store = ReadOnlyStorage(store)  # a what-if: nothing below is saved
+    log = read_log(cfg, store)
+    trial = fsrs_fit.fit(log, fsrs_fit.fitted_parameters(cfg, store))
+    fitted = tuple(trial.get("candidate") or trial.get("parameters") or fsrs_fit.DEFAULTS)
+    typer.echo(f"\nFit on today's log ({trial['reviews']} long-term reviews): {trial['status']}")
+    typer.echo(f"  log loss {trial.get('log_loss')}, RMSE {trial.get('rmse')}")
+    typer.echo("  w = " + ", ".join(f"{x:g}" for x in fitted))
+    typer.echo("  defaults: " + ", ".join(f"{x:g}" for x in fsrs_fit.DEFAULTS))
+
+    def scheduler(params: tuple[float, ...], focus: str) -> CourseScheduler:
+        main = Settings(parameters=params, desired_retention=cfg.review.desired_retention)
+        c = cfg.model_copy(deep=True)
+        c.review.focus = focus  # type: ignore[assignment]
+        rec = receptive_settings_for(c, main)
+        return CourseScheduler(Scheduler(main), Scheduler(rec) if rec else None)
+
+    entries = remote_entries(cfg, store)
+    published = published_ids(entries)
+    listened = set(read_listened(cfg, store))
+    now = int(__import__("time").time() * 1000)
+    truth = Scheduler(Settings(parameters=fitted))
+    scenarios = [
+        ("now: defaults, even", fsrs_fit.DEFAULTS, "even"),
+        ("defaults, speaking", fsrs_fit.DEFAULTS, "speaking"),
+        ("fitted, even", fitted, "even"),
+        ("fitted, speaking", fitted, "speaking"),
+    ]
+    typer.echo(f"\nDeck: {fsrs_effect.log_summary(log)}; new_per_day {cfg.review.new_per_day}")
+    typer.echo("Path of a new card (days to the next review) under each:")
+    for label, params, focus in scenarios:
+        s = scheduler(params, focus)
+        prod, rec = s.main, s.for_card("x/0")
+        typer.echo(
+            f"  {label:22} production G,G,G,G {fsrs_effect.path(prod, [3, 3, 3, 3, 3], now)}"
+            f"  E,E,E {fsrs_effect.path(prod, [4, 4, 4], now)}"
+            f"  | receptive G,G,G {fsrs_effect.path(rec, [3, 3, 3, 3], now)}"
+        )
+    typer.echo(f"\nNow and the next {days} days (simulated; memory from the fitted model):")
+    for label, params, focus in scenarios:
+        s = scheduler(params, focus)
+        c = cfg.model_copy(deep=True)
+        c.review.focus = focus  # type: ignore[assignment]
+        view = review_view(c, store, published, listened)
+        waiting = [x["id"] for x in view["cards"] if x["state"] is None and not x["retired"]]
+        iv = fsrs_effect.intervals(log, s, now)
+        sim = fsrs_effect.simulate(
+            log,
+            s,
+            truth,
+            waiting,
+            new_per_day=cfg.review.new_per_day,
+            focus=focus,
+            receptive_share=RECEPTIVE_SHARE,
+            now_ms=now,
+            days=days,
+        )
+        typer.echo(f"  {label}: intervals {json_.dumps(iv)}")
+        typer.echo(f"  {' ' * len(label)}  load {json_.dumps(sim)}")
+
+
 @cloud_app.command("run")
 def cloud_run(
     force: Annotated[bool, typer.Option(help="Make a lesson even if none is due.")] = False,

@@ -1165,7 +1165,7 @@ function renderControls() {
     bar.append(b);
     return;
   }
-  const next = Review.preview(sched, current.state, Date.now());
+  const next = Review.preview(Review.forCard(sched, current), current.state, Date.now());
   ["Again", "Hard", "Good", "Easy"].forEach((name, i) => {
     const g = i + 1;
     const b = el("button", "g" + g);
@@ -1211,6 +1211,7 @@ function reveal() {
   revealed = true;
   renderCard();
   renderControls();
+  renderRetire();
   if (current.template === "production" || current.template === "speaking") play(current.audio);
 }
 
@@ -1222,7 +1223,7 @@ function grade(g) {
                   elapsed_ms: Math.min(now - shownAt, 60000), client: clientId() };
   undoStack.push({ entry, before: current.state ? JSON.parse(JSON.stringify(current.state)) : null });
   if (undoStack.length > UNDO_DEPTH) undoStack.shift();
-  current.state = Review.review(sched, current.state, g, now);
+  current.state = Review.review(Review.forCard(sched, current), current.state, g, now);
   savePending([...pending(), entry]);
   showNext();  // synchronously, so the next card's audio may play (iOS needs a tap)
   perf.grade.push(Math.round((performance.now() - tapAt) * 10) / 10);
@@ -1262,10 +1263,17 @@ function cardText(c) {
     : { target: f.text, meaning: f.translation };
 }
 
+// The retire button under every card; on a card the learner clearly knows (Easy the last
+// few times in a row, or a very long stability: Review.suggestRetire) it's offered
+// outright, "Retire this? You know it", once the answer is up. Never done for them.
 function renderRetire() {
   const b = $("rv-retire");
   b.hidden = !current;
-  if (current) b.textContent = current.kind === "vocab" ? "Retire this word" : "Retire this sentence";
+  if (!current) return;
+  const suggest = revealed && Review.suggestRetire(deck.settings, current.state);
+  b.classList.toggle("suggest", suggest);
+  b.textContent = suggest ? "Retire this? You know it"
+    : current.kind === "vocab" ? "Retire this word" : "Retire this sentence";
 }
 
 // Take the last grade (a mis-tap) or retire back: a graded card goes back to its state

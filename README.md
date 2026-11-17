@@ -354,6 +354,26 @@ learner doesn't need to practise (too easy) from coming up: both its cards leave
 keeping their schedule, and lesson planning treats it as known. Undo takes it back, and
 **Retired from review (N)** under the Review button lists them with Bring back. It's a
 retire line in the append-only review log (`reviews.py`); `corvo cloud reviews` counts them.
+A card rated Easy three times running, or remembered for over a year (FSRS stability ≥
+365 days), offers it outright once its answer is up: **Retire this? You know it**. It's
+only ever an offer; nothing is retired without the tap.
+
+**Scheduling fitted to the learner.** Once a course has 200 reviews of cards on a later day
+than their previous review, the daily dispatcher fits the FSRS parameters to its review log
+with the FSRS team's optimizer (`fsrs-rs-python`, as Anki does; `fsrs_fit.py`) and refits
+weekly. The fit is used only if it predicts the log better than the defaults (and than the
+parameters in use); it's stored in `courses/<c>/reviews/fsrs.json`, and the server's replay
+and the page's ts-fsrs both schedule with it. `[review] fit_parameters = false` keeps the
+FSRS-6 defaults. `corvo --course <c> cloud fsrs` shows the fit, `--fit` refits now, and
+`--effect` compares intervals and a 30-day simulated review load, defaults vs fitted, by
+focus (read-only).
+
+**Focus** (`[review] focus`, ⚙︎ settings "New cards favour"): `"speaking"` (the default)
+puts each lesson's say-the-sentence cards first, then its give-the-word cards, and keeps
+at most a quarter of the day's new cards for recognition/listening cards while production
+ones are waiting; recognition/listening cards graduate after one Good (a single 10-minute
+step) and aim for 85% recall instead of 90% (longer intervals). `"even"` is the old order:
+each lesson's recognition cards, then its production cards.
 
 **Listen in your podcast app** (at the top of a course page, for whoever can open the page)
 shows the course's private feed URL with a Copy button and one-tap links for Apple

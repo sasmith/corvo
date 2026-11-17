@@ -14,8 +14,31 @@
   const MINUTE = 60000, DAY = 86400000;
   const LEARN_AHEAD = 20 * MINUTE;  // as in Anki: finish learning steps due soon
 
+  // A ts-fsrs scheduler for the deck's settings. With focus "speaking", recognition and
+  // listening cards have their own (fsrs_receptive: graduate sooner, longer intervals),
+  // as f.receptive; forCard picks a card's (reviews.py CourseScheduler does the same).
   function scheduler(settings) {
-    return FSRS.fsrs(FSRS.generatorParameters(settings.fsrs));
+    const f = FSRS.fsrs(FSRS.generatorParameters(settings.fsrs));
+    if (settings.fsrs_receptive) f.receptive = FSRS.fsrs(FSRS.generatorParameters(settings.fsrs_receptive));
+    return f;
+  }
+
+  // Template 0 (word recognition, sentence listening) is receptive; 1 is production.
+  function isReceptive(c) {
+    const ord = c.ord != null ? c.ord : Number(String(c.id).split("/").pop());
+    return ord === 0;
+  }
+
+  function forCard(f, c) {
+    return f.receptive && c && isReceptive(c) ? f.receptive : f;
+  }
+
+  // "Retire this? You know it": a card rated Easy the last few times in a row, or with
+  // a very long stability (reviews.suggest_retire). Only ever offered, never done.
+  function suggestRetire(settings, state) {
+    const t = settings && settings.retire_suggest;
+    if (!t || !state || state.state !== REVIEW) return false;
+    return (state.easy_run || 0) >= t.easy_run || (state.stability || 0) >= t.stability;
   }
 
   // Card state is plain JSON with epoch-ms times (srs.py documents the shape).
@@ -52,10 +75,13 @@
     return out;
   }
 
-  // The card after grading it 1 (Again) .. 4 (Easy) at `now` (ms).
+  // The card after grading it 1 (Again) .. 4 (Easy) at `now` (ms). Like the server's
+  // replay, it keeps first_review and easy_run (Easy grades in a row) beside the state.
   function review(f, card, grade, now) {
     const next = f.next(toTs(card, now), new Date(now), grade).card;
-    return fromTs(next, card && card.first_review != null ? card.first_review : now);
+    const out = fromTs(next, card && card.first_review != null ? card.first_review : now);
+    out.easy_run = grade === 4 ? ((card && card.easy_run) || 0) + 1 : 0;
+    return out;
   }
 
   // What each grade would do, for the buttons' interval labels: {1: ms until due, ...}.
@@ -100,17 +126,18 @@
   // one first reviewed today still used up a new card.
   function counts(deck, now) {
     const [start, end] = dayBounds(now, deck.settings.day_starts_at);
-    let due = 0, learning = 0, newToday = 0, waiting = 0;
+    let due = 0, learning = 0;
     for (const c of deck.cards) {
       const s = c.state;
-      if (s && s.first_review >= start) newToday++;
-      if (c.retired) continue;
-      if (!s) { waiting++; continue; }
+      if (c.retired || !s) continue;
       if (isDue(s, now, end)) {
         if (s.state === REVIEW) due++; else learning++;
       }
     }
-    const fresh = Math.max(0, Math.min(waiting, newLimit(deck) - newToday));
+    const b = newBudget(deck, start);
+    const fresh = b.speaking
+      ? Math.min(b.pWait, b.pRoom) + Math.min(b.rWait, b.rRoom)
+      : Math.max(0, Math.min(b.pWait + b.rWait, b.room));
     return { due, learning, fresh, total: due + learning + fresh };
   }
 
@@ -120,18 +147,46 @@
     return n > 0 ? n : Infinity;
   }
 
+  // Today's room for new cards. With focus "speaking", production cards (saying the
+  // sentence, giving the word) take most of it: recognition/listening cards get at most
+  // receptive_share of the day's limit while production cards are waiting, and all of
+  // it when none are (reviews.py orders the deck the same way). {speaking, room: left
+  // today, pRoom/rRoom: left for production/receptive cards, pWait/rWait: waiting}.
+  function newBudget(deck, start) {
+    const limit = newLimit(deck);
+    let today = 0, pToday = 0, rToday = 0, pWait = 0, rWait = 0;
+    for (const c of deck.cards) {
+      const s = c.state, rec = isReceptive(c);
+      if (s && s.first_review >= start) { today++; if (rec) rToday++; else pToday++; }
+      if (!s && !c.retired) { if (rec) rWait++; else pWait++; }
+    }
+    const room = Math.max(0, limit - today);
+    const speaking = deck.settings.focus === "speaking" && limit !== Infinity;
+    if (!speaking) return { speaking, room, pRoom: room, rRoom: room, pWait, rWait };
+    const share = deck.settings.receptive_share != null ? deck.settings.receptive_share : 0.25;
+    const rAvail = rToday + rWait, pAvail = pToday + pWait;
+    const pCap = rAvail > 0 ? limit - Math.min(Math.ceil(limit * share), rAvail) : limit;
+    const pTarget = Math.min(pAvail, pCap);
+    const rTarget = Math.min(rAvail, limit - pTarget);
+    return {
+      speaking, room, pWait, rWait,
+      pRoom: Math.max(0, Math.min(room, pTarget - pToday)),
+      rRoom: Math.max(0, Math.min(room, rTarget - rToday)),
+    };
+  }
+
   // The next card to show, or null when the session is done. Order: learning steps that
   // are due, then review cards due today (oldest first), then new cards in lesson order
-  // (a new card waits a day if its sibling was already reviewed today), then learning
-  // steps due within 20 minutes. Retired cards never come.
+  // (with focus "speaking", production cards before recognition/listening ones, within
+  // newBudget; a new card waits a day if its sibling was already reviewed today), then
+  // learning steps due within 20 minutes. Retired cards never come.
   function next(deck, now, skip) {
     const [start, end] = dayBounds(now, deck.settings.day_starts_at);
-    let learning = null, review = null, ahead = null, newToday = 0;
+    let learning = null, review = null, ahead = null;
     const touched = new Set();
     for (const c of deck.cards) {
       const s = c.state;
       if (!s) continue;
-      if (s.first_review >= start) newToday++;
       if (s.last_review >= start) touched.add(c.note);
       if (c.id === skip || c.retired) continue;
       if (s.state === LEARNING || s.state === RELEARNING) {
@@ -143,33 +198,37 @@
     }
     if (learning) return learning;
     if (review) return review;
-    if (newToday < newLimit(deck)) {
-      for (const c of deck.cards) {
-        if (!c.state && !c.retired && c.id !== skip && !touched.has(c.note)) return c;
-      }
+    const b = newBudget(deck, start);
+    const ok = (c) => !c.state && !c.retired && c.id !== skip && !touched.has(c.note);
+    if (b.speaking) {
+      if (b.pRoom > 0) for (const c of deck.cards) if (!isReceptive(c) && ok(c)) return c;
+      if (b.rRoom > 0) for (const c of deck.cards) if (isReceptive(c) && ok(c)) return c;
+    } else if (b.room > 0) {
+      for (const c of deck.cards) if (ok(c)) return c;
     }
     return ahead;
   }
 
   // The cards a session will most likely show next, for prefetching their audio: what's
   // due (learning steps due within 20 minutes, review cards due today; soonest first),
-  // then new cards in lesson order up to today's new-card limit. At most `n`.
+  // then new cards in the order next() takes them, up to today's new-card room. At most `n`.
   function upcoming(deck, now, n) {
     const [start, end] = dayBounds(now, deck.settings.day_starts_at);
-    const due = [], fresh = [];
-    let newToday = 0;
+    const due = [], prod = [], rec = [];
     for (const c of deck.cards) {
       const s = c.state;
-      if (s && s.first_review >= start) newToday++;
       if (c.retired) continue;
-      if (!s) { fresh.push(c); continue; }
+      if (!s) { (isReceptive(c) ? rec : prod).push(c); continue; }
       if (s.state === REVIEW ? s.due < end : s.state !== NEW && s.due <= now + LEARN_AHEAD) {
         due.push(c);
       }
     }
     due.sort((a, b) => a.state.due - b.state.due);
-    const room = Math.max(0, Math.min(fresh.length, newLimit(deck) - newToday));
-    return due.concat(fresh.slice(0, room)).slice(0, n);
+    const b = newBudget(deck, start);
+    const fresh = b.speaking
+      ? prod.slice(0, b.pRoom).concat(rec.slice(0, b.rRoom))
+      : deck.cards.filter((c) => !c.state && !c.retired).slice(0, b.room);
+    return due.concat(fresh).slice(0, n);
   }
 
   // Bring a deck's card states up to date with this device's own reviews, in time
@@ -222,7 +281,7 @@
         continue;
       }
       if (c.state && c.state.last_review >= r.at) continue;
-      c.state = review(f, c.state, r.grade, r.at);
+      c.state = review(forCard(f, c), c.state, r.grade, r.at);
     }
     return deck;
   }
@@ -242,7 +301,8 @@
 
   return {
     NEW, LEARNING, REVIEW, RELEARNING,
-    scheduler, review, preview, label, dayBounds, isDue, counts, next, upcoming, toTs, fromTs,
+    scheduler, forCard, isReceptive, suggestRetire, review, preview, label, dayBounds, isDue,
+    counts, next, upcoming, newBudget, toTs, fromTs,
     catchUp, unseen,
   };
 });

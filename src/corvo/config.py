@@ -465,6 +465,18 @@ class ReviewConfig(BaseModel):
         "or 'published' (any generated lesson, so cards can be studied before listening).",
     )
     desired_retention: float = Field(0.9, description="FSRS target probability of recall.")
+    fit_parameters: bool = Field(
+        True,
+        description="Fit the FSRS parameters to this learner's review log (weekly, once there "
+        "are enough reviews: fsrs_fit.py); off, or until then, the FSRS-6 defaults.",
+    )
+    focus: Literal["speaking", "even"] = Field(
+        "speaking",
+        description="'speaking': new cards favour saying sentences and words (meaning → "
+        "target language), most of the day's new cards are production cards, and "
+        "recognition/listening cards graduate faster; 'even': lesson order, each lesson's "
+        "recognition cards first.",
+    )
     day_starts_at: int = Field(4, description="Hour a new review day begins (as in Anki).")
     timezone: str = Field(
         "America/Los_Angeles", description="The learner's timezone, for 'today' in cloud status."

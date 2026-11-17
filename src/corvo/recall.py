@@ -100,7 +100,7 @@ def load_recall(cfg: Any, store: Any = None, now_ms: int | None = None) -> dict[
     deck = load_deck(cfg, store, published_ids(entries), versions)
     return item_recall(
         deck.items(),
-        replay(log, scheduler_for(cfg)),
+        replay(log, scheduler_for(cfg, store)),
         now_ms or _now_ms(),
         lapses_to_review=cfg.review.lapses_to_review,
         known_after_days=cfg.review.known_after_days,

@@ -109,6 +109,31 @@ class LocalStorage:
         return sorted(k for k in found if k.startswith(prefix) and not k.endswith(".tmp"))
 
 
+class ReadOnlyStorage:
+    """Another storage, read through; writes are kept here only, never sent (for
+    what-if reports that would otherwise rebuild a derived file in place)."""
+
+    def __init__(self, inner: Any) -> None:
+        self.inner = inner
+        self.written: dict[str, bytes | None] = {}
+
+    def get(self, key: str) -> bytes | None:
+        return self.written[key] if key in self.written else self.inner.get(key)
+
+    def put(self, key: str, data: bytes) -> None:
+        self.written[key] = data
+
+    def exists(self, key: str) -> bool:
+        return self.written.get(key) is not None if key in self.written else self.inner.exists(key)
+
+    def delete(self, key: str) -> None:
+        self.written[key] = None
+
+    def keys(self, prefix: str = "") -> list[str]:
+        keys = set(self.inner.keys(prefix)) | {k for k in self.written if k.startswith(prefix)}
+        return sorted(k for k in keys if self.written.get(k, b"") is not None)
+
+
 class S3Storage:
     """An S3 bucket under an optional key prefix (also R2, MinIO via endpoint_url)."""
 

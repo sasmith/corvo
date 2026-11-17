@@ -54,7 +54,8 @@ def test_the_owner_changes_settings_and_the_next_lesson_uses_them(app, fake_gene
     status, view, _ = req("GET", url, bearer=pat)
     assert status == 200 and view["editable"] and view["lang"] == "es"
     toml = tomllib.loads(store.get(f"courses/{name}/course.toml").decode())
-    assert view["settings"]["review"] == toml["review"]
+    assert view["settings"]["review"] == {**toml["review"], "focus": "speaking"}  # the default
+    assert view["scheduling"] == {"fitted": False, "reviews": 0, "needs": 200}
     assert view["settings"]["schedule"]["pacing"] == toml["schedule"]["pacing"]
     start = view["settings"]["start"]
     k = ORDER.index(start)
@@ -69,7 +70,7 @@ def test_the_owner_changes_settings_and_the_next_lesson_uses_them(app, fake_gene
         view,
         lesson={"line_translations": True, "pause_multiplier": 1.6},
         schedule={"pacing": "time", "lessons_per_week": 5, "buffer": 1},
-        review={"new_per_day": 10, "new_cards_from": "published"},
+        review={"new_per_day": 10, "new_cards_from": "published", "focus": "even"},
         topics=["At the market", "Family dinner"],
         start=new_start,
     )
@@ -88,7 +89,7 @@ def test_the_owner_changes_settings_and_the_next_lesson_uses_them(app, fake_gene
         "buffer": 1,
     }
     assert toml["schedule"]["enabled"] is True  # untouched
-    assert toml["review"] == {"new_per_day": 10, "new_cards_from": "published"}
+    assert toml["review"] == {"new_per_day": 10, "new_cards_from": "published", "focus": "even"}
     pending = json.loads(store.get(f"courses/{name}/settings-pending.json"))
     assert pending["start"] == new_start and pending["topics"] == ["At the market", "Family dinner"]
 

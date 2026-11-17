@@ -13,10 +13,12 @@ def script() -> LessonScript:
     return LessonScript.model_validate_json(FIXTURE.read_text(encoding="utf-8"))
 
 
-def every_drill(script: LessonScript) -> LessonScript:
+def every_drill(script: LessonScript, reviews: tuple[str, ...] = ()) -> LessonScript:
     """The Spanish fixture with one drill of every FSI type (and enough of each kind of
     translation group), so a faked model's lesson passes whatever drill plan the planner
-    makes (validation checks the plan's drills are there, not that nothing else is)."""
+    makes (validation checks the plan's drills are there, not that nothing else is).
+    `reviews`: earlier grammar points the planner will recycle (recycle.py), each given
+    a short review drill (a lesson that doesn't recycle it only warns)."""
     from corvo.schema import (
         ResponseDrill,
         ResponseItem,
@@ -120,6 +122,12 @@ def every_drill(script: LessonScript) -> LessonScript:
             ("They're from Mexico City.", "Son de la Ciudad de México."),
         ]),
     ]  # fmt: skip
+    for g in reviews:
+        review_drill = sub("simple", "Buenos días, señor.", [
+            ("buenas tardes", "Buenas tardes, señor."), ("señora", "Buenas tardes, señora."),
+            ("buenas noches", "Buenas noches, señora."), ("mucho gusto", "Mucho gusto, señora."),
+        ])  # fmt: skip
+        drills.insert(0, review_drill.model_copy(update={"review_of": g}))
     return script.model_copy(update={"drills": drills})
 
 

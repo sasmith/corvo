@@ -329,8 +329,10 @@ def test_next_in_a_course_logs_costs_and_builds_its_feed(workdir, script, monkey
     )
     fake.chmod(0o755)
     lesson = workdir / "lesson.json"
-    # One drill of every FSI type, so the faked model passes whatever the planner asks for.
-    lesson.write_text(json.dumps(main_forms_only(lesson_data(every_drill(script)))))
+    # One drill of every FSI type, so the faked model passes whatever the planner asks for;
+    # lesson 2 recycles lesson 1's point (greetings), so a review drill on it too.
+    faked = every_drill(script, reviews=("es.a1.greetings",))
+    lesson.write_text(json.dumps(main_forms_only(lesson_data(faked))))
     monkeypatch.setenv("FAKE_CLAUDE_LESSON", str(lesson))
     monkeypatch.setenv("FAKE_CLAUDE_LOG", str(workdir / "calls.jsonl"))
     with (workdir / "corvo.toml").open("a") as f:

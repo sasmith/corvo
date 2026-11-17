@@ -463,7 +463,7 @@ def _replace(cfg: Config, lesson: str, guard: Any) -> dict[str, Any]:
 
     name = cfg.course or ""
     try:
-        result = replace_lesson(cfg, lesson, guard=guard)
+        result = replace_lesson(cfg, lesson, guard=guard, settings_store=_shared_store())
     except Exception as e:
         log.exception("%s: replacing %s failed", name, lesson)
         try:
@@ -730,6 +730,8 @@ def _who(event: dict[str, Any], headers: dict[str, str], given: str) -> dict[str
                     "courses": list(user.get("courses", [])),
                     "hidden": list(user.get(HIDDEN, [])),
                     "can_create": bool(user.get("can_create")),
+                    # the end-of-lesson "How was this one?" (reactions.py), off by default
+                    "lesson_prompt": bool(user.get("lesson_prompt")),
                 },
                 "via": "session" if bearer else "cookie",
             }
@@ -1137,7 +1139,8 @@ def _admin_api(
     method: str, path: str, event: dict[str, Any], headers: dict[str, str], given: str
 ) -> dict[str, Any]:
     """Alex's view of feedback (admin only):
-    GET  /admin/api/feedback                 {items, stats, outbox}
+    GET  /admin/api/feedback                 {items, stats, outbox, reactions: {week: [{course,
+                                              line}], reactions: [latest]}} (reactions.py)
     GET  /admin/api/feedback/<id>            one item
     POST /admin/api/feedback/<id>/approve    {proposal, mode?: start|hold, note?}
     POST /admin/api/feedback/<id>/reject     {proposal, note?}
@@ -1165,12 +1168,15 @@ def _admin_api(
                 return _reply(405, {"error": "method not allowed"})
             if feedback_id:
                 return _reply(200, {"item": svc._load(feedback_id)})
+            from .reactions import admin_view
+
             return _reply(
                 200,
                 {
                     "items": svc.accounts.feedback_items(),
                     "stats": svc.stats(),
                     "outbox": svc.accounts.outbox(),
+                    "reactions": admin_view(svc.accounts.reactions(), svc.now()),
                 },
             )
         if method != "POST":
@@ -1563,8 +1569,102 @@ def _settings_api(
 
 # Course actions that read who's asking even with the course's private link, and the
 # ones that need a signed-in account that has the course in its list.
-USER_ACTIONS = ("settings", "hide", "delete", "replace")
-SIGNED_IN_ACTIONS = ("hide", "delete")
+USER_ACTIONS = ("settings", "hide", "delete", "replace", "reactions", "weights")
+SIGNED_IN_ACTIONS = ("hide", "delete", "reactions")
+
+
+def _lesson_voices(cfg: Any, store: Any, lesson: str) -> dict[str, str]:
+    """{role: provider:voice} of a published lesson (its meta.json), {} if none."""
+    raw = store.get(cfg.storage_key("out", lesson, "meta.json"))
+    try:
+        return dict(json.loads(raw).get("voices") or {}) if raw else {}
+    except ValueError:
+        return {}
+
+
+def reaction_service() -> Any:
+    """The reactions service (reactions.py) for this deployment."""
+    from .cloud import _store
+    from .reactions import ReactionService
+
+    def voices(name: str, lesson: str) -> dict[str, str]:
+        cfg = course_cfg(name)
+        return _lesson_voices(cfg, _store(cfg), lesson)
+
+    return ReactionService(
+        accounts=accounts_table(),
+        shared=_shared_store(),
+        lesson_voices=voices,
+        feedback=feedback_service(),
+    )
+
+
+def _reactions_api(
+    method: str,
+    name: str,
+    cfg: Any,
+    store: Any,
+    event: dict[str, Any],
+    headers: dict[str, str],
+    user: dict[str, Any],
+) -> dict[str, Any]:
+    """GET  /courses/<c>/reactions[?lesson=<id>]  {reactions: {lesson: {target: {value,
+                                                  text?}}}, prompt: the end-of-lesson
+                                                  prompt is on for this account; with a
+                                                  lesson, its voices: [{ref, name, role}]}
+    POST /courses/<c>/reactions  {lesson, target, value: up|down|null, text?, position?,
+                                  version?}: save one (reactions.py)"""
+    from .reactions import ReactionError, voice_name
+
+    if accounts_table() is None:
+        return _reply(404, {"error": "reactions aren't set up here"})
+    svc = reaction_service()
+    if method == "GET":
+        body: dict[str, Any] = {
+            "reactions": svc.mine(user, name),
+            "prompt": bool(user.get("lesson_prompt")),
+        }
+        from urllib.parse import parse_qs
+
+        query = parse_qs(event.get("rawQueryString") or "")
+        lesson = (query.get("lesson") or [""])[0].strip()
+        if lesson:
+            if not re.fullmatch(r"[a-z]{2,3}-\d{4}", lesson):
+                return _reply(400, {"error": "lesson: an id like es-0012"})
+            seen: dict[str, dict[str, str]] = {}
+            for role, ref in _lesson_voices(cfg, store, lesson).items():
+                if ref not in seen:
+                    seen[ref] = {"ref": ref, "name": voice_name(ref), "role": role}
+            body["lesson"] = lesson
+            body["voices"] = list(seen.values())
+        return _reply(200, body)
+    if method != "POST":
+        return _reply(405, {"error": "method not allowed"})
+    try:
+        payload = _json_body(event)
+    except ValueError:
+        return _reply(400, {"error": "expected JSON"})
+    try:
+        saved = svc.save(
+            user, name, payload, agent=headers.get("user-agent", ""), app_version=shell_version()
+        )
+    except ReactionError as e:
+        return _reply(e.status, e.body)
+    return _reply(200, {"reaction": saved})
+
+
+def _weights_api(name: str, cfg: Any, user: dict[str, Any] | None) -> dict[str, Any]:
+    """POST /courses/<c>/weights: reset the course's voice casting weights to neutral
+    (the owner or the admin); returns the settings page's weights."""
+    from .course_settings import _voice_weights
+
+    if not _can_edit(user, name):
+        return _reply(403, {"error": "only the course's owner can change its settings"})
+    if accounts_table() is None:
+        return _reply(404, {"error": "reactions aren't set up here"})
+    reaction_service().reset_weights(name)
+    log.info("%s: voice weights reset by %s", name, (user or {}).get("email", "?"))
+    return _reply(200, {"voice_weights": _voice_weights(cfg, _shared_store())})
 
 
 def _replace_api(
@@ -1715,6 +1815,11 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     POST /courses/<course>/replace      {"lesson": "es-0023"}: queue a new version of it
                                          (replace.py; the owner or the admin only); GET
                                          .../lessons then says how it's going ("replace")
+    GET  /courses/<course>/reactions    this account's 👍/👎 and whether the end-of-lesson
+                                         prompt is on; ?lesson=<id> adds its voices
+    POST /courses/<course>/reactions    {lesson, target, value, text?, position?}: one
+                                         tap (reactions.py; signed in)
+    POST /courses/<course>/weights      reset the voice casting weights (owner or admin)
     GET  /courses/<course>/review       flashcards and their FSRS state (reviews.review_view)
     POST /courses/<course>/reviews      {"reviews": [{"id", "card", "grade", "at",
                                          "elapsed_ms", "client"}]}: adds them to the log
@@ -1848,6 +1953,10 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
 
     if action == "settings" and method in ("GET", "POST"):
         return _settings_api(method, name, cfg, event, user)
+    if action == "reactions" and user is not None:
+        return _reactions_api(method, name, cfg, store, event, headers, user)
+    if action == "weights" and method == "POST":
+        return _weights_api(name, cfg, user)
     if action in SIGNED_IN_ACTIONS and user is not None and method == "POST":
         if action == "hide":
             return _hide_api(name, event, user)

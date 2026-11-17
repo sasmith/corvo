@@ -382,6 +382,7 @@
     audio.loop = loopWanted();
     keep();
     toast("Marked “" + l.title + "” Listened", () => undoAuto(l.id));
+    if (env.ended) env.ended(l.id);  // app.js: "How was this one?" (when the account has it)
   }
 
   async function undoAuto(id) {
@@ -410,6 +411,7 @@
     endedAt = current;  // its currentTime may read 0 now (a wrap): keep "finished"
     flush();
     sync();
+    if (env.ended) env.ended(l.id);
     const next = autoNext() ? nextUnheard(lessons, current) : null;
     if (next) {
       // Straight on, in the same event as the end (background timers are late): pause
@@ -571,6 +573,7 @@
     $("pl-speed").textContent = (r === 1 ? "1" : String(r)) + "×";
     $("pl-autonext").checked = autoNext();
     paintTime();
+    if (env.painted) env.painted(current);
   }
 
   function paintTime() {

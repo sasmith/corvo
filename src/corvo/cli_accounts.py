@@ -231,6 +231,8 @@ def accounts_list(table: TableOpt = None, config: ConfigOpt = None) -> None:
         bits.append(f"invite {u['invite']}" if u.get("invite") else "added by the CLI")
         if u.get("cap_usd") is not None:
             bits.append(f"cap ${u['cap_usd']:.2f}")
+        if u.get("lesson_prompt"):
+            bits.append("lesson prompt on")
         n = sum(1 for s in sessions if s["email"] == u["email"])
         bits.append(f"{n} session(s)")
         if u.get("disabled"):
@@ -326,6 +328,24 @@ def accounts_max_courses(
     value = None if n == "default" else int(n)
     acc.set_user_field(email, "max_courses", value)
     typer.echo(f"{email}: {'the default number of' if value is None else value} course(s)")
+
+
+@accounts_app.command("lesson-prompt")
+def accounts_lesson_prompt(
+    email: Annotated[str, typer.Argument(help="The account.")],
+    state: Annotated[str, typer.Argument(help="on or off.")],
+    table: TableOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Turn the end-of-lesson "How was this one?" on or off for one account (off by
+    default; reactions.py)."""
+    if state not in ("on", "off"):
+        raise typer.BadParameter("on or off")
+    _, _, acc = _accounts(config, table)
+    if acc.user(email) is None:
+        raise typer.BadParameter(f"no account {email}")
+    acc.set_user_field(email, "lesson_prompt", True if state == "on" else None)
+    typer.echo(f"{email}: end-of-lesson prompt {state}")
 
 
 @accounts_app.command("unsuppress")

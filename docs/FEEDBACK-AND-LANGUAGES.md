@@ -6,6 +6,8 @@ pack generation and in-app requests (L2). Cards: see the end.
 ## F1. Feedback
 
 ### Capture (learner)
+- 👍 / 👎 (one tap, optional chips) are separate: docs/REACTIONS.md. Only a 👎 with text
+  becomes a feedback item here.
 - 💬 on each lesson row and the lesson page; "Send feedback" in the ⋯ menu for general feedback.
 - Fields: free text (keyboard 🎤 works), optional chip (*language*, *voices*, *too hard / too easy*,
   *content*, *feature request*, *bug*, *other*), optional position in the lesson ("at about 4:30",

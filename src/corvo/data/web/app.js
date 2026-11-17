@@ -529,6 +529,7 @@ function renderLessons(data) {
   const marks = new Map();  // lesson id → its <li>
   shownLessons = data.lessons;
   heardViews.clear();
+  thumbViews.clear();
   markNextUp = () => {
     const next = nextUp();
     for (const [id, li] of marks) {
@@ -559,6 +560,22 @@ function renderLessons(data) {
       play.onclick = () => { if (window.Player) Player.toggle(l.id); };
       li.querySelector(".row-actions").append(play);
     }
+    // 👍 / 👎: one tap saves (reactions.py); hidden until GET .../reactions says this
+    // account can react (signed in, not a private link).
+    const thumbs = [];
+    for (const [value, face, label] of THUMBS) {
+      const b = el("button", "icon thumb", face);
+      b.type = "button";
+      b.dataset.value = value;
+      b.hidden = !reactReady;
+      b.setAttribute("aria-label", label + ": " + l.title);
+      b.setAttribute("aria-pressed", "false");
+      b.onclick = () => tapThumb(l, value);
+      li.querySelector(".row-actions").append(b);
+      thumbs.push(b);
+    }
+    thumbViews.set(l.id, thumbs);
+    paintThumbs(l.id);
     const talk = el("button", "icon", "💬");
     talk.type = "button";
     talk.setAttribute("aria-label", "Feedback on " + l.title);
@@ -602,6 +619,7 @@ function renderLessons(data) {
   }
   markNextUp();
   if (window.Player && playerReady) Player.setLessons(data.lessons);
+  loadReactions();
   // A new version being made (replace.py): look again until it's done.
   clearTimeout(replacePoll);
   const r = data.replace;
@@ -649,10 +667,198 @@ if (course && !settingsPage) {
       course, call, store, setHeard,
       title: () => $("title").textContent,
       closed: () => { if (updateWaiting && !reviewing()) location.reload(); },
+      painted: paintPlayerThumbs,  // the bar's 👍/👎 follow the lesson in it
+      ended: lessonEnded,          // the end, or auto-Listened: "How was this one?"
     });
     playerReady = true;
     if (shownLessons.length) Player.setLessons(shownLessons);
   });
+}
+
+// -- reactions: 👍 / 👎 on a lesson (reactions.py; GET/POST /courses/<c>/reactions) -------
+// On each lesson row and in the player bar. One tap saves a reaction to the whole lesson
+// (the player's position too, when it's playing); tapping the same thumb again takes it
+// back. A tap also opens a small sheet: chips for what it was about (the dialog, the
+// drills, a voice, the pace, the grammar note), each saved as its own reaction with the
+// same thumb, and an optional line of text. Only a 👎 with text reaches Alex as feedback.
+// With the account's lesson_prompt flag, the sheet opens by itself as "How was this
+// one?" when the player reaches the end of a lesson or marks it Listened.
+
+const THUMBS = [["up", "👍", "Liked it"], ["down", "👎", "Didn't like it"]];
+const PART_CHIPS = [["dialog", "Dialog"], ["drills", "Drills"], ["pace", "Pace"],
+  ["grammar", "Grammar note"]];
+const thumbViews = new Map();  // lesson id → its row's [👍, 👎]
+let reactions = {};            // lesson id → {target: {value, text?}} (this account's)
+let reactReady = false;        // GET .../reactions worked: this account can react
+let reactLoading = null;
+let lessonPrompt = false;      // the account's end-of-lesson prompt flag
+let rxLesson = null;           // the lesson the sheet is about
+const lessonVoices = new Map();  // lesson id → [{ref, name, role}]
+const prompted = new Set();    // lessons the end-of-lesson prompt has asked about
+
+function lessonValue(id) { const r = (reactions[id] || {}).lesson; return r ? r.value : null; }
+
+async function loadReactions(force) {
+  if (!course || (reactLoading && !force)) return reactLoading;
+  reactLoading = (async () => {
+    try {
+      const r = await call("/courses/" + course + "/reactions");
+      reactions = r.reactions || {};
+      lessonPrompt = !!r.prompt;
+      reactReady = true;
+    } catch (e) {
+      if (e.status !== 0) { reactReady = false; reactLoading = null; }
+    }
+    for (const id of thumbViews.keys()) paintThumbs(id);
+    paintPlayerThumbs();
+  })();
+  return reactLoading;
+}
+
+function paintThumbs(id) {
+  const value = lessonValue(id);
+  for (const b of thumbViews.get(id) || []) {
+    b.hidden = !reactReady;
+    const on = b.dataset.value === value;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+}
+
+function paintPlayerThumbs() {
+  const id = window.Player && playerReady ? Player.current() : null;
+  for (const [value] of THUMBS) {
+    const b = $("pl-" + value);
+    b.hidden = !reactReady || !id;
+    const on = !!id && lessonValue(id) === value;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+}
+
+// Save one reaction; the page shows it at once and puts it back if the server says no.
+async function react(l, target, value, extra) {
+  const mine = (reactions[l.id] = reactions[l.id] || {});
+  const before = mine[target];
+  if (value) mine[target] = { ...(before && before.value === value ? before : {}), value };
+  else delete mine[target];
+  if (extra && extra.text) mine[target].text = extra.text;
+  paintThumbs(l.id); paintPlayerThumbs(); paintSheet();
+  const body = { lesson: l.id, target, value: value || null, version: l.version || 1 };
+  const at = playerPosition(l.id);
+  if (at != null && window.Player && Player.busy()) body.position = Math.round(at);
+  if (extra && "text" in extra) body.text = extra.text;
+  try {
+    const r = await call("/courses/" + course + "/reactions",
+      { method: "POST", body: JSON.stringify(body) });
+    return r.reaction;
+  } catch (e) {
+    if (before) mine[target] = before; else delete mine[target];
+    paintThumbs(l.id); paintPlayerThumbs(); paintSheet();
+    rxStatus(e.status === 0 ? "You're offline; try again when you're back online."
+      : "Couldn't save that: " + e.message);
+    return null;
+  }
+}
+
+// A thumb on a row, in the bar or in the sheet: the same one again takes it back (and
+// the chips with it); the other one switches, chips and all.
+async function tapThumb(l, value) {
+  const old = lessonValue(l.id);
+  const next = old === value ? null : value;
+  const chips = Object.keys(reactions[l.id] || {}).filter((t) => t !== "lesson");
+  const saved = react(l, "lesson", next);  // drawn at once; the sheet opens without waiting
+  if (next && rxLesson !== l.id) openSheet(l, false); else if (rxLesson === l.id) paintSheet();
+  if (!(await saved)) return;
+  for (const t of chips) await react(l, t, next);
+}
+
+function lessonById(id) { return shownLessons.find((x) => x.id === id) || null; }
+
+async function openSheet(l, asking) {
+  rxLesson = l.id;
+  $("rx-title").textContent = asking ? "How was this one?" : l.title;
+  $("rx-sub").textContent = asking ? l.title : "";
+  $("rx-sub").hidden = !asking;
+  $("rx-text").value = ((reactions[l.id] || {}).lesson || {}).text || "";
+  rxStatus("");
+  $("react").hidden = false;
+  document.body.classList.add("has-react");
+  paintSheet();
+  if (!lessonVoices.has(l.id)) {
+    try {
+      const r = await call("/courses/" + course + "/reactions?lesson=" + encodeURIComponent(l.id));
+      lessonVoices.set(l.id, r.voices || []);
+      if (rxLesson === l.id) paintSheet();
+    } catch (e) { /* the part chips still work */ }
+  }
+}
+
+function closeSheet() {
+  rxLesson = null;
+  $("react").hidden = true;
+  document.body.classList.remove("has-react");
+}
+
+function paintSheet() {
+  if (!rxLesson) return;
+  const l = lessonById(rxLesson);
+  if (!l) { closeSheet(); return; }
+  const value = lessonValue(l.id);
+  for (const [v] of THUMBS) {
+    const b = $("rx-" + v);
+    b.classList.toggle("on", value === v);
+    b.setAttribute("aria-pressed", value === v ? "true" : "false");
+  }
+  $("rx-more").hidden = !value;
+  $("rx-hint").textContent = value === "down" ? "What didn't work? (optional)"
+    : "What was good? (optional)";
+  const chips = $("rx-chips");
+  chips.replaceChildren();
+  const voices = (lessonVoices.get(l.id) || []).map((v) => ["voice:" + v.ref, "Voice: " + v.name]);
+  for (const [target, label] of [...PART_CHIPS, ...voices]) {
+    const mine = (reactions[l.id] || {})[target];
+    const on = !!mine && mine.value === value;
+    const b = el("button", null, label);
+    b.type = "button";
+    b.dataset.target = target;
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.onclick = () => react(l, target, on ? null : value);
+    chips.append(b);
+  }
+}
+
+function rxStatus(text) {
+  $("rx-status").textContent = text || "";
+}
+
+for (const [v] of THUMBS) {
+  $("rx-" + v).onclick = () => { const l = lessonById(rxLesson); if (l) tapThumb(l, v); };
+  $("pl-" + v).onclick = () => {
+    const l = window.Player && playerReady ? lessonById(Player.current()) : null;
+    if (l) tapThumb(l, v);
+  };
+}
+$("rx-close").onclick = closeSheet;
+$("rx-send").onclick = async () => {
+  const l = lessonById(rxLesson);
+  const value = l && lessonValue(l.id);
+  const text = $("rx-text").value.trim();
+  if (!l || !value || !text) return;
+  $("rx-send").disabled = true;
+  const r = await react(l, "lesson", value, { text });
+  $("rx-send").disabled = false;
+  if (r) rxStatus(value === "down" ? "Thanks! Alex reads these." : "Thanks!");
+};
+
+// The player reached the end of a lesson, or marked it Listened: ask once, if the
+// account has the prompt on and hasn't reacted to it yet.
+function lessonEnded(id) {
+  const l = lessonById(id);
+  if (!l || !lessonPrompt || !reactReady || prompted.has(id) || lessonValue(id)) return;
+  if (rxLesson && rxLesson !== id) return;  // busy with another one
+  prompted.add(id);
+  openSheet(l, true);
 }
 
 // -- a new version of a lesson (replace.py; POST /courses/<c>/replace) -------------------

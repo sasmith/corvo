@@ -195,6 +195,11 @@ class TTSConfig(BaseModel):
         "settings page, or a learner's feedback). Ignored for a role it would leave without "
         "any voice.",
     )
+    voice_weights: dict[str, float] = Field(
+        default_factory=dict,
+        description="'provider:voice' -> casting weight (1.0 neutral, held to 0.5-2.0), set "
+        "before each lesson from the learner's 👍/👎 on voices (reactions.py); not a file key.",
+    )
 
     def pool_voices(self) -> list[PoolVoice]:
         return self.pool + self.extra_voices

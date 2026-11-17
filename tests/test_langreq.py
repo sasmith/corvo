@@ -605,7 +605,7 @@ def test_the_real_lesson_gate_plans_generates_validates_and_renders(langs, monke
         script = fixture.model_copy(update={"id": spec.id, "lang": "fr", "dialect": "fr-FR"})
         return script, GenerationReport(attempts=1, accepted=True, usage=usage)
 
-    monkeypatch.setattr(Generator, "__init__", lambda self, cfg, backend=None: None)
+    monkeypatch.setattr(Generator, "__init__", lambda self, cfg, backend=None, exemplars=None: None)
     monkeypatch.setattr(Generator, "generate", generate)
     req, store = langs["req"], langs["store"]
     _, view, _ = req("POST", "/langs/request", {"name": "French"}, bearer=langs["pat"])

@@ -130,7 +130,7 @@ def rewrite(monkeypatch, script):
             report.issues = ["[review] dialog[3]: not a real scene"]
         return out, report
 
-    monkeypatch.setattr(Generator, "__init__", lambda self, cfg, backend=None: None)
+    monkeypatch.setattr(Generator, "__init__", lambda self, cfg, backend=None, exemplars=None: None)
     monkeypatch.setattr(Generator, "generate", generate)
     return calls, versions, accepted
 

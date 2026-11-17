@@ -517,7 +517,7 @@ def test_the_japanese_pack_passes_the_gates_with_a_scripted_model(tmp_path, monk
         )
 
     fake = FakeJaVoices(english={"elevenlabs:hana"})
-    monkeypatch.setattr(Generator, "__init__", lambda self, cfg, backend=None: None)
+    monkeypatch.setattr(Generator, "__init__", lambda self, cfg, backend=None, exemplars=None: None)
     monkeypatch.setattr(Generator, "generate", generate_)
     monkeypatch.setattr(llm, "make_backend", lambda cfg: object())
     monkeypatch.setattr(langreq, "real_voices", lambda data: fake.voices())

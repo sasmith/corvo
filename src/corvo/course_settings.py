@@ -267,6 +267,7 @@ def view(
             "topics": topics,
         },
         "voice_pool": pool_voices(cfg),
+        "voice_weights": _voice_weights(cfg, shared),
         "scheduling": _scheduling(cfg, state_store),
         "known": sorted(known, key=_order(cfg.lang)),
         "taught": sorted(st["taught"], key=_order(cfg.lang)),
@@ -274,6 +275,21 @@ def view(
         "pending": bool(pending),
         "syllabus": syllabus_steps(cfg.lang),
     }
+
+
+def _voice_weights(cfg: Config, shared: Storage | None) -> list[dict[str, Any]]:
+    """The pool voices' casting weights from the learner's 👍/👎 (reactions.py)."""
+    import time
+
+    from .reactions import read_snapshot, weights_view
+
+    pool = pool_voices(cfg)
+    try:
+        snap = read_snapshot(shared, cfg.course or "")
+    except Exception:
+        log.exception("%s: reading reactions failed", cfg.course)
+        snap = {"reactions": [], "voice_reset_at": 0}
+    return weights_view(pool, snap, time.time())
 
 
 def _scheduling(cfg: Config, store: Storage | None) -> dict[str, Any]:

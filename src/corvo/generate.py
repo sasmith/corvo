@@ -21,6 +21,7 @@ from . import formulas
 from .config import LLMConfig
 from .langs import get_language
 from .llm import Backend, Turn, make_backend
+from .reactions import EXEMPLAR_INTRO, REVIEW_INTRO
 from .schema import LessonScript, LessonSpec
 from .syllabus import load_syllabus
 from .validate import Issue, validate_script
@@ -603,24 +604,24 @@ _LATER_SPEC_FIELDS: dict[str, Any] = {
 }
 
 
-def _spec_hash(spec: LessonSpec, cfg: LLMConfig) -> str:
+def _spec_hash(spec: LessonSpec, cfg: LLMConfig, exemplars: str = "") -> str:
     # The prompts are part of the key, so changing the instructions regenerates lessons.
     # The backend isn't: the same model gives an equally good lesson.
     dumped = spec.model_dump(mode="json")
     for key, default in _LATER_SPEC_FIELDS.items():
         if dumped.get(key) == default:
             dumped.pop(key)
-    payload = json.dumps(
-        {
-            "spec": dumped,
-            "model": cfg.model,
-            "prompts": [
-                system_prompt(spec.lang, spec.planned),
-                review_system(spec.lang, spec.planned),
-            ],
-        },
-        sort_keys=True,
-    )
+    hashed: dict[str, Any] = {
+        "spec": dumped,
+        "model": cfg.model,
+        "prompts": [
+            system_prompt(spec.lang, spec.planned),
+            review_system(spec.lang, spec.planned),
+        ],
+    }
+    if exemplars:  # only when there are some, so earlier keys stay as they were
+        hashed["exemplars"] = exemplars
+    payload = json.dumps(hashed, sort_keys=True)
     return hashlib.sha256(payload.encode()).hexdigest()[:20]
 
 
@@ -660,9 +661,21 @@ def _review_context(spec: LessonSpec) -> str:
 
 
 class Generator:
-    def __init__(self, cfg: LLMConfig, backend: Backend | None = None) -> None:
+    """`exemplars`: lessons this learner liked (reactions.Exemplars), given to the
+    generator and the reviewer after the request. The system prompts stay as they are,
+    so their cache holds."""
+
+    def __init__(
+        self, cfg: LLMConfig, backend: Backend | None = None, exemplars: Any = None
+    ) -> None:
         self.cfg = cfg
         self.backend = backend or make_backend(cfg)
+        self.exemplars = exemplars
+
+    def _exemplar_text(self, intro: str) -> str:
+        if self.exemplars is None or not self.exemplars.text:
+            return ""
+        return self.exemplars.prompt(intro) + "\n\n"
 
     # -- calls -----------------------------------------------------------------
 
@@ -670,6 +683,7 @@ class Generator:
         prompt = (
             f"Dialect: {spec.dialect}. Level: {spec.level}.\n\n"
             + _review_context(spec)
+            + self._exemplar_text(REVIEW_INTRO)
             + f"Lesson JSON:\n"
             f"{script.model_dump_json(indent=1, exclude=_SET_FROM_SPEC)}"
         )
@@ -688,7 +702,8 @@ class Generator:
     def generate(
         self, spec: LessonSpec, *, use_cache: bool = True, review: bool = True
     ) -> tuple[LessonScript, GenerationReport]:
-        cache_path = Path(self.cfg.cache_dir) / f"{_spec_hash(spec, self.cfg)}.json"
+        exemplars = self._exemplar_text(EXEMPLAR_INTRO).strip()
+        cache_path = Path(self.cfg.cache_dir) / f"{_spec_hash(spec, self.cfg, exemplars)}.json"
         if use_cache and cache_path.exists():
             cached = json.loads(cache_path.read_text(encoding="utf-8"))
             report = GenerationReport(**{k: cached["report"][k] for k in ("attempts", "accepted")})
@@ -696,7 +711,8 @@ class Generator:
 
         report = GenerationReport()
         calls_before = len(getattr(self.backend, "usage", []))
-        turns: list[Turn] = [("user", spec_prompt(spec))]
+        request = spec_prompt(spec) + (f"\n\n{exemplars}" if exemplars else "")
+        turns: list[Turn] = [("user", request)]
         best: LessonScript | None = None
 
         for attempt in range(1, self.cfg.max_attempts + 1):

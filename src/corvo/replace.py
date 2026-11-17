@@ -190,10 +190,12 @@ def replace_lesson(
     backend: Any | None = None,
     guard: Any | None = None,
     now: datetime | None = None,
+    settings_store: Storage | None = None,
 ) -> Any:
     """Make, check and publish a new version of `lesson` in its place (module doc).
     Returns a cloud.RunResult: ok, or failed with the reason (the old version stays).
-    `guard`: as in cloud.run_course."""
+    `guard`: as in cloud.run_course. `settings_store`: the shared storage, for the
+    course's reactions (casting weights and exemplars, reactions.apply_signals)."""
     from .cli import _write_spec
     from .cloud import OK, RunResult, _put_file, _store, remote_entries
     from .cost import log_llm
@@ -235,7 +237,15 @@ def replace_lesson(
     with course_state(cfg) as state:
         if lesson not in {x.id for x in state.lessons(cfg.lang)}:
             return failed(f"{lesson} isn't in this course's record.")
-        generator = Generator(cfg.llm, backend)
+        exemplars = None
+        if settings_store is not None:
+            from .reactions import apply_signals
+
+            try:  # casting weights on cfg.tts, and the lessons the learner liked
+                exemplars = apply_signals(cfg, settings_store, store, skip={lesson})
+            except Exception:
+                log.exception("%s: reading the course's reactions failed", cfg.course)
+        generator = Generator(cfg.llm, backend, exemplars=exemplars)
         try:
             script, report = generator.generate(spec, use_cache=False)
         except GenerationError as e:

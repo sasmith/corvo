@@ -80,7 +80,7 @@ def fake_generate(monkeypatch, script):
             report.issues = ["too many new words"]
         return script.model_copy(update={"id": spec.id}), report
 
-    monkeypatch.setattr(Generator, "__init__", lambda self, cfg, backend=None: None)
+    monkeypatch.setattr(Generator, "__init__", lambda self, cfg, backend=None, exemplars=None: None)
     monkeypatch.setattr(Generator, "generate", generate)
     return state, calls
 
@@ -222,7 +222,7 @@ def test_a_generation_error_is_held_too(aws, tmp_path, monkeypatch):
     def fail(self, spec, *, use_cache=True, review=True):
         raise GenerationError("No schema-valid lesson after 3 attempts")
 
-    monkeypatch.setattr(Generator, "__init__", lambda self, cfg, backend=None: None)
+    monkeypatch.setattr(Generator, "__init__", lambda self, cfg, backend=None, exemplars=None: None)
     monkeypatch.setattr(Generator, "generate", fail)
     monkeypatch.setattr(Generator, "backend", None, raising=False)
     result = cloud.run_course(_cfg(tmp_path), s3_client=aws, now=NOW)

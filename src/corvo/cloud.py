@@ -429,7 +429,15 @@ def run_course(
         _write_spec(spec, spec_path)
         _put_file(store, spec_path, cfg.storage_key("specs", spec_path.name))
 
-        generator = Generator(cfg.llm, backend)
+        exemplars = None
+        if settings_store is not None:
+            from .reactions import apply_signals
+
+            try:  # casting weights on cfg.tts, and the lessons the learner liked
+                exemplars = apply_signals(cfg, settings_store, store, skip={spec.id})
+            except Exception:  # a lesson without them beats no lesson
+                logging.getLogger("corvo").exception("reading the course's reactions failed")
+        generator = Generator(cfg.llm, backend, exemplars=exemplars)
         try:
             # Only accepted lessons are cached, so a retried one is a fresh generation.
             script, report = generator.generate(spec)

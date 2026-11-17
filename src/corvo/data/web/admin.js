@@ -10,7 +10,7 @@ const Admin = (() => {
   const box = () => $("admin");
   let data = null, filter = "all", focus = null;
   const FILTERS = [["all", "All"], ["for_alex", "For you"], ["auto_applied", "Auto-applied"],
-    ["new", "New"], ["closed", "Closed"]];
+    ["new", "New"], ["closed", "Closed"], ["reactions", "👍👎 Reactions"]];
 
   async function start(id) {
     focus = id;
@@ -59,13 +59,20 @@ const Admin = (() => {
     for (const i of data.items) counts[i.status] = (counts[i.status] || 0) + 1;
     const bar = el("div", "filters");
     for (const [value, label] of FILTERS) {
-      const n = value === "all" ? data.items.length : counts[value] || 0;
+      const n = value === "all" ? data.items.length
+        : value === "reactions" ? ((data.reactions || {}).reactions || []).length
+        : counts[value] || 0;
       const b = el("button", value === filter ? "on" : null, label + " (" + n + ")");
       b.type = "button";
       b.onclick = () => { filter = value; render(); };
       bar.append(b);
     }
     root.append(bar);
+    if (data.reactions) root.append(weekCard());
+    if (filter === "reactions") {
+      root.append(reactionsCard());
+      return;
+    }
     const items = data.items.filter((i) => filter === "all" || i.status === filter);
     if (!items.length) root.append(el("p", "empty", "Nothing here."));
     for (const i of items) root.append(card(i));
@@ -198,6 +205,38 @@ const Admin = (() => {
       }
       note(action + " failed: " + e.message);
     }
+  }
+
+  // 👍/👎 (reactions.py): a line a course for the last 7 days, and the latest taps. They
+  // make no cards and no mail; a 👎 with text is also a feedback item above.
+  function weekCard() {
+    const c = el("div", "fb");
+    c.append(el("div", "k", "Reactions, last 7 days"));
+    const week = data.reactions.week || [];
+    if (!week.length) { c.append(el("div", "sum", "None yet.")); return c; }
+    for (const w of week) c.append(el("div", "sum", w.course + ": " + w.line));
+    return c;
+  }
+
+  function reactionsCard() {
+    const c = el("div", "fb");
+    c.append(el("div", "k", "Latest reactions"));
+    const rows = data.reactions.reactions || [];
+    if (!rows.length) { c.append(el("div", "sum", "None yet.")); return c; }
+    const t = el("table");
+    for (const r of rows) {
+      const tr = el("tr");
+      const face = r.value === "up" ? "👍" : r.value === "down" ? "👎" : "(taken back)";
+      const extra = (r.text ? "“" + r.text + "”" : "") +
+        (r.position_s != null ? " at " + mm(r.position_s) : "") +
+        (r.feedback ? " → feedback " + r.feedback : "");
+      tr.append(el("td", null, when(r.at)), el("td", null, r.email),
+        el("td", null, r.course + " / " + r.lesson), el("td", null, face + " " + r.label),
+        el("td", null, extra));
+      t.append(tr);
+    }
+    c.append(t);
+    return c;
   }
 
   function statsCard() {

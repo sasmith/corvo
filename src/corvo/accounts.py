@@ -21,6 +21,11 @@ check expiry themselves, since TTL deletion can lag by hours).
     FBSTAT#<setting key>       FBSTAT    how often feedback auto-applied that setting
     OUTBOX#<feedback id>-<n>   OUTBOX    an approved content/bug/feature proposal, for a
                                          Kanban card (`corvo feedback outbox --json`)
+    REACTION#<course>          <email>#<lesson>#<target>
+                                         a learner's latest 👍/👎 on a lesson or a part of
+                                         it (reactions.py)
+
+A USER item's `lesson_prompt` (true) turns on the end-of-lesson "How was this one?".
 
 Secrets (link tokens, session tokens, invite codes) are stored only as SHA-256 hashes;
 codes as a hash salted with their sign-in's random id. Comparisons use
@@ -944,6 +949,43 @@ class Accounts:
                 return "missing"
             return "already" if entry.get("card") == card else "conflict"
         return "acked"
+
+    # -- reactions (reactions.py) ------------------------------------------------------------
+    #
+    # REACTION#<course> / <email>#<lesson>#<target>: one learner's latest 👍/👎 on a lesson
+    # or a part of it (value None: cleared), with its history. A course's reactions are one
+    # Query; one learner's, a Query on the sort key's prefix.
+
+    @staticmethod
+    def _reaction_key(course: str, email: str, lesson: str, target: str) -> dict[str, str]:
+        return {"pk": f"REACTION#{course}", "sk": f"{email}#{lesson}#{target}"}
+
+    def put_reaction(self, item: dict[str, Any]) -> None:
+        key = self._reaction_key(item["course"], item["email"], item["lesson"], item["target"])
+        self.table.put_item(Item=_dyn({**{k: v for k, v in item.items() if v is not None}, **key}))
+
+    def reaction(self, course: str, email: str, lesson: str, target: str) -> dict[str, Any] | None:
+        key = self._reaction_key(course, email, lesson, target)
+        return self._get(key["pk"], key["sk"])
+
+    def reactions(
+        self, course: str | None = None, email: str | None = None
+    ) -> list[dict[str, Any]]:
+        """A course's reactions (one learner's with `email`), or every course's."""
+        from boto3.dynamodb.conditions import Key
+
+        if course is None:
+            return self._scan("REACTION#")
+        cond = Key("pk").eq(f"REACTION#{course}")
+        if email is not None:
+            cond = cond & Key("sk").begins_with(f"{email}#")
+        items, kwargs = [], {"KeyConditionExpression": cond, "ConsistentRead": True}
+        while True:
+            page = self.table.query(**kwargs)
+            items += [_plain(i) for i in page.get("Items", [])]
+            if "LastEvaluatedKey" not in page:
+                return items
+            kwargs["ExclusiveStartKey"] = page["LastEvaluatedKey"]
 
 
 def invite_usable(item: dict[str, Any], now: int) -> bool:

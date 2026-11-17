@@ -847,13 +847,48 @@ const Intake = (() => {
       const vc = el("div", "card");
       vc.append(el("h2", null, "Voices"), el("p", "hint",
         "Untick a voice you'd rather not hear; lessons cast from the others."));
+      const weightTags = [];  // [ref, its "×1.4" tag]
+      const weightOf = (ref) => (v.voice_weights || []).find((x) => x.ref === ref) || null;
+      const weightText = (w) => !w || w.weight === 1 ? "· even"
+        : "· cast ×" + (Math.round(w.weight * 100) / 100);
       for (const voice of v.voice_pool) {
         const lab = el("label", "toggle-row");
         const cb = el("input");
         cb.type = "checkbox"; cb.checked = !excluded.has(voice.ref);
         cb.onchange = () => { if (cb.checked) excluded.delete(voice.ref); else excluded.add(voice.ref); };
-        lab.append(el("span", null, voice.name + " · " + voice.gender), cb);
+        const w = weightOf(voice.ref);
+        const label = el("span", null, voice.name + " · " + voice.gender);
+        if (w) {
+          const tag = el("span", "weight", " " + weightText(w));
+          tag.title = w.up + " 👍, " + w.down + " 👎";
+          weightTags.push([voice.ref, tag]);
+          label.append(tag);
+        }
+        lab.append(label, cb);
         vc.append(lab);
+      }
+      // How often each voice is cast, from the 👍/👎 on voices (reactions.py): 0.5× to
+      // 2×, fading over a couple of months. Never leaves a voice out; the boxes above do.
+      if (v.editable) {
+        const p = el("p", "hint", "Your 👍 and 👎 on a voice make lessons cast it more or less " +
+          "often (×0.5 to ×2, fading over a few months); they never leave a voice out.");
+        const reset = el("button", "small plain", "Reset to even");
+        reset.type = "button";
+        reset.disabled = !(v.voice_weights || []).some((x) => x.weight !== 1);
+        reset.onclick = async () => {
+          reset.disabled = true;
+          try {
+            const r = await call("/courses/" + encodeURIComponent(name) + "/weights",
+              { method: "POST", body: "{}" });
+            v.voice_weights = r.voice_weights || [];
+            for (const [ref, tag] of weightTags) tag.textContent = " " + weightText(weightOf(ref));
+            reset.textContent = "Reset";
+          } catch (e) {
+            reset.disabled = false;
+            reset.textContent = "Couldn't reset: " + e.message;
+          }
+        };
+        vc.append(p, reset);
       }
       form.append(vc);
     }

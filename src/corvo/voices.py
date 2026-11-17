@@ -70,6 +70,14 @@ def _roles(script: LessonScript) -> list[str]:
     return ["narrator"] + list(dict.fromkeys(s.voice_role for s in script.speakers))
 
 
+def _weight(cfg: TTSConfig, v: PoolVoice) -> float:
+    """A pool voice's casting weight for this course, bounded (reactions.clamp_weight)."""
+    from .reactions import clamp_weight
+
+    w = cfg.voice_weights.get(f"{v.provider}:{v.voice}")
+    return 1.0 if w is None else clamp_weight(w)
+
+
 def cast_for(
     script: LessonScript,
     cfg: TTSConfig,
@@ -117,7 +125,12 @@ def cast_for(
                 f"No available {gender} {script.lang} voice in the pool for {role} "
                 f"(usable providers: {sorted(usable) or 'none'})"
             )
-        pick = rng.choice(options)
+        weights = [_weight(cfg, v) for v in options]
+        if all(w == 1.0 for w in weights):
+            pick = rng.choice(options)  # as before weights: the same casts for old lessons
+        else:
+            # The learner's 👍/👎 on voices (reactions.py): more or less often, never never.
+            pick = rng.choices(options, weights=weights)[0]
         taken.append(pick)
         cast[role] = VoiceRef(provider=pick.provider, voice=pick.voice)
     return cast

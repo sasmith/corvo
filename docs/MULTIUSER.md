@@ -121,7 +121,8 @@ EventBridge Scheduler (daily backstop)          Web app (S3 + CloudFront)
    1. load state.db from S3, fold in DynamoDB events
    2. plan → generate (API) → validate → render (TTS cache in S3)
    3. upload mp3/pdf/apkg, rebuild feed.xml, save state.db
-   failure → "needs review" status + SNS email alert
+   failure → "held" (email; retried from scratch the next day);
+             held 2 days in a row → "needs review" (paused) + SNS email alert
 ```
 
 Infrastructure as AWS CDK (Python) in this repo; the Lambda handler calls the same

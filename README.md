@@ -271,8 +271,12 @@ A course is scheduled when its `course.toml` has `[schedule] enabled = true` (th
 never inherited from `corvo.toml`). Podcast apps don't report listening, so the worker
 assumes one lesson heard every `7 / lessons_per_week` days and makes a lesson only while
 fewer than `buffer` (default 2) are unheard. A lesson that fails its checks isn't
-published: its files go to `data/courses/<course>/review/<id>/`, an alert email goes out,
-and the course pauses until `corvo --course <course> cloud clear`. Crashes also email
+published: its files go to `data/courses/<course>/review/<id>/attempt-<n>/`, the course
+is "held", and an email says it will retry tomorrow (no action needed). The next day's
+run makes that lesson again from scratch (same plan, fresh generation; it counts toward
+the spending caps). Held on 2 consecutive days, the course pauses until
+`corvo --course <course> cloud clear`, with a second email. `corvo cloud status` shows
+which (e.g. "es-0026 held once, retrying tomorrow"). Crashes also email
 (and retry once, then go to a dead-letter queue).
 
 The image bundles `infra/corvo.cloud.toml` as `corvo.toml` and every

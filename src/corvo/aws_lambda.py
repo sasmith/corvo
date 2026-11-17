@@ -362,7 +362,7 @@ def _check_credits() -> None:
 
 def work(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     """SQS-triggered: one lesson per message (batch size 1)."""
-    from .cloud import ERROR, NEEDS_REVIEW, _store, run_course, write_status
+    from .cloud import ERROR, HELD, NEEDS_REVIEW, _store, run_course, write_status
 
     _setup()
     results = {}
@@ -425,11 +425,27 @@ def work(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         log.info("%s: %s %s", name, result.status, result.message)
         for a in result.alerts:
             alert(a.subject, a.message)
+        if result.status == HELD:
+            alert(
+                f"Corvo: {name} {result.lesson} held, will retry tomorrow",
+                f"{result.message}. It will retry tomorrow with a fresh generation; no "
+                "action needed. If it fails again tomorrow, the course pauses for review.\n\n"
+                + "\n".join(f"- {i}" for i in result.issues)
+                + "\n\nFiles: "
+                f"{cfg.storage_key('review', result.lesson or '', result.attempt)}/ in "
+                f"{cfg.storage.url}",
+            )
         if result.status == NEEDS_REVIEW:
+            days = (
+                f" It was held on {result.held} days in a row; every attempt is in "
+                f"{cfg.storage_key('review', result.lesson or '')}/attempt-N/."
+                if result.held > 1
+                else ""
+            )
             alert(
                 f"Corvo: {name} {result.lesson} needs review",
-                f"{result.message}\n\n" + "\n".join(f"- {i}" for i in result.issues) + "\n\n"
-                f"Files: {cfg.storage_key('review', result.lesson or '')}/ in "
+                f"{result.message}.{days}\n\n" + "\n".join(f"- {i}" for i in result.issues) + "\n\n"
+                f"Files: {cfg.storage_key('review', result.lesson or '', result.attempt)}/ in "
                 f"{cfg.storage.url}\nResume with: corvo --course {name} cloud clear",
             )
         results[name] = {

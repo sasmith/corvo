@@ -1076,7 +1076,7 @@ def _cloud_cfg(config: Path | None) -> Config:
 @cloud_app.command("status")
 def cloud_status(config: ConfigOpt = None) -> None:
     """The course's last scheduled run, unheard lessons, and whether one is due."""
-    from .cloud import due, read_status, remote_entries
+    from .cloud import due, hold_summary, read_status, remote_entries
     from .storage import make_storage
 
     cfg = _cloud_cfg(config)
@@ -1090,6 +1090,11 @@ def cloud_status(config: ConfigOpt = None) -> None:
     for key in ("lesson", "error"):
         if status.get(key):
             typer.echo(f"  {key}: {status[key]}")
+    if hold := hold_summary(status):
+        typer.echo(f"  {hold}")
+    if status.get("attempts") and status.get("lesson"):
+        where = cfg.storage_key("review", status["lesson"])
+        typer.echo(f"  attempts: {', '.join(f'{where}/{a}/' for a in status['attempts'])}")
     for issue in status.get("issues", []):
         typer.echo(f"  - {issue}")
     typer.echo(f"Published: {len(entries)}" + (f" (last: {entries[-1]['id']})" if entries else ""))
@@ -1355,7 +1360,7 @@ def cloud_run(
     config: ConfigOpt = None,
 ) -> None:
     """Do one scheduled run here, exactly as the AWS worker would (uses your [llm] backend)."""
-    from .cloud import NEEDS_REVIEW, run_course
+    from .cloud import HELD, NEEDS_REVIEW, run_course
 
     cfg = _cloud_cfg(config)
     _warn_skipped_voices(cfg, None)
@@ -1367,13 +1372,16 @@ def cloud_run(
         typer.echo(f"  - {issue}")
     if result.feed_url:
         typer.echo(f"Feed: {result.feed_url}")
-    if result.status == NEEDS_REVIEW:
+    if result.status == HELD:
+        typer.echo("Held: the next day's run retries it from scratch.")
+    if result.status in (HELD, NEEDS_REVIEW):
         raise typer.Exit(1)
 
 
 @cloud_app.command("clear")
 def cloud_clear(config: ConfigOpt = None) -> None:
-    """Resume a course paused because a lesson needed review (the next run plans afresh)."""
+    """Resume a course paused (or held) because a lesson needed review (the next run
+    plans afresh)."""
     from .cloud import OK, read_status, write_status
     from .storage import make_storage
 

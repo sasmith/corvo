@@ -13,8 +13,10 @@ With `schedule.pacing = "heard"`, unheard means published but not marked Listene
 on the course's page (listened.py) instead, and each Listened mark queues a run.
 
 A lesson that fails its checks is not published: its spec, script, and report go
-to `courses/<course>/review/<id>/` in storage, and the course's status becomes
-"needs_review", which pauses it until `corvo cloud clear`.
+to `courses/<course>/review/<id>/attempt-<n>/` in storage, and the course is "held":
+the next day's run tries that lesson again from scratch (a fresh generation of the
+same plan). Only when it's held on HOLD_DAYS consecutive days does the course's status
+become "needs_review", which pauses it until `corvo cloud clear`.
 
 A course over a monthly spending cap (spend.py) is "capped": the run stops before any
 LLM or TTS call, and the dispatcher queues nothing for it until the month turns or the
@@ -37,6 +39,8 @@ from .storage import Storage, make_storage
 
 STATUS = "status.json"
 OK, NEEDS_REVIEW, ERROR, SKIPPED, CAPPED = "ok", "needs_review", "error", "skipped", "capped"
+HELD = "held"  # a lesson failed its checks; it's retried on the next day's run
+HOLD_DAYS = 2  # consecutive held days for one lesson before the course pauses
 CAPPED_NOTE = (
     "New lessons are paused for the rest of the month. Everything you have is still "
     "here: keep listening and reviewing your cards."
@@ -173,6 +177,29 @@ def write_status(cfg: Config, store: Storage, status: str, **fields: Any) -> dic
     return body
 
 
+def _day(now: datetime | None = None) -> str:
+    """The UTC date: holds retry on a later one (the dispatcher runs daily)."""
+    return (now or _now()).astimezone(UTC).strftime("%Y-%m-%d")
+
+
+def held_today(status: dict[str, Any], now: datetime | None = None) -> bool:
+    return status.get("status") == HELD and status.get("held_on") == _day(now)
+
+
+def hold_summary(status: dict[str, Any], now: datetime | None = None) -> str:
+    """What `cloud status` says about a held or paused lesson ("" if neither)."""
+    n = int(status.get("held") or 0)
+    times = {1: "once", 2: "twice"}.get(n, f"{n} times")
+    lesson = status.get("lesson", "?")
+    if status.get("status") == HELD:
+        when = "tomorrow" if held_today(status, now) else "on the next run"
+        return f"{lesson} held {times}, retrying {when}"
+    if status.get("status") == NEEDS_REVIEW:
+        days = f" on {n} days in a row" if n > 1 else ""
+        return f"{lesson} held{days}; paused until `corvo cloud clear`"
+    return ""
+
+
 @dataclass
 class Due:
     course: str
@@ -188,6 +215,8 @@ def due(cfg: Config, store: Storage | None = None, now: datetime | None = None) 
     status = read_status(cfg, store)
     if status["status"] == NEEDS_REVIEW:
         return Due(cfg.course, 0, f"paused: {status.get('lesson')} needs review")
+    if held_today(status, now):
+        return Due(cfg.course, 0, hold_summary(status, now))
     entries = remote_entries(cfg, store)
     if cfg.schedule.pacing == "heard":
         from .listened import published_ids, read_listened
@@ -246,17 +275,86 @@ def pull_outputs(cfg: Config, store: Storage) -> list[Path]:
 @dataclass
 class RunResult:
     course: str
-    status: str  # ok, needs_review, skipped, capped
+    status: str  # ok, held, needs_review, skipped, capped
     lesson: str | None = None
     message: str = ""
     feed_url: str | None = None
     issues: list[str] = field(default_factory=list)
     alerts: list[Alert] = field(default_factory=list)  # provider outages/recoveries to send
+    held: int = 0  # held / needs_review: consecutive held days for this lesson
+    attempt: str = ""  # held / needs_review: review/<lesson>/<attempt>/ has the files
 
 
 def _put_file(store: Storage, path: Path, key: str) -> None:
     if path.exists():
         store.put(key, path.read_bytes())
+
+
+def _attempt_dir(cfg: Config, store: Storage, lesson: str) -> str:
+    """review/<lesson>/attempt-<n>: the next free n, so every held attempt stays."""
+    prefix = cfg.storage_key("review", lesson) + "/"
+    taken = set()
+    for key in store.keys(prefix):
+        part = key[len(prefix) :].split("/")[0]
+        if part.startswith("attempt-") and part[len("attempt-") :].isdigit():
+            taken.add(int(part[len("attempt-") :]))
+    n = 1
+    while n in taken:
+        n += 1
+    return f"attempt-{n}"
+
+
+def _held_spec(cfg: Config, store: Storage, state: Any, prior: dict[str, Any]) -> Any:
+    """The plan of the held lesson being retried (its spec from the last held attempt),
+    or None: not held, the spec is gone, or the state has moved past that lesson."""
+    from .planner import next_lesson_id
+    from .schema import LessonSpec
+    from .yamlio import load_yaml
+
+    lesson = prior.get("lesson")
+    if prior.get("status") != HELD or not lesson or not prior.get("spec_key"):
+        return None
+    if next_lesson_id(state, cfg.lang) != lesson:
+        return None
+    raw = store.get(prior["spec_key"])
+    if raw is None:
+        return None
+    try:
+        return LessonSpec.model_validate(load_yaml(raw.decode()))
+    except Exception:  # an unreadable spec: plan afresh
+        logging.getLogger("corvo").exception("reading the held spec failed")
+        return None
+
+
+def _hold(
+    cfg: Config,
+    store: Storage,
+    prior: dict[str, Any],
+    lesson: str,
+    files: list[Path],
+    issues: list[str],
+    message: str,
+    now: datetime | None,
+) -> RunResult:
+    """A lesson failed its checks: keep this attempt's files under review/<id>/attempt-n/
+    and hold the course (retried on the next day's run), or, on the HOLD_DAYS-th
+    consecutive held day for the same lesson, pause it for review."""
+    assert cfg.course
+    same = prior.get("status") == HELD and prior.get("lesson") == lesson
+    held = int(prior.get("held") or 0) + 1 if same else 1
+    attempt = _attempt_dir(cfg, store, lesson)
+    for path in files:
+        _put_file(store, path, cfg.storage_key("review", lesson, attempt, path.name))
+    spec_key = cfg.storage_key("review", lesson, attempt, f"{lesson}.yaml")
+    attempts = [*prior.get("attempts", []), attempt] if same else [attempt]
+    fields = dict(lesson=lesson, issues=issues, held=held, attempts=attempts)
+    if held >= HOLD_DAYS:
+        write_status(cfg, store, NEEDS_REVIEW, **fields)
+        return RunResult(
+            cfg.course, NEEDS_REVIEW, lesson, message, issues=issues, held=held, attempt=attempt
+        )
+    write_status(cfg, store, HELD, held_on=_day(now), spec_key=spec_key, **fields)
+    return RunResult(cfg.course, HELD, lesson, message, issues=issues, held=held, attempt=attempt)
 
 
 def run_course(
@@ -288,6 +386,7 @@ def run_course(
 
     assert cfg.course, "scheduled runs are per course"
     store = store or _store(cfg)
+    prior = read_status(cfg, store)
     if not force:
         d = due(cfg, store, now)
         if d.lessons == 0:
@@ -321,7 +420,9 @@ def run_course(
             except Exception:  # a bad save shouldn't stop the lesson
                 logging.getLogger("corvo").exception("applying saved course settings failed")
         try:
-            spec = plan_next(state, cfg.state, lang=cfg.lang, recall=recall)
+            spec = _held_spec(cfg, store, state, prior) or plan_next(
+                state, cfg.state, lang=cfg.lang, recall=recall
+            )
         except NothingToPlan as e:
             return RunResult(cfg.course, SKIPPED, message=str(e))
         spec_path = cfg.specs_dir / f"{spec.id}.yaml"
@@ -330,12 +431,11 @@ def run_course(
 
         generator = Generator(cfg.llm, backend)
         try:
+            # Only accepted lessons are cached, so a retried one is a fresh generation.
             script, report = generator.generate(spec)
         except GenerationError as e:
             log_llm(cfg, spec.id, list(getattr(generator.backend, "usage", [])))
-            _put_file(store, spec_path, cfg.storage_key("review", spec.id, spec_path.name))
-            write_status(cfg, store, NEEDS_REVIEW, lesson=spec.id, issues=[str(e)])
-            return RunResult(cfg.course, NEEDS_REVIEW, spec.id, str(e), issues=[str(e)])
+            return _hold(cfg, store, prior, spec.id, [spec_path], [str(e)], str(e), now)
         log_llm(cfg, spec.id, report.usage)
 
         cfg.lessons_dir.mkdir(parents=True, exist_ok=True)
@@ -346,15 +446,15 @@ def run_course(
             json.dumps(report.to_dict(), indent=2, ensure_ascii=False), encoding="utf-8"
         )
         if not report.accepted:
-            for path in (spec_path, script_path, report_path):
-                _put_file(store, path, cfg.storage_key("review", spec.id, path.name))
-            write_status(cfg, store, NEEDS_REVIEW, lesson=spec.id, issues=report.issues)
-            return RunResult(
-                cfg.course,
-                NEEDS_REVIEW,
+            return _hold(
+                cfg,
+                store,
+                prior,
                 spec.id,
+                [spec_path, script_path, report_path],
+                report.issues,
                 f"{spec.id} failed its checks after {report.attempts} attempt(s)",
-                issues=report.issues,
+                now,
             )
         for path in (script_path, report_path):
             _put_file(store, path, cfg.storage_key("lessons", path.name))

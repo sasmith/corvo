@@ -124,25 +124,110 @@ def test_scheduled_run_publishes_records_and_logs_cost(aws, tmp_path, fake_gener
     assert cloud.due(_cfg(tmp_path), store, later).lessons == 1
 
 
-def test_failed_checks_pause_the_course_without_publishing(aws, tmp_path, fake_generate):
+def test_a_failed_lesson_is_held_retried_the_next_day_then_paused(aws, tmp_path, fake_generate):
     state, calls = fake_generate
     state["accepted"] = False
-    result = cloud.run_course(_cfg(tmp_path), s3_client=aws, now=NOW)
-    assert result.status == cloud.NEEDS_REVIEW and result.issues == ["too many new words"]
-    assert "Contents" not in aws.list_objects_v2(Bucket=BUCKET, Prefix="feeds/")
     store = _store(aws)
-    assert store.exists("courses/learner-es/review/es-0001/es-0001.report.json")
-    assert cloud.due(_cfg(tmp_path), store, NOW).lessons == 0  # paused
+    result = cloud.run_course(_cfg(tmp_path), s3_client=aws, now=NOW)
+    assert result.status == cloud.HELD and result.issues == ["too many new words"]
+    assert result.held == 1 and result.attempt == "attempt-1"
+    assert "Contents" not in aws.list_objects_v2(Bucket=BUCKET, Prefix="feeds/")
+    for name in ("es-0001.yaml", "es-0001.json", "es-0001.report.json"):
+        assert store.exists(f"courses/learner-es/review/es-0001/attempt-1/{name}")
+    status = cloud.read_status(_cfg(tmp_path), store)
+    assert status["status"] == cloud.HELD and status["held"] == 1
+    assert status["held_on"] == "2026-10-23"
+    assert cloud.hold_summary(status, NOW) == "es-0001 held once, retrying tomorrow"
 
-    # Paused runs don't call the model again.
-    assert cloud.run_course(_cfg(tmp_path, "run2"), s3_client=aws, now=NOW).status == "skipped"
-    assert len(calls) == 1
+    # Not paused, but not again today: a same-day run (a Listened mark) makes nothing.
+    d = cloud.due(_cfg(tmp_path), store, NOW + timedelta(hours=8))
+    assert d.lessons == 0 and d.reason == "es-0001 held once, retrying tomorrow"
+    later = cloud.run_course(_cfg(tmp_path, "run2"), s3_client=aws, now=NOW + timedelta(hours=8))
+    assert later.status == cloud.SKIPPED and len(calls) == 1
+
+    # The next day: the same plan (the held spec, not a new plan), generated afresh.
+    raw = store.get("courses/learner-es/review/es-0001/attempt-1/es-0001.yaml").decode()
+    store.put(
+        "courses/learner-es/review/es-0001/attempt-1/es-0001.yaml",
+        raw.replace(f"topic: {calls[0].topic}", "topic: The held plan").encode(),
+    )
+    tomorrow = NOW + timedelta(days=1)
+    assert cloud.hold_summary(status, tomorrow) == "es-0001 held once, retrying on the next run"
+    assert cloud.due(_cfg(tmp_path), store, tomorrow).lessons >= 1
+    second = cloud.run_course(_cfg(tmp_path, "run3"), s3_client=aws, now=tomorrow)
+    assert len(calls) == 2 and calls[1].id == "es-0001" and calls[1].topic == "The held plan"
+    # Held on two days in a row: now the course pauses for review, as before.
+    assert second.status == cloud.NEEDS_REVIEW and second.held == 2
+    assert second.attempt == "attempt-2"
+    assert store.exists("courses/learner-es/review/es-0001/attempt-1/es-0001.report.json")
+    assert store.exists("courses/learner-es/review/es-0001/attempt-2/es-0001.report.json")
+    status = cloud.read_status(_cfg(tmp_path), store)
+    assert status["status"] == cloud.NEEDS_REVIEW
+    assert status["attempts"] == ["attempt-1", "attempt-2"]
+    assert "2 days in a row" in cloud.hold_summary(status, tomorrow)
+    # Both days' generations are in the spend log (the caps count retries).
+    costs = [json.loads(line) for line in store.get("courses/learner-es/cost.jsonl").splitlines()]
+    assert sum(c["kind"] == "llm" for c in costs) == 2
+
+    # Paused: later days don't call the model again.
+    day3 = NOW + timedelta(days=2)
+    assert cloud.run_course(_cfg(tmp_path, "run4"), s3_client=aws, now=day3).status == "skipped"
+    assert len(calls) == 2
 
     # After `corvo cloud clear`, the same lesson is planned again (it wasn't recorded).
     cloud.write_status(_cfg(tmp_path), store, cloud.OK)
     state["accepted"] = True
-    again = cloud.run_course(_cfg(tmp_path, "run3"), s3_client=aws, now=NOW)
+    again = cloud.run_course(_cfg(tmp_path, "run5"), s3_client=aws, now=day3)
     assert again.status == cloud.OK and again.lesson == "es-0001"
+    assert calls[-1].topic == calls[0].topic  # planned afresh, not the held spec
+
+
+def test_a_retry_that_passes_publishes_and_ends_the_hold(aws, tmp_path, fake_generate):
+    state, calls = fake_generate
+    store = _store(aws)
+    state["accepted"] = False
+    assert cloud.run_course(_cfg(tmp_path), s3_client=aws, now=NOW).status == cloud.HELD
+    state["accepted"] = True
+    tomorrow = NOW + timedelta(days=1)
+    ok = cloud.run_course(_cfg(tmp_path, "run2"), s3_client=aws, now=tomorrow)
+    assert ok.status == cloud.OK and ok.lesson == "es-0001"
+    assert cloud.read_status(_cfg(tmp_path), store)["status"] == cloud.OK
+    # A later lesson's hold starts its own count: held once, not paused.
+    state["accepted"] = False
+    nxt = cloud.run_course(_cfg(tmp_path, "run3"), s3_client=aws, now=tomorrow, force=True)
+    assert nxt.status == cloud.HELD and nxt.lesson == "es-0002" and nxt.held == 1
+
+
+def test_a_held_lesson_is_not_retried_over_the_spending_cap(aws, tmp_path, fake_generate):
+    from corvo.spend import Verdict
+
+    state, calls = fake_generate
+    store = _store(aws)
+    state["accepted"] = False
+    assert cloud.run_course(_cfg(tmp_path), s3_client=aws, now=NOW).status == cloud.HELD
+    tomorrow = NOW + timedelta(days=1)
+    capped = cloud.run_course(
+        _cfg(tmp_path, "run2"),
+        s3_client=aws,
+        now=tomorrow,
+        guard=lambda: Verdict(False, "over the $10.00 monthly cap"),
+    )
+    assert capped.status == cloud.CAPPED and len(calls) == 1
+    assert cloud.read_status(_cfg(tmp_path), store)["status"] == cloud.CAPPED
+
+
+def test_a_generation_error_is_held_too(aws, tmp_path, monkeypatch):
+    from corvo.generate import GenerationError
+
+    def fail(self, spec, *, use_cache=True, review=True):
+        raise GenerationError("No schema-valid lesson after 3 attempts")
+
+    monkeypatch.setattr(Generator, "__init__", lambda self, cfg, backend=None: None)
+    monkeypatch.setattr(Generator, "generate", fail)
+    monkeypatch.setattr(Generator, "backend", None, raising=False)
+    result = cloud.run_course(_cfg(tmp_path), s3_client=aws, now=NOW)
+    assert result.status == cloud.HELD and result.lesson == "es-0001"
+    assert _store(aws).exists("courses/learner-es/review/es-0001/attempt-1/es-0001.yaml")
 
 
 def test_pull_outputs_fetches_decks_and_pdfs_not_audio(aws, tmp_path, fake_generate):
@@ -222,6 +307,34 @@ def test_dispatch_queues_due_courses_and_worker_runs_them(lambda_env, fake_gener
     assert raw is not None
     assert [x["id"] for x in json.loads(raw)["lessons"]] == ["es-0002", "es-0001"]
     assert aws_lambda.dispatch({})["learner-es"]["queued"] == 0
+
+
+def test_worker_emails_a_hold_as_no_action_then_a_pause(lambda_env, monkeypatch, fake_generate):
+    aws_lambda, _, _ = lambda_env
+    state, calls = fake_generate
+    state["accepted"] = False
+    sent = []
+    monkeypatch.setattr(aws_lambda, "alert", lambda subject, msg: sent.append((subject, msg)))
+    clock = [NOW]
+    monkeypatch.setattr(cloud, "_now", lambda: clock[0])
+    body = {"Records": [{"body": json.dumps({"course": "learner-es"})}]}
+
+    assert aws_lambda.work(body)["learner-es"]["status"] == cloud.HELD
+    subject, msg = sent[-1]
+    assert subject == "Corvo: learner-es es-0001 held, will retry tomorrow"
+    assert "will retry tomorrow" in msg and "no action needed" in msg
+    assert "courses/learner-es/review/es-0001/attempt-1/" in msg and "cloud clear" not in msg
+    # The dispatcher queues nothing more today; tomorrow it queues the retry.
+    assert aws_lambda.dispatch({})["learner-es"]["queued"] == 0
+    clock[0] = NOW + timedelta(days=1)
+    assert aws_lambda.dispatch({})["learner-es"]["queued"] >= 1
+
+    assert aws_lambda.work(body)["learner-es"]["status"] == cloud.NEEDS_REVIEW
+    subject, msg = sent[-1]
+    assert subject == "Corvo: learner-es es-0001 needs review"
+    assert "held on 2 days in a row" in msg and "attempt-2/" in msg
+    assert "Resume with: corvo --course learner-es cloud clear" in msg
+    assert len(calls) == 2
 
 
 def test_worker_marks_errors_and_reraises(lambda_env, monkeypatch, fake_generate):

@@ -160,12 +160,17 @@ _FSI_DRILLS = (
     "needs content, take it from the dialog. Each item practises something different "
     "(another question word, verb, object, or a yes/no contrast), with its content from "
     "a different part of the dialog: no two answers built around the same phrase or "
-    "chunk (not three answers ending \"... un mes de depósito.\").\n"
+    'chunk (not three answers ending "... un mes de depósito.").\n'
     '  - translation kind "variation": English variants of one target-language `model` '
     "sentence (put it in `model`), each changing a word or two of it; answers are the "
     "varied target sentences.\n"
     '  - translation kind "review": a group on an earlier grammar point the request '
     "names, mixed with today's vocabulary; its `pattern` names the point.\n"
+    "  - review drills: a substitution or transformation drill the request lists as a "
+    "review of an earlier point drills that point, not today's; set its `review_of` to the "
+    "point's id. Build its sentences from today's scene, new words and known words, not "
+    "the earlier lesson's sentences, so the learner forms new sentences with the old "
+    "pattern. It is shorter than the others and follows the same variety rules.\n"
 )
 
 
@@ -302,7 +307,9 @@ def lesson_tool_schema(lang: str = "es", planned: bool = False) -> dict[str, Any
     lng = get_language(lang)
     schema = _strip_discriminators(LessonScript.model_json_schema())
     # The pipeline fills these in from the spec.
-    for key in ("id", "review", "topic", "noun_items", "review_points", "formulas"):
+    for key in (
+        "id", "review", "topic", "noun_items", "review_points", "lapsed_points", "formulas"
+    ):  # fmt: skip
         schema["properties"].pop(key, None)
         if key in schema.get("required", []):
             schema["required"].remove(key)
@@ -319,6 +326,7 @@ def lesson_tool_schema(lang: str = "es", planned: bool = False) -> dict[str, Any
             defs.pop(name, None)
         for key in ("kind", "model"):
             defs["TranslationDrill"]["properties"].pop(key, None)
+        defs["SubstitutionDrill"]["properties"].pop("review_of", None)
     for name in ("DialogLine", "NewWord"):
         props = defs[name]["properties"]
         if lng.has_pinyin:
@@ -434,6 +442,30 @@ def _taught_line(spec: LessonSpec) -> str:
     )
 
 
+def _recycle_line(d, spec: LessonSpec, syllabus) -> str:
+    """A planned review drill on an earlier point (recycle.py), for the request."""
+    p = syllabus.get(d.point) if d.point in syllabus else None
+    name = f"{d.point} ({p.title})" if p else d.point
+    c_lo, c_hi = spec.recycle_items
+    if d.type == "transformation":
+        src = d.from_form or "a form the learner already knows"
+        dst = d.to_form or "the form that point teaches"
+        body = f"a transformation drill from {src} to {dst}, {c_lo}-{c_hi} sentences"
+    elif d.type == "replacement":
+        body = f'a replacement drill (substitution mode "replacement"), {c_lo}-{c_hi} cues'
+    else:
+        body = f'a pattern drill (substitution mode "simple"), {c_lo}-{c_hi} cues'
+    line = (
+        f'Review of an earlier point, {name}: {body}, review_of "{d.point}", in '
+        "sentences built from today's scene and words."
+    )
+    if p is not None:
+        line += f" The point: {p.prompt or p.description}".rstrip()
+    if d.note:
+        line += f" Focus: {d.note}"
+    return line
+
+
 def _plan_prompt(spec: LessonSpec) -> str:
     """The drills of an FSI plan, one numbered line each, then the translation groups."""
     lng = get_language(spec.lang)
@@ -442,7 +474,11 @@ def _plan_prompt(spec: LessonSpec) -> str:
     x_lo, x_hi = spec.transformation_items
     t_lo, t_hi = spec.translation_items_per_pattern
     lines = []
+    syllabus = load_syllabus(spec.lang)
     for d in spec.drill_plan:
+        if d.recycle:
+            lines.append(_recycle_line(d, spec, syllabus))
+            continue
         on = f" on {d.point}" if d.point else ""
         if d.type in ("replacement", "substitution", "person_number", "progressive"):
             mode = "simple" if d.type == "substitution" else d.type
@@ -490,7 +526,6 @@ def _plan_prompt(spec: LessonSpec) -> str:
         lines.append(line)
     groups = f"Then {spec.translation_patterns} translation groups of {t_lo}-{t_hi} prompts each"
     if spec.review_groups and spec.review_points:
-        syllabus = load_syllabus(spec.lang)
         named = [
             f"{g} ({syllabus.get(g).title})" if g in syllabus else g for g in spec.review_points
         ]
@@ -524,6 +559,9 @@ _LATER_SPEC_FIELDS: dict[str, Any] = {
     "transformation_items": [6, 10],
     "taught_points": [],
     "formulas": [],
+    # grammar recycling (recycle.py)
+    "lapsed_points": [],
+    "recycle_items": [4, 5],
 }
 
 
@@ -548,6 +586,10 @@ def _spec_hash(spec: LessonSpec, cfg: LLMConfig) -> str:
     return hashlib.sha256(payload.encode()).hexdigest()[:20]
 
 
+# Script fields the pipeline copies from the spec; the reviewer doesn't see them.
+_SET_FROM_SPEC = {"review", "noun_items", "review_points", "lapsed_points"}
+
+
 def _review_context(spec: LessonSpec) -> str:
     """For the reviewer of a planned lesson: what's deliberately review of earlier
     lessons, so it isn't flagged as untaught material."""
@@ -568,6 +610,12 @@ def _review_context(spec: LessonSpec) -> str:
             + ", ".join(spec.review_points)
             + "."
         )
+    if any(d.recycle for d in spec.drill_plan):
+        lines.append(
+            "The drills with a review_of are short reviews of earlier points on purpose, "
+            "in sentences built from today's words; check them against the point they "
+            "review, not today's: " + ", ".join(d.point for d in spec.drill_plan if d.recycle) + "."
+        )
     return ("\n".join(lines) + "\n\n") if lines else ""
 
 
@@ -583,7 +631,7 @@ class Generator:
             f"Dialect: {spec.dialect}. Level: {spec.level}.\n\n"
             + _review_context(spec)
             + f"Lesson JSON:\n"
-            f"{script.model_dump_json(indent=1, exclude={'review', 'noun_items', 'review_points'})}"
+            f"{script.model_dump_json(indent=1, exclude=_SET_FROM_SPEC)}"
         )
         data = self.backend.call(
             model=self.cfg.review_model or self.cfg.model,
@@ -635,6 +683,8 @@ class Generator:
                 data["noun_items"] = [i.model_dump() for i in spec.noun_items]
             if spec.review_points:
                 data["review_points"] = list(spec.review_points)
+            if spec.lapsed_points:
+                data["lapsed_points"] = list(spec.lapsed_points)
             if spec.formulas:
                 data["formulas"] = [u.model_dump() for u in spec.formulas]
 

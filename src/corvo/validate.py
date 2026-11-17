@@ -229,11 +229,23 @@ def _check_plan(script: LessonScript, spec: LessonSpec, lng: Language, err, warn
             )
     lo, hi = spec.transformation_items
     for x in transforms:
-        if not lo <= len(x.items) <= hi:
+        x_lo, x_hi = spec.recycle_items if x.review_of else (lo, hi)
+        if not x_lo <= len(x.items) <= x_hi:
             err(
                 "transformation_item_count",
-                f"{x.from_form} -> {x.to_form} drill has {len(x.items)}; need {lo}-{hi}",
+                f"{x.from_form} -> {x.to_form} drill has {len(x.items)}; need {x_lo}-{x_hi}",
             )
+    # Each earlier point due for recycling has its review drill (recycle.py).
+    reviewed = {d.review_of for d in subs + transforms if d.review_of}
+    for d in spec.drill_plan:
+        if d.recycle and d.point not in reviewed:
+            err(
+                "missing_review_drill",
+                f"no review drill on {d.point} (a drill with review_of {d.point!r})",
+            )
+    planned = {d.point for d in spec.drill_plan if d.recycle}
+    for g in sorted(reviewed - planned):
+        warn("unplanned_review_drill", f"a drill reviews {g!r}, which the plan doesn't recycle")
     review = sum(t.kind == "review" for t in trans)
     need = min(spec.review_groups, len(spec.review_points))
     if review < need:
@@ -426,10 +438,13 @@ def validate_script(script: LessonScript, spec: LessonSpec | None = None) -> lis
         # A person-number drill has one cue per distinct form (Spanish: 4-5), so it
         # may be shorter than the others (feedback 20261109-182656-78f87d).
         d_lo = min(lo, PERSON_NUMBER_MIN_CUES) if d.mode == "person_number" else lo
-        if not d_lo <= len(d.items) <= hi:
+        d_hi = hi
+        if d.review_of:  # a short review drill on an earlier point
+            d_lo, d_hi = spec.recycle_items
+        if not d_lo <= len(d.items) <= d_hi:
             err(
                 "substitution_item_count",
-                f"{d.mode} drill {d.model!r} has {len(d.items)} cues; need {d_lo}-{hi}",
+                f"{d.mode} drill {d.model!r} has {len(d.items)} cues; need {d_lo}-{d_hi}",
             )
     trans = [d for d in script.drills if isinstance(d, TranslationDrill) and d.kind != "variation"]
     if len(trans) < spec.translation_patterns:

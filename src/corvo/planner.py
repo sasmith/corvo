@@ -178,22 +178,29 @@ def _plan_fsi_drills(spec, state, cfg, syllabus, known, recall) -> LessonSpec:
         recall=recall,
         item_id=lambda noun: item_id(lang, "cue", noun),
     )
+    practiced = {
+        g: seq for g, seq in state.grammar_practiced(lang).items() if g not in spec.grammar_points
+    }
+    order = {p.id: i for i, p in enumerate(syllabus.points)}
+    recycled, lapsed = pick_recycle_points(state, cfg, spec, recall, order)
     plan = plan_drills(
         points,
         advanced=advanced,
         noun_items=len(nouns),
         standalone_min=cfg.noun_standalone_min,
         per_lesson=cfg.drills_per_lesson,
+        recycle=[syllabus.get(g) for g in recycled if g in syllabus],
     )
-    practiced = {
-        g: seq for g, seq in state.grammar_practiced(lang).items() if g not in spec.grammar_points
-    }
     groups, review_groups = translation_mix(
         advanced, upcoming, cfg.review_drills_from_lesson, bool(practiced)
     )
-    # Least recently practiced first; ties in syllabus order.
-    order = {p.id: i for i, p in enumerate(syllabus.points)}
-    earlier = sorted(practiced, key=lambda g: (practiced[g], order.get(g, 0)))
+    if cfg.grammar_recycle_max > 0:
+        # The review groups go to the recycled points (due first).
+        earlier = list(recycled)
+    else:
+        # Least recently practiced first; ties in syllabus order.
+        earlier = sorted(practiced, key=lambda g: (practiced[g], order.get(g, 0)))
+        earlier = earlier[:review_groups]
     return spec.model_copy(
         update={
             "drill_plan": plan,
@@ -204,9 +211,38 @@ def _plan_fsi_drills(spec, state, cfg, syllabus, known, recall) -> LessonSpec:
             "gender_cues": [],
             "translation_patterns": groups,
             "review_groups": min(review_groups, len(earlier)),
-            "review_points": earlier[:review_groups],
+            "review_points": earlier,
+            "lapsed_points": [g for g in earlier if g in lapsed],
             "taught_points": [
                 p.id for p in syllabus.points if p.id in known and p.id not in spec.grammar_points
             ],
         }
     )
+
+
+def pick_recycle_points(
+    state: LearnerState,
+    cfg: StateConfig,
+    spec: LessonSpec,
+    recall: dict[str, Any] | None,
+    order: dict[str, int],
+) -> tuple[list[str], set[str]]:
+    """The earlier grammar points the next lesson recycles (recycle.py), due first, and
+    which of them are due because their flashcards are being forgotten."""
+    from . import recycle
+
+    if cfg.grammar_recycle_max <= 0:
+        return [], set()
+    lang = spec.lang
+    upcoming = state.next_seq(lang)
+    cards = [c for c in state.grammar_schedule(lang) if c.point in order]  # syllabus points
+    lapsed = recycle.struggling_points(state.grammar_lines(lang), recall, cards, upcoming)
+    picked = recycle.pick(
+        cards,
+        upcoming,
+        max_points=cfg.grammar_recycle_max,
+        exclude=spec.grammar_points,
+        lapsed=lapsed,
+        order=order,
+    )
+    return picked, lapsed & set(picked)

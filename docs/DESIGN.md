@@ -122,6 +122,18 @@ genders, Swap a word, Say it in Spanish, Review, Listen again):
      a spaced rotation (due first, new ones only when caught up, tapered by their
      flashcards): a few due ones are folded into the replacement drill as cues,
      several get a noun drill of their own.
+   - **Review drills (grammar recycling)**: taught grammar points are review
+     items too (`recycle.py`, table `grammar_srs`): first due 2 lessons after
+     they're taught, then at an expanding interval (stability ×2.5 per recycle:
+     2 → 5 → 12.5 → 31 lessons). Each lesson leads its drills with a short (4–5
+     cue) transformation, substitution or replacement drill on each of the 1–2
+     most overdue points (`[state] grammar_recycle_max`), built from today's
+     scene and words, `review_of` the point; the review translation groups go to
+     the same points, and the PDF says "Review: …". A point whose tagged dialog
+     lines are being forgotten on their flashcards lapses: due now, stability
+     halved. With review drills, today's points give up one drill, the drills
+     closest to repetition first (variation, progressive, person-number), and a
+     response drill drops its answer-yes group, so a lesson stays about as long.
    Every lesson has a response drill and, before the level shift, a basic
    replacement or variation drill; after `shift_after` (es A2, ja N4) those give
    way to response, transformation and more translation/review. Specs without a
@@ -131,7 +143,8 @@ genders, Swap a word, Say it in Spanish, Review, Listen again):
    variants of a model sentence, which is practised first), then groups of 4–6
    English prompts that share one structure but vary subject, verb, object, and
    polarity ("I need to fix my bike", "We need to fix the car", "I don't need to
-   buy a bike"), then from lesson 6 review groups on earlier points.
+   buy a bike"), then from lesson 6 review groups on earlier points (the points
+   recycled that lesson).
 7. **No separate in-lesson recall by default.** Build-up, repeat-for-mastery,
    and the drills already retrieve each line several times at growing gaps;
    the spacing that matters more is across days (replaying a lesson, and

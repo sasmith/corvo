@@ -15,12 +15,15 @@ practise noun genders through agreement rather than in a drill of their own. Her
   ones only when none is due, and flashcard recall speeds them up or retires them.
   A few due items are folded into a replacement drill (a noun swap forces the
   article, measure word or counter); several get a noun drill of their own.
+- Taught grammar points come back the same way (recycle.py): each lesson leads with
+  a short review drill on each of the 1-2 most overdue earlier points
+  (`recycle_drill`), and today's points give up the drill closest to repetition.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import Any
 
 from .langs import Language
@@ -97,6 +100,34 @@ def _key(d: PlannedDrill) -> tuple[str, str, str]:
     return (d.type, d.from_form, d.to_form)
 
 
+# When a lesson's drills are trimmed, the first of these go first: the drills closest
+# to repetition (a variation drill mostly says the model sentence again; a progressive
+# or person-number drill re-forms one sentence) before the ones that form new
+# sentences (replacement, substitution, transformation): forming sentences is what
+# learners find hardest, and the "change the sentence" drills train it.
+TRIM_ORDER = ("variation", "progressive", "person_number", "replacement", "substitution")
+# Review drills on earlier points: production drills only (a person-number drill is
+# already today's, and at most one per lesson; drill-variety rules).
+RECYCLE_TYPES = ("transformation", "substitution", "replacement")
+
+
+def recycle_drill(point: GrammarPoint, taken: Iterable[PlannedDrill] = ()) -> PlannedDrill:
+    """A short review drill on an earlier point, with today's vocabulary: the point's
+    own transformation hint if it has one (Change it: affirmative -> negative, singular
+    -> plural, tú -> usted), else its substitution (pattern) or replacement hint, else a
+    pattern drill. Not a transformation another drill in the lesson already does."""
+    keys = {_key(d) for d in taken if d.type == "transformation"}
+    hints = [to_planned(h, point.id) for h in point_hints(point)]
+    for kind in RECYCLE_TYPES:
+        for d in hints:
+            if d.type == kind and _key(d) not in keys:
+                d.recycle = True
+                return d
+    if point.category in ("agreement", "noun_class"):
+        return PlannedDrill(type="replacement", point=point.id, recycle=True)
+    return PlannedDrill(type="substitution", point=point.id, recycle=True)
+
+
 def plan_drills(
     points: list[GrammarPoint],
     *,
@@ -104,8 +135,10 @@ def plan_drills(
     noun_items: int = 0,
     standalone_min: int = 4,
     per_lesson: tuple[int, int] = (2, 4),
+    recycle: Sequence[GrammarPoint] = (),
 ) -> list[PlannedDrill]:
-    """2-4 drills for a lesson teaching `points`, in the order they're asked for.
+    """2-4 drills for a lesson teaching `points`, in the order they're asked for, led by
+    a short review drill on each of the `recycle` points (earlier points due again).
 
     From the points' hints (or defaults), deduplicated; then
     - every lesson gets a response drill (FSI: every unit has them);
@@ -113,8 +146,10 @@ def plan_drills(
       the lesson's sentences; after it, at most one, and only to carry noun items;
     - `noun_items` due: with `standalone_min` or more a noun drill of their own,
       else folded into the replacement drill (one is added if there's none);
-    - trimmed to the maximum (the noun carrier and the response drill are kept),
-      padded to the minimum from the fallback.
+    - trimmed to the maximum, one less with review drills (the noun carrier, the
+      response drill and before the shift one basic drill are kept), the drills
+      closest to repetition first (TRIM_ORDER); padded to the minimum from the
+      fallback.
     """
     lo, hi = per_lesson
     plan: list[PlannedDrill] = []
@@ -146,11 +181,30 @@ def plan_drills(
                 plan.insert(0, carrier)
         carrier.noun_items = True
 
-    if len(plan) > hi:
-        keep = {id(carrier)} | {id(next(d for d in plan if d.type == "response"))}
-        while len(plan) > hi:
-            drop = next(d for d in reversed(plan) if id(d) not in keep)
-            plan.remove(drop)
+    if recycle and (resp := next((d for d in plan if d.type == "response"), None)):
+        # Answering yes mostly repeats the question (¿Vive aquí? Sí, vive aquí.):
+        # with review drills to fit in, that group goes when there's another.
+        if "yes_no" in resp.kinds and len(resp.kinds) > 1:
+            resp.kinds = [k for k in resp.kinds if k != "yes_no"]
+
+    # The review drills are short (spec.recycle_items), so with any of them today's
+    # points give up one drill and the lesson stays about as long.
+    cap = max(lo, hi - 1) if recycle else hi
+    keep = {id(carrier)} | {id(next(d for d in plan if d.type == "response"))}
+    while len(plan) > cap:
+        # Before the shift one drill stays on the lesson's own sentences: a basic drill,
+        # or the noun drill (a swap on the lesson's model sentence too).
+        basic = [d for d in plan if d.type in BASIC]
+        hold = not advanced and len(basic) == 1 and not any(d.type == "noun" for d in plan)
+        candidates = [d for d in plan if id(d) not in keep and not (hold and d is basic[0])]
+        if not candidates:
+            break
+
+        def rank(d: PlannedDrill) -> tuple[int, int]:
+            first = TRIM_ORDER.index(d.type) if d.type in TRIM_ORDER else len(TRIM_ORDER)
+            return (first, -plan.index(d))
+
+        plan.remove(min(candidates, key=rank))
     for h in FALLBACK + ["variation", "substitution"]:
         if len(plan) >= lo:
             break
@@ -159,7 +213,11 @@ def plan_drills(
             continue
         if _key(d) not in {_key(x) for x in plan}:
             plan.append(d)
-    return plan
+    # Review first, like the noun items: due earlier points lead the drills.
+    reviews: list[PlannedDrill] = []
+    for p in recycle:
+        reviews.append(recycle_drill(p, plan + reviews))
+    return reviews + plan
 
 
 def translation_mix(advanced: bool, lesson_number: int, from_lesson: int, has_points: bool):

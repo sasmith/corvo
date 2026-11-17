@@ -21,6 +21,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel
 
+from . import recycle
 from .langs import fold_accents, get_language
 from .schema import LessonScript, ReviewItem, SubstitutionDrill
 
@@ -66,7 +67,18 @@ CREATE TABLE IF NOT EXISTS exposures (
     role        TEXT NOT NULL,
     PRIMARY KEY (item_id, lesson_seq, role)
 );
+CREATE TABLE IF NOT EXISTS grammar_srs (
+    item_id     TEXT PRIMARY KEY,
+    lang        TEXT NOT NULL,
+    stability   REAL NOT NULL,
+    due_seq     INTEGER NOT NULL,
+    last_seq    INTEGER NOT NULL,
+    reps        INTEGER NOT NULL DEFAULT 0,
+    lapses      INTEGER NOT NULL DEFAULT 0
+);
 """
+# grammar_srs: taught grammar points as spaced-repetition items (recycle.py), scheduled
+# in lessons. Assumed (placement) points have no row: they're never recycled.
 
 
 class Item(BaseModel):
@@ -199,6 +211,8 @@ def _introduce(
                 "INSERT INTO items VALUES (?,?,?,?,?,?,?,?)",
                 (iid, script.lang, kind, answer, prompt_en, seq, 0, _due(seq, 0)),
             )
+            if kind == "grammar":
+                _put_card(db, script.lang, recycle.new_card(key, seq), insert_only=True)
             role = "new"
         elif iid in kept:
             kept.discard(iid)
@@ -220,6 +234,74 @@ def _introduce(
         introduce("word", w.lemma, w.lemma, w.gloss)
     for line in script.dialog:
         introduce("phrase", line.text, line.text, line.translation)
+
+
+def _put_card(
+    db: sqlite3.Connection, lang: str, card: recycle.GrammarCard, insert_only: bool = False
+) -> None:
+    verb = "INSERT OR IGNORE" if insert_only else "INSERT OR REPLACE"
+    db.execute(
+        f"{verb} INTO grammar_srs VALUES (?,?,?,?,?,?,?)",
+        (
+            item_id(lang, "grammar", card.point),
+            lang,
+            card.stability,
+            card.due_seq,
+            card.last_seq,
+            card.reps,
+            card.lapses,
+        ),
+    )
+
+
+def _get_cards(db: sqlite3.Connection, lang: str) -> dict[str, recycle.GrammarCard]:
+    prefix = item_id(lang, "grammar", "")
+    rows = db.execute(
+        "SELECT item_id, stability, due_seq, last_seq, reps, lapses FROM grammar_srs "
+        "WHERE lang = ?",
+        (lang,),
+    ).fetchall()
+    return {
+        r[0][len(prefix) :]: recycle.GrammarCard(r[0][len(prefix) :], *tuple(r)[1:]) for r in rows
+    }
+
+
+def _record_recycled(db: sqlite3.Connection, script: LessonScript, seq: int) -> None:
+    """The earlier points lesson `seq` recycled (script.review_points) move on in their
+    schedule; those it recycled after a lapse (script.lapsed_points) lose stability."""
+    cards = _get_cards(db, script.lang)
+    lapsed = set(script.lapsed_points)
+    for g in dict.fromkeys(script.review_points):
+        card = cards.get(g)
+        if card is None:  # e.g. a point only assumed at placement: start it now
+            card = recycle.new_card(g, seq)
+            _put_card(db, script.lang, card)
+            continue
+        if card.last_seq >= seq:
+            continue
+        _put_card(db, script.lang, recycle.recycled(card, seq, lapsed=g in lapsed))
+
+
+def _seed_grammar_srs(db: sqlite3.Connection) -> None:
+    """Migration: schedule the points taught before grammar recycling existed (and any
+    taught point without a row), staggered so the backlog doesn't flood one lesson
+    (recycle.seed). Last practised: the lesson that taught it or a later review group."""
+    rows = db.execute(
+        "SELECT i.id, i.lang, i.answer, i.first_seq FROM items i "
+        "LEFT JOIN grammar_srs g ON g.item_id = i.id "
+        "WHERE i.kind = 'grammar' AND i.first_seq > 0 AND g.item_id IS NULL "
+        "ORDER BY i.lang, i.first_seq, i.id"
+    ).fetchall()
+    by_lang: dict[str, list[tuple[str, int]]] = {}
+    for iid, lang, point, first in rows:
+        (drilled,) = db.execute(
+            "SELECT MAX(lesson_seq) FROM exposures WHERE item_id = ? AND role = 'drilled'",
+            (iid,),
+        ).fetchone()
+        by_lang.setdefault(lang, []).append((point, max(first, drilled or 0)))
+    for lang, points in by_lang.items():
+        for card in recycle.seed(points, _next_seq(db, lang)):
+            _put_card(db, lang, card, insert_only=True)
 
 
 def _taught_ids(script: LessonScript) -> set[str]:
@@ -291,6 +373,7 @@ class LearnerState:
             db.executescript(SCHEMA)
             _number_lessons_per_language(db)
             _backfill_cues(db)
+            _seed_grammar_srs(db)
 
     @contextmanager
     def _db(self) -> Iterator[sqlite3.Connection]:
@@ -325,6 +408,7 @@ class LearnerState:
             )
             _introduce(db, script, seq)
             _record_cues(db, script, seq)
+            _record_recycled(db, script, seq)
 
             # Review items prompted in this lesson advance a stage.
             for r in script.review:
@@ -562,6 +646,30 @@ class LearnerState:
             g = iid[len(prefix) :]
             if g in out:
                 out[g] = max(out[g], seq)
+        return out
+
+    def grammar_schedule(self, lang: str) -> list[recycle.GrammarCard]:
+        """Each taught grammar point's recycling schedule (recycle.py), soonest due first."""
+        with self._db() as db:
+            cards = _get_cards(db, lang)
+        return sorted(cards.values(), key=lambda c: (c.due_seq, c.point))
+
+    def grammar_lines(self, lang: str) -> dict[str, list[str]]:
+        """Grammar point -> the phrase item ids of the dialog lines tagged with it
+        (grammar_tags), whose flashcards are the point's lapse signal."""
+        out: dict[str, list[str]] = {}
+        with self._db() as db:
+            rows = db.execute(
+                "SELECT script_json FROM lessons WHERE lang = ? ORDER BY lang_seq", (lang,)
+            ).fetchall()
+        for (script_json,) in rows:
+            try:
+                script = LessonScript.model_validate_json(script_json)
+            except ValueError:
+                continue
+            for line in script.dialog:
+                for g in line.grammar_tags:
+                    out.setdefault(g, []).append(item_id(lang, "phrase", line.text))
         return out
 
     def due(self, lang: str, limit: int, recall: dict[str, Any] | None = None) -> list[Item]:

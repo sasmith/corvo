@@ -317,6 +317,12 @@ class StateConfig(BaseModel):
     review_drills_from_lesson: int = Field(
         6, description="From this lesson on, translation groups include review of earlier points."
     )
+    grammar_recycle_max: int = Field(
+        2,
+        description="Earlier grammar points recycled per lesson, due first (recycle.py): a "
+        "short review drill each, with today's words, plus the review translation groups. "
+        "0: off (review groups take the least recently practised points).",
+    )
     noun_review_max: int = Field(
         4, description="Noun-category review items (genders, measure words, counters) per lesson."
     )

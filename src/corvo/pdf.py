@@ -26,6 +26,7 @@ from .schema import (
     TransformationDrill,
     TranslationDrill,
 )
+from .syllabus import load_syllabus
 
 FONTS = resources.files("corvo.data") / "fonts"
 
@@ -80,6 +81,9 @@ TEMPLATE = r"""
 == Notes
 #block(fill: luma(246), inset: 10pt, radius: 3pt, width: 100%, d.grammar_note)
 ]
+#if d.at("recycled", default: ()).len() > 0 [
+#text(size: 9.5pt)[*Review:* #d.recycled.join(" · ")]
+]
 
 #let drill-label = (mode) => if mode in d.at("drill_labels", default: (:)) [#d.drill_labels.at(mode)] else if mode == "gender" [Noun genders: give the article] else if mode == "measure_word" [Measure words: give the measure word] else if mode == "progressive" [Swap a word: each cue changes the previous sentence] else if mode == "replacement" [Replacement: each cue changes the previous sentence; make everything agree] else if mode == "person_number" [Change the person: say it for each subject] else [Swap a word]
 
@@ -88,7 +92,7 @@ TEMPLATE = r"""
 #for (i, s) in d.substitution.enumerate() {
   block(breakable: false)[
     *#(i + 1).* #tl(s.model) #text(fill: luma(90))[— #s.model_translation] \
-    #text(size: 8.5pt, fill: luma(110), drill-label(s.mode))
+    #text(size: 8.5pt, fill: luma(110), drill-label(s.mode))#if s.at("review", default: "") != "" [#text(size: 8.5pt, fill: luma(110))[ · #s.review]]
     #enum(..s.items.map(it => tl(it.cue)))
   ]
 }
@@ -98,7 +102,7 @@ TEMPLATE = r"""
 == Change it
 #for x in d.transformation {
   block(breakable: false)[
-    *#x.instruction_en* #text(size: 8.5pt, fill: luma(110))[(#x.from_form → #x.to_form)]
+    *#x.instruction_en* #text(size: 8.5pt, fill: luma(110))[(#x.from_form → #x.to_form)#if x.at("review", default: "") != "" [ · #x.review]]
     #enum(..x.items.map(it => tl(it.given)))
   ]
 }
@@ -183,6 +187,13 @@ _RESPONSE_LABELS = {
 }
 
 
+def _with_review(drill: dict, review_of: str, title) -> dict:
+    """A drill's PDF data, with "Review: <point>" on a review drill of an earlier point."""
+    if review_of:
+        drill["review"] = f"Review: {title(review_of)}"
+    return drill
+
+
 def _data(script: LessonScript, romaji: str = "always") -> str:
     """`romaji`: the course's `[lesson] romaji` (always / fade / off). Only a language
     whose romanized line is optional (Japanese) looks at it; the ruby always shows."""
@@ -197,6 +208,11 @@ def _data(script: LessonScript, romaji: str = "always") -> str:
     trans.sort(key=lambda d: order[d.kind])
     transforms = [d for d in script.drills if isinstance(d, TransformationDrill)]
     responses = [d for d in script.drills if isinstance(d, ResponseDrill)]
+    syllabus = load_syllabus(script.lang)
+
+    def titles(g: str) -> str:
+        return syllabus.get(g).title if g in syllabus else g
+
     payload = {
         "id": script.id,
         "lang": script.lang,
@@ -213,12 +229,17 @@ def _data(script: LessonScript, romaji: str = "always") -> str:
             {"lemma": w.lemma, "form": w.form or "", "pos": w.pos, "gloss": w.gloss}
             for w in script.new_words
         ],
-        "substitution": [s.model_dump() for s in subs],
+        "substitution": [_with_review(s.model_dump(), s.review_of, titles) for s in subs],
         "translation": [t.model_dump() for t in trans],
         "review": [r.model_dump() for r in script.review],
     }
+    recycled = list(dict.fromkeys(script.review_points))
+    if recycled:
+        payload["recycled"] = [titles(g) for g in recycled]
     if transforms:
-        payload["transformation"] = [x.model_dump() for x in transforms]
+        payload["transformation"] = [
+            _with_review(x.model_dump(), x.review_of, titles) for x in transforms
+        ]
     if responses:
         payload["response"] = [
             {**r.model_dump(), "label": _RESPONSE_LABELS[r.kind]} for r in responses

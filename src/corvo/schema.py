@@ -108,6 +108,10 @@ SubstitutionMode = Literal[
 ]
 # Modes whose cues build on the previous answer, so their order is kept.
 CHAINED_MODES = ("progressive", "replacement")
+REVIEW_OF = (
+    "Review drills only: the id of the earlier grammar point the request asks this drill "
+    "to review. Empty for drills on today's points."
+)
 
 
 class SubstitutionDrill(BaseModel):
@@ -135,6 +139,11 @@ class SubstitutionDrill(BaseModel):
     model: str = Field(description="The model sentence in the target language.")
     model_translation: str = ""
     items: list[SubstitutionItem] = Field(min_length=1)
+    review_of: str = Field(
+        "",
+        exclude_if=lambda v: v == "",
+        description=REVIEW_OF,
+    )
 
     def in_lesson_order(self, lesson_id: str) -> SubstitutionDrill:
         """This drill with its cues in the order the lesson presents them.
@@ -232,6 +241,7 @@ class TransformationDrill(BaseModel):
         "each sentence to the past.'"
     )
     items: list[TransformationItem] = Field(min_length=1)
+    review_of: str = Field("", exclude_if=lambda v: v == "", description=REVIEW_OF)
 
 
 Drill = Annotated[
@@ -310,6 +320,12 @@ class PlannedDrill(BaseModel):
     noun_items: bool = Field(
         False, description="Fold the spec's noun review items into this drill as cues."
     )
+    recycle: bool = Field(
+        False,
+        exclude_if=lambda v: not v,
+        description="A short review drill on an earlier point (`point`), with today's words "
+        "(recycle.py).",
+    )
 
 
 def _language_defaults(data: object, keys: tuple[str, ...]) -> object:
@@ -358,7 +374,14 @@ class LessonScript(BaseModel):
     review_points: list[str] = Field(
         default_factory=list,
         exclude_if=lambda v: not v,
-        description="Set from the spec: earlier grammar points drilled in review groups.",
+        description="Set from the spec: earlier grammar points recycled (review drills and "
+        "review groups).",
+    )
+    lapsed_points: list[str] = Field(
+        default_factory=list,
+        exclude_if=lambda v: not v,
+        description="Set from the spec: the review points recycled because their flashcards "
+        "were being forgotten.",
     )
     formulas: list[FormulaUse] = Field(
         default_factory=list,
@@ -440,7 +463,12 @@ class LessonSpec(BaseModel):
     )
     review_points: list[str] = Field(
         default_factory=list,
-        description="Earlier syllabus points for the review translation groups.",
+        description="Earlier syllabus points recycled: a review drill each (the drill_plan's "
+        "`recycle` drills) and the review translation groups.",
+    )
+    lapsed_points: list[str] = Field(
+        default_factory=list,
+        description="Review points due because their flashcards are being forgotten.",
     )
     review_groups: int = Field(0, description="Translation groups of kind review.")
     taught_points: list[str] = Field(
@@ -452,6 +480,9 @@ class LessonSpec(BaseModel):
         (4, 6), description="Questions per response group (one group per kind)."
     )
     transformation_items: tuple[int, int] = (6, 10)
+    recycle_items: tuple[int, int] = Field(
+        (4, 5), description="Cues or sentences per review drill on an earlier point."
+    )
     formulas: list[FormulaUse] = Field(
         default_factory=list,
         description="Routine acts (formulas.py): produce the main form everywhere; unlocked "

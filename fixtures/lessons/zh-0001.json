@@ -93,6 +93,7 @@
     }
   ],
   "grammar_note": "A number before a noun needs a measure word: 一杯咖啡 (a cup of coffee), 一块蛋糕 (a piece of cake). 还是 asks \"A or B?\" in a question, with no 吗: 大杯还是小杯？ 可以 asks for permission: 我可以用手机付钱吗？",
+  "grammar_spoken": {"parts":[{"say":"In Chinese, a number never goes straight before a noun. A measure word comes in between. For a drink, it's the word for cup.","example":"我要一杯咖啡。","example_en":"I'll have a cup of coffee."},{"say":"To ask which of two things someone wants, put the word for or between them. A question like this needs no question word at the end.","example":"你要大杯还是小杯？","example_en":"Large or small?"},{"say":"To ask if you may do something, use the word for can before the verb.","example":"我可以用手机付钱吗？","example_en":"Can I pay with my phone?"}]},
   "drills": [
     {
       "type": "substitution",

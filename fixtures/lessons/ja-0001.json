@@ -93,6 +93,7 @@
     }
   ],
   "grammar_note": "Order with the thing, を, how many, and ください: コーヒーを一つください (kōhī o hitotsu kudasai), \"one coffee, please\". Things without a special counter are counted with the native numbers: 一つ hitotsu, 二つ futatsu, 三つ mittsu. X は Y です (X wa Y desu) says what X is; add か to ask: 紅茶はいくらですか (kōcha wa ikura desu ka), \"how much is the tea?\"",
+  "grammar_spoken": {"parts":[{"say":"To order, say the thing, then how many, then please.","example":"コーヒーを一つください。","example_en":"One coffee, please."},{"say":"Things without a special counter are counted with a different set of numbers. Two pieces of cake is said like this.","example":"ケーキを二つください。","example_en":"Two pieces of cake, please."},{"say":"To ask a question, add the little word ka at the end of the sentence.","example":"紅茶はいくらですか。","example_en":"How much is the tea?"}]},
   "drills": [
     {
       "type": "substitution",

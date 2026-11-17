@@ -68,7 +68,7 @@ vocabulary.
 A typical 10–20 minute lesson. After the first dialog, each section opens with
 a one-sentence English signpost that says what to do ("Now let's build it up,
 line by line. Repeat each phrase after the speaker."). Chapter markers in the
-MP3 carry the short section names (Listen, Line by line, Your turn, Noun
+MP3 carry the short section names (Listen, Line by line, Your turn, Grammar, Noun
 genders, Swap a word, Say it in Spanish, Review, Listen again):
 
 1. **Intro** (narrator, English): the situation and who's speaking. Speaker
@@ -90,6 +90,15 @@ genders, Swap a word, Say it in Spanish, Review, Listen again):
    line" (each can be turned back on in config).
 4. **Your turn**: the full dialog again, with a pause after each line
    to say it yourself.
+   **Grammar** (`[lesson] grammar_audio`, default `before_drills`): the lesson's
+   grammar explained by ear, right before it's drilled (as FSI notes precede the
+   drills). It's `grammar_spoken`, the PDF's grammar note rewritten for listening in
+   the same generation call and reviewed with the rest: short English sentences from
+   the narrator, each example said by a dialog voice (a dialog line by its speaker),
+   a 1 s pause, then its English; then "Quick review." and one reminder per earlier
+   point the lesson recycles. About 30–60 s, ~600–900 characters. `after_dialog`
+   puts it after the first listen, `end` after the last, `off` leaves it out; lessons
+   generated before it existed have none.
 5. **Drills chosen by the lesson's grammar point** (FSI; `drills.py`). Each
    syllabus point lists the drill types that fit it (`drills:` hints, else its
    `category`'s defaults) and the planner asks for 2–4 of them

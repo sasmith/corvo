@@ -157,7 +157,10 @@ def test_spanish_scripts_dump_without_pinyin(script):
 
 def test_spanish_prompts_and_cache_keys_are_unchanged():
     """The Spanish prompts are pinned byte for byte: a change regenerates every cached
-    Spanish lesson, so it should only ever be on purpose (last: dialog coherence,
+    Spanish lesson, so it should only ever be on purpose (last: the spoken grammar note,
+    every language: GRAMMAR_SPOKEN in the generator's prompt and GRAMMAR_SPOKEN_REVIEW
+    in the reviewer's).
+    Before that: dialog coherence,
     every language: the hidden scene plan with each speaker's reason and the scene's
     flow, COHERENCE_RULE / COHERENCE_REVIEW with believable order, sensible advice and
     handled objections, and the grammar note's culture line)."""
@@ -166,13 +169,13 @@ def test_spanish_prompts_and_cache_keys_are_unchanged():
         return hashlib.sha256(text.encode()).hexdigest()
 
     assert sha(generate.system_prompt("es")) == (
-        "eef359e197997e5ffacb877b75963c7e4a899ee325863bc12a0f2ce6fa27e8eb"
+        "f919c2921167a3edc0925bfe0af0a9725d9f577224c0ab7c3fb173b3ff73066a"
     )
     assert sha(generate.review_system("es")) == (
-        "32cad31e9207d56edf92c1b11af534684b67bf8cbc1971848ed22948c6564d23"
+        "8d535e6a0bab944b3183679bb4f158fa3ed2ff33cea0a3db76162a6528156b88"
     )
     spec = LessonSpec.from_file(ROOT / "examples/specs/es-0002.yaml")
-    assert generate._spec_hash(spec, LLMConfig()) == "52a2c1976cef7db84b00"
+    assert generate._spec_hash(spec, LLMConfig()) == "e2af36a472e205decd31"
 
 
 def test_chinese_prompt_and_tool_schema():

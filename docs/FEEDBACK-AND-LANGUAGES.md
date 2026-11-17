@@ -74,7 +74,7 @@ is wrong), learner told on the page ("changed from your next lesson"), and Alex 
 - The model is `[llm] model` (Opus in `infra/corvo.cloud.toml`) on the API backend; the long
   system prompt is the cached prefix and the item goes in the user turn as JSON (data, not
   instructions). Each item records the call's tokens (cache reads included) and cost.
-- Whitelist keys: `lesson.{line_translations,introduce_new_words,guideposts,pause_multiplier}`,
+- Whitelist keys: `lesson.{line_translations,introduce_new_words,guideposts,pause_multiplier,grammar_audio}`,
   `schedule.{pacing,buffer,lessons_per_week}`, `review.{new_per_day,new_cards_from}`, `start`,
   `topics`, `speech.buildup_rate` (0.7–1.0), `speech.max_tempo` (1.0–1.15) and
   `voices.exclude` (a voice of the course's pool; `[tts] exclude_voices`, which casting skips).

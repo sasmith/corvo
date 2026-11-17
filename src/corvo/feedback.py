@@ -103,6 +103,11 @@ WHITELIST: dict[str, Setting] = {
     "lesson.introduce_new_words": Setting("“The word for … is …” before new words", "bool"),
     "lesson.guideposts": Setting("Spoken instructions", "bool"),
     "lesson.pause_multiplier": Setting("Time to answer", "float", 0.5, 3.0),
+    "lesson.grammar_audio": Setting(
+        "Grammar explained in the audio",
+        "choice",
+        choices=("before_drills", "after_dialog", "end", "off"),
+    ),
     "schedule.pacing": Setting("Pace", "choice", choices=("heard", "time")),
     "schedule.buffer": Setting("Lessons waiting", "int", 1, 3),
     "schedule.lessons_per_week": Setting("Lessons a week", "float", 1, 14),
@@ -294,6 +299,9 @@ Turn the item into proposals, one per distinct issue, each with a `kind`:
     lesson.line_translations  true/false: narrate each line's English in the build-up
     lesson.introduce_new_words true/false: "The word for X is ..." before new words
     lesson.guideposts         true/false: spoken instructions like "Now the whole line"
+    lesson.grammar_audio      where the audio explains the lesson's grammar (segments of
+                              kind grammar / grammar_example): "before_drills" (default),
+                              "after_dialog", "end" or "off"
     speech.buildup_rate       line-by-line speech speed, 0.7–1.0 (0.9 default; "too
                               fast" → 0.8, then 0.75)
     speech.max_tempo          how much the final listen is sped up, 1.0–1.15 (1.0 = the

@@ -287,6 +287,58 @@ class FormulaUse(BaseModel):
     note: str = ""
 
 
+class SpokenPart(BaseModel):
+    """One step of the spoken grammar note: the narrator's English, then optionally a
+    target-language example said by a dialog voice, a short pause, and its English."""
+
+    say: str = Field(
+        description="What the English narrator says: one to three short spoken sentences, "
+        "plain English, nothing that only works on paper (no lists of forms, slashes, "
+        "parentheses, abbreviations or symbols)."
+    )
+    example: str = Field(
+        "",
+        exclude_if=lambda v: v == "",
+        description="Optional: one short target-language example sentence or phrase "
+        "(ideally from the dialog), said by a native voice after `say`.",
+    )
+    example_en: str = Field(
+        "",
+        exclude_if=lambda v: v == "",
+        description="The example's English, said by the narrator after a short pause. "
+        "Required with an example.",
+    )
+
+
+class SpokenGrammar(BaseModel):
+    """The grammar note written for the ear, for the lesson audio (sequence.py places it
+    where `[lesson] grammar_audio` says). The PDF keeps `grammar_note`."""
+
+    parts: list[SpokenPart] = Field(
+        min_length=1,
+        description="Today's grammar points, in order: the pattern in a sentence or two, "
+        "then 2-4 examples, one per part.",
+    )
+    review: list[SpokenPart] = Field(
+        default_factory=list,
+        exclude_if=lambda v: not v,
+        description="Quick review: one part per earlier grammar point the request says is "
+        "reviewed today (a one-sentence reminder and one example), in the request's order. "
+        "Empty when the request names none.",
+    )
+
+    def parts_in_order(self) -> list[SpokenPart]:
+        return [*self.parts, *self.review]
+
+    def chars(self) -> dict[str, int]:
+        """Characters synthesized: the narrator's English and the examples (TTS cost)."""
+        parts = self.parts_in_order()
+        return {
+            "narration": sum(len(p.say) + len(p.example_en) for p in parts),
+            "examples": sum(len(p.example) for p in parts),
+        }
+
+
 class ReviewItem(BaseModel):
     """An item from an earlier lesson, prompted English -> target."""
 
@@ -364,6 +416,14 @@ class LessonScript(BaseModel):
     new_words: list[NewWord] = Field(default_factory=list)
     dialog: list[DialogLine] = Field(min_length=1)
     grammar_note: str = ""
+    # Older lessons have none; the generator's tool schema requires it.
+    grammar_spoken: SpokenGrammar | None = Field(
+        default=None,
+        exclude_if=lambda v: v is None,
+        description="The grammar note rewritten to be heard, not read: the lesson audio "
+        "plays it (an English narrator, the examples in native voices). Same content as "
+        "grammar_note, about 30-60 seconds spoken.",
+    )
     drills: list[Drill] = Field(default_factory=list)
     review: list[ReviewItem] = Field(default_factory=list)
     noun_items: list[NounItem] = Field(
@@ -509,6 +569,8 @@ SegmentKind = Literal[
     "drill_answer",
     "recall",
     "review",
+    "grammar",  # the spoken grammar note: the narrator's English
+    "grammar_example",  # ... and its target-language examples
 ]
 
 

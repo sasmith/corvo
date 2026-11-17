@@ -86,6 +86,7 @@ def course_toml(lang: str, title: str, prefix: str, description: str | None = No
         "# line_translations = true\n"
         "# introduce_new_words = true\n"
         "# guideposts = true\n"
+        '# grammar_audio = "before_drills"   # or "after_dialog", "end", "off"\n'
     )
 
 

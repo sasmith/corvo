@@ -19,6 +19,7 @@ from .schema import (
     Segment,
     SegmentKind,
     SpeechContext,
+    SpokenPart,
     Sting,
     SubstitutionDrill,
     Timeline,
@@ -38,6 +39,9 @@ DurationFn = Callable[[str, str, str, float, Sequence[str], str, float, SpeechCo
 
 NARRATOR: VoiceRole = "narrator"
 NARRATOR_LANG = "en"
+# The short pause between a spoken grammar example and its English: time to take the
+# example in, not to repeat it.
+GRAMMAR_EXAMPLE_PAUSE_S = 1.0
 
 
 def estimate_duration(
@@ -385,6 +389,60 @@ class _Builder:
                 "buildup", voice, self.lang, text, rate=rate, pause_after=pause, context=context
             )
 
+    # -- the spoken grammar note --------------------------------------------------
+
+    def grammar(self, voices: list[VoiceRole]) -> None:
+        """The grammar note written for the ear (`grammar_spoken`), as its own section:
+        each part's English from the narrator, then its example in a native voice, a
+        short pause, and the example's English; then a quick review of earlier points.
+        Nothing for a lesson without one (made before it existed)."""
+        spoken = self.script.grammar_spoken
+        if spoken is None:
+            return
+        self.section("Grammar", "A word on the grammar.")
+        n = 0
+        for part in spoken.parts:
+            n = self.grammar_part(part, voices, n)
+        if spoken.review:
+            self.say(
+                "grammar", NARRATOR, NARRATOR_LANG, "Quick review.", pause_after=self.cfg.gap_s
+            )
+            for part in spoken.review:
+                n = self.grammar_part(part, voices, n)
+        self.clock += self.cfg.section_gap_s
+
+    def grammar_part(self, part: SpokenPart, voices: list[VoiceRole], n: int) -> int:
+        """One part; returns the next example's index (examples alternate voices)."""
+        self.say("grammar", NARRATOR, NARRATOR_LANG, part.say, pause_after=self.cfg.gap_s)
+        if not part.example:
+            return n
+        # An example from the dialog keeps its speaker's voice: a whole line also its
+        # context, a part of one ("¿Para cuándo la necesita?") just the voice.
+        example = self.language.strip_punct(part.example).lower()
+        dialog = self.script.dialog
+        whole = next(
+            (i for i, d in enumerate(dialog) if d.text.strip() == part.example.strip()), None
+        )
+        inside = [
+            i for i, d in enumerate(dialog) if example in self.language.strip_punct(d.text).lower()
+        ]
+        voice = voices[n % len(voices)]
+        context = NO_CONTEXT
+        if whole is not None:
+            voice = self.script.speaker(dialog[whole].speaker).voice_role
+            context = self.line_context(whole)
+        elif example and len({dialog[i].speaker for i in inside}) == 1:
+            voice = self.script.speaker(dialog[inside[0]].speaker).voice_role
+        self.say(
+            "grammar_example", voice, self.lang, part.example,
+            pause_after=GRAMMAR_EXAMPLE_PAUSE_S, context=context,
+        )  # fmt: skip
+        if part.example_en:
+            self.say(
+                "grammar", NARRATOR, NARRATOR_LANG, part.example_en, pause_after=self.cfg.line_gap_s
+            )
+        return n + 1
+
     # -- recall scheduling ---------------------------------------------------
 
     def schedule_recalls(self, line_index: int) -> None:
@@ -502,6 +560,8 @@ def build_timeline(
             context=b.line_context(i),
         )  # fmt: skip
     b.clock += cfg.section_gap_s
+    if cfg.grammar_audio == "after_dialog":
+        b.grammar(voices)
 
     # 3. Build-up, line by line, with recall woven in
     b.section(
@@ -572,6 +632,10 @@ def build_timeline(
         )
     b.maybe_recall(limit=2)
     b.clock += cfg.section_gap_s
+
+    # 4b. The grammar, explained right before it's drilled (FSI notes precede drills)
+    if cfg.grammar_audio == "before_drills":
+        b.grammar(voices)
 
     # 5. Substitution drills: noun drills (genders, measure words), then swap-a-word
     # (simple, progressive, replacement), then person-number
@@ -724,6 +788,9 @@ def build_timeline(
                 "dialog", voice, lang, line.text, tempo=speed, pause_after=cfg.line_gap_s,
                 context=b.line_context(i),
             )  # fmt: skip
+    if cfg.grammar_audio == "end" and script.grammar_spoken is not None:
+        b.clock += cfg.section_gap_s - cfg.line_gap_s
+        b.grammar(voices)
     b.guide(f"That's the end of this lesson: {script.title}.", pause_after=0.0)
     if cfg.outro_sting:
         # The final line's gap, a little more, then the outro sting closes the episode.

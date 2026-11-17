@@ -170,6 +170,25 @@
     }
   ],
   "grammar_note": "Necesitar + infinitive means 'to need to do something': necesito arreglar, necesito comprar. Don Luis uses usted, the polite 'you': ¿En qué le puedo ayudar? and ¿Para cuándo la necesita? In Mexico a flat tire is una llanta ponchada.",
+  "grammar_spoken": {
+    "parts": [
+      {
+        "say": "To say you need to do something, use the verb for need, then a second verb in its basic form.",
+        "example": "Necesito arreglar mi bicicleta.",
+        "example_en": "I need to fix my bike."
+      },
+      {
+        "say": "Don Luis speaks to Ana politely. With the polite you, the verb has the same ending as for he or she.",
+        "example": "¿Para cuándo la necesita?",
+        "example_en": "When do you need it by?"
+      },
+      {
+        "say": "And in Mexico, a flat tire is a punctured tire.",
+        "example": "Tiene una llanta ponchada.",
+        "example_en": "It has a flat tire."
+      }
+    ]
+  },
   "drills": [
     {
       "type": "substitution",

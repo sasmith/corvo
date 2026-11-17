@@ -892,6 +892,25 @@ const Intake = (() => {
       }
       form.append(vc);
     }
+    if (s.lesson.grammar_audio !== undefined) {
+      // The grammar note, written for listening, in the lesson audio.
+      const gc = el("div", "card");
+      gc.append(el("h2", null, "Grammar in the audio"), el("p", "hint",
+        "A short spoken explanation of the lesson's grammar, with examples, like the PDF's grammar note."));
+      const lab = el("label", "select-row");
+      const sel = el("select");
+      sel.name = "grammar_audio";
+      for (const [val, text] of [["before_drills", "Before the drills"],
+        ["after_dialog", "After the first listen"], ["end", "At the end"], ["off", "Off"]]) {
+        const o = el("option", null, text);
+        o.value = val; o.selected = val === prop.lesson.grammar_audio;
+        sel.append(o);
+      }
+      sel.onchange = () => { prop.lesson.grammar_audio = sel.value; };
+      lab.append(el("span", null, "Where"), sel);
+      gc.append(lab);
+      form.append(gc);
+    }
     if (s.lesson.romaji !== undefined) {
       // Japanese: the romaji in the PDF (furigana always shows).
       const rc = el("div", "card");

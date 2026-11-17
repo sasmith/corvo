@@ -259,6 +259,53 @@ def _check_plan(script: LessonScript, spec: LessonSpec, lng: Language, err, warn
             warn("noun_item_unused", f"noun review item {item.noun!r} is not a drill cue")
 
 
+def _check_spoken(script: LessonScript, spec: LessonSpec | None, err, warn) -> None:
+    """The spoken grammar note (`grammar_spoken`) is heard, not read: nothing that only
+    works on paper, every example with its English, about 30-60 seconds."""
+    spoken = script.grammar_spoken
+    if spoken is None:
+        return
+    for k, part in enumerate(spoken.parts_in_order()):
+        for name, text in (("say", part.say), ("example_en", part.example_en)):
+            marks = sorted({c for c in text if c in WRITTEN_ONLY})
+            abbrevs = [a for a in WRITTEN_ABBREVIATIONS if a in text.lower()]
+            if marks or abbrevs:
+                err(
+                    "spoken_note_written",
+                    f"grammar_spoken[{k}].{name} is read aloud: say it in words, without "
+                    f"{' '.join(marks + abbrevs)}: {text!r}",
+                )
+        if bool(part.example.strip()) != bool(part.example_en.strip()):
+            err(
+                "spoken_note_example",
+                f"grammar_spoken[{k}]: an example and its English go together "
+                f"(example {part.example!r}, example_en {part.example_en!r})",
+            )
+    chars = spoken.chars()
+    examples = sum(1 for p in spoken.parts_in_order() if p.example)
+    seconds = (chars["narration"] + chars["examples"]) / 14.0 + 1.7 * examples
+    if seconds > SPOKEN_NOTE_MAX_S:
+        err(
+            "spoken_note_long",
+            f"grammar_spoken is about {seconds:.0f} s spoken; keep it to 30-60 s "
+            "(shorter sentences, fewer examples)",
+        )
+    elif not SPOKEN_NOTE_S[0] <= seconds <= SPOKEN_NOTE_S[1]:
+        warn("spoken_note_length", f"grammar_spoken is about {seconds:.0f} s spoken (30-60 s)")
+    if spec is not None and spec.review_points and not spoken.review:
+        warn(
+            "spoken_note_no_review",
+            f"grammar_spoken has no quick review of {', '.join(spec.review_points)}",
+        )
+
+
+# Marks and abbreviations that only work on paper, in text the narrator reads.
+WRITTEN_ONLY = set("()[]{}/|=+*<>→←⇒&%#_~^")
+WRITTEN_ABBREVIATIONS = ("e.g.", "i.e.", "etc.", "vs.")
+SPOKEN_NOTE_S = (25.0, 70.0)  # warn outside (estimated seconds)
+SPOKEN_NOTE_MAX_S = 90.0  # error above
+
+
 def validate_script(script: LessonScript, spec: LessonSpec | None = None) -> list[Issue]:
     issues: list[Issue] = []
     lng = get_language(script.lang)
@@ -281,6 +328,11 @@ def validate_script(script: LessonScript, spec: LessonSpec | None = None) -> lis
             english_fields += [("translation.pattern", drill.pattern)]
         elif isinstance(drill, TransformationDrill):
             english_fields += [("transformation.instruction_en", drill.instruction_en)]
+    spoken = script.grammar_spoken
+    if spoken is not None:
+        for k, part in enumerate(spoken.parts_in_order()):
+            english_fields += [(f"grammar_spoken[{k}].say", part.say)]
+            english_fields += [(f"grammar_spoken[{k}].example_en", part.example_en)]
     # Pronounced natively, so they may use ñ etc.
     native = [t for t in script.native_terms() if lng.native_term(t)]
     for where, text in english_fields:
@@ -386,6 +438,8 @@ def validate_script(script: LessonScript, spec: LessonSpec | None = None) -> lis
 
     for code, msg in check_formulas(script):
         err(code, msg)
+
+    _check_spoken(script, spec, err, warn)
 
     if spec is None:
         return issues

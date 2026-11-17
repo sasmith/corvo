@@ -224,6 +224,7 @@ def test_timeline_structure(script):
         "Listen",
         "Line by line",
         "Your turn",
+        "Grammar",  # the spoken grammar note, before the drills (grammar_audio's default)
         "Noun genders",
         "Swap a word",
         "Say it in Spanish",

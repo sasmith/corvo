@@ -58,119 +58,129 @@
   314.49 shadow       female_1   5.18 Para mañana, por favor. ¿Cuánto cuesta?
   322.45 shadow       male_1     2.61 Son cien pesos.
   326.13 shadow       female_1   3.68 Perfecto. Muchas gracias.
-  333.10 narration    narrator   1.50 Now swap in a new noun. Say the new sentence, with the right article, before you hear it.
-  340.95 buildup      male_1     4.00 Necesito arreglar la llanta.
-  346.95 buildup      male_1     4.00 Necesito arreglar la llanta.
-  352.95 drill_cue    male_1     4.54 computadora
-  358.27 drill_answer male_1     1.50 Necesito arreglar la computadora.
-  362.13 drill_cue    male_1     4.32 bicicleta
-  367.10 drill_answer male_1     1.50 Necesito arreglar la bicicleta.
-  370.81 drill_cue    male_1     4.11 sistema
-  375.42 drill_answer male_1     1.50 Necesito arreglar el sistema.
-  378.99 drill_cue    male_1     3.89 carro
-  383.28 drill_answer male_1     1.50 Necesito arreglar el carro.
-  386.71 drill_cue    male_1     4.21 teléfono
-  391.49 drill_answer male_1     1.50 Necesito arreglar el teléfono.
-  395.14 drill_cue    male_1     4.21 problema
-  399.92 drill_answer male_1     1.50 Necesito arreglar el problema.
-  403.56 drill_cue    male_1     4.11 lámpara
-  408.17 drill_answer male_1     1.50 Necesito arreglar la lámpara.
-  411.74 drill_cue    male_1     4.00 puerta
-  416.17 drill_answer male_1     1.50 Necesito arreglar la puerta.
-  419.67 drill_cue    male_1     3.89 reloj
-  423.96 drill_answer male_1     1.50 Necesito arreglar el reloj.
-  427.39 drill_cue    male_1     3.89 silla
-  431.69 drill_answer male_1     1.50 Necesito arreglar la silla.
-  437.32 narration    narrator   1.50 Now swap in a new word. Each word changes the sentence you just said. Say the new sentence before you hear it.
-  446.67 buildup      female_1   3.14 Tengo una bicicleta.
-  451.25 buildup      female_1   3.14 Tengo una bicicleta.
-  455.82 drill_cue    female_1   3.25 querer
-  459.50 drill_answer female_1   1.50 Quiero una bicicleta.
-  462.50 drill_cue    female_1   2.61 gato
-  465.50 drill_answer female_1   1.50 Quiero un gato.
-  468.07 drill_cue    female_1   3.25 algunos
-  471.82 drill_answer female_1   1.50 Quiero algunos gatos.
-  474.82 drill_cue    female_1   3.46 nosotros
-  478.86 drill_answer female_1   1.50 Queremos algunos gatos.
-  482.00 drill_cue    female_1   3.46 buscar
-  485.90 drill_answer female_1   1.50 Buscamos algunos gatos.
-  489.04 drill_cue    female_1   3.57 perro
-  493.01 drill_answer female_1   1.50 Buscamos algunos perros.
-  496.23 drill_cue    female_1   3.14 dos
-  499.77 drill_answer female_1   1.50 Buscamos dos perros.
-  502.70 drill_cue    female_1   2.82 ella
-  505.92 drill_answer female_1   1.50 Busca dos perros.
-  508.63 drill_cue    female_1   3.79 pequeño
-  512.92 drill_answer female_1   1.50 Busca dos perros pequeños.
-  516.27 drill_cue    female_1   3.79 tener
-  520.46 drill_answer female_1   1.50 Tiene dos perros pequeños.
-  524.52 buildup      male_1     3.68 ¿Cuánto cuesta la llanta?
-  529.98 buildup      male_1     3.68 ¿Cuánto cuesta la llanta?
-  535.45 drill_cue    male_1     4.00 bicicleta
-  540.09 drill_answer male_1     1.50 ¿Cuánto cuesta la bicicleta?
-  543.59 drill_cue    male_1     4.32 las
-  548.31 drill_answer male_1     1.50 ¿Cuánto cuestan las bicicletas?
-  552.02 drill_cue    male_1     3.89 casco
-  556.32 drill_answer male_1     1.50 ¿Cuánto cuestan los cascos?
-  559.75 drill_cue    male_1     3.79 este
-  563.93 drill_answer male_1     1.50 ¿Cuánto cuesta este casco?
-  567.29 drill_cue    male_1     4.43 nuevo
-  572.12 drill_answer male_1     1.50 ¿Cuánto cuesta este casco nuevo?
-  575.90 drill_cue    male_1     4.64 mochila
-  581.05 drill_answer male_1     1.50 ¿Cuánto cuesta esta mochila nueva?
-  584.98 drill_cue    male_1     5.07 estas
-  590.45 drill_answer male_1     1.50 ¿Cuánto cuestan estas mochilas nuevas?
-  594.66 drill_cue    male_1     5.93 arreglar
-  601.16 drill_answer male_1     1.50 ¿Cuánto cuesta arreglar estas mochilas nuevas?
-  605.95 drill_cue    male_1     5.82 llanta
-  612.20 drill_answer male_1     1.50 ¿Cuánto cuesta arreglar estas llantas nuevas?
-  616.91 drill_cue    male_1     5.39 una
-  622.70 drill_answer male_1     1.50 ¿Cuánto cuesta arreglar una llanta nueva?
-  629.33 narration    narrator   1.50 Now say these in Spanish.
-  632.62 drill_cue    narrator   4.32 I need to fix my bike.
-  638.51 drill_answer male_1     1.50 Necesito arreglar mi bicicleta.
-  642.22 drill_cue    narrator   4.00 I need to buy a tire.
-  647.72 drill_answer female_1   1.50 Necesito comprar una llanta.
-  651.22 drill_cue    narrator   4.21 We need to fix the car.
-  657.08 drill_answer male_1     1.50 Necesitamos arreglar el carro.
-  660.72 drill_cue    narrator   4.32 Do you need to fix your phone?
-  667.19 drill_answer female_1   1.50 ¿Necesita arreglar su teléfono?
-  670.90 drill_cue    narrator   4.64 I don't need to buy a bike.
-  677.47 drill_answer male_1     1.50 No necesito comprar una bicicleta.
-  682.10 drill_cue    narrator   3.68 How much does the tire cost?
-  687.78 drill_answer female_1   1.50 ¿Cuánto cuesta la llanta?
-  691.07 drill_cue    narrator   4.00 How much do the tires cost?
-  697.00 drill_answer male_1     1.50 ¿Cuánto cuestan las llantas?
-  700.50 drill_cue    narrator   4.96 How much does it cost to fix the bike?
-  708.17 drill_answer female_1   1.50 ¿Cuánto cuesta arreglar la bicicleta?
-  712.32 drill_cue    narrator   3.57 How much does the helmet cost?
-  718.03 drill_answer male_1     1.50 ¿Cuánto cuesta el casco?
-  721.25 drill_cue    narrator   3.89 How much do the helmets cost?
-  727.21 drill_answer female_1   1.50 ¿Cuánto cuestan los cascos?
-  731.34 drill_cue    narrator   3.46 By tomorrow, please.
-  736.23 drill_answer male_1     1.50 Para mañana, por favor.
-  739.38 drill_cue    narrator   4.64 I need the bike by tomorrow.
-  746.02 drill_answer female_1   1.50 Necesito la bicicleta para mañana.
-  749.95 drill_cue    narrator   4.64 I need the car by Friday.
-  756.38 drill_answer male_1     1.50 Necesito el carro para el viernes.
-  760.31 drill_cue    narrator   4.32 When do you need the car by?
-  766.63 drill_answer female_1   1.50 ¿Para cuándo necesita el carro?
-  770.34 drill_cue    narrator   5.29 We don't need the bike by tomorrow.
-  778.13 drill_answer male_1     1.50 No necesitamos la bicicleta para mañana.
-  784.68 narration    narrator   1.50 A few phrases from earlier lessons.
-  788.68 review       narrator   2.29 Good morning.
-  791.90 drill_answer male_1     1.50 Buenos días.
-  794.25 review       narrator   3.57 Where is the station?
-  799.33 drill_answer female_1   1.50 ¿Dónde está la estación?
-  802.54 review       narrator   2.61 Thank you very much.
-  806.58 drill_answer male_1     1.50 Muchas gracias.
-  810.65 narration    narrator   1.50 One last listen. Notice how much more you catch now.
-  815.86 dialog       male_1     0.70 Buenas tardes. ¿En qué le puedo ayudar?
-  819.09 dialog       female_1   0.70 Buenas tardes. Necesito arreglar mi bicicleta.
-  822.78 dialog       male_1     0.70 ¿Qué le pasa?
-  824.32 dialog       female_1   0.70 Tiene una llanta ponchada.
-  826.71 dialog       male_1     0.70 Muy bien. ¿Para cuándo la necesita?
-  829.68 dialog       female_1   0.70 Para mañana, por favor. ¿Cuánto cuesta?
-  832.92 dialog       male_1     0.70 Son cien pesos.
-  834.59 dialog       female_1   0.70 Perfecto. Muchas gracias.
-  837.51 sting                   0.00 bell-outro
+  333.10 narration    narrator   1.50 A word on the grammar.
+  336.17 grammar      narrator   0.50 To say you need to do something, use the verb for need, then a second verb in its basic form.
+  343.31 grammar_example female_1   1.00 Necesito arreglar mi bicicleta.
+  346.52 grammar      narrator   0.70 I need to fix my bike.
+  348.79 grammar      narrator   0.50 Don Luis speaks to Ana politely. With the polite you, the verb has the same ending as for he or she.
+  356.44 grammar_example male_1     1.00 ¿Para cuándo la necesita?
+  359.22 grammar      narrator   0.70 When do you need it by?
+  361.57 grammar      narrator   0.50 And in Mexico, a flat tire is a punctured tire.
+  365.42 grammar_example female_1   1.00 Tiene una llanta ponchada.
+  368.28 grammar      narrator   0.70 It has a flat tire.
+  371.84 narration    narrator   1.50 Now swap in a new noun. Say the new sentence, with the right article, before you hear it.
+  379.69 buildup      male_1     4.00 Necesito arreglar la llanta.
+  385.69 buildup      male_1     4.00 Necesito arreglar la llanta.
+  391.69 drill_cue    male_1     4.54 computadora
+  397.02 drill_answer male_1     1.50 Necesito arreglar la computadora.
+  400.87 drill_cue    male_1     4.32 bicicleta
+  405.84 drill_answer male_1     1.50 Necesito arreglar la bicicleta.
+  409.55 drill_cue    male_1     4.11 sistema
+  414.16 drill_answer male_1     1.50 Necesito arreglar el sistema.
+  417.73 drill_cue    male_1     3.89 carro
+  422.02 drill_answer male_1     1.50 Necesito arreglar el carro.
+  425.45 drill_cue    male_1     4.21 teléfono
+  430.24 drill_answer male_1     1.50 Necesito arreglar el teléfono.
+  433.88 drill_cue    male_1     4.21 problema
+  438.66 drill_answer male_1     1.50 Necesito arreglar el problema.
+  442.31 drill_cue    male_1     4.11 lámpara
+  446.91 drill_answer male_1     1.50 Necesito arreglar la lámpara.
+  450.49 drill_cue    male_1     4.00 puerta
+  454.91 drill_answer male_1     1.50 Necesito arreglar la puerta.
+  458.41 drill_cue    male_1     3.89 reloj
+  462.71 drill_answer male_1     1.50 Necesito arreglar el reloj.
+  466.14 drill_cue    male_1     3.89 silla
+  470.43 drill_answer male_1     1.50 Necesito arreglar la silla.
+  476.06 narration    narrator   1.50 Now swap in a new word. Each word changes the sentence you just said. Say the new sentence before you hear it.
+  485.42 buildup      female_1   3.14 Tengo una bicicleta.
+  489.99 buildup      female_1   3.14 Tengo una bicicleta.
+  494.56 drill_cue    female_1   3.25 querer
+  498.24 drill_answer female_1   1.50 Quiero una bicicleta.
+  501.24 drill_cue    female_1   2.61 gato
+  504.25 drill_answer female_1   1.50 Quiero un gato.
+  506.82 drill_cue    female_1   3.25 algunos
+  510.57 drill_answer female_1   1.50 Quiero algunos gatos.
+  513.57 drill_cue    female_1   3.46 nosotros
+  517.60 drill_answer female_1   1.50 Queremos algunos gatos.
+  520.75 drill_cue    female_1   3.46 buscar
+  524.64 drill_answer female_1   1.50 Buscamos algunos gatos.
+  527.78 drill_cue    female_1   3.57 perro
+  531.75 drill_answer female_1   1.50 Buscamos algunos perros.
+  534.97 drill_cue    female_1   3.14 dos
+  538.51 drill_answer female_1   1.50 Buscamos dos perros.
+  541.44 drill_cue    female_1   2.82 ella
+  544.66 drill_answer female_1   1.50 Busca dos perros.
+  547.37 drill_cue    female_1   3.79 pequeño
+  551.66 drill_answer female_1   1.50 Busca dos perros pequeños.
+  555.02 drill_cue    female_1   3.79 tener
+  559.20 drill_answer female_1   1.50 Tiene dos perros pequeños.
+  563.26 buildup      male_1     3.68 ¿Cuánto cuesta la llanta?
+  568.72 buildup      male_1     3.68 ¿Cuánto cuesta la llanta?
+  574.19 drill_cue    male_1     4.00 bicicleta
+  578.83 drill_answer male_1     1.50 ¿Cuánto cuesta la bicicleta?
+  582.33 drill_cue    male_1     4.32 las
+  587.05 drill_answer male_1     1.50 ¿Cuánto cuestan las bicicletas?
+  590.77 drill_cue    male_1     3.89 casco
+  595.06 drill_answer male_1     1.50 ¿Cuánto cuestan los cascos?
+  598.49 drill_cue    male_1     3.79 este
+  602.67 drill_answer male_1     1.50 ¿Cuánto cuesta este casco?
+  606.03 drill_cue    male_1     4.43 nuevo
+  610.86 drill_answer male_1     1.50 ¿Cuánto cuesta este casco nuevo?
+  614.64 drill_cue    male_1     4.64 mochila
+  619.79 drill_answer male_1     1.50 ¿Cuánto cuesta esta mochila nueva?
+  623.72 drill_cue    male_1     5.07 estas
+  629.19 drill_answer male_1     1.50 ¿Cuánto cuestan estas mochilas nuevas?
+  633.40 drill_cue    male_1     5.93 arreglar
+  639.90 drill_answer male_1     1.50 ¿Cuánto cuesta arreglar estas mochilas nuevas?
+  644.69 drill_cue    male_1     5.82 llanta
+  650.94 drill_answer male_1     1.50 ¿Cuánto cuesta arreglar estas llantas nuevas?
+  655.65 drill_cue    male_1     5.39 una
+  661.45 drill_answer male_1     1.50 ¿Cuánto cuesta arreglar una llanta nueva?
+  668.07 narration    narrator   1.50 Now say these in Spanish.
+  671.36 drill_cue    narrator   4.32 I need to fix my bike.
+  677.25 drill_answer male_1     1.50 Necesito arreglar mi bicicleta.
+  680.97 drill_cue    narrator   4.00 I need to buy a tire.
+  686.47 drill_answer female_1   1.50 Necesito comprar una llanta.
+  689.97 drill_cue    narrator   4.21 We need to fix the car.
+  695.82 drill_answer male_1     1.50 Necesitamos arreglar el carro.
+  699.47 drill_cue    narrator   4.32 Do you need to fix your phone?
+  705.93 drill_answer female_1   1.50 ¿Necesita arreglar su teléfono?
+  709.64 drill_cue    narrator   4.64 I don't need to buy a bike.
+  716.22 drill_answer male_1     1.50 No necesito comprar una bicicleta.
+  720.85 drill_cue    narrator   3.68 How much does the tire cost?
+  726.52 drill_answer female_1   1.50 ¿Cuánto cuesta la llanta?
+  729.81 drill_cue    narrator   4.00 How much do the tires cost?
+  735.74 drill_answer male_1     1.50 ¿Cuánto cuestan las llantas?
+  739.24 drill_cue    narrator   4.96 How much does it cost to fix the bike?
+  746.92 drill_answer female_1   1.50 ¿Cuánto cuesta arreglar la bicicleta?
+  751.06 drill_cue    narrator   3.57 How much does the helmet cost?
+  756.77 drill_answer male_1     1.50 ¿Cuánto cuesta el casco?
+  759.99 drill_cue    narrator   3.89 How much do the helmets cost?
+  765.95 drill_answer female_1   1.50 ¿Cuánto cuestan los cascos?
+  770.08 drill_cue    narrator   3.46 By tomorrow, please.
+  774.98 drill_answer male_1     1.50 Para mañana, por favor.
+  778.12 drill_cue    narrator   4.64 I need the bike by tomorrow.
+  784.76 drill_answer female_1   1.50 Necesito la bicicleta para mañana.
+  788.69 drill_cue    narrator   4.64 I need the car by Friday.
+  795.12 drill_answer male_1     1.50 Necesito el carro para el viernes.
+  799.05 drill_cue    narrator   4.32 When do you need the car by?
+  805.37 drill_answer female_1   1.50 ¿Para cuándo necesita el carro?
+  809.08 drill_cue    narrator   5.29 We don't need the bike by tomorrow.
+  816.87 drill_answer male_1     1.50 No necesitamos la bicicleta para mañana.
+  823.43 narration    narrator   1.50 A few phrases from earlier lessons.
+  827.43 review       narrator   2.29 Good morning.
+  830.64 drill_answer male_1     1.50 Buenos días.
+  833.00 review       narrator   3.57 Where is the station?
+  838.07 drill_answer female_1   1.50 ¿Dónde está la estación?
+  841.28 review       narrator   2.61 Thank you very much.
+  845.32 drill_answer male_1     1.50 Muchas gracias.
+  849.39 narration    narrator   1.50 One last listen. Notice how much more you catch now.
+  854.60 dialog       male_1     0.70 Buenas tardes. ¿En qué le puedo ayudar?
+  857.84 dialog       female_1   0.70 Buenas tardes. Necesito arreglar mi bicicleta.
+  861.52 dialog       male_1     0.70 ¿Qué le pasa?
+  863.07 dialog       female_1   0.70 Tiene una llanta ponchada.
+  865.45 dialog       male_1     0.70 Muy bien. ¿Para cuándo la necesita?
+  868.43 dialog       female_1   0.70 Para mañana, por favor. ¿Cuánto cuesta?
+  871.66 dialog       male_1     0.70 Son cien pesos.
+  873.33 dialog       female_1   0.70 Perfecto. Muchas gracias.
+  876.26 sting                   0.00 bell-outro

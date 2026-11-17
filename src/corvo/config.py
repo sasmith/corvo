@@ -102,6 +102,10 @@ DEFAULT_NARRATORS = [
 ]
 
 
+# Where the spoken grammar note goes in a lesson ([lesson] grammar_audio).
+GrammarAudio = Literal["before_drills", "after_dialog", "end", "off"]
+
+
 class ConfigError(ValueError):
     pass
 
@@ -140,6 +144,13 @@ class LessonConfig(BaseModel):
     introduce_new_words: bool = Field(False, description="'The word for X is ...' before lines.")
     guideposts: bool = Field(False, description="Instructions like 'Now the whole line.'")
     signposts: bool = Field(True, description="Announce each section ('Substitution drills.').")
+    grammar_audio: GrammarAudio = Field(
+        "before_drills",
+        description="Where the lesson audio explains the grammar (the note written for "
+        "listening, `grammar_spoken`): before_drills (right before drilling it, as FSI "
+        "notes precede the drills), after_dialog (after the first listen), end (after the "
+        "last listen), or off. Lessons generated before it existed have none to play.",
+    )
     # Sonic identity (sting.py): a short rising sting opens each episode and a falling
     # one closes it, so you can hear where one lesson ends and the next begins.
     intro_sting: bool = Field(True, description="Play the intro sting at the start.")

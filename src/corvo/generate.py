@@ -60,6 +60,31 @@ _GRAMMAR_NOTE = (
     "rental listing names the kitchen and bathrooms, since a fitted kitchen isn't a given), "
     "end with one sentence on it.\n"
 )
+# The note again, written for the ear (feedback: the PDF's grammar is good, but the
+# learner listens and rarely opens the PDF). Written in the same call, so it has the
+# whole lesson to draw examples from, and reviewed with the rest.
+GRAMMAR_SPOKEN = (
+    "- `grammar_spoken`: the same grammar note rewritten to be heard. The lesson audio "
+    "plays it: an English narrator says each `say` and `example_en`, a native voice says "
+    "each `example`, with a short pause before its English. About 30-60 seconds spoken: "
+    "roughly 60-120 English words in all, and 2-4 examples. Write for the ear: short "
+    "sentences, one idea each; the pattern first, then the examples that show it; nothing "
+    "that only works on paper (no tables or lists of forms, no slashes, parentheses, "
+    'abbreviations, symbols or spelling; say "for example" and "or"). Keep '
+    "target-language words out of `say` and `example_en` where you can: name a form by "
+    'what it does ("the word for I need") and let an `example` say it. When the listener '
+    "can't tell which word you mean without hearing it (one of two verbs for to be), name "
+    "it once, written as the rules below say for target-language words in English text "
+    "(where they allow `foreign_terms`, list it there, so the narrator says it natively). "
+    "An example is one short sentence or phrase, a dialog line where one fits, and shows "
+    "the point clearly by ear (not two words that sound alike with different jobs). "
+    "`review`: only when the request names earlier grammar points to review today: one "
+    "part per point, a one-sentence reminder of the pattern and one example from today's "
+    'words; the narrator introduces them with "Quick review", so don\'t say that. '
+    "The review counts toward the 60 seconds: with review parts, give today's point "
+    "fewer words and examples, so the whole note stays under a minute. "
+    "Otherwise leave `review` empty.\n"
+)
 _TRANSLATION_GROUPS = (
     "- Translation groups. Each group drills one structure (`pattern`, in English, e.g. "
     '"need to + verb") with several English prompts that vary the subject, verb, '
@@ -107,6 +132,13 @@ COHERENCE_REVIEW = (
     "listings, menus and clerks actually say). Flag each violation as an error at the line, "
     "saying what to change. A realistic detail likely to surprise an English-speaking "
     "learner that the grammar note doesn't explain is minor. "
+)
+GRAMMAR_SPOKEN_REVIEW = (
+    "Check grammar_spoken, which learners hear instead of reading: it explains the same "
+    "grammar as grammar_note, correctly; each example is correct and natural and shows the "
+    "point; each example_en matches its example; and it works by ear (short sentences, no "
+    "list of forms, nothing that needs to be seen). Flag a wrong explanation or example as "
+    "an error. "
 )
 _RULES = (
     "- Stay inside the vocabulary and grammar described in the request. Use the learner's "
@@ -199,6 +231,7 @@ def system_prompt(lang: str, planned: bool = False) -> str:
         + lng.prompt_text_extra
         + lng.prompt_new_words
         + _GRAMMAR_NOTE
+        + GRAMMAR_SPOKEN
         + lng.prompt_drills
         + (_fsi_drills(lang) if planned else "")
         + _TRANSLATION_GROUPS
@@ -245,6 +278,7 @@ def review_system(lang: str, planned: bool = False) -> str:
         "dialect (would a native speaker actually say this?), grammatical correctness, "
         + checks
         + COHERENCE_REVIEW
+        + GRAMMAR_SPOKEN_REVIEW
         + "Report only real problems. "
         'Use severity "error" for anything wrong or clearly unnatural that should be '
         'fixed before a learner memorizes it; "minor" for stylistic nitpicks.\n'
@@ -355,6 +389,12 @@ def lesson_tool_schema(lang: str = "es", planned: bool = False) -> dict[str, Any
         "description": props["scene_plan"]["description"],
     }
     schema["required"] = [*schema.get("required", []), "scene_plan"]
+    # The spoken grammar note: required for new lessons (older ones have none).
+    props["grammar_spoken"] = {
+        "$ref": "#/$defs/SpokenGrammar",
+        "description": props["grammar_spoken"]["description"],
+    }
+    schema["required"].append("grammar_spoken")
     line = defs["DialogLine"]
     line["properties"]["chunks"] = {
         "type": "array",
@@ -574,12 +614,22 @@ def _plan_prompt(spec: LessonSpec) -> str:
         )
     taught = _taught_line(spec)
     perspective = _perspective_line(spec, syllabus)
+    quick = ""
+    if spec.review_points:
+        named = [
+            f"{g} ({syllabus.get(g).title})" if g in syllabus else g for g in spec.review_points
+        ]
+        quick = (
+            "\n\ngrammar_spoken.review: a quick review of the earlier points reviewed today, "
+            "one part each, in this order: " + "; ".join(named) + "."
+        )
     return (
         (taught + "\n\n" if taught else "")
         + (perspective + "\n\n" if perspective else "")
         + "Drills: write exactly these, in this order:\n"
         + "\n".join(f"{n}. {line}" for n, line in enumerate(lines, 1))
         + f"\n{groups}."
+        + quick
     )
 
 
@@ -656,6 +706,12 @@ def _review_context(spec: LessonSpec) -> str:
             "The drills with a review_of are short reviews of earlier points on purpose, "
             "in sentences built from today's words; check them against the point they "
             "review, not today's: " + ", ".join(d.point for d in spec.drill_plan if d.recycle) + "."
+        )
+    if spec.review_points:
+        lines.append(
+            "grammar_spoken.review recalls these earlier points on purpose: "
+            + ", ".join(spec.review_points)
+            + "."
         )
     return ("\n".join(lines) + "\n\n") if lines else ""
 
@@ -756,6 +812,8 @@ class Generator:
 
             if script is not None and script.scene_plan is None:
                 problems.append("schema: scene_plan: write the scene plan before the dialog")
+            if script is not None and script.grammar_spoken is None:
+                problems.append("schema: grammar_spoken: write the grammar note for listening")
             if script is not None:
                 best = script
                 checks = validate_script(script, spec)

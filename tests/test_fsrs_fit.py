@@ -167,6 +167,36 @@ def test_a_fit_is_stored_used_and_redone_weekly(fixture_log, store, script, tmp_
     assert off is not None and off["status"] == "off"
 
 
+def test_intervals_are_capped_at_max_interval_days(fixture_log, store):
+    cfg = _cfg("speaking")
+    assert cfg.review.max_interval_days == 180  # the default while fits are young
+    _put_log(cfg, store, fixture_log)
+    fsrs_fit.run(cfg, store, force=True)
+    sched = reviews.scheduler_for(cfg, store)
+    assert sched.main.settings.parameters != tuple(fsrs_fit.DEFAULTS)  # fitted
+    for cid in ("e/0", "e/1"):
+        s, card, at = sched.for_card(cid), None, T0
+        assert s.settings.maximum_interval == 180
+        longest = 0
+        for _ in range(6):  # Easy every time: uncapped, these run to years
+            card = s.review(card, srs.EASY, at)
+            longest = max(longest, card["scheduled_days"])
+            at = card["due"]
+        # The cap, plus at most 2 days where Hard < Good < Easy must stay apart (as in
+        # ts-fsrs and Anki).
+        assert 180 <= longest <= 182
+    assert reviews.review_view(cfg, store, [], set())["settings"]["fsrs"]["maximum_interval"] == 180
+    cfg.review.max_interval_days = 400
+    assert reviews.settings_for(cfg, store).maximum_interval == 400
+
+
+def test_focus_defaults_to_even():
+    from corvo.config import ReviewConfig
+
+    assert ReviewConfig().focus == "even"
+    assert reviews.scheduler_for(_cfg()).receptive is None
+
+
 def test_a_broken_fit_file_falls_back_to_the_defaults(store):
     cfg = _cfg()
     store.put(cfg.storage_key(*fsrs_fit.FIT), b"{not json")
@@ -367,6 +397,7 @@ def test_ts_fsrs_matches_the_server_with_fitted_and_receptive_settings(fixture_l
         srs.Settings(parameters=w),
         srs.Settings(parameters=w, desired_retention=0.85, learning_steps=(10,)),
         srs.Settings(desired_retention=0.85, learning_steps=(10,)),
+        srs.Settings(parameters=w, maximum_interval=30),  # the cap binds often
     ]
     seqs = sequences(60, seed=11)
     js = """

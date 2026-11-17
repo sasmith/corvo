@@ -1290,8 +1290,12 @@ def cloud_fsrs(
     typer.echo("  w = " + ", ".join(f"{x:g}" for x in fitted))
     typer.echo("  defaults: " + ", ".join(f"{x:g}" for x in fsrs_fit.DEFAULTS))
 
-    def scheduler(params: tuple[float, ...], focus: str) -> CourseScheduler:
-        main = Settings(parameters=params, desired_retention=cfg.review.desired_retention)
+    def scheduler(params: tuple[float, ...], focus: str, cap: int) -> CourseScheduler:
+        main = Settings(
+            parameters=params,
+            desired_retention=cfg.review.desired_retention,
+            maximum_interval=cap,
+        )
         c = cfg.model_copy(deep=True)
         c.review.focus = focus  # type: ignore[assignment]
         rec = receptive_settings_for(c, main)
@@ -1302,25 +1306,29 @@ def cloud_fsrs(
     listened = set(read_listened(cfg, store))
     now = int(__import__("time").time() * 1000)
     truth = Scheduler(Settings(parameters=fitted))
+    cap, uncapped = cfg.review.max_interval_days, Settings().maximum_interval
     scenarios = [
-        ("now: defaults, even", fsrs_fit.DEFAULTS, "even"),
-        ("defaults, speaking", fsrs_fit.DEFAULTS, "speaking"),
-        ("fitted, even", fitted, "even"),
-        ("fitted, speaking", fitted, "speaking"),
+        ("before: defaults, even", fsrs_fit.DEFAULTS, "even", uncapped),
+        ("defaults, even, capped", fsrs_fit.DEFAULTS, "even", cap),
+        ("fitted, even, uncapped", fitted, "even", uncapped),
+        ("fitted, even, capped", fitted, "even", cap),
+        ("fitted, speaking, uncapped", fitted, "speaking", uncapped),
+        ("fitted, speaking, capped", fitted, "speaking", cap),
     ]
     typer.echo(f"\nDeck: {fsrs_effect.log_summary(log)}; new_per_day {cfg.review.new_per_day}")
+    typer.echo(f"Cap: [review] max_interval_days = {cap}")
     typer.echo("Path of a new card (days to the next review) under each:")
-    for label, params, focus in scenarios:
-        s = scheduler(params, focus)
+    for label, params, focus, mx in scenarios:
+        s = scheduler(params, focus, mx)
         prod, rec = s.main, s.for_card("x/0")
         typer.echo(
-            f"  {label:22} production G,G,G,G {fsrs_effect.path(prod, [3, 3, 3, 3, 3], now)}"
+            f"  {label:28} production G,G,G,G {fsrs_effect.path(prod, [3, 3, 3, 3, 3], now)}"
             f"  E,E,E {fsrs_effect.path(prod, [4, 4, 4], now)}"
             f"  | receptive G,G,G {fsrs_effect.path(rec, [3, 3, 3, 3], now)}"
         )
     typer.echo(f"\nNow and the next {days} days (simulated; memory from the fitted model):")
-    for label, params, focus in scenarios:
-        s = scheduler(params, focus)
+    for label, params, focus, mx in scenarios:
+        s = scheduler(params, focus, mx)
         c = cfg.model_copy(deep=True)
         c.review.focus = focus  # type: ignore[assignment]
         view = review_view(c, store, published, listened)

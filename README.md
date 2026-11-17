@@ -366,14 +366,18 @@ parameters in use); it's stored in `courses/<c>/reviews/fsrs.json`, and the serv
 and the page's ts-fsrs both schedule with it. `[review] fit_parameters = false` keeps the
 FSRS-6 defaults. `corvo --course <c> cloud fsrs` shows the fit, `--fit` refits now, and
 `--effect` compares intervals and a 30-day simulated review load, defaults vs fitted, by
-focus (read-only).
+focus and with or without the cap (read-only). **`[review] max_interval_days`** (default
+180) caps every gap between reviews, fitted or not: a fit from a few weeks of reviews
+predicts gaps of a year or more, which it can't yet back up. Raise it once the log is a
+few months long. (Where Hard < Good < Easy must stay a day apart, as in ts-fsrs and Anki,
+a gap can run up to 2 days past it.)
 
-**Focus** (`[review] focus`, ⚙︎ settings "New cards favour"): `"speaking"` (the default)
+**Focus** (`[review] focus`, ⚙︎ settings "New cards favour"): `"speaking"` (alex-es)
 puts each lesson's say-the-sentence cards first, then its give-the-word cards, and keeps
 at most a quarter of the day's new cards for recognition/listening cards while production
 ones are waiting; recognition/listening cards graduate after one Good (a single 10-minute
-step) and aim for 85% recall instead of 90% (longer intervals). `"even"` is the old order:
-each lesson's recognition cards, then its production cards.
+step) and aim for 85% recall instead of 90% (longer intervals). `"even"` (the default) is
+the old order: each lesson's recognition cards, then its production cards.
 
 **Listen in your podcast app** (at the top of a course page, for whoever can open the page)
 shows the course's private feed URL with a Copy button and one-tap links for Apple

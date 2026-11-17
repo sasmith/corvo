@@ -470,12 +470,18 @@ class ReviewConfig(BaseModel):
         description="Fit the FSRS parameters to this learner's review log (weekly, once there "
         "are enough reviews: fsrs_fit.py); off, or until then, the FSRS-6 defaults.",
     )
+    max_interval_days: int = Field(
+        180,
+        ge=1,
+        description="Longest gap between reviews, in days. Caps fitted parameters learned "
+        "from only a few weeks of reviews; raise it once the log is longer.",
+    )
     focus: Literal["speaking", "even"] = Field(
-        "speaking",
+        "even",
         description="'speaking': new cards favour saying sentences and words (meaning → "
         "target language), most of the day's new cards are production cards, and "
-        "recognition/listening cards graduate faster; 'even': lesson order, each lesson's "
-        "recognition cards first.",
+        "recognition/listening cards graduate faster and aim for 5 points lower recall; "
+        "'even' (default): lesson order, each lesson's recognition cards first.",
     )
     day_starts_at: int = Field(4, description="Hour a new review day begins (as in Anki).")
     timezone: str = Field(

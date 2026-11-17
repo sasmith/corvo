@@ -54,7 +54,7 @@ def test_the_owner_changes_settings_and_the_next_lesson_uses_them(app, fake_gene
     status, view, _ = req("GET", url, bearer=pat)
     assert status == 200 and view["editable"] and view["lang"] == "es"
     toml = tomllib.loads(store.get(f"courses/{name}/course.toml").decode())
-    assert view["settings"]["review"] == {**toml["review"], "focus": "speaking"}  # the default
+    assert view["settings"]["review"] == {**toml["review"], "focus": "even"}  # the default
     assert view["scheduling"] == {"fitted": False, "reviews": 0, "needs": 200}
     assert view["settings"]["schedule"]["pacing"] == toml["schedule"]["pacing"]
     start = view["settings"]["start"]

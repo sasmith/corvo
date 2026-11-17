@@ -65,13 +65,17 @@ def is_receptive(card_id: str) -> bool:
 
 def settings_for(cfg: Config, store: Storage | None = None) -> Settings:
     """The course's scheduler settings: its fitted FSRS parameters (fsrs_fit.py) when it
-    has them and [review] fit_parameters is on, else the FSRS-6 defaults."""
+    has them and [review] fit_parameters is on, else the FSRS-6 defaults; intervals are
+    capped at [review] max_interval_days."""
     from .fsrs_fit import fitted_parameters
 
     params = fitted_parameters(cfg, store) if store is not None else None
+    cap = cfg.review.max_interval_days
     if params is None:
-        return Settings(desired_retention=cfg.review.desired_retention)
-    return Settings(parameters=params, desired_retention=cfg.review.desired_retention)
+        return Settings(desired_retention=cfg.review.desired_retention, maximum_interval=cap)
+    return Settings(
+        parameters=params, desired_retention=cfg.review.desired_retention, maximum_interval=cap
+    )
 
 
 def receptive_settings_for(cfg: Config, main: Settings) -> Settings | None:

@@ -978,7 +978,7 @@
   ],
   "word_note": "Pinyin"
  },
- "planned_later_prompt": "Target language: zh (dialect: zh-CN). Learner level: A1 (HSK1).\n\nTopic: At a café.\n\nGrammar points to feature (tag dialog lines with these ids in grammar_tags):\n- zh.a1.greetings: Greetings and courtesy. Greet, thank, apologize and take leave; 您 as the polite \"you\". e.g. 你好！ / 您好。 / 谢谢！——不客气。 / 对不起。——没关系。 / 再见！\n\nNew words: between 6 and 10.\n\nThe learner already knows these words (use them; do not list them as new):\n一共, 付钱, 咖啡, 手机, 杯, 糖, 蛋糕, 还是\n\nDialog: 6-10 lines, at most 14 words per line.\n\nGrammar points already taught (drills, response answers above all, may use these and today's points, nothing later): zh.a1.measure_words (Measure words); zh.a1.modal_verbs (会, 能, 可以); zh.a1.haishi_or (Choice questions with 还是).\n\nDrills: write exactly these, in this order:\n1. Review of an earlier point, zh.a1.measure_words (Measure words): a pattern drill (substitution mode \"simple\"), 4-5 cues, review_of \"zh.a1.measure_words\", in sentences built from today's scene and words. The point: A number or 这/那/哪/几 needs a measure word before the noun: 个 (general), 本 (books), 杯 (cups), 口 (family members), 块 (pieces, also money), 岁 (age).\n2. Review of an earlier point, zh.a1.modal_verbs (会, 能, 可以): a pattern drill (substitution mode \"simple\"), 4-5 cues, review_of \"zh.a1.modal_verbs\", in sentences built from today's scene and words. The point: 会 for learned skills (\"can swim\"); 能 for ability or circumstances; 可以 for permission (\"may I?\"). Questions with 吗 or 可以吗.\n3. A replacement drill (substitution mode \"replacement\") on zh.a1.greetings, 8-12 cues. Use each of these noun review items as a cue in it, bare (the learner supplies what agrees with it): 伞 (一把伞 yì bǎ sǎn), 裙子 (一条裙子 yì tiáo qúnzi). They are review, not new words: leave them out of new_words.\n4. Response drills on zh.a1.greetings: one group per kind (information), 4-6 questions each, every answer a full sentence.\n5. A variation drill (translation kind \"variation\") on zh.a1.greetings: one model sentence from the dialog and 4-6 English variants of it.\nThen 3 translation groups of 4-6 prompts each: 2 of kind \"pattern\" on today's structures and 1 of kind \"review\", one on each of these earlier points: zh.a1.measure_words (Measure words).\n\nSubmit the complete lesson in the required format.",
+ "planned_later_prompt": "Target language: zh (dialect: zh-CN). Learner level: A1 (HSK1).\n\nTopic: At a café.\n\nGrammar points to feature (tag dialog lines with these ids in grammar_tags):\n- zh.a1.greetings: Greetings and courtesy. Greet, thank, apologize and take leave; 您 as the polite \"you\". e.g. 你好！ / 您好。 / 谢谢！——不客气。 / 对不起。——没关系。 / 再见！\n\nNew words: between 6 and 10.\n\nThe learner already knows these words (use them; do not list them as new):\n一共, 付钱, 咖啡, 手机, 杯, 糖, 蛋糕, 还是\n\nDialog: 6-10 lines, at most 14 words per line.\n\nGrammar points already taught (drills, response answers above all, may use these and today's points, nothing later): zh.a1.measure_words (Measure words); zh.a1.modal_verbs (会, 能, 可以); zh.a1.haishi_or (Choice questions with 还是).\n\nDrills: write exactly these, in this order:\n1. Review of an earlier point, zh.a1.measure_words (Measure words): a pattern drill (substitution mode \"simple\"), 4-5 cues, review_of \"zh.a1.measure_words\", in sentences built from today's scene and words. The point: A number or 这/那/哪/几 needs a measure word before the noun: 个 (general), 本 (books), 杯 (cups), 口 (family members), 块 (pieces, also money), 岁 (age).\n2. Review of an earlier point, zh.a1.modal_verbs (会, 能, 可以): a pattern drill (substitution mode \"simple\"), 4-5 cues, review_of \"zh.a1.modal_verbs\", in sentences built from today's scene and words. The point: 会 for learned skills (\"can swim\"); 能 for ability or circumstances; 可以 for permission (\"may I?\"). Questions with 吗 or 可以吗. Focus: Each cue brings a different verb the point covers, or a new object from today's scene, not only another person.\n3. A replacement drill (substitution mode \"replacement\") on zh.a1.greetings, 8-12 cues. Use each of these noun review items as a cue in it, bare (the learner supplies what agrees with it): 伞 (一把伞 yì bǎ sǎn), 裙子 (一条裙子 yì tiáo qúnzi). They are review, not new words: leave them out of new_words.\n4. Response drills on zh.a1.greetings: one group per kind (information), 4-6 questions each, every answer a full sentence.\n5. A variation drill (translation kind \"variation\") on zh.a1.greetings: one model sentence from the dialog and 4-6 English variants of it.\nThen 3 translation groups of 4-6 prompts each: 2 of kind \"pattern\" on today's structures and 1 of kind \"review\", one on each of these earlier points: zh.a1.haishi_or (Choice questions with 还是).\n\nSubmit the complete lesson in the required format.",
  "planned_later_spec": {
   "dialect": "zh-CN",
   "dialog_lines": [
@@ -999,7 +999,7 @@
    {
     "from_form": "",
     "kinds": [],
-    "note": "",
+    "note": "Each cue brings a different verb the point covers, or a new object from today's scene, not only another person.",
     "noun_items": false,
     "point": "zh.a1.modal_verbs",
     "recycle": true,
@@ -1121,7 +1121,8 @@
   "review_groups": 1,
   "review_points": [
    "zh.a1.measure_words",
-   "zh.a1.modal_verbs"
+   "zh.a1.modal_verbs",
+   "zh.a1.haishi_or"
   ],
   "situation": "",
   "substitution_items": [

@@ -122,10 +122,21 @@ def recycle_drill(point: GrammarPoint, taken: Iterable[PlannedDrill] = ()) -> Pl
         for d in hints:
             if d.type == kind and _key(d) not in keys:
                 d.recycle = True
-                return d
+                return _recycle_note(d, point)
     if point.category in ("agreement", "noun_class"):
         return PlannedDrill(type="replacement", point=point.id, recycle=True)
-    return PlannedDrill(type="substitution", point=point.id, recycle=True)
+    return _recycle_note(PlannedDrill(type="substitution", point=point.id, recycle=True), point)
+
+
+def _recycle_note(d: PlannedDrill, point: GrammarPoint) -> PlannedDrill:
+    """A pattern drill reviewing a verb form is easily only a person-number drill (the
+    lesson's one): its cues bring other verbs and today's objects."""
+    if d.type == "substitution" and point.category == "verb_form" and not d.note:
+        d.note = (
+            "Each cue brings a different verb the point covers, or a new object from "
+            "today's scene, not only another person."
+        )
+    return d
 
 
 def plan_drills(

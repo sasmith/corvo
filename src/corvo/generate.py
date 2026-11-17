@@ -526,9 +526,9 @@ def _plan_prompt(spec: LessonSpec) -> str:
         lines.append(line)
     groups = f"Then {spec.translation_patterns} translation groups of {t_lo}-{t_hi} prompts each"
     if spec.review_groups and spec.review_points:
-        named = [
-            f"{g} ({syllabus.get(g).title})" if g in syllabus else g for g in spec.review_points
-        ]
+        drilled = {d.point for d in spec.drill_plan if d.recycle}
+        grouped = [g for g in spec.review_points if g not in drilled] or spec.review_points
+        named = [f"{g} ({syllabus.get(g).title})" if g in syllabus else g for g in grouped]
         n_review = min(spec.review_groups, len(named))
         groups += (
             f': {spec.translation_patterns - n_review} of kind "pattern" on today\'s '
@@ -605,9 +605,11 @@ def _review_context(spec: LessonSpec) -> str:
     taught = _taught_line(spec)
     lines.append(taught or "No grammar points were taught before this lesson's.")
     if spec.review_points and spec.review_groups:
+        drilled = {d.point for d in spec.drill_plan if d.recycle}
+        grouped = [g for g in spec.review_points if g not in drilled] or spec.review_points
         lines.append(
             "The review translation groups drill earlier lessons' points on purpose: "
-            + ", ".join(spec.review_points)
+            + ", ".join(grouped)
             + "."
         )
     if any(d.recycle for d in spec.drill_plan):

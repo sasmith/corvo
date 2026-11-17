@@ -169,13 +169,12 @@ def test_the_planner_recycles_due_points_review_first(tmp_path, script):
     for n, g in enumerate(taught, 1):
         _record(state, script, n, [g])
     spec = plan_next(state, StateConfig(), lang="es", topic="t")
-    due = recycle.pick(
-        state.grammar_schedule("es"), 13, max_points=2, order={p.id: i for i, p in
-                                                            enumerate(SYL.points)}
-    )  # fmt: skip
-    assert spec.review_points == due and len(due) == 2
+    order = {p.id: i for i, p in enumerate(SYL.points)}
+    due = recycle.pick(state.grammar_schedule("es"), 13, max_points=3, order=order)
+    # The two most overdue get review drills, the next the review translation group.
+    assert spec.review_points == due and len(due) == 3
     reviews = [d for d in spec.drill_plan if d.recycle]
-    assert [d.point for d in reviews] == due
+    assert [d.point for d in reviews] == due[:2]
     assert spec.drill_plan[: len(reviews)] == reviews  # review first
     assert all(d.type in ("transformation", "substitution", "replacement") for d in reviews)
     today = [d for d in spec.drill_plan if not d.recycle]
@@ -185,6 +184,7 @@ def test_the_planner_recycles_due_points_review_first(tmp_path, script):
     prompt = _plan_prompt(spec)
     assert prompt.index("Review of an earlier point") < prompt.index("Response drills")
     assert f'review_of "{due[0]}"' in prompt and "4-5" in prompt
+    assert f'1 of kind "review", one on each of these earlier points: {due[2]} (' in prompt
     assert "review_of are short reviews of earlier points" in _review_context(spec)
 
 

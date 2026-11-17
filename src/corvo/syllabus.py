@@ -82,6 +82,14 @@ class GrammarPoint(BaseModel):
     drills: list[DrillHint] = Field(
         default_factory=list, description="Drill types that fit the point, best first."
     )
+    perspective_sensitive: bool = Field(
+        False,
+        description="The point's forms depend on who is speaking and where (this/that, "
+        "here/there, my/your, come/go, bring/take, give/receive). A question and its "
+        "answer come from two speakers, so the form flips between them (¿esta chamarra? "
+        "-> Sí, esa): the point gets no response drill (drills.py), transformation "
+        "drills on one speaker's sentences instead, and the generator is told why.",
+    )
 
 
 class Syllabus(BaseModel):

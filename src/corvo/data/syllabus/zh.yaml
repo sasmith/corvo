@@ -304,7 +304,8 @@ points:
     band: HSK1
     title: 去 and 来 with places and purposes
     category: structure
-    drills: [substitution, {response: {kinds: [information]}}]
+    drills: [substitution, {transformation: {from: "去/来 + place", to: "去/来 + place + verb (going there to do something)"}}]
+    perspective_sensitive: true  # 你来吗？ is answered 我去
     description: 去/来 + place, and 去/来 + place + verb for going somewhere to do something.
     examples: ["你来我家吧。", "我去商店买水果。", "他去北京工作。"]
     requires: [zh.a1.time_place_order]
@@ -401,7 +402,8 @@ points:
     band: HSK2
     title: Simple direction complements 来 / 去
     category: verb_form
-    drills: [substitution, variation]
+    drills: [substitution, {transformation: {from: "verb alone (进, 出, 回)", to: "verb + 来 or 去 (进来, 出去, 回来)"}}, variation]
+    perspective_sensitive: true  # 来/去 depend on where the speaker is
     description: Verb + 来 (toward the speaker) or 去 (away from the speaker), as in 进来, 出去, 回来, 上去.
     examples: ["请进来。", "他出去了。", "你什么时候回来？"]
     requires: [zh.a1.qu_lai]
@@ -558,7 +560,8 @@ points:
     band: HSK3
     title: Compound direction complements
     category: verb_form
-    drills: [substitution, variation]
+    drills: [substitution, {transformation: {from: "verb + simple complement (拿出, 走进)", to: "compound complement (拿出来, 走进去)"}}, variation]
+    perspective_sensitive: true
     description: >
       Verb + 上/下/进/出/回/过/起 + 来/去 (拿出来, 走进去, 站起来); a place object goes
       before 来/去.

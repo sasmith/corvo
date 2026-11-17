@@ -235,7 +235,9 @@ def test_a_review_drill_forms_sentences_from_the_points_own_hints():
     assert (neg.type, neg.from_form, neg.to_form, neg.recycle) == (
         "transformation", "affirmative", "negative", True)  # fmt: skip
     assert recycle_drill(SYL.get("es.a1.present_ar")).type == "substitution"
-    assert recycle_drill(SYL.get("es.a1.possessives")).type == "replacement"
+    assert recycle_drill(SYL.get("es.a1.subject_pronouns")).type == "replacement"
+    # A perspective-sensitive point is reviewed by its transformation (mi -> nuestro).
+    assert recycle_drill(SYL.get("es.a1.possessives")).type == "transformation"
     assert recycle_drill(SYL.get("es.a1.greetings")).type == "substitution"  # no hint fits
     # Not the same transformation as another drill in the lesson.
     taken = [PlannedDrill(type="transformation", from_form="affirmative", to_form="negative")]

@@ -161,6 +161,11 @@ _FSI_DRILLS = (
     "(another question word, verb, object, or a yes/no contrast), with its content from "
     "a different part of the dialog: no two answers built around the same phrase or "
     'chunk (not three answers ending "... un mes de depósito.").\n'
+    "    The answer is said by the other person, so words that depend on where the "
+    "speaker stands (this/that, here/there, my/your, come/go, bring/take) are the "
+    "answerer's, not the asker's: \"¿Te gusta esta chamarra?\" (near the asker) is "
+    'answered "Sí, me gusta esa chamarra". Where that flip would trip the learner, '
+    "ask a question that doesn't need it; a cue is always the word the answer uses.\n"
     '  - translation kind "variation": English variants of one target-language `model` '
     "sentence (put it in `model`), each changing a word or two of it; answers are the "
     "varied target sentences.\n"
@@ -171,6 +176,10 @@ _FSI_DRILLS = (
     "point's id. Build its sentences from today's scene, new words and known words, not "
     "the earlier lesson's sentences, so the learner forms new sentences with the old "
     "pattern. It is shorter than the others and follows the same variety rules.\n"
+    "  - translation groups on today's point: no answer repeats a sentence from a drill "
+    "above, even with one word changed or added (a transformation drill on este -> ese "
+    'and a "this / these" group easily drill the same sentences): use other nouns, verbs '
+    "and frames from the dialog and the known words.\n"
 )
 
 
@@ -215,7 +224,10 @@ _FSI_REVIEW = (
     "verb-form point whose answers all repeat one verb form. Flag as an error a response "
     "drill whose answers are built around the same phrase or chunk (the same object or "
     "detail from the dialog in several answers) rather than each practising something "
-    "different. "
+    "different. Flag as an error a response-drill answer whose speaker-relative words "
+    "(this/that, here/there, my/your, come/go, bring/take) are wrong for the person "
+    'answering (the asker\'s "esta chamarra", near the asker, answered "esta chamarra" '
+    'instead of "esa"), and a cue that isn\'t the word its answer uses. '
 )
 
 
@@ -466,6 +478,30 @@ def _recycle_line(d, spec: LessonSpec, syllabus) -> str:
     return line
 
 
+def _perspective_line(spec: LessonSpec, syllabus) -> str:
+    """Today's and reviewed points whose forms depend on who speaks (syllabus
+    `perspective_sensitive`): why they get no response drill, and how to keep any
+    response drill in the lesson from flipping them."""
+    ids = list(spec.grammar_points) + [d.point for d in spec.drill_plan if d.recycle]
+    ids += list(spec.review_points)
+    named = []
+    for g in dict.fromkeys(ids):
+        if g in syllabus and syllabus.get(g).perspective_sensitive:
+            named.append(f"{g} ({syllabus.get(g).title})")
+    if not named:
+        return ""
+    return (
+        "Perspective-sensitive points: " + "; ".join(named) + ". Their forms depend on "
+        "who is speaking and where (this/that, here/there, my/your, come/go, bring/take), "
+        'so they flip between a question and its answer (the asker\'s "this jacket" is the '
+        'answerer\'s "that jacket"). Drill them only in sentences one speaker says '
+        "(transformation, substitution, translation), built from this lesson's dialog "
+        "and words. In any response drill, keep these forms out of the questions and "
+        "answers, or give each answer the form that is right for the person answering, "
+        "with its cue the same word."
+    )
+
+
 def _plan_prompt(spec: LessonSpec) -> str:
     """The drills of an FSI plan, one numbered line each, then the translation groups."""
     lng = get_language(spec.lang)
@@ -536,8 +572,10 @@ def _plan_prompt(spec: LessonSpec) -> str:
             f"points: {'; '.join(named[:n_review])}"
         )
     taught = _taught_line(spec)
+    perspective = _perspective_line(spec, syllabus)
     return (
         (taught + "\n\n" if taught else "")
+        + (perspective + "\n\n" if perspective else "")
         + "Drills: write exactly these, in this order:\n"
         + "\n".join(f"{n}. {line}" for n, line in enumerate(lines, 1))
         + f"\n{groups}."

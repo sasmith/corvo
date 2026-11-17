@@ -1139,7 +1139,7 @@
   "vocabulary_note": ""
  },
  "planned_prompt": "Target language: ja (dialect: ja-JP). Learner level: A1 (N5).\n\nTopic: At a café.\n\nGrammar points to feature (tag dialog lines with these ids in grammar_tags):\n- ja.a1.greetings: Greetings and set phrases. Greet at different times of day, thank, apologize and take leave; set phrases like すみません, いただきます, お願いします. Use names with さん, never for oneself. e.g. おはようございます。 / こんにちは。 / ありがとうございます。 / すみません。 / 田中さん、さようなら。\n\nNew words: between 6 and 10.\n\nAssume a beginner who knows only greetings and the most common function words.\n\nDialog: 6-10 lines, at most 14 words per line.\n\nDrills: write exactly these, in this order:\n1. A variation drill (translation kind \"variation\") on ja.a1.greetings: one model sentence from the dialog and 4-6 English variants of it. Focus: Change the situation each time: time of day, thanking, apologizing, leaving, before eating\n2. Response drills on ja.a1.greetings: one group per kind (information), 4-6 questions each, every answer a full sentence.\nThen 3 translation groups of 4-6 prompts each.\n\nSubmit the complete lesson in the required format.",
- "planned_review": "You are a native-speaker editor and language teacher reviewing a short lesson for learners. Check the target-language text for: naturalness in the stated dialect (would a native speaker actually say this?), grammatical correctness, particles (は vs が, に vs で, を), verb and adjective conjugation (te-form, polite and plain, past and negative), counters and their sound changes (一本 ippon, 三本 sanbon, 一人 hitori), one politeness style per speaker (です/ます or plain, as the syllabus has reached), natural pronoun dropping, kanji and kana as an adult native writes them, translation accuracy, the romaji of every dialog line and new word (Hepburn, macrons on long vowels, particles as wa/e/o, every word there), and level-appropriateness. In \"progressive\" substitution drills each cue changes the PREVIOUS answer (the first changes the model); check every step. In \"measure_word\" (counter) drills check every counter and its reading. In \"replacement\" drills each cue changes the PREVIOUS answer; check every step's agreement. In response drills check that each answer is a natural full sentence that really answers its question (yes for yes_no, no for answer_no). In transformation drills check that each answer is its given sentence in the target form with nothing else changed. Flag (as an error) any response-drill question, answer or cue that uses words or structures beyond the lesson's dialog, its new words and the grammar points already taught plus today's (listed before the lesson), such as numbers, prices or times before their points. Flag as an error two drills that practise the same thing (the same verb in the same form, the same sentence with one slot swapped), more than one drill that only changes the person or ending of a single verb, two cues in one drill with the same answer, and a pattern drill on a verb-form point whose answers all repeat one verb form. Flag as an error a response drill whose answers are built around the same phrase or chunk (the same object or detail from the dialog in several answers) rather than each practising something different. Then check the dialog as one real scene, against its scene_plan (the generator's hidden notes, not shown to learners; don't review its wording) and on its own. Read the dialog alone, line by line, and for each line ask: would this person, really in this situation, say this now, given the setting and every earlier line? Judge it as a native speaker watching the scene would, not by whether it drills the lesson's grammar; a line that is there only to use a lesson word or structure is an error. Check: consistency (no line presents as news something the listener already knows, said or asked for, e.g. a renter who asked for the second-floor flat being told later \"but it's on the second floor\" as if that settled something new; no contradiction of an earlier line or the setting; who knows and has what, a key, a bill, is tracked), responsiveness (each answer fits its question), believable order (the scene goes the way such a scene really goes; a question or topic that doesn't follow from what was just said needs a lead-in that says why it's asked), plausible motives (each speaker has a reason to say each line), sensible advice and instructions (what a real professional would say in that situation, with a believable scope and duration: how long, how much, what instead), objections handled (when a speaker objects, the other offers an alternative, an explanation or a compromise, not the same instruction again), and real-world realism for the dialect's region (what listings, menus and clerks actually say). Flag each violation as an error at the line, saying what to change. A realistic detail likely to surprise an English-speaking learner that the grammar note doesn't explain is minor. Report only real problems. Use severity \"error\" for anything wrong or clearly unnatural that should be fixed before a learner memorizes it; \"minor\" for stylistic nitpicks.\n",
+ "planned_review": "You are a native-speaker editor and language teacher reviewing a short lesson for learners. Check the target-language text for: naturalness in the stated dialect (would a native speaker actually say this?), grammatical correctness, particles (は vs が, に vs で, を), verb and adjective conjugation (te-form, polite and plain, past and negative), counters and their sound changes (一本 ippon, 三本 sanbon, 一人 hitori), one politeness style per speaker (です/ます or plain, as the syllabus has reached), natural pronoun dropping, kanji and kana as an adult native writes them, translation accuracy, the romaji of every dialog line and new word (Hepburn, macrons on long vowels, particles as wa/e/o, every word there), and level-appropriateness. In \"progressive\" substitution drills each cue changes the PREVIOUS answer (the first changes the model); check every step. In \"measure_word\" (counter) drills check every counter and its reading. In \"replacement\" drills each cue changes the PREVIOUS answer; check every step's agreement. In response drills check that each answer is a natural full sentence that really answers its question (yes for yes_no, no for answer_no). In transformation drills check that each answer is its given sentence in the target form with nothing else changed. Flag (as an error) any response-drill question, answer or cue that uses words or structures beyond the lesson's dialog, its new words and the grammar points already taught plus today's (listed before the lesson), such as numbers, prices or times before their points. Flag as an error two drills that practise the same thing (the same verb in the same form, the same sentence with one slot swapped), more than one drill that only changes the person or ending of a single verb, two cues in one drill with the same answer, and a pattern drill on a verb-form point whose answers all repeat one verb form. Flag as an error a response drill whose answers are built around the same phrase or chunk (the same object or detail from the dialog in several answers) rather than each practising something different. Flag as an error a response-drill answer whose speaker-relative words (this/that, here/there, my/your, come/go, bring/take) are wrong for the person answering (the asker's \"esta chamarra\", near the asker, answered \"esta chamarra\" instead of \"esa\"), and a cue that isn't the word its answer uses. Then check the dialog as one real scene, against its scene_plan (the generator's hidden notes, not shown to learners; don't review its wording) and on its own. Read the dialog alone, line by line, and for each line ask: would this person, really in this situation, say this now, given the setting and every earlier line? Judge it as a native speaker watching the scene would, not by whether it drills the lesson's grammar; a line that is there only to use a lesson word or structure is an error. Check: consistency (no line presents as news something the listener already knows, said or asked for, e.g. a renter who asked for the second-floor flat being told later \"but it's on the second floor\" as if that settled something new; no contradiction of an earlier line or the setting; who knows and has what, a key, a bill, is tracked), responsiveness (each answer fits its question), believable order (the scene goes the way such a scene really goes; a question or topic that doesn't follow from what was just said needs a lead-in that says why it's asked), plausible motives (each speaker has a reason to say each line), sensible advice and instructions (what a real professional would say in that situation, with a believable scope and duration: how long, how much, what instead), objections handled (when a speaker objects, the other offers an alternative, an explanation or a compromise, not the same instruction again), and real-world realism for the dialect's region (what listings, menus and clerks actually say). Flag each violation as an error at the line, saying what to change. A realistic detail likely to surprise an English-speaking learner that the grammar note doesn't explain is minor. Report only real problems. Use severity \"error\" for anything wrong or clearly unnatural that should be fixed before a learner memorizes it; \"minor\" for stylistic nitpicks.\n",
  "planned_spec": {
   "dialect": "ja-JP",
   "dialog_lines": [
@@ -1218,7 +1218,7 @@
   "translation_patterns": 3,
   "vocabulary_note": ""
  },
- "planned_system": "You write short audio language lessons in the tradition of the FSI courses and Pimsleur, for an adult learner who studies while running or driving. You produce content only; separate code decides pacing, build-up, repetition, and recall.\n\nWrite:\n- First, a brief `scene_plan` (hidden from the learner; short English phrases): each speaker's reason for being there, their goal and what they already know or have said before the dialog starts (why they came, what they saw or asked for); the `flow`, the steps such a scene really goes through in order (a doctor's visit: greeting, reason for the visit, follow-up questions that arise from it, advice or instructions, close); then the facts the dialog establishes, one per line that adds one. Then write the dialog against it, fitting the lesson's grammar and words into that flow rather than bending the scene to fit them.\n- A short, natural, everyday dialog between two speakers in the target dialect. Spoken register; the kind of exchange a person really has. Prefer short lines.\n- An English translation of each line (natural English, not word-for-word).\n- Each line's `chunks`: the line cut into the short phrases a speaker says in one breath (2-5 words each, or a lone interjection), in order, punctuation attached, so that the chunks joined with single spaces (no spaces in Chinese) give the line back exactly. Learners build the line up from these, so cut where a speaker would pause: \"Sí, | hace treinta y dos grados.\" or \"Mañana llueve | y hace veinte grados.\" Never cut inside a number, a name, or a set phrase.\n- The `pinyin` of every dialog line is the line in Hepburn romaji: macrons for long vowels (Tōkyō, gakkō, kōhī; but ei as in sensei), words apart with particles as separate words written as said (wa, e, o: \"Watashi wa Tōkyō ni sunde imasu.\"), verb endings joined to their verb (tabemashita, sunde imasu), っ as a doubled consonant (kitte, matcha), ん before a vowel or y as n' (kin'en), capitals and punctuation as in English. It spells every word of the line in order, nothing added or left out; names as they are said (Tanaka-san).\n- Polite style (です/ます) in every dialog until the plain form is taught; after that, plain style only between friends or family, in a setting that makes it natural, and each speaker keeps one style.\n- Kanji as an adult native writes them for everyday words (私, 学校, 食べる), kana for words usually written in kana (ください, ありがとう, コーヒー). Numbers with counters, times and prices in kanji (三本, 二枚, 三時半, 千円) so they are read correctly.\n- The new words: only words the learner is meeting for the first time. Give each as `lemma` in its dictionary form as usually written (kanji where an adult native writes kanji: 食べる, 学校; kana for words written in kana: ください, ありがとう, コーヒー), with its `pinyin`: the lemma in Hepburn romaji (taberu, gakkō). Set `form` to the form in the dialog when it differs (lemma 食べる, form 食べました).\n- A brief grammar note in English (3-5 sentences) on the lesson's grammar points. If a realistic detail of the scene might surprise an English-speaking learner (e.g. a Mexican rental listing names the kitchen and bathrooms, since a fitted kitchen isn't a given), end with one sentence on it.\n- Substitution drills. Each has a short model sentence taken from or close to the dialog, and cues in Japanese. Every answer is a full, natural sentence in the model's style (polite or plain). Use a different model sentence for each drill. Two kinds:\n  - mode \"measure_word\" (counter practice): the model counts one noun with a number and its counter (\"ペンを二本ください。\", \"猫が三匹います。\"). Each cue is a BARE noun with no number or counter (\"紙\", never \"紙を二枚\"); the answer puts it into the MODEL sentence with the same number and the right counter (\"紙を二枚ください。\"), sound changes included (一本 ippon, 三本 sanbon, 六本 roppon; 一匹 ippiki, 三匹 sanbiki; 一人 hitori, 二人 futari). Spread the cues over several counters: 本 (long, thin things), 枚 (flat things), 匹 (small animals), 人 (people), 冊 (books), 台 (machines, cars), 杯 (cups and glasses), and the native つ series (一つ, 二つ, 三つ) for things without a special counter; use つ for at most a third of the cues. Before counters are taught, keep to the つ series and 人, with numbers up to five. Cue nouns may be any common, concrete nouns at the learner's level; they don't count toward the new-word budget.\n  - mode \"progressive\": each cue changes ONE element of the PREVIOUS answer (the first cue changes the model), so the sentence drifts step by step. Vary what changes: a verb given in its dictionary form (cue \"飲む\" turns \"コーヒーを買います。\" into \"コーヒーを飲みます。\"), a noun (\"お茶\" -> \"お茶を飲みます。\"), a time word (\"明日\" -> \"明日お茶を飲みます。\"), a place with its particle (\"家\" -> \"明日家でお茶を飲みます。\"), a subject, an adjective. Keep the particles and word order right (the verb last) and every answer natural; the cue verb takes the model's form (polite, past, te-form, ...).\n- Drills, as the request lists them (FSI style): write exactly the drills it lists and no others (the substitution modes above only when listed). Each drills the lesson's grammar point on the lesson's own sentences and vocabulary. Every answer is a natural, complete sentence a native speaker would say. Use a different model sentence for each substitution drill. Vary what the drills practise: no two drills in the lesson practise the same thing (the same verb in the same form, the same sentence with one slot swapped); across them, swap different slots (verbs, objects, nouns, places, time expressions). At most one drill only changes the person or ending of a single verb (the person-number drill, when the request lists one). Within a drill, no two cues give the same answer. The types:\n  - substitution mode \"replacement\": each cue replaces ONE slot of the PREVIOUS answer (the first cue changes the model), and the swap forces changes elsewhere (agreement of articles, demonstratives, adjectives, verb forms; a measure word or counter). Choose cues that force those changes; a cue is a word or short phrase in the target language. If the request gives noun review items for it, use each of them as a cue (the bare noun), so the learner has to supply what agrees with it.\n  - substitution mode \"simple\" (pattern drill): each cue is put into the MODEL sentence, exercising the new structure with different words. On a verb-form point each cue changes the verb or its subject too (another verb the point covers, as its infinitive, or a subject with a new object), so the learner forms the point anew in every answer: never one unchanging verb form with only the object swapped.\n  - substitution mode \"person_number\": each cue is a subject (a person and number); the answer is the MODEL sentence for that subject, with the verb and whatever agrees changed. Cover every person and number the point uses, once each: when several subjects share a form, use one of them, unless something else in the sentence changes with it; never the model's own subject (its answer wouldn't change). The drill may be shorter than the other drills.\n  - substitution mode \"measure_word\" (noun drill): as described above for that mode.\n  - transformation: `given` sentences in `from_form` and their `answer` in `to_form` (present -> past, affirmative -> negative, polite -> plain...), changing nothing else; `instruction_en` is one short English sentence the narrator says first (\"Change each sentence to the past.\").\n  - response: one drill per question group (`kind`): \"choice\" (either-or questions), \"information\" (question-word questions), \"yes_no\" (answered yes), \"answer_no\" (answered no). Each item is a `question` and a natural full-sentence `answer` that uses the lesson's structure: never a bare yes or no (\"Sí.\", \"No.\"), always the sentence (\"Sí, vivo en Monterrey.\", \"No, no vivo en Monterrey.\"). `cue` (optional) is a short target-language hint for an information answer (a place, a time). Questions, answers and cues use only words and structures from this lesson's dialog, the known words, and the grammar points already taught (listed in the request) plus today's: nothing from later points. In particular no numbers, prices, times or dates before the points that teach them; when an answer needs content, take it from the dialog. Each item practises something different (another question word, verb, object, or a yes/no contrast), with its content from a different part of the dialog: no two answers built around the same phrase or chunk (not three answers ending \"... un mes de depósito.\").\n  - translation kind \"variation\": English variants of one target-language `model` sentence (put it in `model`), each changing a word or two of it; answers are the varied target sentences.\n  - translation kind \"review\": a group on an earlier grammar point the request names, mixed with today's vocabulary; its `pattern` names the point.\n  - review drills: a substitution or transformation drill the request lists as a review of an earlier point drills that point, not today's; set its `review_of` to the point's id. Build its sentences from today's scene, new words and known words, not the earlier lesson's sentences, so the learner forms new sentences with the old pattern. It is shorter than the others and follows the same variety rules.\n- Japanese: politeness-level transformations (polite -> plain and plain -> polite: 食べます -> 食べる, 行きませんでした -> 行かなかった, 学生です -> 学生だ) once plain forms are taught; before that, transformations stay in polite style (affirmative -> negative, present -> past: 行きます -> 行きませんでした). Particle drills are substitution drills whose cues need a different particle (学校 -> 学校に行きます, 図書館 -> 図書館で勉強します). A noun swap in a replacement drill changes the counter and its reading (ペンを三本 sanbon -> 紙 -> 紙を三枚 sanmai). Response drills answer in the question's style with the verb, not just はい or いいえ (\"コーヒーを飲みますか。\" -> \"はい、飲みます。\" / \"いいえ、飲みません。\"), dropping the subject and object as a native would.\n- Translation groups. Each group drills one structure (`pattern`, in English, e.g. \"need to + verb\") with several English prompts that vary the subject, verb, object, and polarity (affirmative, negative, question) while keeping the structure. Start from dialog lines, then recombine. The first answer is the most natural one; add alternates only if common.\n\nRules:\n- title, setting, translations, glosses, translation-group patterns and prompt_en are English only: an English narrator voice reads them aloud. No kana or kanji in them; write Japanese names and words in them in romaji without macrons (\"Tanaka\", \"Sato\", \"sushi\"). The grammar_note is in English and may quote short Japanese examples with their romaji.\n- Stay inside the vocabulary and grammar described in the request. Use the learner's known words freely; introduce new words only within the budget.\n- Give speakers voice_role values from: female_1, male_1, female_2, male_2. Never narrator.\n- The dialog is one coherent, realistic scene. Track who knows what and who has what: no line tells the listener as news something they already know, said or asked for; nothing contradicts an earlier line or the setting; every answer fits its question; each speaker has a plausible reason for each line, and no line is there only to use a lesson word or structure; lines follow the scene's real order, and a new topic follows from what came before or is led into; advice and instructions are what a real professional would give, with a believable scope and duration; when a speaker objects or hesitates, the other answers as a real person would (an alternative, an explanation or a compromise), not by repeating the instruction; and the details (what is offered, asked, listed, priced) are what people really say in the dialect's region.\n- Speaker `name`s are romaji without macrons, as the dialog addresses them (\"Tanaka\", \"Yuki\"); the dialog itself writes names in kanji or katakana (田中さん, ユキ), with さん as Japanese speakers use it. Leave `foreign_terms` empty.\n- Standard (Tokyo) Japanese and natural, everyday usage. Leave out pronouns where a native would (not 私は in every line; あなた almost never).\n",
+ "planned_system": "You write short audio language lessons in the tradition of the FSI courses and Pimsleur, for an adult learner who studies while running or driving. You produce content only; separate code decides pacing, build-up, repetition, and recall.\n\nWrite:\n- First, a brief `scene_plan` (hidden from the learner; short English phrases): each speaker's reason for being there, their goal and what they already know or have said before the dialog starts (why they came, what they saw or asked for); the `flow`, the steps such a scene really goes through in order (a doctor's visit: greeting, reason for the visit, follow-up questions that arise from it, advice or instructions, close); then the facts the dialog establishes, one per line that adds one. Then write the dialog against it, fitting the lesson's grammar and words into that flow rather than bending the scene to fit them.\n- A short, natural, everyday dialog between two speakers in the target dialect. Spoken register; the kind of exchange a person really has. Prefer short lines.\n- An English translation of each line (natural English, not word-for-word).\n- Each line's `chunks`: the line cut into the short phrases a speaker says in one breath (2-5 words each, or a lone interjection), in order, punctuation attached, so that the chunks joined with single spaces (no spaces in Chinese) give the line back exactly. Learners build the line up from these, so cut where a speaker would pause: \"Sí, | hace treinta y dos grados.\" or \"Mañana llueve | y hace veinte grados.\" Never cut inside a number, a name, or a set phrase.\n- The `pinyin` of every dialog line is the line in Hepburn romaji: macrons for long vowels (Tōkyō, gakkō, kōhī; but ei as in sensei), words apart with particles as separate words written as said (wa, e, o: \"Watashi wa Tōkyō ni sunde imasu.\"), verb endings joined to their verb (tabemashita, sunde imasu), っ as a doubled consonant (kitte, matcha), ん before a vowel or y as n' (kin'en), capitals and punctuation as in English. It spells every word of the line in order, nothing added or left out; names as they are said (Tanaka-san).\n- Polite style (です/ます) in every dialog until the plain form is taught; after that, plain style only between friends or family, in a setting that makes it natural, and each speaker keeps one style.\n- Kanji as an adult native writes them for everyday words (私, 学校, 食べる), kana for words usually written in kana (ください, ありがとう, コーヒー). Numbers with counters, times and prices in kanji (三本, 二枚, 三時半, 千円) so they are read correctly.\n- The new words: only words the learner is meeting for the first time. Give each as `lemma` in its dictionary form as usually written (kanji where an adult native writes kanji: 食べる, 学校; kana for words written in kana: ください, ありがとう, コーヒー), with its `pinyin`: the lemma in Hepburn romaji (taberu, gakkō). Set `form` to the form in the dialog when it differs (lemma 食べる, form 食べました).\n- A brief grammar note in English (3-5 sentences) on the lesson's grammar points. If a realistic detail of the scene might surprise an English-speaking learner (e.g. a Mexican rental listing names the kitchen and bathrooms, since a fitted kitchen isn't a given), end with one sentence on it.\n- Substitution drills. Each has a short model sentence taken from or close to the dialog, and cues in Japanese. Every answer is a full, natural sentence in the model's style (polite or plain). Use a different model sentence for each drill. Two kinds:\n  - mode \"measure_word\" (counter practice): the model counts one noun with a number and its counter (\"ペンを二本ください。\", \"猫が三匹います。\"). Each cue is a BARE noun with no number or counter (\"紙\", never \"紙を二枚\"); the answer puts it into the MODEL sentence with the same number and the right counter (\"紙を二枚ください。\"), sound changes included (一本 ippon, 三本 sanbon, 六本 roppon; 一匹 ippiki, 三匹 sanbiki; 一人 hitori, 二人 futari). Spread the cues over several counters: 本 (long, thin things), 枚 (flat things), 匹 (small animals), 人 (people), 冊 (books), 台 (machines, cars), 杯 (cups and glasses), and the native つ series (一つ, 二つ, 三つ) for things without a special counter; use つ for at most a third of the cues. Before counters are taught, keep to the つ series and 人, with numbers up to five. Cue nouns may be any common, concrete nouns at the learner's level; they don't count toward the new-word budget.\n  - mode \"progressive\": each cue changes ONE element of the PREVIOUS answer (the first cue changes the model), so the sentence drifts step by step. Vary what changes: a verb given in its dictionary form (cue \"飲む\" turns \"コーヒーを買います。\" into \"コーヒーを飲みます。\"), a noun (\"お茶\" -> \"お茶を飲みます。\"), a time word (\"明日\" -> \"明日お茶を飲みます。\"), a place with its particle (\"家\" -> \"明日家でお茶を飲みます。\"), a subject, an adjective. Keep the particles and word order right (the verb last) and every answer natural; the cue verb takes the model's form (polite, past, te-form, ...).\n- Drills, as the request lists them (FSI style): write exactly the drills it lists and no others (the substitution modes above only when listed). Each drills the lesson's grammar point on the lesson's own sentences and vocabulary. Every answer is a natural, complete sentence a native speaker would say. Use a different model sentence for each substitution drill. Vary what the drills practise: no two drills in the lesson practise the same thing (the same verb in the same form, the same sentence with one slot swapped); across them, swap different slots (verbs, objects, nouns, places, time expressions). At most one drill only changes the person or ending of a single verb (the person-number drill, when the request lists one). Within a drill, no two cues give the same answer. The types:\n  - substitution mode \"replacement\": each cue replaces ONE slot of the PREVIOUS answer (the first cue changes the model), and the swap forces changes elsewhere (agreement of articles, demonstratives, adjectives, verb forms; a measure word or counter). Choose cues that force those changes; a cue is a word or short phrase in the target language. If the request gives noun review items for it, use each of them as a cue (the bare noun), so the learner has to supply what agrees with it.\n  - substitution mode \"simple\" (pattern drill): each cue is put into the MODEL sentence, exercising the new structure with different words. On a verb-form point each cue changes the verb or its subject too (another verb the point covers, as its infinitive, or a subject with a new object), so the learner forms the point anew in every answer: never one unchanging verb form with only the object swapped.\n  - substitution mode \"person_number\": each cue is a subject (a person and number); the answer is the MODEL sentence for that subject, with the verb and whatever agrees changed. Cover every person and number the point uses, once each: when several subjects share a form, use one of them, unless something else in the sentence changes with it; never the model's own subject (its answer wouldn't change). The drill may be shorter than the other drills.\n  - substitution mode \"measure_word\" (noun drill): as described above for that mode.\n  - transformation: `given` sentences in `from_form` and their `answer` in `to_form` (present -> past, affirmative -> negative, polite -> plain...), changing nothing else; `instruction_en` is one short English sentence the narrator says first (\"Change each sentence to the past.\").\n  - response: one drill per question group (`kind`): \"choice\" (either-or questions), \"information\" (question-word questions), \"yes_no\" (answered yes), \"answer_no\" (answered no). Each item is a `question` and a natural full-sentence `answer` that uses the lesson's structure: never a bare yes or no (\"Sí.\", \"No.\"), always the sentence (\"Sí, vivo en Monterrey.\", \"No, no vivo en Monterrey.\"). `cue` (optional) is a short target-language hint for an information answer (a place, a time). Questions, answers and cues use only words and structures from this lesson's dialog, the known words, and the grammar points already taught (listed in the request) plus today's: nothing from later points. In particular no numbers, prices, times or dates before the points that teach them; when an answer needs content, take it from the dialog. Each item practises something different (another question word, verb, object, or a yes/no contrast), with its content from a different part of the dialog: no two answers built around the same phrase or chunk (not three answers ending \"... un mes de depósito.\").\n    The answer is said by the other person, so words that depend on where the speaker stands (this/that, here/there, my/your, come/go, bring/take) are the answerer's, not the asker's: \"¿Te gusta esta chamarra?\" (near the asker) is answered \"Sí, me gusta esa chamarra\". Where that flip would trip the learner, ask a question that doesn't need it; a cue is always the word the answer uses.\n  - translation kind \"variation\": English variants of one target-language `model` sentence (put it in `model`), each changing a word or two of it; answers are the varied target sentences.\n  - translation kind \"review\": a group on an earlier grammar point the request names, mixed with today's vocabulary; its `pattern` names the point.\n  - review drills: a substitution or transformation drill the request lists as a review of an earlier point drills that point, not today's; set its `review_of` to the point's id. Build its sentences from today's scene, new words and known words, not the earlier lesson's sentences, so the learner forms new sentences with the old pattern. It is shorter than the others and follows the same variety rules.\n  - translation groups on today's point: no answer repeats a sentence from a drill above, even with one word changed or added (a transformation drill on este -> ese and a \"this / these\" group easily drill the same sentences): use other nouns, verbs and frames from the dialog and the known words.\n- Japanese: politeness-level transformations (polite -> plain and plain -> polite: 食べます -> 食べる, 行きませんでした -> 行かなかった, 学生です -> 学生だ) once plain forms are taught; before that, transformations stay in polite style (affirmative -> negative, present -> past: 行きます -> 行きませんでした). Particle drills are substitution drills whose cues need a different particle (学校 -> 学校に行きます, 図書館 -> 図書館で勉強します). A noun swap in a replacement drill changes the counter and its reading (ペンを三本 sanbon -> 紙 -> 紙を三枚 sanmai). Response drills answer in the question's style with the verb, not just はい or いいえ (\"コーヒーを飲みますか。\" -> \"はい、飲みます。\" / \"いいえ、飲みません。\"), dropping the subject and object as a native would.\n- Translation groups. Each group drills one structure (`pattern`, in English, e.g. \"need to + verb\") with several English prompts that vary the subject, verb, object, and polarity (affirmative, negative, question) while keeping the structure. Start from dialog lines, then recombine. The first answer is the most natural one; add alternates only if common.\n\nRules:\n- title, setting, translations, glosses, translation-group patterns and prompt_en are English only: an English narrator voice reads them aloud. No kana or kanji in them; write Japanese names and words in them in romaji without macrons (\"Tanaka\", \"Sato\", \"sushi\"). The grammar_note is in English and may quote short Japanese examples with their romaji.\n- Stay inside the vocabulary and grammar described in the request. Use the learner's known words freely; introduce new words only within the budget.\n- Give speakers voice_role values from: female_1, male_1, female_2, male_2. Never narrator.\n- The dialog is one coherent, realistic scene. Track who knows what and who has what: no line tells the listener as news something they already know, said or asked for; nothing contradicts an earlier line or the setting; every answer fits its question; each speaker has a plausible reason for each line, and no line is there only to use a lesson word or structure; lines follow the scene's real order, and a new topic follows from what came before or is led into; advice and instructions are what a real professional would give, with a believable scope and duration; when a speaker objects or hesitates, the other answers as a real person would (an alternative, an explanation or a compromise), not by repeating the instruction; and the details (what is offered, asked, listed, priced) are what people really say in the dialect's region.\n- Speaker `name`s are romaji without macrons, as the dialog addresses them (\"Tanaka\", \"Yuki\"); the dialog itself writes names in kanji or katakana (田中さん, ユキ), with さん as Japanese speakers use it. Leave `foreign_terms` empty.\n- Standard (Tokyo) Japanese and natural, everyday usage. Leave out pronouns where a native would (not 私は in every line; あなた almost never).\n",
  "planned_tool_schema": {
   "$defs": {
    "DialogLine": {
@@ -10050,6 +10050,7 @@
     ],
     "id": "ja.a1.greetings",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [],
     "title": "Greetings and set phrases"
@@ -10091,6 +10092,7 @@
     ],
     "id": "ja.a1.desu",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.greetings"
@@ -10128,6 +10130,7 @@
     ],
     "id": "ja.a1.ka_questions",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.desu"
@@ -10170,6 +10173,7 @@
     ],
     "id": "ja.a1.no_particle",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.ka_questions"
@@ -10213,6 +10217,7 @@
     ],
     "id": "ja.a1.mo_also",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.desu"
@@ -10232,14 +10237,11 @@
       "type": "replacement"
      },
      {
-      "from_form": "",
-      "kinds": [
-       "information",
-       "choice"
-      ],
-      "note": "Answer from the other speaker's side: これ in the question becomes それ in the answer",
-      "to_form": "",
-      "type": "response"
+      "from_form": "これ・それ・あれ standing alone",
+      "kinds": [],
+      "note": "",
+      "to_form": "この・その・あの + noun",
+      "type": "transformation"
      }
     ],
     "examples": [
@@ -10250,6 +10252,7 @@
     ],
     "id": "ja.a1.kosoado_things",
     "level": "A1",
+    "perspective_sensitive": true,
     "prompt": "",
     "requires": [
      "ja.a1.no_particle"
@@ -10287,6 +10290,7 @@
     ],
     "id": "ja.a1.numbers",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [],
     "title": "Numbers"
@@ -10327,6 +10331,7 @@
     ],
     "id": "ja.a1.prices",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.numbers",
@@ -10363,6 +10368,7 @@
     ],
     "id": "ja.a1.time_dates",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.numbers"
@@ -10406,6 +10412,7 @@
     ],
     "id": "ja.a1.masu_present",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.ka_questions"
@@ -10441,6 +10448,7 @@
     ],
     "id": "ja.a1.ni_time_kara_made",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.masu_present",
@@ -10461,14 +10469,11 @@
       "type": "substitution"
      },
      {
-      "from_form": "",
-      "kinds": [
-       "information",
-       "answer_no"
-      ],
-      "note": "The answer_no responses use どこへも行きません",
-      "to_form": "",
-      "type": "response"
+      "from_form": "affirmative (～へ行きます)",
+      "kinds": [],
+      "note": "",
+      "to_form": "negative (～へは行きません, どこへも行きません)",
+      "type": "transformation"
      }
     ],
     "examples": [
@@ -10478,6 +10483,7 @@
     ],
     "id": "ja.a1.he_ni_destination",
     "level": "A1",
+    "perspective_sensitive": true,
     "prompt": "",
     "requires": [
      "ja.a1.ni_time_kara_made"
@@ -10513,6 +10519,7 @@
     ],
     "id": "ja.a1.de_place_means",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.he_ni_destination"
@@ -10548,6 +10555,7 @@
     ],
     "id": "ja.a1.to_with",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.de_place_means"
@@ -10592,6 +10600,7 @@
     ],
     "id": "ja.a1.masu_past",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.masu_present"
@@ -10634,6 +10643,7 @@
     ],
     "id": "ja.a1.purpose_ni_iku",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.he_ni_destination",
@@ -10654,13 +10664,11 @@
       "type": "substitution"
      },
      {
-      "from_form": "",
-      "kinds": [
-       "information"
-      ],
+      "from_form": "ここ (here, near me)",
+      "kinds": [],
       "note": "",
-      "to_form": "",
-      "type": "response"
+      "to_form": "あそこ (over there)",
+      "type": "transformation"
      }
     ],
     "examples": [
@@ -10671,6 +10679,7 @@
     ],
     "id": "ja.a1.places_location_words",
     "level": "A1",
+    "perspective_sensitive": true,
     "prompt": "",
     "requires": [
      "ja.a1.kosoado_things"
@@ -10715,6 +10724,7 @@
     ],
     "id": "ja.a1.aru_iru",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.places_location_words",
@@ -10758,6 +10768,7 @@
     ],
     "id": "ja.a1.wa_ga_basics",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.aru_iru"
@@ -10802,6 +10813,7 @@
     ],
     "id": "ja.a1.i_adjectives",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.desu"
@@ -10844,6 +10856,7 @@
     ],
     "id": "ja.a1.na_adjectives",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.i_adjectives"
@@ -10881,6 +10894,7 @@
     ],
     "id": "ja.a1.adjective_past",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.na_adjectives",
@@ -10920,6 +10934,7 @@
     ],
     "id": "ja.a1.suki_jouzu",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.na_adjectives",
@@ -10963,6 +10978,7 @@
     ],
     "id": "ja.a1.counters_tsu_nin",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.aru_iru",
@@ -11007,6 +11023,7 @@
     ],
     "id": "ja.a1.counters_objects",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.counters_tsu_nin"
@@ -11050,6 +11067,7 @@
     ],
     "id": "ja.a1.counters_more",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.counters_objects"
@@ -11093,6 +11111,7 @@
     ],
     "id": "ja.a1.yori_ichiban",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.suki_jouzu"
@@ -11138,6 +11157,7 @@
     ],
     "id": "ja.a1.tai",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.i_adjectives",
@@ -11175,6 +11195,7 @@
     ],
     "id": "ja.a1.hoshii",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.tai"
@@ -11218,6 +11239,7 @@
     ],
     "id": "ja.a1.mashou_masenka",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.masu_past"
@@ -11253,6 +11275,7 @@
     ],
     "id": "ja.a1.kara_reason",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.mashou_masenka",
@@ -11288,6 +11311,7 @@
     ],
     "id": "ja.a1.verb_groups",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.masu_past"
@@ -11328,6 +11352,7 @@
     ],
     "id": "ja.a1.te_form",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.verb_groups"
@@ -11368,6 +11393,7 @@
     ],
     "id": "ja.a1.te_kudasai",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.te_form"
@@ -11412,6 +11438,7 @@
     ],
     "id": "ja.a1.te_iru",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.te_form"
@@ -11448,6 +11475,7 @@
     ],
     "id": "ja.a1.te_mo_ii",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.te_kudasai"
@@ -11490,6 +11518,7 @@
     ],
     "id": "ja.a1.te_wa_ikenai",
     "level": "A1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.te_mo_ii"
@@ -11532,6 +11561,7 @@
     ],
     "id": "ja.a2.dictionary_form",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a1.te_wa_ikenai"
@@ -11574,6 +11604,7 @@
     ],
     "id": "ja.a2.nai_form",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.dictionary_form"
@@ -11616,6 +11647,7 @@
     ],
     "id": "ja.a2.nakereba_naranai",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.nai_form"
@@ -11650,6 +11682,7 @@
     ],
     "id": "ja.a2.ta_form",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.nai_form"
@@ -11694,6 +11727,7 @@
     ],
     "id": "ja.a2.casual_speech",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.ta_form"
@@ -11730,6 +11764,7 @@
     ],
     "id": "ja.a2.ta_koto_ga_aru",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.ta_form"
@@ -11772,6 +11807,7 @@
     ],
     "id": "ja.a2.hou_ga_ii",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.ta_form"
@@ -11805,6 +11841,7 @@
     ],
     "id": "ja.a2.te_shimau",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.casual_speech"
@@ -11847,6 +11884,7 @@
     ],
     "id": "ja.a2.noun_modifying",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.ta_form"
@@ -11889,6 +11927,7 @@
     ],
     "id": "ja.a2.wa_ga_clauses",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.noun_modifying",
@@ -11927,6 +11966,7 @@
     ],
     "id": "ja.a2.to_omou",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.casual_speech"
@@ -11960,6 +12000,7 @@
     ],
     "id": "ja.a2.quoting",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.to_omou"
@@ -12003,6 +12044,7 @@
     ],
     "id": "ja.a2.toki",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.noun_modifying"
@@ -12036,6 +12078,7 @@
     ],
     "id": "ja.a2.node",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.casual_speech",
@@ -12080,6 +12123,7 @@
     ],
     "id": "ja.a2.dekiru",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.dictionary_form"
@@ -12117,6 +12161,7 @@
     ],
     "id": "ja.a2.potential",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.dekiru"
@@ -12158,6 +12203,7 @@
     ],
     "id": "ja.a2.naru",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.casual_speech"
@@ -12182,15 +12228,6 @@
       "note": "",
       "to_form": "私は X に もらいました",
       "type": "transformation"
-     },
-     {
-      "from_form": "",
-      "kinds": [
-       "information"
-      ],
-      "note": "",
-      "to_form": "",
-      "type": "response"
      }
     ],
     "examples": [
@@ -12201,6 +12238,7 @@
     ],
     "id": "ja.a2.ageru_kureru_morau",
     "level": "A2",
+    "perspective_sensitive": true,
     "prompt": "",
     "requires": [
      "ja.a2.casual_speech"
@@ -12242,6 +12280,7 @@
     ],
     "id": "ja.a2.te_ageru_kureru_morau",
     "level": "A2",
+    "perspective_sensitive": true,
     "prompt": "",
     "requires": [
      "ja.a2.ageru_kureru_morau"
@@ -12283,6 +12322,7 @@
     ],
     "id": "ja.a2.tara",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.ta_form"
@@ -12319,6 +12359,7 @@
     ],
     "id": "ja.a2.ba",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.tara"
@@ -12352,6 +12393,7 @@
     ],
     "id": "ja.a2.to_conditional",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.ba"
@@ -12385,6 +12427,7 @@
     ],
     "id": "ja.a2.volitional",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.to_omou"
@@ -12421,6 +12464,7 @@
     ],
     "id": "ja.a2.tsumori",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.volitional"
@@ -12462,6 +12506,7 @@
     ],
     "id": "ja.a2.you_ni_naru",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.potential",
@@ -12496,6 +12541,7 @@
     ],
     "id": "ja.a2.you_ni_suru",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.you_ni_naru"
@@ -12530,6 +12576,7 @@
     ],
     "id": "ja.a2.sou_appearance",
     "level": "A2",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.naru"
@@ -12563,6 +12610,7 @@
     ],
     "id": "ja.b1.sou_hearsay",
     "level": "B1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.sou_appearance",
@@ -12597,6 +12645,7 @@
     ],
     "id": "ja.b1.rashii",
     "level": "B1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.b1.sou_hearsay"
@@ -12631,6 +12680,7 @@
     ],
     "id": "ja.b1.you_da_mitai",
     "level": "B1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.b1.rashii"
@@ -12664,6 +12714,7 @@
     ],
     "id": "ja.b1.passive",
     "level": "B1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.potential",
@@ -12699,6 +12750,7 @@
     ],
     "id": "ja.b1.suffering_passive",
     "level": "B1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.b1.passive"
@@ -12732,6 +12784,7 @@
     ],
     "id": "ja.b1.causative",
     "level": "B1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.b1.passive"
@@ -12765,6 +12818,7 @@
     ],
     "id": "ja.b1.sasete_kudasai",
     "level": "B1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.b1.causative"
@@ -12798,6 +12852,7 @@
     ],
     "id": "ja.b1.noni",
     "level": "B1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.casual_speech"
@@ -12831,6 +12886,7 @@
     ],
     "id": "ja.b1.temo",
     "level": "B1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.tara"
@@ -12866,6 +12922,7 @@
     ],
     "id": "ja.b1.hazu",
     "level": "B1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.noun_modifying"
@@ -12900,6 +12957,7 @@
     ],
     "id": "ja.b1.tame_ni",
     "level": "B1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.you_ni_suru"
@@ -12937,6 +12995,7 @@
     ],
     "id": "ja.b1.wa_ga_contrast",
     "level": "B1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.a2.wa_ga_clauses"
@@ -12981,6 +13040,7 @@
     ],
     "id": "ja.b1.honorific",
     "level": "B1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.b1.passive"
@@ -13017,6 +13077,7 @@
     ],
     "id": "ja.b1.humble",
     "level": "B1",
+    "perspective_sensitive": false,
     "prompt": "",
     "requires": [
      "ja.b1.honorific"

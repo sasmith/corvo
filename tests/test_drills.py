@@ -106,6 +106,74 @@ def test_the_plan_has_two_to_four_drills():
     assert 2 <= len(plan) <= 4, plan
 
 
+# -- perspective-sensitive points (este/ese, mi/tu, ir/venir) -------------------------------
+
+
+def _sensitive(pid="es.a1.demo", drills=()):
+    p = point(pid=pid, category="agreement", drills=drills)
+    return p.model_copy(update={"perspective_sensitive": True})
+
+
+def test_a_perspective_sensitive_point_gets_transformations_not_response_drills():
+    """es-0026: "¿Se lleva esta chamarra o esa?" -> "Me llevo esta": the answerer stands on
+    the other side, so the reviewer held the lesson three times. The point's own response
+    hint, the every-lesson response drill and the fallback padding all skip it."""
+    demo = _sensitive(drills=[
+        "replacement",
+        {"transformation": {"from": "este (near the speaker)", "to": "ese (near the listener)"}},
+        {"response": {"kinds": ["choice"]}},
+    ])  # fmt: skip
+    plan = plan_drills([demo], advanced=False)
+    assert [d.type for d in plan] == ["replacement", "transformation"]
+    assert plan_drills([demo], advanced=True, per_lesson=(3, 4))  # padded without response
+    assert not any(
+        d.type == "response" for d in plan_drills([demo], advanced=True, per_lesson=(3, 4))
+    )
+    # Without a transformation hint of its own (or with only category defaults), the point
+    # gets one said by a single speaker.
+    bare = _sensitive(drills=["replacement", "response"])
+    t = [d for d in plan_drills([bare], advanced=False) if d.type == "transformation"]
+    assert len(t) == 1 and "One speaker says both sentences" in t[0].note
+    assert [h.type for h in point_hints(_sensitive())] == ["replacement", "transformation"]
+    # A lesson with another point still answers questions, on that point.
+    other = point(pid="es.a1.other", drills=["substitution"])
+    resp = [d for d in plan_drills([demo, other], advanced=False) if d.type == "response"]
+    assert [d.point for d in resp] == ["es.a1.other"]
+    # Recycled later, it's reviewed by its transformation.
+    from corvo.drills import recycle_drill
+
+    assert recycle_drill(demo).type == "transformation"
+
+
+def test_bundled_perspective_points_are_flagged_and_have_a_transformation():
+    flagged = {
+        lang: {p.id for p in load_syllabus(lang).points if p.perspective_sensitive}
+        for lang in ("es", "ja", "zh")
+    }
+    assert {"es.a1.demonstratives", "es.a1.possessives"} <= flagged["es"]
+    assert {"ja.a1.kosoado_things", "ja.a1.places_location_words"} <= flagged["ja"]
+    assert {"zh.a1.qu_lai", "zh.a2.direction_simple"} <= flagged["zh"]
+    for lang in flagged:
+        for p in load_syllabus(lang).points:
+            if p.perspective_sensitive:
+                assert not any(h.type == "response" for h in p.drills), p.id
+                assert any(h.type == "transformation" for h in p.drills), p.id
+
+
+def test_es_0026_demonstratives_is_planned_without_a_response_drill(tmp_path):
+    syl = load_syllabus("es")
+    state = LearnerState(tmp_path / "s.db")
+    order = [p.id for p in syl.points]
+    state.assume_grammar("es", order[: order.index("es.a1.demonstratives")])
+    spec = plan_next(state, StateConfig(), lang="es", topic="Choosing a jacket at a market")
+    assert spec.grammar_points == ["es.a1.demonstratives"]
+    own = [d for d in spec.drill_plan if not d.recycle]
+    assert "response" not in {d.type for d in own}
+    assert ("transformation", "este (near the speaker)", "ese (near the listener)") in {
+        (d.type, d.from_form, d.to_form) for d in own
+    }
+
+
 # -- level shift ------------------------------------------------------------------------
 
 
@@ -324,6 +392,34 @@ def test_the_prompt_asks_for_the_planned_drills_and_the_schema_has_their_types()
     assert "ResponseDrill" not in legacy["$defs"] and "noun_items" not in legacy["properties"]
     legacy_modes = legacy["$defs"]["SubstitutionDrill"]["properties"]["mode"]["enum"]
     assert legacy_modes == ["simple", "gender", "progressive"]
+
+
+def test_the_generator_and_reviewer_are_told_about_perspective_flips():
+    """The generator keeps perspective-sensitive forms out of response drills (or gives
+    the answerer's form, cue included); the reviewer still flags a real flip."""
+    from corvo import generate
+
+    system = generate.system_prompt("es", planned=True)
+    assert "a cue is always the word the answer uses" in system
+    # Transformations in place of response drills mustn't turn into the translation
+    # groups' sentences (es-0026's other recurring hold).
+    assert "no answer repeats a sentence from a drill above" in system
+    review = generate.review_system("es", planned=True)
+    assert "speaker-relative words" in review and 'instead of "esa"' in review
+    plain = generate.spec_prompt(_spec())
+    assert "Perspective-sensitive points" not in plain
+    spec = _spec().model_copy(
+        update={
+            "grammar_points": ["es.a1.demonstratives"],
+            "review_points": ["es.a1.possessives"],
+        }
+    )
+    prompt = generate.spec_prompt(spec)
+    assert (
+        "Perspective-sensitive points: es.a1.demonstratives (Demonstratives); "
+        "es.a1.possessives (Possessive adjectives)."
+    ) in prompt
+    assert "keep these forms out of the questions and answers" in prompt
 
 
 def test_response_drills_stay_within_the_taught_points():

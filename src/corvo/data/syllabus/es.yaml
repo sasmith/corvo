@@ -174,7 +174,8 @@ points:
     level: A1
     title: Possessive adjectives
     category: agreement
-    drills: [{replacement: {note: "Agreement follows the thing owned, not the owner: nuestro/nuestra/nuestros"}}, person_number, {response: {kinds: [yes_no, information]}}]
+    drills: [{replacement: {note: "Agreement follows the thing owned, not the owner: nuestro/nuestra/nuestros"}}, {transformation: {from: "mi/mis (my)", to: "nuestro/nuestra/nuestros/nuestras (our)"}}, person_number]
+    perspective_sensitive: true  # ¿tu bicicleta? -> Sí, mi bicicleta: no response drill
     description: mi, tu, su, nuestro agree with the thing owned; su is ambiguous and context decides.
     examples: ["mi bicicleta", "tus llaves", "su teléfono", "nuestra casa"]
     requires: [es.a1.plurals]
@@ -247,7 +248,7 @@ points:
     title: Telling time
     category: structure
     drills: [{response: {kinds: [information], note: "Contrast ¿Qué hora es? with ¿A qué hora...?"}}, {substitution: {note: "Contrast es la una with son las + hour"}}]
-    description: ¿Qué hora es?, es la una / son las tres, y media, menos cuarto, a las + time.
+    description: ¿Qué hora es?, es la una / son las tres, y media, y cuarto, cuarto para las + hour (Mexico; not Spain's menos cuarto), a las + time.
     examples: ["Son las tres y media.", "Es la una.", "La clase es a las cinco."]
     requires: [es.a1.numbers]
 
@@ -264,7 +265,8 @@ points:
     level: A1
     title: Demonstratives
     category: agreement
-    drills: [replacement, {transformation: {from: "este (near the speaker)", to: "ese (near the listener)"}}, {response: {kinds: [choice]}}]
+    drills: [replacement, {transformation: {from: "este (near the speaker)", to: "ese (near the listener)"}}]
+    perspective_sensitive: true  # ¿esta chamarra? -> Sí, esa: no response drill
     description: este/esta/estos/estas and ese/esa/esos/esas agree with the noun.
     examples: ["este casco", "esa mochila", "estas llantas"]
     requires: [es.a1.plurals]

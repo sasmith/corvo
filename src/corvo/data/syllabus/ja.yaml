@@ -84,7 +84,8 @@ points:
   band: N5
   title: これ・それ・あれ・どれ
   category: agreement
-  drills: [{replacement: {note: "A noun cue forces これ to become この + noun"}}, {response: {kinds: [information, choice], note: "Answer from the other speaker's side: これ in the question becomes それ in the answer"}}]
+  drills: [{replacement: {note: "A noun cue forces これ to become この + noun"}}, {transformation: {from: "これ・それ・あれ standing alone", to: "この・その・あの + noun"}}]
+  perspective_sensitive: true  # これ in a question is それ in its answer: no response drill
   description: これ (near me), それ (near you), あれ (over there), どれ (which) stand alone; この, その, あの, どの go
     before a noun.
   examples:
@@ -170,7 +171,8 @@ points:
   band: N5
   title: Going and coming with へ / に
   category: particle
-  drills: [substitution, {response: {kinds: [information, answer_no], note: "The answer_no responses use どこへも行きません"}}]
+  drills: [substitution, {transformation: {from: "affirmative (～へ行きます)", to: "negative (～へは行きません, どこへも行きません)"}}]
+  perspective_sensitive: true  # 来ますか is answered 行きます
   description: 行きます, 来ます, 帰ります with へ or に for the destination; どこへも行きません for "go nowhere".
   examples:
   - 明日、京都へ行きます。
@@ -237,7 +239,8 @@ points:
   band: N5
   title: ここ・そこ・あそこ・どこ and location words
   category: structure
-  drills: [substitution, {response: {kinds: [information]}}]
+  drills: [substitution, {transformation: {from: "ここ (here, near me)", to: "あそこ (over there)"}}]
+  perspective_sensitive: true  # ここ in a question is そこ in its answer
   description: ここ, そこ, あそこ, どこ (polite こちら, どちら) for places; noun + の + 上, 下, 中, 前, 後ろ, 隣, 近く to describe
     position.
   examples:
@@ -780,7 +783,8 @@ points:
   band: N4
   title: 'Giving and receiving: あげる, くれる, もらう'
   category: structure
-  drills: [{person_number: {note: "Change the giver and receiver (I, you, he, my sister) so the learner must choose あげる or くれる"}}, {transformation: {from: "X が私に くれました", to: "私は X に もらいました"}}, {response: {kinds: [information]}}]
+  drills: [{person_number: {note: "Change the giver and receiver (I, you, he, my sister) so the learner must choose あげる or くれる"}}, {transformation: {from: "X が私に くれました", to: "私は X に もらいました"}}]
+  perspective_sensitive: true  # くれた in a question is あげた in its answer
   description: あげる for giving outward from me, くれる for giving to me or my group, もらう for receiving (from
     someone に / から). Choose by viewpoint, not just direction.
   examples:
@@ -796,6 +800,7 @@ points:
   title: 'Favors: てあげる, てくれる, てもらう'
   category: structure
   drills: [person_number, {transformation: {from: "てくれました", to: "てもらいました"}}, {transformation: {from: "てください", to: "てくれませんか / てもらえませんか"}}]
+  perspective_sensitive: true
   description: te-form + あげる / くれる / もらう for doing favors, receiving them and getting someone to do something;
     ～てくれませんか, ～てもらえませんか for polite requests.
   examples:

@@ -7,7 +7,10 @@ practise noun genders through agreement rather than in a drill of their own. Her
 - Each syllabus point may list the drill types that fit it (`drills:` hints in the
   syllabus YAML); a point without hints gets its category's defaults.
 - `plan_drills` turns the lesson's points into 2-4 PlannedDrills (LessonSpec.drill_plan):
-  every lesson has a response drill, and before the level shift a basic sentence drill
+  every lesson has a response drill (unless all its points are perspective-sensitive:
+  este/ese, mi/tu, ir/venir flip between asker and answerer, so those points get
+  transformation drills on one speaker's sentences instead), and before the level
+  shift a basic sentence drill
   (replacement or variation); after it (`shift_after`, per language: A2, N4), the
   basic drills give way to response, transformation and more translation/review.
 - Noun-category items (genders, measure words, counters: the pack's `noun_pool`) are
@@ -53,14 +56,30 @@ CATEGORY_DEFAULTS: dict[str, list[Any]] = {
 }
 FALLBACK: list[Any] = ["replacement", "response"]
 DEFAULT_RESPONSE_KINDS = ["information", "yes_no"]
+# A perspective-sensitive point without a transformation hint of its own gets this one:
+# both sentences said by one speaker, so nothing flips between a question and its answer.
+PERSPECTIVE_NOTE = (
+    "One speaker says both sentences: change only the speaker-relative form the point "
+    "teaches (this -> that, here -> there, mine -> ours), nothing else."
+)
 
 
 def point_hints(point: GrammarPoint) -> list[DrillHint]:
-    """The point's own hints, else its category's defaults, else the fallback."""
+    """The point's own hints, else its category's defaults, else the fallback. A
+    perspective-sensitive point gets no response drill: the answerer stands on the other
+    side, so its forms flip between question and answer (esta chamarra -> esa)."""
     if point.drills:
-        return list(point.drills)
-    raw = CATEGORY_DEFAULTS.get(point.category or "", FALLBACK)
-    return [DrillHint.model_validate(h) for h in raw]
+        hints = list(point.drills)
+    else:
+        raw = CATEGORY_DEFAULTS.get(point.category or "", FALLBACK)
+        hints = [DrillHint.model_validate(h) for h in raw]
+    if point.perspective_sensitive:
+        hints = [h for h in hints if h.type != "response"]
+        if not any(h.type in ("transformation", "politeness_level") for h in hints):
+            hints.append(
+                DrillHint.model_validate({"type": "transformation", "note": PERSPECTIVE_NOTE})
+            )
+    return hints
 
 
 def to_planned(hint: DrillHint, point: str = "") -> PlannedDrill:
@@ -152,7 +171,9 @@ def plan_drills(
     a short review drill on each of the `recycle` points (earlier points due again).
 
     From the points' hints (or defaults), deduplicated; then
-    - every lesson gets a response drill (FSI: every unit has them);
+    - every lesson gets a response drill (FSI: every unit has them), on its first point
+      that isn't perspective-sensitive; a lesson on such points only gets none (their
+      transformation drills stand in);
     - before the level shift at least one basic drill (replacement or variation) on
       the lesson's sentences; after it, at most one, and only to carry noun items;
     - `noun_items` due: with `standalone_min` or more a noun drill of their own,
@@ -170,13 +191,20 @@ def plan_drills(
             if _key(d) not in {_key(x) for x in plan}:
                 plan.append(d)
     main = points[0].id if points else ""
+    # The response drill goes on the first point whose forms don't flip between asker
+    # and answerer; with none (every point perspective-sensitive), there is none.
+    answerable = next((p.id for p in points if not p.perspective_sensitive), None)
+    if not points:
+        answerable = main
 
     if advanced:
         plan = [d for d in plan if d.type not in BASIC]
     elif not any(d.type in BASIC for d in plan):
         plan.append(PlannedDrill(type="replacement", point=main))
-    if not any(d.type == "response" for d in plan):
-        plan.append(PlannedDrill(type="response", point=main, kinds=list(DEFAULT_RESPONSE_KINDS)))
+    if answerable is not None and not any(d.type == "response" for d in plan):
+        plan.append(
+            PlannedDrill(type="response", point=answerable, kinds=list(DEFAULT_RESPONSE_KINDS))
+        )
 
     carrier: PlannedDrill | None = None
     if noun_items:
@@ -201,7 +229,7 @@ def plan_drills(
     # The review drills are short (spec.recycle_items), so with any of them today's
     # points give up one drill and the lesson stays about as long.
     cap = max(lo, hi - 1) if recycle else hi
-    keep = {id(carrier)} | {id(next(d for d in plan if d.type == "response"))}
+    keep = {id(carrier)} | {id(d) for d in [d for d in plan if d.type == "response"][:1]}
     while len(plan) > cap:
         # Before the shift one drill stays on the lesson's own sentences: a basic drill,
         # or the noun drill (a swap on the lesson's model sentence too).
@@ -222,6 +250,10 @@ def plan_drills(
         d = to_planned(DrillHint.model_validate(h), main)
         if advanced and d.type in BASIC:
             continue
+        if d.type == "response":
+            if answerable is None:
+                continue
+            d.point = answerable
         if _key(d) not in {_key(x) for x in plan}:
             plan.append(d)
     # Review first, like the noun items: due earlier points lead the drills.

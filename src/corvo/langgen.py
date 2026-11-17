@@ -270,6 +270,9 @@ Rules:
   generator, one to three sentences, may mention the key forms.
 - examples: two to five short sentences in the language showing the point.
 - requires: ids of points that must come first; each must appear EARLIER in the list.
+- perspective_sensitive: true for a point whose forms depend on who is speaking and where
+  (this/that, here/there, my/your, come/go, bring/take, give/receive), so a question and
+  its answer use different forms; else omit.
 - Start with greetings, pronouns, the commonest verbs, articles and gender (if any),
   plurals, numbers, questions, negation; build to past and future tenses by A2.
 """
@@ -293,6 +296,11 @@ SYLLABUS_SCHEMA: dict[str, Any] = {
                     "description": {"type": "string"},
                     "examples": {"type": "array", "items": {"type": "string"}},
                     "requires": {"type": "array", "items": {"type": "string"}},
+                    "perspective_sensitive": {
+                        "type": "boolean",
+                        "description": "The point's forms depend on who is speaking and "
+                        "where (this/that, here/there, my/your, come/go); else omit.",
+                    },
                 },
                 "required": ["id", "level", "title", "description", "examples"],
             },
@@ -345,6 +353,9 @@ SYLLABUS_GUIDES: dict[str, SyllabusGuide] = {
 - examples: two to five short sentences in Japanese, kanji and kana as an adult native
   writes them (私は学生です。).
 - requires: ids of points that must come first; each must appear EARLIER in the list.
+- perspective_sensitive: true for a point whose forms depend on who is speaking and where
+  (こ/そ/あ words, 行く/来る, あげる/くれる), so a question and its answer use different
+  forms; else omit.
 - Polite style first: です/ます forms (present, past, negative, past negative) and the
   polite te-form requests come before any plain form; the plain (dictionary, ない, た)
   forms and casual speech start at N4, after the polite system is in place.
@@ -404,6 +415,8 @@ def syllabus_yaml(c: Classification, draft: dict[str, Any]) -> str:
         }
         if p.get("requires"):
             point["requires"] = [str(r) for r in p["requires"]]
+        if p.get("perspective_sensitive") is True:
+            point["perspective_sensitive"] = True
         points.append(point)
     body = yaml.safe_dump(
         {"language": c.code, "dialect": c.locale, "points": points},

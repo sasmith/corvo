@@ -107,13 +107,52 @@ def test_text_is_optional_and_goes_with_the_thumb():
         els["rx-text"].value = "Too fast for me";
         await els["rx-send"].onclick();
         await settle();
-        out.status = els["rx-status"].textContent;
+        out.sheet = sheet();
+        out.note = els.note.textContent;
         """
     )
     posts = reaction_posts(out)
     assert posts[0] == {"lesson": "es-0002", "target": "lesson", "value": "down", "version": 1}
     assert posts[1]["text"] == "Too fast for me" and posts[1]["value"] == "down"
-    assert out["status"] == "Thanks! Alex reads these."
+    assert out["sheet"]["hidden"] is True  # Send closes the sheet (t_aaa92b59)
+    assert out["note"] == "Thanks! Alex reads these."
+
+
+@needs_node
+def test_send_without_words_closes_the_sheet():
+    """The thumb saved on tap; Send with nothing typed used to do nothing at all."""
+    out = run(
+        SHEET
+        + r"""
+        await thumbViews.get("es-0002")[0].onclick();   // 👍
+        await settle();
+        out.open = sheet().hidden;
+        await els["rx-send"].onclick();
+        await settle();
+        out.sheet = sheet();
+        """
+    )
+    assert out["open"] is False
+    assert out["sheet"]["hidden"] is True
+    assert len(reaction_posts(out)) == 1  # just the tap; Send adds nothing
+
+
+@needs_node
+def test_send_pressed_twice_saves_once():
+    out = run(
+        SHEET
+        + r"""
+        await thumbViews.get("es-0002")[1].onclick();   // 👎
+        await settle();
+        els["rx-text"].value = "Too fast for me";
+        const a = els["rx-send"].onclick(), b = els["rx-send"].onclick();
+        await a; await b;
+        await settle();
+        out.sheet = sheet();
+        """
+    )
+    assert [p.get("text") for p in reaction_posts(out)] == [None, "Too fast for me"]
+    assert out["sheet"]["hidden"] is True
 
 
 @needs_node

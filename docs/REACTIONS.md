@@ -18,7 +18,9 @@ routes in `aws_lambda` (`/courses/<c>/reactions`, `/courses/<c>/weights`), the p
   the two thumbs, and optional **chips**: *Dialog*, *Drills*, *Pace*, *Grammar note*, and
   *Voice: <name>* for each voice in that lesson (from its `meta.json`). A chip saves a
   reaction to that part with the same thumb; tapping it again takes it back. An optional
-  line of text and **Send**. × closes it. Nothing in the sheet is required.
+  line of text and **Send**, which saves the text (if any) and closes the sheet, the thanks
+  showing in the page's note line; on an error it stays open with the words kept. × closes
+  it too. Nothing in the sheet is required.
 - **End-of-lesson prompt** ("How was this one?", the lesson's title under it, the same
   thumbs and chips): opens by itself when the player reaches the end of a lesson or marks
   it Listened at 80%, at most once a lesson per page load, and not for a lesson the

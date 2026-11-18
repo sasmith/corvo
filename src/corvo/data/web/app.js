@@ -844,11 +844,17 @@ $("rx-send").onclick = async () => {
   const l = lessonById(rxLesson);
   const value = l && lessonValue(l.id);
   const text = $("rx-text").value.trim();
-  if (!l || !value || !text) return;
+  // Send is the way out of the sheet: the thumb (and any chips) saved on tap, so with
+  // no words there is nothing more to send. It closes on success, the thanks going to
+  // the page's note; on a failure it stays open with the error and the words kept.
+  if (!l || !value || !text) { closeSheet(); return; }
+  if ($("rx-send").disabled) return;  // already sending: one press, one save
   $("rx-send").disabled = true;
   const r = await react(l, "lesson", value, { text });
   $("rx-send").disabled = false;
-  if (r) rxStatus(value === "down" ? "Thanks! Alex reads these." : "Thanks!");
+  if (!r) return;
+  if (rxLesson === l.id) closeSheet();
+  note(value === "down" ? "Thanks! Alex reads these." : "Thanks!");
 };
 
 // The player reached the end of a lesson, or marked it Listened: ask once, if the

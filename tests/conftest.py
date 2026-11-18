@@ -108,12 +108,15 @@ def every_drill(script: LessonScript, reviews: tuple[str, ...] = ()) -> LessonSc
             ("She needs to fix her bicycle.", "Necesita arreglar su bicicleta."),
             ("I need to sell my bicycle.", "Necesito vender mi bicicleta."),
         ], model="Necesito arreglar mi bicicleta."),
-        *[d for d in script.drills if isinstance(d, TranslationDrill)],
+        # The fixture's own "How much does it cost?" group repeats its gender drill's
+        # sentences (a legacy lesson); the group below drills that pattern instead.
+        *[d for d in script.drills
+          if isinstance(d, TranslationDrill) and d.pattern != "How much does it cost?"],
         trans("pattern", "how much does + noun cost", [
-            ("How much does the helmet cost?", "¿Cuánto cuesta el casco?"),
-            ("How much does the tire cost?", "¿Cuánto cuesta la llanta?"),
-            ("How much do the tires cost?", "¿Cuánto cuestan las llantas?"),
-            ("How much does the bicycle cost?", "¿Cuánto cuesta la bicicleta?"),
+            ("How much does the map cost?", "¿Cuánto cuesta el mapa?"),
+            ("How much does the car cost?", "¿Cuánto cuesta el carro?"),
+            ("How much do the cars cost?", "¿Cuánto cuestan los carros?"),
+            ("How much do the bikes cost?", "¿Cuánto cuestan las motos?"),
         ]),
         trans("review", "ser for identity", review),
         trans("review", "ser for origin", [

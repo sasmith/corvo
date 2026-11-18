@@ -147,14 +147,28 @@ def recycle_drill(point: GrammarPoint, taken: Iterable[PlannedDrill] = ()) -> Pl
     return _recycle_note(PlannedDrill(type="substitution", point=point.id, recycle=True), point)
 
 
+VERB_FORM_REVIEW_NOTE = (
+    "Each cue brings a different verb the point covers, or a new object from "
+    "today's scene, not only another person."
+)
+# With a hint's own note (ser_identity: "swap names, places of origin and professions")
+# the drill kept one verb form and validate's pattern_drill_one_form sent it back
+# (alex-es es-0027): each cue also changes the subject.
+VERB_FORM_REVIEW_WITH_NOTE = (
+    "Each cue changes the subject too (another person, singular or plural), so the "
+    "verb form changes in every answer."
+)
+
+
 def _recycle_note(d: PlannedDrill, point: GrammarPoint) -> PlannedDrill:
     """A pattern drill reviewing a verb form is easily only a person-number drill (the
-    lesson's one): its cues bring other verbs and today's objects."""
-    if d.type == "substitution" and point.category == "verb_form" and not d.note:
-        d.note = (
-            "Each cue brings a different verb the point covers, or a new object from "
-            "today's scene, not only another person."
-        )
+    lesson's one), or one verb form with only the object swapped: its cues bring other
+    verbs and today's objects, or with the hint's own note, other subjects too."""
+    if d.type == "substitution" and point.category == "verb_form":
+        if not d.note:
+            d.note = VERB_FORM_REVIEW_NOTE
+        elif VERB_FORM_REVIEW_WITH_NOTE not in d.note:
+            d.note = f"{d.note.rstrip('. ')}. {VERB_FORM_REVIEW_WITH_NOTE}"
     return d
 
 
@@ -166,6 +180,7 @@ def plan_drills(
     standalone_min: int = 4,
     per_lesson: tuple[int, int] = (2, 4),
     recycle: Sequence[GrammarPoint] = (),
+    noun_point: str = "",
 ) -> list[PlannedDrill]:
     """2-4 drills for a lesson teaching `points`, in the order they're asked for, led by
     a short review drill on each of the `recycle` points (earlier points due again).
@@ -177,7 +192,11 @@ def plan_drills(
     - before the level shift at least one basic drill (replacement or variation) on
       the lesson's sentences; after it, at most one, and only to carry noun items;
     - `noun_items` due: with `standalone_min` or more a noun drill of their own,
-      else folded into the replacement drill (one is added if there's none);
+      else folded into the replacement drill (one is added if there's none). A noun
+      drill of their own is on the pack's `noun_point` (es: gender and articles), its
+      frame chosen for the nouns rather than today's structure (a DOP frame gave
+      "¿Prefiere la noche?"); when that point is due for recycling too, the noun drill
+      is its review drill, rather than a second drill on the same articles;
     - trimmed to the maximum, one less with review drills (the noun carrier, the
       response drill and before the shift one basic drill are kept), the drills
       closest to repetition first (TRIM_ORDER); padded to the minimum from the
@@ -220,6 +239,16 @@ def plan_drills(
                 plan.insert(0, carrier)
         carrier.noun_items = True
 
+    recycle = list(recycle)
+    had_recycle = bool(recycle)
+    if carrier is not None and carrier.type == "noun" and noun_point:
+        if not any(p.id == noun_point for p in points):
+            carrier.point = noun_point
+        due = next((p for p in recycle if p.id == noun_point), None)
+        if due is not None:
+            recycle.remove(due)
+            carrier.recycle = True
+
     if recycle and (resp := next((d for d in plan if d.type == "response"), None)):
         # Answering yes mostly repeats the question (¿Vive aquí? Sí, vive aquí.):
         # with review drills to fit in, that group goes when there's another.
@@ -228,7 +257,7 @@ def plan_drills(
 
     # The review drills are short (spec.recycle_items), so with any of them today's
     # points give up one drill and the lesson stays about as long.
-    cap = max(lo, hi - 1) if recycle else hi
+    cap = max(lo, hi - 1) if had_recycle else hi
     keep = {id(carrier)} | {id(d) for d in [d for d in plan if d.type == "response"][:1]}
     while len(plan) > cap:
         # Before the shift one drill stays on the lesson's own sentences: a basic drill,
@@ -257,7 +286,8 @@ def plan_drills(
         if _key(d) not in {_key(x) for x in plan}:
             plan.append(d)
     # Review first, like the noun items: due earlier points lead the drills.
-    reviews: list[PlannedDrill] = []
+    reviews: list[PlannedDrill] = [d for d in plan if d.recycle]  # the noun drill
+    plan = [d for d in plan if not d.recycle]
     for p in recycle:
         reviews.append(recycle_drill(p, plan + reviews))
     return reviews + plan

@@ -24,7 +24,7 @@ from .llm import Backend, Turn, make_backend
 from .reactions import EXEMPLAR_INTRO, REVIEW_INTRO
 from .schema import LessonScript, LessonSpec
 from .syllabus import load_syllabus
-from .validate import Issue, validate_script
+from .validate import Issue, adopt_foreign_terms, dedupe_translations, validate_script
 
 LESSON_TOOL = "submit_lesson"
 REVIEW_TOOL = "submit_review"
@@ -58,7 +58,8 @@ _GRAMMAR_NOTE = (
     "- A brief grammar note in English (3-5 sentences) on the lesson's grammar points. If "
     "a realistic detail of the scene might surprise an English-speaking learner (e.g. a Mexican "
     "rental listing names the kitchen and bathrooms, since a fitted kitchen isn't a given), "
-    "end with one sentence on it.\n"
+    "end with one sentence on it. Write its target-language examples as full, correct "
+    "text, with the language's own punctuation and accents.\n"
 )
 # The note again, written for the ear (feedback: the PDF's grammar is good, but the
 # learner listens and rarely opens the PDF). Written in the same call, so it has the
@@ -190,7 +191,10 @@ _FSI_DRILLS = (
     "from this lesson's dialog, the known words, and the grammar points already taught "
     "(listed in the request) plus today's: nothing from later points. In particular no "
     "numbers, prices, times or dates before the points that teach them; when an answer "
-    "needs content, take it from the dialog. Each item practises something different "
+    "needs content, take it from the dialog, and state it as the dialog does: an answer "
+    "never adds or changes a fact of the scene (who wants, has, must or will do what). "
+    "One register (formal or familiar address, as in the dialog) for a whole drill. "
+    "Each item practises something different "
     "(another question word, verb, object, or a yes/no contrast), with its content from "
     "a different part of the dialog: no two answers built around the same phrase or "
     'chunk (not three answers ending "... un mes de depósito.").\n'
@@ -212,7 +216,13 @@ _FSI_DRILLS = (
     "  - translation groups on today's point: no answer repeats a sentence from a drill "
     "above, even with one word changed or added (a transformation drill on este -> ese "
     'and a "this / these" group easily drill the same sentences): use other nouns, verbs '
-    "and frames from the dialog and the known words.\n"
+    "and frames from the dialog and the known words. Nor does a group practise the very "
+    'form a drill already does (a tener que -> hay que transformation and a "hay que + '
+    "verb\" group): give the groups the point's other uses (other persons, questions, "
+    "negatives).\n"
+    "  - drills on the same point share out the material: when two drills (say a "
+    "transformation and a response drill) practise one point, no verb with the same "
+    "object, and no answer sentence, is in both.\n"
 )
 
 
@@ -249,9 +259,10 @@ _FSI_REVIEW = (
     "really answers its question (yes for yes_no, no for answer_no). In transformation "
     "drills check that each answer is its given sentence in the target form with nothing "
     "else changed. Flag (as an error) any response-drill question, answer or cue that "
-    "uses words or structures beyond the lesson's dialog, its new words and the grammar "
-    "points already taught plus today's (listed before the lesson), such as numbers, "
-    "prices or times before their points. Flag as an error two drills that practise the "
+    "uses words or structures beyond the lesson's dialog, its new words, the learner's "
+    "known words and the grammar points already taught plus today's (listed before the "
+    "lesson), such as numbers, prices or times before their points; a known word, in any "
+    "regular form, is never beyond the lesson. Flag as an error two drills that practise the "
     "same thing (the same verb in the same form, the same sentence with one slot "
     "swapped), more than one drill that only changes the person or ending of a single "
     "verb, two cues in one drill with the same answer, and a pattern drill on a "
@@ -262,6 +273,28 @@ _FSI_REVIEW = (
     "(this/that, here/there, my/your, come/go, bring/take) are wrong for the person "
     'answering (the asker\'s "esta chamarra", near the asker, answered "esta chamarra" '
     'instead of "esa"), and a cue that isn\'t the word its answer uses. '
+)
+
+
+# Stylistic judgments the reviewer had been calling errors (alex-es es-0027..0030 dry
+# runs, t_17419f41): each is "minor", so it's reported but doesn't send the lesson back.
+# Wrong or unnatural target-language text stays an error.
+STYLE_MINOR = (
+    "These are minor, not errors: "
+    # The learner memorizes nothing wrong; only another region's form ("menos cuarto"
+    # in es-MX) teaches something wrong.
+    "a form that is correct and normal in the dialect where another is more frequent "
+    "(cada día / todos los días); "
+    # The generator is told to take response content from the dialog; only the SAME
+    # chunk in several answers (the repeated-phrase rule) makes a drill repetitive.
+    "response answers that each reuse a different phrase of the dialog; "
+    # Drill sentences stand alone by design; the test is whether a native would say the
+    # sentence as it stands, which stays an error when it fails.
+    "a drill sentence a native speaker would say as it stands that is only plain or "
+    "would be livelier with more context (one no native would say, such as fixing the "
+    "water, stays an error); "
+    # A teaching preference, not a fault in the text.
+    "a suggestion to swap a correct, taught word for one you would rather teach. "
 )
 
 
@@ -281,7 +314,7 @@ def review_system(lang: str, planned: bool = False) -> str:
         + GRAMMAR_SPOKEN_REVIEW
         + "Report only real problems. "
         'Use severity "error" for anything wrong or clearly unnatural that should be '
-        'fixed before a learner memorizes it; "minor" for stylistic nitpicks.\n'
+        'fixed before a learner memorizes it; "minor" for stylistic nitpicks. ' + STYLE_MINOR + "\n"
     )
 
 
@@ -506,6 +539,9 @@ def _recycle_line(d, spec: LessonSpec, syllabus) -> str:
         body = f"a transformation drill from {src} to {dst}, {c_lo}-{c_hi} sentences"
     elif d.type == "replacement":
         body = f'a replacement drill (substitution mode "replacement"), {c_lo}-{c_hi} cues'
+    elif d.type == "noun":  # the noun review items' drill doubles as the point's review
+        noun = get_language(spec.lang).noun_drill
+        body = f'a {noun.prompt_label} drill (substitution mode "{noun.mode}"), {c_lo}-{c_hi} cues'
     else:
         body = f'a pattern drill (substitution mode "simple"), {c_lo}-{c_hi} cues'
     line = (
@@ -543,6 +579,29 @@ def _perspective_line(spec: LessonSpec, syllabus) -> str:
     )
 
 
+# The noun drill's frame (alex-es es-0027/28: "¿Prefiere la noche?", "Mi hermano va a
+# arreglar el agua."): the review nouns are fixed and varied, so the frame is chosen for
+# them, with a verb the learner knows, and not bent to today's structure.
+NOUN_FRAME = (
+    " Choose its model sentence for these nouns, not for today's structure: a short "
+    "frame from the known words (its verb one the learner knows) in which every cue "
+    "makes a sentence a native speaker would say on its own. Try each listed noun in it "
+    "first: a verb like prefer needs something to compare, and look for the problem or "
+    "fix the water make no sense."
+)
+
+
+def _noun_items_text(spec: LessonSpec, d) -> str:
+    text = (
+        " Use each of these noun review items as a cue in it, bare (the learner "
+        f"supplies what agrees with it): {_noun_list(spec)}. They are review, not "
+        "new words: leave them out of new_words."
+    )
+    if d.type == "noun":
+        text += NOUN_FRAME
+    return text
+
+
 def _plan_prompt(spec: LessonSpec) -> str:
     """The drills of an FSI plan, one numbered line each, then the translation groups."""
     lng = get_language(spec.lang)
@@ -554,7 +613,10 @@ def _plan_prompt(spec: LessonSpec) -> str:
     syllabus = load_syllabus(spec.lang)
     for d in spec.drill_plan:
         if d.recycle:
-            lines.append(_recycle_line(d, spec, syllabus))
+            line = _recycle_line(d, spec, syllabus)
+            if d.noun_items and spec.noun_items:
+                line += _noun_items_text(spec, d)
+            lines.append(line)
             continue
         on = f" on {d.point}" if d.point else ""
         if d.type in ("replacement", "substitution", "person_number", "progressive"):
@@ -579,9 +641,12 @@ def _plan_prompt(spec: LessonSpec) -> str:
             )
         elif d.type == "response":
             kinds = ", ".join(d.kinds or ["information", "yes_no"])
+            words = "and the known words listed above (any regular form of them)"
             line = (
                 f"Response drills{on}: one group per kind ({kinds}), {r_lo}-{r_hi} "
-                "questions each, every answer a full sentence."
+                "questions each, every answer a full sentence. Their words: only this "
+                f"lesson's dialog and new words{' ' + words if spec.known_words else ''}; "
+                "nothing else."
             )
         elif d.type == "transformation":
             src = d.from_form or "a form the learner already knows"
@@ -595,11 +660,7 @@ def _plan_prompt(spec: LessonSpec) -> str:
         if d.note:
             line += f" Focus: {d.note}"
         if d.noun_items and spec.noun_items:
-            line += (
-                " Use each of these noun review items as a cue in it, bare (the learner "
-                f"supplies what agrees with it): {_noun_list(spec)}. They are review, not "
-                "new words: leave them out of new_words."
-            )
+            line += _noun_items_text(spec, d)
         lines.append(line)
     groups = f"Then {spec.translation_patterns} translation groups of {t_lo}-{t_hi} prompts each"
     if spec.review_groups and spec.review_points:
@@ -611,6 +672,12 @@ def _plan_prompt(spec: LessonSpec) -> str:
             f': {spec.translation_patterns - n_review} of kind "pattern" on today\'s '
             f'structures and {n_review} of kind "review", one on each of these earlier '
             f"points: {'; '.join(named[:n_review])}"
+        )
+    if spec.known_words:
+        # alex-es es-0029: "¿Tienes que trabajar mañana?" sent back, trabajar never taught.
+        groups += (
+            ". Their answers, like the response drills', use only this lesson's dialog and "
+            "new words and the known words listed above"
         )
     taught = _taught_line(spec)
     perspective = _perspective_line(spec, syllabus)
@@ -693,6 +760,12 @@ def _review_context(spec: LessonSpec) -> str:
         )
     taught = _taught_line(spec)
     lines.append(taught or "No grammar points were taught before this lesson's.")
+    if spec.known_words:
+        lines.append(
+            "Words the learner was taught in earlier lessons (known words: drills, response "
+            "drills included, may use them in any regular form, with today's dialog and new "
+            "words): " + ", ".join(spec.known_words) + "."
+        )
     if spec.review_points and spec.review_groups:
         drilled = {d.point for d in spec.drill_plan if d.recycle}
         grouped = [g for g in spec.review_points if g not in drilled] or spec.review_points
@@ -815,8 +888,15 @@ class Generator:
             if script is not None and script.grammar_spoken is None:
                 problems.append("schema: grammar_spoken: write the grammar note for listening")
             if script is not None:
+                # Repeats of other drills are dropped before anything is checked (FSI
+                # plans, whose rules forbid them).
+                deduped: list[Issue] = []
+                if spec.planned:
+                    script, deduped = dedupe_translations(script, spec)
+                # Lesson words inside English text are voiced natively, not errors.
+                script, adopted = adopt_foreign_terms(script)
                 best = script
-                checks = validate_script(script, spec)
+                checks = deduped + adopted + validate_script(script, spec)
                 problems += [str(i) for i in checks if i.severity == "error"]
                 warnings = [str(i) for i in checks if i.severity == "warning"]
                 if not problems and review:

@@ -302,8 +302,8 @@ points:
     level: A1
     title: Irregular yo forms
     category: verb_form
-    drills: [{response: {kinds: [yes_no, information], note: "Questions in tú get answers in yo: ¿Sales temprano? — Sí, salgo..."}}, person_number, {transformation: {from: "él/ella form", to: "yo form"}}]
-    description: hago, pongo, salgo, traigo, vengo, digo, conozco, sé.
+    drills: [{response: {kinds: [yes_no, information], note: "Questions in tú get answers in yo, on hago, pongo, salgo and traigo only: ¿Sales temprano? — Sí, salgo..."}}, person_number, {transformation: {from: "él/ella form", to: "yo form", note: "On digo, vengo, conozco and sé only (the response drill has the others)"}}]
+    description: "Verbs whose yo form is irregular. hago, pongo, salgo, traigo, conozco, sé: only the yo form is irregular (haces, pone, sale). digo and vengo: their other forms change the stem too (dices, dice; vienes, viene)."
     examples: ["Salgo a las siete.", "No sé.", "Traigo mi bicicleta."]
     requires: [es.a1.present_er_ir]
 

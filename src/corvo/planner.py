@@ -208,6 +208,7 @@ def _plan_fsi_drills(spec, state, cfg, syllabus, known, recall) -> LessonSpec:
         standalone_min=cfg.noun_standalone_min,
         per_lesson=cfg.drills_per_lesson,
         recycle=[syllabus.get(g) for g in drilled],
+        noun_point=lng.noun_point if lng.noun_point in syllabus else "",
     )
     earlier = drilled + grouped
     return spec.model_copy(

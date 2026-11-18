@@ -7,6 +7,7 @@ lemma checks against the learner's known vocabulary.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Literal
 
@@ -25,7 +26,7 @@ from .syllabus import load_syllabus
 
 Severity = Literal["error", "warning"]
 
-__all__ = ["Issue", "validate_script"]
+__all__ = ["Issue", "adopt_foreign_terms", "dedupe_translations", "validate_script"]
 
 
 @dataclass
@@ -304,6 +305,172 @@ WRITTEN_ONLY = set("()[]{}/|=+*<>→←⇒&%#_~^")
 WRITTEN_ABBREVIATIONS = ("e.g.", "i.e.", "etc.", "vs.")
 SPOKEN_NOTE_S = (25.0, 70.0)  # warn outside (estimated seconds)
 SPOKEN_NOTE_MAX_S = 90.0  # error above
+
+
+# -- target-language words inside English text -----------------------------------------
+#
+# A lesson word English also uses (piñata, jalapeño) in a translation or gloss failed
+# non_english_text whenever the generator forgot to list it in foreign_terms (alex-es
+# es-0028, both dry-run chains, attempt 1). The fix is mechanical: a word in English text
+# that the lesson itself teaches or says is a target-language term, so it is listed for
+# the narrator to voice natively. Anything else non-English still fails the check.
+
+
+def adopt_foreign_terms(script: LessonScript) -> tuple[LessonScript, list[Issue]]:
+    """Add to `foreign_terms` each word with non-English letters in an English field that
+    is also a word of the lesson's dialog or a new word's lemma or form."""
+    lng = get_language(script.lang)
+    if not lng.non_english_marks:
+        return script, []
+    lesson = {fold_accents(t.lower()) for line in script.dialog for t in lng.tokens(line.text)}
+    for w in script.new_words:
+        for text in (w.lemma, w.form or ""):
+            lesson |= {fold_accents(t.lower()) for t in lng.tokens(text)}
+    english = [script.title, script.setting]
+    english += [d.translation for d in script.dialog] + [w.gloss for w in script.new_words]
+    for drill in script.drills:
+        if isinstance(drill, TranslationDrill):
+            english += [it.prompt_en for it in drill.items] + [drill.pattern]
+    if script.grammar_spoken is not None:
+        for part in script.grammar_spoken.parts_in_order():
+            english += [part.say, part.example_en]
+    have = set(script.foreign_terms) | {s.name for s in script.speakers}
+    added: list[str] = []
+    for text in english:
+        for word in re.findall(r"[^\W\d_]+", text):
+            if word not in have and lng.non_english(word) and fold_accents(word.lower()) in lesson:
+                have.add(word)
+                added.append(word)
+    if not added:
+        return script, []
+    issues = [
+        Issue("warning", "foreign_term_added", f"{w!r} in English text is voiced natively")
+        for w in added
+    ]
+    return script.model_copy(update={"foreign_terms": script.foreign_terms + added}), issues
+
+
+# -- translation groups that repeat other drills ------------------------------------------
+#
+# The reviewer sends a lesson back when a translation group drills sentences another drill
+# already has (alex-es es-0026/0027: "This repeats drills already in the lesson"). That is
+# mechanical to find, so it is fixed before review: repeated prompts are dropped while the
+# group keeps its minimum size, and what's left is reported for the generator to replace.
+
+
+def _key(lng: Language, text: str) -> tuple[str, ...]:
+    return tuple(fold_accents(t.lower()) for t in lng.tokens(text))
+
+
+def _repeats(a: tuple[str, ...], b: tuple[str, ...]) -> str:
+    """How sentence `a` repeats `b`: "same", "inside" (one is the other with words
+    around it, 3+ words), "one word" (4+ words, one word changed, added or dropped), or
+    ""."""
+    if not a or not b:
+        return ""
+    if a == b:
+        return "same"
+    short, long_ = sorted((a, b), key=len)
+    n = len(short)
+    if n >= 3 and any(long_[i : i + n] == short for i in range(len(long_) - n + 1)):
+        return "inside"
+    if n >= 4:
+        if len(a) == len(b) and sum(x != y for x, y in zip(a, b, strict=True)) == 1:
+            return "one word"
+        if len(long_) == n + 1 and any(long_[:i] + long_[i + 1 :] == short for i in range(n + 1)):
+            return "one word"
+    return ""
+
+
+def _drill_sentences(script: LessonScript) -> list[str]:
+    out: list[str] = []
+    for d in script.drills:
+        if isinstance(d, SubstitutionDrill):
+            out += [d.model] + [it.answer for it in d.items]
+        elif isinstance(d, ResponseDrill):
+            out += [it.answer for it in d.items]
+        elif isinstance(d, TransformationDrill):
+            out += [s for it in d.items for s in (it.given, it.answer)]
+    return [s for s in out if s.strip()]
+
+
+def dedupe_translations(
+    script: LessonScript, spec: LessonSpec | None = None
+) -> tuple[LessonScript, list[Issue]]:
+    """Translation prompts whose answer repeats another drill's sentence (the same, inside
+    it, or one word apart), or another translation prompt's answer exactly, are dropped,
+    first to last, while their group keeps `translation_items_per_pattern`'s minimum;
+    a later group with the same pattern as an earlier one is dropped while enough groups
+    remain. Deterministic, so the reviewer sees no repeats it would send back. Returns
+    the script (a copy if anything changed) and what was done or is left: a warning per
+    dropped prompt or group, an error per exact repeat that couldn't be dropped."""
+    lng = get_language(script.lang)
+    lo = spec.translation_items_per_pattern[0] if spec is not None else 1
+    need = spec.translation_patterns if spec is not None else 0
+    drill_keys = [(_key(lng, s), s) for s in _drill_sentences(script)]
+    issues: list[Issue] = []
+    seen: set[tuple[str, ...]] = set()
+    patterns: set[tuple[str, str]] = set()
+    groups = [d for d in script.drills if isinstance(d, TranslationDrill)]
+    n_pattern = sum(g.kind != "variation" for g in groups)
+    new_drills = []
+    changed = False
+    for d in script.drills:
+        if not isinstance(d, TranslationDrill) or d.kind == "variation":
+            # A variation drill varies one model sentence by design.
+            new_drills.append(d)
+            continue
+        pkey = (d.kind, " ".join(_key(lng, d.pattern)))
+        if pkey[1] and pkey in patterns and d.kind == "pattern" and n_pattern > need:
+            msg = f"dropped a second {d.pattern!r} group"
+            issues.append(Issue("warning", "translation_group_dropped", msg))
+            n_pattern -= 1
+            changed = True
+            continue
+        patterns.add(pkey)
+        items = list(d.items)
+        keep = []
+        for k, item in enumerate(items):
+            key = _key(lng, item.answers[0])
+            how, other = "", ""
+            if key in seen:
+                how, other = "same", "another translation prompt"
+            else:
+                # The strongest repeat: the same sentence, then inside it, then one word.
+                rank = {"same": 0, "inside": 1, "one word": 2}
+                found = [(r, s) for dk, s in drill_keys if (r := _repeats(key, dk))]
+                if found:
+                    how, sentence = min(found, key=lambda f: rank[f[0]])
+                    other = repr(sentence)
+            left = len(keep) + len(items) - k - 1  # if this one goes
+            if how and left >= lo:
+                issues.append(
+                    Issue(
+                        "warning",
+                        "translation_repeat_dropped",
+                        f"group {d.pattern!r}: dropped {item.prompt_en!r} "
+                        f"({item.answers[0]!r} repeats {other}, {how})",
+                    )
+                )
+                changed = True
+                continue
+            if how == "same":
+                issues.append(
+                    Issue(
+                        "error",
+                        "translation_repeats_drill",
+                        f"translation group {d.pattern!r}: {item.answers[0]!r} is already "
+                        f"{other}; give this prompt a sentence no other drill has",
+                    )
+                )
+            keep.append(item)
+            seen.add(key)
+        if len(keep) != len(items):
+            d = d.model_copy(update={"items": keep})
+        new_drills.append(d)
+    if not changed:
+        return script, issues
+    return script.model_copy(update={"drills": new_drills}), issues
 
 
 def validate_script(script: LessonScript, spec: LessonSpec | None = None) -> list[Issue]:

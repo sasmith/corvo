@@ -157,25 +157,28 @@ def test_spanish_scripts_dump_without_pinyin(script):
 
 def test_spanish_prompts_and_cache_keys_are_unchanged():
     """The Spanish prompts are pinned byte for byte: a change regenerates every cached
-    Spanish lesson, so it should only ever be on purpose (last: the spoken grammar note,
-    every language: GRAMMAR_SPOKEN in the generator's prompt and GRAMMAR_SPOKEN_REVIEW
-    in the reviewer's).
-    Before that: dialog coherence,
-    every language: the hidden scene plan with each speaker's reason and the scene's
-    flow, COHERENCE_RULE / COHERENCE_REVIEW with believable order, sensible advice and
-    handled objections, and the grammar note's culture line)."""
+    Spanish lesson, so it should only ever be on purpose (last: lesson acceptance,
+    t_17419f41: the grammar note's examples written with their own punctuation and
+    accents, response drills keep the dialog's facts and one register, drills on one
+    point share out the material, gustar cues said in the answer, and STYLE_MINOR in
+    the reviewer).
+    Before that: the spoken grammar note, every language: GRAMMAR_SPOKEN in the
+    generator's prompt and GRAMMAR_SPOKEN_REVIEW in the reviewer's; and dialog
+    coherence, every language: the hidden scene plan with each speaker's reason and the
+    scene's flow, COHERENCE_RULE / COHERENCE_REVIEW with believable order, sensible
+    advice and handled objections, and the grammar note's culture line)."""
 
     def sha(text: str) -> str:
         return hashlib.sha256(text.encode()).hexdigest()
 
     assert sha(generate.system_prompt("es")) == (
-        "198ca86956fbec5f5189a8e7d2ce7a053f073f31b8ea0e733d694f3af3ec095f"
+        "a61f9e3532b94b95141e6d233310d8540a42c15328a0ad4702001e83a4c8ca70"
     )
     assert sha(generate.review_system("es")) == (
-        "8d535e6a0bab944b3183679bb4f158fa3ed2ff33cea0a3db76162a6528156b88"
+        "f68307e69a4f71132eeec819be8bec407aedd6503a6cf9c8eab909b13d5c10bf"
     )
     spec = LessonSpec.from_file(ROOT / "examples/specs/es-0002.yaml")
-    assert generate._spec_hash(spec, LLMConfig()) == "981d48616de7052378e9"
+    assert generate._spec_hash(spec, LLMConfig()) == "226a7af5f6a940e46f2b"
 
 
 def test_chinese_prompt_and_tool_schema():

@@ -45,11 +45,11 @@ s02: Alex picked B (claude-opus-5-5); judge top B; reviewer-fewest B
 s03: Alex picked C (kimi-k3.1-pro); judge top C; reviewer-fewest C
 s04: Alex picked C (claude-opus-5); judge top A; reviewer-fewest A
 s06: Alex picked D (kimi-k3.1-pro); judge top B; reviewer-fewest B
-s07: Alex picked C (gemini-4-argon); judge top B; reviewer-fewest D
+s07: Alex picked B (claude-opus-5-5) [corrected 2026-11-18: recorded C was a mis-click, confirmed by Alex]; judge top B; reviewer-fewest D
 s09: Alex picked B (claude-opus-5-5); judge top B; reviewer-fewest B
 
-claude-opus-5-5: all n=12 scene 4.42; paired n=6 scene 4.33; lines [4, 4, 4, None, None, None]; picks 2; judge scene 4.00
-gemini-4-argon: all n=6 scene 3.00; paired n=6 scene 3.00; lines [3, 3, None, 4, None, None]; picks 1; judge scene 3.33
+claude-opus-5-5: all n=12 scene 4.42; paired n=6 scene 4.33; lines [4, 4, 4, None, None, None]; picks 3; judge scene 4.00
+gemini-4-argon: all n=6 scene 3.00; paired n=6 scene 3.00; lines [3, 3, None, 4, None, None]; picks 0; judge scene 3.33
 kimi-k3.1-pro: all n=6 scene 4.33; paired n=6 scene 4.33; lines [4, 5, 3, 4, 3, None]; picks 2; judge scene 4.00
 claude-opus-5: all n=6 scene 3.83; paired n=6 scene 3.83; lines [4, None, None, None, None, None]; picks 1; judge scene 3.83
 

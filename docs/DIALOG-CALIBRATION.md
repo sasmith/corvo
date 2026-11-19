@@ -26,14 +26,14 @@ data is in `docs/calibration/2026-11-dialogs/`. The scripts and raw outputs are 
 | Judge: scene ratings it used | only 2, 3 and 4; it gave 4 to 26 of the 30 |
 | Judge vs Alex, scene (Spearman) | 0.20; same rating on 15/30, within 1 on 28/30 |
 | Judge vs Alex, lines (Spearman, n=14) | 0.73 |
-| Judge's top version = Alex's pick | 3 of 6 groups* |
+| Judge's top version = Alex's pick | 4 of 6 groups* |
 | Reviewer at card time (7a08aae) vs Alex scene (Spearman, −dialog errors) | 0.28 |
 | Today's main reviewer, same | 0.07 |
 | Branch reviewer, same | 0.25 |
 
-\* In s07, the judge's top version (B) is the one Alex rated highest (scene 5). His
-recorded pick was C, which he rated 2 and criticised, so that pick looks like a mis-click.
-It is left out of the model counts below.
+\* s07: Alex's recorded pick was C, which he rated 2 and criticised. He confirmed
+(2026-11-18) that it was a mis-click and that **B** (Opus 5.5) is his most natural pick.
+The counts here and below use the corrected pick, which matches the judge's top version.
 
 So the judge can't tell good dialogs from weak ones on scene, which is the scale Alex cares
 about most. It tracks him better on lines. A single 1–5 judge isn't worth keeping in the
@@ -89,10 +89,10 @@ rated 5 are therefore not false alarms by default.
 
 | model | mean scene (n=6) | top or tied top | lowest | picks | format failures | cost |
 |---|---|---|---|---|---|---|
-| Opus 5.5 (production) | 4.33 | 4 | 1 | 2 | 0 | Max |
+| Opus 5.5 (production) | 4.33 | 4 | 1 | 3 | 0 | Max |
 | Kimi K3.1 Pro | 4.33 | 4 | 0 | 2 | 6 failed attempts (4 Wafer stubs, 1 provider error, 1 schema fallback) | $2.96, with 18–27k reasoning tokens per lesson |
 | Opus 5 | 3.83 | 3 | 0 | 1 | 4 of 6 first attempts left out schema fields | Max |
-| Gemini 4 Argon | 3.00 | 1 | 5 | 0 (s07 excluded) | 2 over the word budget, 1 Portuguese word | $0.46 |
+| Gemini 4 Argon | 3.00 | 1 | 5 | 0 | 2 over the word budget, 1 Portuguese word | $0.46 |
 
 - **Gemini** was rated lowest on its own in 5 of 6 groups.
 - **Kimi** ties Opus 5.5 on these six, but it costs about $0.50 a lesson through OpenRouter

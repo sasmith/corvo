@@ -11,6 +11,12 @@ The daily dispatcher also asks ElevenLabs how many characters are left
 (GET /v1/user/subscription) and warns once when it drops below
 `tts.elevenlabs_low_credits` of the quota. That call needs the key's user_read
 permission; without it the check is recorded as skipped, never an error.
+
+A provider that rejects its key or subscription (401/403, a disabled subscription) is
+"down": dropped the same way, recorded with the time and the error, and alerted once
+per provider per UTC day while it lasts. Every scheduled run first checks each pool
+provider's key cheaply (`probe`: Azure issueToken, ElevenLabs /v1/user, Polly
+DescribeVoices), so a dead key is known before casting; a passing check clears "down".
 """
 
 from __future__ import annotations
@@ -18,6 +24,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -28,8 +35,9 @@ log = logging.getLogger("corvo")
 
 HEALTH_KEY = "providers.json"  # shared, not per course
 NAMES = {"elevenlabs": "ElevenLabs", "azure": "Azure", "polly": "Polly", "openai": "OpenAI"}
-OK, UNAVAILABLE = "ok", "unavailable"
+OK, UNAVAILABLE, DOWN = "ok", "unavailable", "down"  # DOWN: rejected its key/subscription
 NO_USER_READ = "ElevenLabs key lacks the user_read permission; credits left aren't checked"
+PROBE = "start-of-run check"  # the "lesson" a probe failure is recorded against
 
 
 @dataclass
@@ -66,6 +74,33 @@ def _record(health: dict[str, Any], alert: Alert, kind: str, provider: str, at: 
     return alert
 
 
+def _auth_code(reason: str) -> str:
+    """The status code ("401" in "Azure TTS 401: ...") or the error's name, for the subject."""
+    if m := re.search(r"\b(40[13])\b", reason):
+        return m.group(1)
+    if m := re.match(r"\w+ (\w+(?:Exception|Error))", reason):
+        return m.group(1)
+    return "auth error"
+
+
+def _down_alert(name: str, reason: str, where: str, remaining: set[str] | None) -> Alert:
+    code = _auth_code(reason)
+    others = sorted(display(p) for p in (remaining or set()) - {name})
+    using = (
+        f"lessons are using {'/'.join(others)} until it's fixed"
+        if others
+        else "lessons that need its voices fail until it's fixed"
+    )
+    return Alert(
+        f"Corvo: {display(name)} TTS rejected the key ({code})",
+        f"{display(name)} TTS rejected the key ({code}); {using}.\n\n"
+        f"  {reason}\n  (seen on {where})\n\n"
+        f"Fix the key or subscription in the deployment's secret; the next run checks it "
+        f"before casting and says so when {display(name)} works again. While it's down "
+        "this message repeats at most once a day.",
+    )
+
+
 def note_run(
     store: Storage,
     *,
@@ -73,23 +108,42 @@ def note_run(
     lesson: str,
     unavailable: dict[str, str],
     working: set[str],
+    down: dict[str, str] | None = None,
+    probed_ok: set[str] | None = None,
+    remaining: set[str] | None = None,
     now: str | None = None,
 ) -> list[Alert]:
     """Record a lesson's provider outcomes; return the alerts to send (de-duplicated).
 
     `unavailable`: providers dropped for credits/quota, with the reason.
+    `down`: providers that rejected their key or subscription (in `unavailable` or not):
+    state DOWN, alerted once per provider per UTC day.
     `working`: providers that synthesized new audio for the lesson.
+    `probed_ok`: providers whose start-of-run check passed (clears DOWN, not UNAVAILABLE:
+    a good key says nothing about credits).
+    `remaining`: the providers lessons can still use, for the DOWN alert.
     """
-    if not unavailable and not working:
+    down = down or {}
+    probed_ok = probed_ok or set()
+    if not unavailable and not working and not down and not probed_ok:
         return []
     at = now or _now()
     health = read_health(store)
     providers = health.setdefault("providers", {})
     alerts: list[Alert] = []
-    for name, reason in sorted(unavailable.items()):
+    where = f"{course} {lesson}"
+    for name, reason in sorted({**unavailable, **down}.items()):
         entry = providers.setdefault(name, {})
-        if entry.get("state") != UNAVAILABLE:
-            entry.update(state=UNAVAILABLE, since=at, alerted_at=at)
+        if name in down:
+            if entry.get("state") != DOWN:
+                entry.update(state=DOWN, since=at)
+            again = str(entry.get("alerted_at", ""))[:10] != at[:10]
+            if again or entry.get("alerted_kind") != DOWN:
+                entry.update(alerted_at=at, alerted_kind=DOWN)
+                alert = _down_alert(name, reason, where, remaining)
+                alerts.append(_record(health, alert, DOWN, name, at))
+        elif entry.get("state") != UNAVAILABLE:
+            entry.update(state=UNAVAILABLE, since=at, alerted_at=at, alerted_kind=UNAVAILABLE)
             alert = Alert(
                 f"Corvo: {display(name)} out of credits; lessons continuing without it",
                 f"{display(name)} refused a request for {course} {lesson}:\n  {reason}\n\n"
@@ -98,26 +152,35 @@ def note_run(
                 f"there'll be one more message when it's back.",
             )
             alerts.append(_record(health, alert, "unavailable", name, at))
-        entry.update(last_failure=at, last_failure_lesson=f"{course} {lesson}", reason=reason)
-    for name in sorted(working - set(unavailable)):
+        entry.update(last_failure=at, last_failure_lesson=where, reason=reason)
+    failed = set(unavailable) | set(down)
+    for name in sorted((working | probed_ok) - failed):
         entry = providers.setdefault(name, {})
-        if entry.get("state") == UNAVAILABLE:
+        if name not in working:  # only its key check passed
+            entry["last_check_ok"] = at
+            if entry.get("state") != DOWN:
+                continue
+        if entry.get("state") in (UNAVAILABLE, DOWN):
+            how = "made audio for" if name in working else "accepted its key on"
+            was = "down" if entry.get("state") == DOWN else "out"
             alerts.append(
                 _record(
                     health,
                     Alert(
                         f"Corvo: {display(name)} is working again",
-                        f"{display(name)} made audio for {course} {lesson}; it's back in "
-                        f"the voice pool (it was out since {entry.get('since')}).",
+                        f"{display(name)} {how} {where}; it's back in the voice pool "
+                        f"(it was {was} since {entry.get('since')}).",
                     ),
                     "recovered",
                     name,
                     at,
                 )
             )
-        for stale in ("since", "alerted_at", "reason"):
+        for stale in ("since", "alerted_at", "alerted_kind", "reason"):
             entry.pop(stale, None)
-        entry.update(state=OK, last_ok=at, last_ok_lesson=f"{course} {lesson}")
+        entry["state"] = OK
+        if name in working:
+            entry.update(last_ok=at, last_ok_lesson=where)
     write_health(store, health)
     return alerts
 
@@ -128,10 +191,17 @@ def describe(health: dict[str, Any], providers: list[str]) -> list[str]:
     lines = ["Voice providers:" if providers else "Voice providers: nothing recorded yet"]
     for name in providers:
         e = entries.get(name, {})
-        if e.get("state") == UNAVAILABLE:
+        if e.get("state") == DOWN:
+            text = (
+                f"down since {e.get('since')}: {e.get('reason', '')} (last failure "
+                f"{e.get('last_failure')}, {e.get('last_failure_lesson')})"
+            )
+        elif e.get("state") == UNAVAILABLE:
             text = f"out of credits since {e.get('since')} ({e.get('reason', '')})"
-        elif e.get("state") == OK:
+        elif e.get("state") == OK and e.get("last_ok"):
             text = f"ok (last new audio {e.get('last_ok')}, {e.get('last_ok_lesson')})"
+        elif e.get("state") == OK:
+            text = f"ok (key check passed {e.get('last_check_ok')})"
         else:
             text = "no outages seen"
         lines.append(f"  {display(name)}: {text}")
@@ -213,3 +283,92 @@ def check_elevenlabs(store: Storage, threshold: float, now: str | None = None) -
     entry["subscription"] = sub
     write_health(store, health)
     return alerts
+
+
+# -- the start-of-run key check ----------------------------------------------------
+
+
+@dataclass
+class Probe:
+    """What the start-of-run check found: `down` rejected their key (provider ->
+    reason), `ok` accepted it, `unknown` couldn't be checked (network, 5xx: casting
+    goes ahead with them, and a real failure is caught while synthesizing)."""
+
+    down: dict[str, str]
+    ok: set[str]
+    unknown: dict[str, str]
+
+
+def _probe_azure(region: str) -> str | None:
+    import httpx
+
+    region = os.environ.get("AZURE_SPEECH_REGION", region)
+    r = httpx.post(
+        f"https://{region}.api.cognitive.microsoft.com/sts/v1.0/issueToken",
+        headers={"Ocp-Apim-Subscription-Key": os.environ["AZURE_SPEECH_KEY"],
+                 "Content-Length": "0"},
+        timeout=15,
+    )  # fmt: skip
+    if r.status_code == 200:
+        return None
+    if r.status_code in (401, 403):
+        return f"Azure TTS {r.status_code}: {r.text[:200]}".rstrip(": ")
+    raise RuntimeError(f"issueToken {r.status_code}: {r.text[:200]}")
+
+
+# Key works, it just can't read the account: not a reason to drop ElevenLabs.
+ELEVENLABS_KEY_OK = {"missing_permissions", "insufficient_permissions"}
+
+
+def _probe_elevenlabs() -> str | None:
+    from .tts import ELEVENLABS_API, elevenlabs_detail
+
+    r = _get(f"{ELEVENLABS_API}/v1/user", os.environ["ELEVENLABS_API_KEY"])
+    if r.status_code == 200:
+        return None
+    status, message = elevenlabs_detail(r)
+    if r.status_code in (401, 403) and status not in ELEVENLABS_KEY_OK:
+        return f"ElevenLabs {r.status_code} {status}: {message[:200]}"
+    if r.status_code in (401, 403):
+        return None
+    raise RuntimeError(f"/v1/user {r.status_code}: {message[:200]}")
+
+
+def _probe_polly(region: str) -> str | None:
+    import boto3
+
+    from .tts import aws_auth_error
+
+    try:
+        boto3.client("polly", region_name=region).describe_voices(LanguageCode="en-US")
+    except Exception as e:
+        # Not allowed to list voices says nothing about synthesizing: unknown, not down.
+        code = getattr(e, "response", {}).get("Error", {}).get("Code", type(e).__name__)
+        if aws_auth_error(e) and code not in ("AccessDeniedException", "AccessDenied"):
+            return f"Polly {type(e).__name__}: {e}"[:300]
+        raise
+    return None
+
+
+def probe(cfg: Any, providers: set[str]) -> Probe:
+    """Check each of `providers` (a TTSConfig's pool providers) with a free request.
+    Never raises; providers without a check (espeak, ...) are left out."""
+    checks = {
+        "azure": lambda: _probe_azure(cfg.azure_region),
+        "elevenlabs": _probe_elevenlabs,
+        "polly": lambda: _probe_polly(cfg.polly_region),
+    }
+    result = Probe({}, set(), {})
+    for name in sorted(providers & set(checks)):
+        try:
+            reason = checks[name]()
+        except Exception as e:
+            log.warning("%s key check: %s", display(name), e)
+            result.unknown[name] = f"{type(e).__name__}: {e}"[:300]
+            continue
+        if reason is None:
+            result.ok.add(name)
+        else:
+            log.warning("%s key check failed: %s", display(name), reason)
+            result.down[name] = reason
+    return result

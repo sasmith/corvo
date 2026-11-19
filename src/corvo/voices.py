@@ -70,6 +70,19 @@ def _roles(script: LessonScript) -> list[str]:
     return ["narrator"] + list(dict.fromkeys(s.voice_role for s in script.speakers))
 
 
+def pool_gaps(cfg: TTSConfig, lang: str, usable: set[str]) -> set[str]:
+    """What no lesson in `lang` could be cast with from `usable` providers: "narrator",
+    "female es voice", "male es voice" (empty: every kind of role has a voice)."""
+    gaps = set() if any(n.split(":")[0] in usable for n in cfg.narrators) else {"narrator"}
+    for gender in ("female", "male"):
+        if not any(
+            v.provider in usable and v.lang == lang and v.gender == gender
+            for v in cfg.pool_voices()
+        ):
+            gaps.add(f"{gender} {lang} voice")
+    return gaps
+
+
 def _weight(cfg: TTSConfig, v: PoolVoice) -> float:
     """A pool voice's casting weight for this course, bounded (reactions.clamp_weight)."""
     from .reactions import clamp_weight

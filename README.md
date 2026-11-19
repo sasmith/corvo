@@ -429,6 +429,23 @@ outage ("ElevenLabs out of credits; lessons continuing without it"), and one mor
 later lesson gets audio from it again. The outage state is shared by all courses, in
 `data/providers.json`. Other TTS errors, and Anthropic errors, still fail the run.
 
+A provider that rejects its key or subscription (Azure or ElevenLabs 401/403, Polly
+refusing the AWS credentials) is handled the same way but recorded as **down**: each
+scheduled run first checks every pool provider's key with a free request (Azure
+`issueToken`, ElevenLabs `/v1/user`, Polly `DescribeVoices`) and leaves a down one out
+of the cast, `meta.json`'s `recast` lists it under `auth_failed`, `cloud status` shows
+"Azure: down since <time>: Azure TTS 401 ...", and the alert ("Azure TTS rejected the
+key (401); lessons are using ElevenLabs/Polly until it's fixed") repeats at most once a
+day per provider. A passing check brings it back (with a "working again" note). If the
+down provider leaves the course's language without a narrator or a voice of either
+gender, the run fails before any LLM call.
+
+An accepted lesson whose render or publishing fails is kept under
+`courses/<course>/pending/<id>/` (spec, script, report, and the plan hash). The next run
+for the same plan re-renders it without calling the LLM (no `llm` lines in the cost log);
+a changed plan discards it. This is separate from held lessons, which failed their
+checks.
+
 The daily dispatcher also checks ElevenLabs' remaining characters
 (`GET /v1/user/subscription`) and alerts once when less than `tts.elevenlabs_low_credits`
 (default 0.2) of the quota is left; it alerts again only after the balance recovers and

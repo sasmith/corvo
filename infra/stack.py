@@ -245,7 +245,10 @@ class CorvoStack(Stack):
         secret.grant_read(worker)
         alerts.grant_publish(worker)
         worker.add_to_role_policy(
-            iam.PolicyStatement(actions=["polly:SynthesizeSpeech"], resources=["*"])
+            # DescribeVoices: the start-of-run key check (health.probe)
+            iam.PolicyStatement(
+                actions=["polly:SynthesizeSpeech", "polly:DescribeVoices"], resources=["*"]
+            )
         )
         # Feeds that live outside this stack's bucket (e.g. a feed people already
         # subscribe to), as "bucket/prefix". The worker may write under the prefix only.

@@ -413,7 +413,11 @@ def work(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
             continue
         try:
             result = run_course(
-                cfg, force=bool(body.get("force")), guard=guard, settings_store=_shared_store()
+                cfg,
+                force=bool(body.get("force")),
+                guard=guard,
+                settings_store=_shared_store(),
+                notify=alert,  # provider alerts go out even if the run then fails
             )
         except Exception as e:
             log.exception("%s failed", name)

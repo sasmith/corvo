@@ -47,14 +47,19 @@ class TTSError(RuntimeError):
     pass
 
 
-class ProviderUnavailable(TTSError):
-    """The provider is out of credits or quota: drop it for this run (the voice pool
-    recasts from the rest). Other errors still fail the lesson."""
+QUOTA, AUTH = "quota", "auth"
 
-    def __init__(self, provider: str, reason: str) -> None:
+
+class ProviderUnavailable(TTSError):
+    """The provider is out of credits or quota (`kind` QUOTA), or rejects its key or
+    subscription (AUTH: 401/403, a disabled subscription): drop it for this run (the
+    voice pool recasts from the rest). Other errors still fail the lesson."""
+
+    def __init__(self, provider: str, reason: str, kind: str = QUOTA) -> None:
         super().__init__(f"{provider} unavailable: {reason}")
         self.provider = provider
         self.reason = reason
+        self.kind = kind
 
 
 # ElevenLabs puts the cause in detail.status (docs: help center, "API - Error Code 400
@@ -266,6 +271,12 @@ class AzureProvider:
         if r.status_code == 403 and "quota" in r.text.lower():
             # Azure API Management's "Out of call volume quota" form.
             raise ProviderUnavailable(self.name, f"Azure TTS 403: {r.text[:200]}")
+        if r.status_code in (401, 403):
+            # A rejected key, a key for another region, or a disabled subscription:
+            # every later request fails the same way (es-0027 failed on a 401).
+            raise ProviderUnavailable(
+                self.name, f"Azure TTS {r.status_code}: {r.text[:200]}".rstrip(": "), AUTH
+            )
         if r.status_code != 200:
             raise TTSError(f"Azure TTS {r.status_code}: {r.text[:300]}")
         return r.content
@@ -399,6 +410,10 @@ class ElevenLabsProvider:
                     self.name,
                     f"ElevenLabs {r.status_code} {status or 'payment required'}: {message[:200]}",
                 )
+            if r.status_code in (401, 403):  # invalid_api_key, a disabled account, ...
+                raise ProviderUnavailable(
+                    self.name, f"ElevenLabs {r.status_code} {status}: {message[:200]}", AUTH
+                )
             raise TTSError(f"ElevenLabs TTS {r.status_code}: {r.text[:300]}")
         return r
 
@@ -465,6 +480,23 @@ class KokoroProvider:
         return _pcm_to_wav(pcm, sr)
 
 
+# AWS errors for credentials Polly won't take (bad, expired, missing, not allowed).
+AWS_AUTH_ERRORS = {
+    "UnrecognizedClientException", "InvalidSignatureException", "AccessDeniedException",
+    "AccessDenied", "ExpiredTokenException", "ExpiredToken", "InvalidClientTokenId",
+    "SignatureDoesNotMatch", "UnauthorizedOperation", "NoCredentialsError",
+    "TokenRetrievalError", "UnauthorizedSSOTokenError",
+}  # fmt: skip
+
+
+def aws_auth_error(e: Exception) -> bool:
+    """`e` says the AWS credentials were refused or missing (not a bad request)."""
+    if type(e).__name__ in AWS_AUTH_ERRORS:
+        return True
+    code = getattr(e, "response", {}).get("Error", {}).get("Code", "")
+    return code in AWS_AUTH_ERRORS
+
+
 def _engine_unsupported(e: Exception) -> bool:
     """Polly refused the engine for this voice (not some other error)."""
     if type(e).__name__ == "EngineNotSupportedException":
@@ -502,7 +534,9 @@ class PollyProvider:
             SampleRate=str(SAMPLE_RATE),
         )
         try:
-            r = self.client.synthesize_speech(Engine=self.engine, **request)
+            r = self._call(Engine=self.engine, **request)
+        except ProviderUnavailable:
+            raise
         except Exception as e:
             # Not every voice has every engine (Zhiyu, the Mandarin voice, has no
             # generative one); neural is the next best. Polly says so either with
@@ -515,8 +549,17 @@ class PollyProvider:
                 isinstance(e, unsupported) or _engine_unsupported(e)
             ):
                 raise
-            r = self.client.synthesize_speech(Engine="neural", **request)
+            r = self._call(Engine="neural", **request)
         return r["AudioStream"].read()
+
+    def _call(self, **request):
+        try:
+            return self.client.synthesize_speech(**request)
+        except Exception as e:
+            if aws_auth_error(e):
+                reason = f"Polly {type(e).__name__}: {e}"[:300]
+                raise ProviderUnavailable(self.name, reason, AUTH) from e
+            raise
 
     def synthesize(self, text: str, voice: str, lang: str, rate: float) -> bytes:
         return self._speak(escape(text), voice, rate, ssml=False)
@@ -603,10 +646,18 @@ class ClipCache:
     """
 
     def __init__(
-        self, cfg: TTSConfig, cast: dict[str, VoiceRef], remote: Storage | None = None
+        self,
+        cfg: TTSConfig,
+        cast: dict[str, VoiceRef],
+        remote: Storage | None = None,
+        down: set[str] | frozenset[str] = frozenset(),
     ) -> None:
         self.cfg = cfg
         self.cast = cast
+        # Providers known to be down this run (no new requests; cached clips still play),
+        # and the ones that turned out to be, for render to record.
+        self.down = set(down)
+        self.failed: dict[str, ProviderUnavailable] = {}
         self.remote = remote  # shared durable copy (e.g. S3), under tts/<provider>/<file>
         self._providers: dict[str, TTSProvider] = {}
         self.synthesized = 0
@@ -798,6 +849,9 @@ class ClipCache:
         if self._fetch(path):
             self.hits += 1
             return path
+        if "azure" in self.down:
+            self._homograph_failed = True
+            return None
         tmp = path.with_suffix(".tmp.wav")
         try:
             if "azure" not in self._providers:
@@ -815,6 +869,9 @@ class ClipCache:
                 text, voice, e,
             )  # fmt: skip
             self._homograph_failed = True
+            if isinstance(e, ProviderUnavailable):  # Azure itself is down: render notes it
+                self.failed[e.provider] = e
+                self.down.add(e.provider)
             tmp.unlink(missing_ok=True)
             return None
         tmp.replace(path)

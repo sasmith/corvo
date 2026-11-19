@@ -39,13 +39,19 @@ def test_elevenlabs_quota_is_provider_unavailable(monkeypatch):
     with pytest.raises(ProviderUnavailable) as e:
         ElevenLabsProvider("eleven_multilingual_v2").synthesize("Hola", "voice", "es", 1.0)
     assert e.value.provider == "elevenlabs" and "quota_exceeded" in e.value.reason
+    assert e.value.kind == tts.QUOTA
 
-    # A bad key is a real error, not a reason to quietly drop the provider.
+    # A bad key drops the provider too (alerted as down, not out of credits).
     bad = {"detail": {"status": "invalid_api_key", "message": "Invalid API key"}}
     monkeypatch.setattr(tts.httpx, "post", lambda *a, **k: _reply(401, bad))
-    with pytest.raises(TTSError) as e2:
+    with pytest.raises(ProviderUnavailable) as e2:
         ElevenLabsProvider("eleven_multilingual_v2").synthesize("Hola", "voice", "es", 1.0)
-    assert not isinstance(e2.value, ProviderUnavailable)
+    assert e2.value.kind == tts.AUTH and "invalid_api_key" in e2.value.reason
+    # Anything else is still a real error.
+    monkeypatch.setattr(tts.httpx, "post", lambda *a, **k: _reply(422, {"detail": "bad text"}))
+    with pytest.raises(TTSError) as e3:
+        ElevenLabsProvider("eleven_multilingual_v2").synthesize("Hola", "voice", "es", 1.0)
+    assert not isinstance(e3.value, ProviderUnavailable)
 
 
 def test_azure_retries_429_then_gives_up_as_unavailable(monkeypatch):
@@ -72,6 +78,10 @@ def test_azure_retries_429_then_gives_up_as_unavailable(monkeypatch):
     with pytest.raises(ProviderUnavailable):
         azure.synthesize("Hola", "es-MX-DaliaNeural", "es", 1.0)
     replies[:] = [_reply(401, "bad key")]
+    with pytest.raises(ProviderUnavailable) as e:
+        azure.synthesize("Hola", "es-MX-DaliaNeural", "es", 1.0)
+    assert e.value.kind == tts.AUTH and e.value.reason == "Azure TTS 401: bad key"
+    replies[:] = [_reply(400, "bad SSML")]
     with pytest.raises(TTSError) as e:
         azure.synthesize("Hola", "es-MX-DaliaNeural", "es", 1.0)
     assert not isinstance(e.value, ProviderUnavailable)

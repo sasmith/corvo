@@ -1111,8 +1111,19 @@ def cloud_status(config: ConfigOpt = None) -> None:
     from .voices import POOL
 
     if status.get("voices_dropped"):
-        dropped = ", ".join(sorted(status["voices_dropped"]))
-        typer.echo(f"  last lesson made without: {dropped} (out of credits)")
+        down = set(status.get("voices_down", []))
+        dropped = ", ".join(
+            f"{p} ({'key rejected' if p in down else 'out of credits'})"
+            for p in sorted(status["voices_dropped"])
+        )
+        typer.echo(f"  last lesson made without: {dropped}")
+    from .cloud import pending_renders
+
+    for p in pending_renders(cfg, store):
+        typer.echo(
+            f"  {p['lesson']}: render failed at {p['at']} ({p.get('error', '')[:200]}); the "
+            "accepted text is kept, and the next run re-renders it without the LLM"
+        )
     health = read_health(store)
     # Credits are per account, so this is what the cloud saw for every course.
     named = set(health.get("providers", {}))

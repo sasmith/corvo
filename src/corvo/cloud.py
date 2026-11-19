@@ -357,6 +357,107 @@ def _hold(
     return RunResult(cfg.course, HELD, lesson, message, issues=issues, held=held, attempt=attempt)
 
 
+def _pending_key(cfg: Config, lesson: str, name: str = "") -> str:
+    return cfg.storage_key("pending", lesson, *([name] if name else []))
+
+
+PENDING_FILES = ("pending.json", "spec.yaml", "script.json", "report.json")
+
+
+def plan_hash(spec: Any) -> str:
+    """The plan a generated lesson answers: a kept lesson is reused only for the same one."""
+    import hashlib
+
+    return hashlib.sha256(spec.model_dump_json().encode()).hexdigest()[:16]
+
+
+def _keep_pending(
+    cfg: Config, store: Storage, lesson: str, digest: str, files: dict[str, Path], error: str
+) -> None:
+    """An accepted lesson whose audio or publishing failed: keep it under pending/<id>/
+    so the next run re-renders it instead of paying for the text again."""
+    for name, path in files.items():
+        _put_file(store, path, _pending_key(cfg, lesson, name))
+    body = {"lesson": lesson, "plan_hash": digest, "at": _now().isoformat(timespec="seconds"),
+            "error": error[:1000]}  # fmt: skip
+    store.put(_pending_key(cfg, lesson, "pending.json"), json.dumps(body, indent=2).encode())
+
+
+def drop_pending(cfg: Config, store: Storage, lesson: str) -> None:
+    for name in PENDING_FILES:
+        store.delete(_pending_key(cfg, lesson, name))
+
+
+def pending_renders(cfg: Config, store: Storage) -> list[dict[str, Any]]:
+    """Accepted lessons waiting to be re-rendered (for `cloud status`)."""
+    out = []
+    prefix = cfg.storage_key("pending") + "/"
+    for key in store.keys(prefix):
+        if key.endswith("/pending.json") and (raw := store.get(key)):
+            out.append(json.loads(raw))
+    return out
+
+
+def _pending(cfg: Config, store: Storage, lesson: str, digest: str) -> tuple[Any, bytes] | None:
+    """The kept (script, report JSON) for `lesson` if it was made for this same plan;
+    a kept lesson for a plan that has changed since is discarded."""
+    from .schema import LessonScript
+
+    log = logging.getLogger("corvo")
+    raw = store.get(_pending_key(cfg, lesson, "pending.json"))
+    if raw is None:
+        return None
+    try:
+        kept = json.loads(raw)
+        if kept.get("plan_hash") != digest:
+            log.info("%s: the plan changed since its render failed; generating afresh", lesson)
+            drop_pending(cfg, store, lesson)
+            return None
+        script = LessonScript.model_validate_json(
+            store.get(_pending_key(cfg, lesson, "script.json")) or b""
+        )
+        return script, store.get(_pending_key(cfg, lesson, "report.json")) or b"{}"
+    except Exception:  # unreadable: generate afresh
+        log.exception("reading the kept lesson %s failed", lesson)
+        drop_pending(cfg, store, lesson)
+        return None
+
+
+def _probe_voices(cfg: Config, store: Storage, emit: Any) -> dict[str, str]:
+    """The start-of-run key check (health.probe) of the pool's providers: returns the
+    ones that are down. Fails clearly, before any LLM call, when they leave the
+    course's language without a narrator or a voice of either gender."""
+    from .health import PROBE, display, probe
+    from .tts import TTSError
+    from .voices import pool_gaps, pool_providers
+
+    log = logging.getLogger("corvo")
+    usable = pool_providers(cfg.tts)[0]
+    try:
+        found = probe(cfg.tts, usable)
+    except Exception:  # probe never raises; belt and braces
+        log.exception("provider key check failed")
+        return {}
+    remaining = usable - set(found.down)
+    try:
+        emit(
+            note_run(store, course=cfg.course or "", lesson=PROBE, unavailable={},
+                     working=set(), down=found.down, probed_ok=found.ok, remaining=remaining)
+        )  # fmt: skip
+    except Exception:
+        log.exception("recording provider health failed")
+    if found.down:
+        lost = pool_gaps(cfg.tts, cfg.lang, remaining) - pool_gaps(cfg.tts, cfg.lang, usable)
+        if lost:
+            why = "; ".join(f"{display(p)}: {r}" for p, r in sorted(found.down.items()))
+            raise TTSError(
+                f"No {', '.join(sorted(lost))} left in the {cfg.lang} voice pool with "
+                f"{', '.join(display(p) for p in sorted(found.down))} down ({why}); no lesson "
+                "made, nothing spent"
+            )
+    return found.down
+
+
 def run_course(
     cfg: Config,
     *,
@@ -367,6 +468,7 @@ def run_course(
     now: datetime | None = None,
     guard: Any | None = None,
     settings_store: Storage | None = None,
+    notify: Any | None = None,
 ) -> RunResult:
     """Make at most one lesson: plan → generate → validate → render → publish → record.
 
@@ -374,7 +476,14 @@ def run_course(
     `guard()` (spend.Verdict-like: .ok, .reason) is asked before the LLM is called and
     again before the voices are; when it says no, the course is "capped" and nothing
     more is spent. `settings_store`: where the app's course settings wait to be applied
-    to the state (course_settings.apply_pending), before planning.
+    to the state (course_settings.apply_pending), before planning. `notify(subject,
+    message)` sends provider alerts as they happen (so they go out even when the run
+    then fails); without it they're returned in RunResult.alerts.
+
+    A pool course first checks its providers' keys (health.probe): a provider that
+    rejects its key is left out of the cast and alerted. An accepted lesson whose
+    render fails is kept under pending/<id>/ and re-rendered by the next run for the
+    same plan, without calling the LLM again.
     """
     from .cli import _write_spec
     from .cost import log_llm
@@ -382,7 +491,8 @@ def run_course(
     from .generate import GenerationError, Generator
     from .planner import NothingToPlan, plan_next
     from .publish import publish_lessons
-    from .render import render_lesson
+    from .render import RecastFailed, render_lesson
+    from .voices import POOL, pool_providers
 
     assert cfg.course, "scheduled runs are per course"
     store = store or _store(cfg)
@@ -391,6 +501,14 @@ def run_course(
         d = due(cfg, store, now)
         if d.lessons == 0:
             return RunResult(cfg.course, SKIPPED, message=d.reason)
+    unsent: list[Alert] = []
+
+    def emit(alerts: list[Alert]) -> None:
+        if notify is None:
+            unsent.extend(alerts)
+            return
+        for a in alerts:
+            notify(a.subject, a.message)
 
     def capped() -> RunResult | None:
         if guard is None:
@@ -403,6 +521,8 @@ def run_course(
 
     if (stop := capped()) is not None:
         return stop
+    # A dead key is known before casting (and before the LLM is paid for).
+    down = _probe_voices(cfg, store, emit) if cfg.tts.provider == POOL else {}
 
     from .recall import load_recall
 
@@ -438,32 +558,44 @@ def run_course(
             except Exception:  # a lesson without them beats no lesson
                 logging.getLogger("corvo").exception("reading the course's reactions failed")
         generator = Generator(cfg.llm, backend, exemplars=exemplars)
-        try:
-            # Only accepted lessons are cached, so a retried one is a fresh generation.
-            script, report = generator.generate(spec)
-        except GenerationError as e:
-            log_llm(cfg, spec.id, list(getattr(generator.backend, "usage", [])))
-            return _hold(cfg, store, prior, spec.id, [spec_path], [str(e)], str(e), now)
-        log_llm(cfg, spec.id, report.usage)
-
+        digest = plan_hash(spec)
         cfg.lessons_dir.mkdir(parents=True, exist_ok=True)
-        script_path = cfg.lessons_dir / f"{script.id}.json"
-        report_path = cfg.lessons_dir / f"{script.id}.report.json"
-        script_path.write_text(script.model_dump_json(indent=2), encoding="utf-8")
-        report_path.write_text(
-            json.dumps(report.to_dict(), indent=2, ensure_ascii=False), encoding="utf-8"
-        )
-        if not report.accepted:
-            return _hold(
-                cfg,
-                store,
-                prior,
-                spec.id,
-                [spec_path, script_path, report_path],
-                report.issues,
-                f"{spec.id} failed its checks after {report.attempts} attempt(s)",
-                now,
+        script_path = cfg.lessons_dir / f"{spec.id}.json"
+        report_path = cfg.lessons_dir / f"{spec.id}.report.json"
+        if (kept := _pending(cfg, store, spec.id, digest)) is not None:
+            # Accepted last time, but its audio failed: re-render it, no LLM call.
+            script, report_raw = kept
+            logging.getLogger("corvo").info(
+                "%s: re-rendering the lesson kept from a failed render (no LLM call)", spec.id
             )
+            script_path.write_text(script.model_dump_json(indent=2), encoding="utf-8")
+            report_path.write_bytes(report_raw)
+        else:
+            try:
+                # Only accepted lessons are cached, so a retried one is a fresh generation.
+                script, report = generator.generate(spec)
+            except GenerationError as e:
+                log_llm(cfg, spec.id, list(getattr(generator.backend, "usage", [])))
+                return _hold(cfg, store, prior, spec.id, [spec_path], [str(e)], str(e), now)
+            log_llm(cfg, spec.id, report.usage)
+
+            script_path = cfg.lessons_dir / f"{script.id}.json"
+            report_path = cfg.lessons_dir / f"{script.id}.report.json"
+            script_path.write_text(script.model_dump_json(indent=2), encoding="utf-8")
+            report_path.write_text(
+                json.dumps(report.to_dict(), indent=2, ensure_ascii=False), encoding="utf-8"
+            )
+            if not report.accepted:
+                return _hold(
+                    cfg,
+                    store,
+                    prior,
+                    spec.id,
+                    [spec_path, script_path, report_path],
+                    report.issues,
+                    f"{spec.id} failed its checks after {report.attempts} attempt(s)",
+                    now,
+                )
         for path in (script_path, report_path):
             _put_file(store, path, cfg.storage_key("lessons", path.name))
 
@@ -471,10 +603,29 @@ def run_course(
             for path in (spec_path, script_path, report_path):
                 _put_file(store, path, cfg.storage_key("capped", spec.id, path.name))
             return stop
-        result = render_lesson(script, cfg)  # uploads out/<id>/ and the manifest
-        published = publish_lessons(
-            [result.lesson_dir], manifest.load(cfg.out_dir), cfg.feed, client=s3_client
-        )
+        try:
+            result = render_lesson(script, cfg, down=down)  # uploads out/<id>/, the manifest
+            published = publish_lessons(
+                [result.lesson_dir], manifest.load(cfg.out_dir), cfg.feed, client=s3_client
+            )
+        except Exception as e:
+            files = {"spec.yaml": spec_path, "script.json": script_path,
+                     "report.json": report_path}  # fmt: skip
+            try:
+                _keep_pending(cfg, store, spec.id, digest, files, f"{type(e).__name__}: {e}")
+            except Exception:
+                logging.getLogger("corvo").exception("keeping %s for a re-render failed", spec.id)
+            if isinstance(e, RecastFailed):
+                try:
+                    usable = pool_providers(cfg.tts)[0] - set(e.dropped)
+                    emit(note_run(store, course=cfg.course, lesson=script.id,
+                                  unavailable=e.dropped, working=set(), down=e.down,
+                                  remaining=usable))  # fmt: skip
+                except Exception:
+                    logging.getLogger("corvo").exception("recording provider health failed")
+            raise
+        if kept is not None:
+            drop_pending(cfg, store, spec.id)
         state.record_lesson(script)
     try:
         from .listened import write_index
@@ -483,19 +634,32 @@ def run_course(
     except Exception:
         logging.getLogger("corvo").exception("updating the course index failed")
     try:
-        alerts = note_run(
-            store,
-            course=cfg.course,
-            lesson=script.id,
-            unavailable=result.unavailable,
-            working=result.synthesized_by,
+        emit(
+            note_run(
+                store,
+                course=cfg.course,
+                lesson=script.id,
+                unavailable=result.unavailable,
+                working=result.synthesized_by,
+                down=result.down,
+                remaining=pool_providers(cfg.tts)[0] - set(result.unavailable),
+            )
         )
     except Exception:  # the lesson is out; don't fail the run over bookkeeping
         logging.getLogger("corvo").exception("recording provider health failed")
-        alerts = []
-    extra = {"voices_dropped": result.unavailable} if result.unavailable else {}
+    extra: dict[str, Any] = {"voices_dropped": result.unavailable} if result.unavailable else {}
+    if result.down:
+        extra["voices_down"] = sorted(result.down)
+    if kept is not None:
+        extra["rerendered"] = True  # from the lesson kept after a failed render
     write_status(cfg, store, OK, lesson=script.id, **extra)
     message = f"published {script.id}: {script.title}"
+    if kept is not None:
+        message += " (re-rendered, no LLM call)"
     if result.unavailable:
-        message += f" (without {', '.join(sorted(result.unavailable))}: out of credits)"
-    return RunResult(cfg.course, OK, script.id, message, published.feed_url, alerts=alerts)
+        why = ", ".join(
+            f"{p}: {'key rejected' if p in result.down else 'out of credits'}"
+            for p in sorted(result.unavailable)
+        )
+        message += f" (without {why})"
+    return RunResult(cfg.course, OK, script.id, message, published.feed_url, alerts=unsent)

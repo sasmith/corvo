@@ -21,7 +21,7 @@ from .schema import LessonScript, Timeline
 from .sequence import build_timeline
 from .speechrate import dialog_rates
 from .storage import download, make_storage, upload, upload_tree
-from .tts import ClipCache, ProviderUnavailable, TTSError, VoiceRef
+from .tts import AUTH, ClipCache, ProviderUnavailable, TTSError, VoiceRef
 from .voices import POOL, cast_for, pool_providers
 
 log = logging.getLogger("corvo")
@@ -38,8 +38,19 @@ class RenderResult:
     lang: str = ""
     # Pool providers dropped for this lesson (out of credits): provider -> reason.
     unavailable: dict[str, str] = field(default_factory=dict)
+    # Of those, the ones that rejected their key or subscription (tts.AUTH).
+    down: dict[str, str] = field(default_factory=dict)
     # Providers that synthesized new audio for the final cast (so they work).
     synthesized_by: set[str] = field(default_factory=set)
+
+
+class RecastFailed(TTSError):
+    """No cast is left once the providers that failed this run are dropped."""
+
+    def __init__(self, message: str, dropped: dict[str, str], down: dict[str, str]) -> None:
+        super().__init__(message)
+        self.dropped = dropped
+        self.down = down
 
 
 def _mmss(seconds: float) -> str:
@@ -101,18 +112,31 @@ def render_lesson(
     anki: bool = True,
     out_dir: Path | None = None,
     version: int | None = None,
+    down: dict[str, str] | None = None,
 ) -> RenderResult:
-    """`version`: the lesson's version when it replaces an earlier one (replace.py)."""
+    """`version`: the lesson's version when it replaces an earlier one (replace.py).
+    `down`: pool providers already known to reject their key this run (health.probe),
+    provider -> reason; they're left out of the cast from the start."""
     lesson_dir = (out_dir or cfg.out_dir) / script.id
     lesson_dir.mkdir(parents=True, exist_ok=True)
 
     store = make_storage(cfg.storage)
-    # In pool mode a provider that's out of credits (ProviderUnavailable) is dropped
-    # and the lesson recast from the rest; clips already made by the others are cached.
+    # In pool mode a provider that's out of credits or rejects its key
+    # (ProviderUnavailable) is dropped and the lesson recast from the rest; clips already
+    # made by the others are cached.
     pool = (provider or cfg.tts.provider) == POOL
     usable = pool_providers(cfg.tts)[0] if pool else None
+    auth: dict[str, str] = {}
     dropped: dict[str, str] = {}
     first_cast: dict[str, VoiceRef] | None = None
+    if usable is not None and (known := {p: r for p, r in (down or {}).items() if p in usable}):
+        try:  # the cast the lesson would have had, for meta.json
+            first_cast = cast_for(script, cfg.tts, provider, available=usable)
+        except TTSError:
+            pass
+        dropped.update(known)
+        auth.update(known)
+        usable = usable - set(known)
     billed: dict[str, int] = {}  # characters sent, over every attempt
     while True:
         try:
@@ -120,9 +144,9 @@ def render_lesson(
         except TTSError as e:
             if not dropped:
                 raise
-            raise TTSError(f"{e} (dropped for this run: {dropped})") from e
+            raise RecastFailed(f"{e} (dropped for this run: {dropped})", dropped, auth) from e
         first_cast = first_cast or cast
-        cache = ClipCache(cfg.tts, cast, remote=store)
+        cache = ClipCache(cfg.tts, cast, remote=store, down=set(dropped))
         try:
             timeline, media = _synthesize(script, cfg, cache, lesson_dir, mp3=mp3, anki=anki)
             break
@@ -131,11 +155,17 @@ def render_lesson(
                 raise
             log.warning("%s: %s; recasting without it", script.id, e)
             dropped[e.provider] = e.reason
-            usable = usable - {e.provider}
+            if e.kind == AUTH:
+                auth[e.provider] = e.reason
+            usable = usable - {e.provider} - set(cache.failed)
             shutil.rmtree(lesson_dir / "media", ignore_errors=True)  # partial deck audio
         finally:
             for name, n in cache.characters.items():
                 billed[name] = billed.get(name, 0) + n
+            for name, failed in cache.failed.items():  # short homographs: Azure failed,
+                dropped.setdefault(name, failed.reason)  # the speakers said them
+                if failed.kind == AUTH:
+                    auth.setdefault(name, failed.reason)
 
     final = [s for s in timeline.segments if s.chapter == "Listen again"]
     rest = [s for s in timeline.segments if s.chapter != "Listen again"]
@@ -147,6 +177,7 @@ def render_lesson(
         lang=script.lang,
         speech_rates={role: (str(cast[role]), r, final_rates[role]) for role, r in rates.items()},
         unavailable=dropped,
+        down=auth,
         synthesized_by={p for p, n in cache.characters.items() if n},
     )
     result.files.update(media)
@@ -197,6 +228,8 @@ def render_lesson(
         meta["recast"] = {
             "dropped": dropped,
             "planned_voices": {role: str(ref) for role, ref in first_cast.items()},
+            # rejected their key or subscription (vs. out of credits)
+            **({"auth_failed": sorted(auth)} if auth else {}),
         }
     write("meta.json", json.dumps(meta, indent=2, ensure_ascii=False))
     result.tts_characters = billed

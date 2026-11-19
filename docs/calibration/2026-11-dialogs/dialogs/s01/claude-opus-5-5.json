@@ -1,0 +1,168 @@
+{
+ "scene": 1,
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "A New Phone Charger",
+ "topic": "Buying a phone charger at a small electronics shop",
+ "setting": "Lucia's phone charger stopped working this morning. She goes into a small electronics shop near her home and asks the clerk, Javier, for one that fits her phone.",
+ "grammar_points": [
+  "es.a1.direct_object_pronouns"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Javier",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Lucía",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Works at the small electronics shop",
+    "goal": "Find the right charger for the customer and make the sale",
+    "knows": [
+     "The shop sells chargers and cables"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Her charger stopped working this morning",
+    "goal": "Buy a charger that fits her phone",
+    "knows": [
+     "Her charger is broken",
+     "She has her phone with her"
+    ]
+   }
+  ],
+  "flow": [
+   "greeting and problem",
+   "clerk asks which phone",
+   "customer shows the phone",
+   "clerk has the charger, offers the cable",
+   "customer wants it and asks the price",
+   "clerk gives prices",
+   "customer decides, asks about a warranty",
+   "clerk answers, asks about payment",
+   "customer pays",
+   "clerk thanks her, gives the receipt"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Lucia's charger doesn't work and she wants a new one"
+   },
+   {
+    "line": 1,
+    "fact": "Javier asks what phone she has"
+   },
+   {
+    "line": 2,
+    "fact": "Lucia hands him her phone"
+   },
+   {
+    "line": 3,
+    "fact": "The shop has a charger for that model; Javier asks if she needs the cable too"
+   },
+   {
+    "line": 4,
+    "fact": "She needs the cable too and asks the price"
+   },
+   {
+    "line": 5,
+    "fact": "The charger costs ninety pesos and the cable forty"
+   },
+   {
+    "line": 6,
+    "fact": "She takes both and asks about a warranty"
+   },
+   {
+    "line": 7,
+    "fact": "There is a one-month warranty; he asks if she pays cash"
+   },
+   {
+    "line": 8,
+    "fact": "She pays in cash"
+   },
+   {
+    "line": 9,
+    "fact": "He gives her the receipt"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "B",
+   "text": "Buenos días. Mi cargador no funciona. ¿Venden cargadores?",
+   "translation": "Good morning. My charger doesn't work. Do you sell chargers?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, claro. ¿Qué celular tiene?",
+   "translation": "Yes, of course. What phone do you have?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Este. Aquí tiene.",
+   "translation": "This one. Here you go.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, lo tengo para este modelo. ¿Necesita también el cable?",
+   "translation": "Yes, I have it for this model. Do you need the cable too?",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, lo necesito. ¿Cuánto cuestan?",
+   "translation": "Yes, I need it. How much are they?",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "El cargador cuesta noventa pesos, y el cable, cuarenta.",
+   "translation": "The charger costs ninety pesos, and the cable, forty.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Perfecto, los llevo. ¿Tienen garantía?",
+   "translation": "Perfect, I'll take them. Do they have a warranty?",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, un mes de garantía. ¿Los paga en efectivo?",
+   "translation": "Yes, a one-month warranty. Are you paying for them in cash?",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí. Aquí tiene.",
+   "translation": "Yes. Here you go.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Gracias. Aquí tiene su recibo.",
+   "translation": "Thank you. Here's your receipt.",
+   "grammar_tags": []
+  }
+ ]
+}

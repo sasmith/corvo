@@ -1,0 +1,161 @@
+{
+ "scene": 2,
+ "model": "moonshotai/kimi-k3.1-pro",
+ "attempts": 3,
+ "title": "A Sore Throat at the Clinic",
+ "topic": "Seeing a doctor about a sore throat",
+ "setting": "A patient visits a general practitioner at a neighbourhood clinic after three days with a sore throat and a slight fever. The doctor examines her throat and gives her treatment and home-care advice.",
+ "grammar_points": [
+  "es.a1.tener_que"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Doctor",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Patient",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "He is the general practitioner on duty at the neighbourhood clinic.",
+    "goal": "Learn the patient's symptoms, examine her throat, and give appropriate treatment and home-care advice.",
+    "knows": [
+     "The patient has come in for a consultation.",
+     "He has not yet heard her symptoms or how long she has had them."
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "She has felt ill for three days and has come to the clinic.",
+    "goal": "Explain her sore throat and slight fever and find out what she needs to do.",
+    "knows": [
+     "Her throat hurts and she has a slight fever.",
+     "The symptoms began three days ago.",
+     "She prefers syrup to pills."
+    ]
+   }
+  ],
+  "flow": [
+   "greeting and invitation into the consulting room",
+   "patient describes her symptoms",
+   "doctor asks how long they have lasted",
+   "patient gives the duration",
+   "doctor examines her throat and gives a diagnosis",
+   "patient asks what she must do",
+   "doctor prescribes medicine, rest, and fluids",
+   "patient asks whether she can have syrup",
+   "doctor hands over a prescription and adds gargling advice",
+   "thanks and leave-taking"
+  ],
+  "facts": [
+   {
+    "line": 1,
+    "fact": "The patient's throat hurts and she has a slight fever."
+   },
+   {
+    "line": 3,
+    "fact": "The symptoms have lasted three days."
+   },
+   {
+    "line": 4,
+    "fact": "The patient's throat is very red, and the doctor diagnoses a cold."
+   },
+   {
+    "line": 6,
+    "fact": "The patient must take medicine, rest, and drink plenty of water."
+   },
+   {
+    "line": 7,
+    "fact": "The patient prefers syrup."
+   },
+   {
+    "line": 8,
+    "fact": "The doctor hands over a prescription for syrup and advises gargling with salt water."
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Buenos días, pase al consultorio, por favor.",
+   "translation": "Good morning, come into the consulting room, please.",
+   "grammar_tags": [
+    "es.a1.greetings"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Me duele la garganta y tengo un poco de fiebre.",
+   "translation": "My throat hurts and I have a slight fever.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "¿Desde cuándo tiene estos síntomas?",
+   "translation": "How long have you had these symptoms?",
+   "grammar_tags": [
+    "es.a1.questions"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Desde hace tres días, doctor.",
+   "translation": "For three days, doctor.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Voy a revisar su garganta. Está muy roja; tiene un resfriado.",
+   "translation": "I'm going to look at your throat. It's very red; you have a cold.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf",
+    "es.a1.adjective_agreement"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "¿Qué tengo que hacer?",
+   "translation": "What do I have to do?",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Tiene que tomar esta medicina, descansar y tomar mucha agua.",
+   "translation": "You have to take this medicine, rest, and drink plenty of water.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Prefiero jarabe, ¿puede ser?",
+   "translation": "I prefer syrup, is that all right?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Claro, aquí tiene la receta. Hay que hacer gárgaras con agua y sal.",
+   "translation": "Of course, here's the prescription. You should gargle with salt water.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Gracias, doctor. Adiós.",
+   "translation": "Thank you, doctor. Goodbye.",
+   "grammar_tags": [
+    "es.a1.greetings"
+   ]
+  }
+ ]
+}

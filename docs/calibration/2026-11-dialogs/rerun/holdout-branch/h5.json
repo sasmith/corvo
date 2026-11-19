@@ -1,0 +1,171 @@
+{
+ "scene": "h5",
+ "tag": "branch",
+ "attempts": 2,
+ "title": "The Black Backpack",
+ "topic": "Reporting a lost bag at the station's lost and found",
+ "setting": "A traveller left her black backpack on the train. She goes to the lost and found office at the station.",
+ "grammar_points": [
+  "es.a1.direct_object_pronouns"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Luis",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Ana",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Works at the station's lost and found office",
+    "goal": "Identify the owner and hand back the right bag after checking ID",
+    "knows": [
+     "Two black backpacks were turned in from the trains today"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Left her backpack on the nine o'clock train",
+    "goal": "Get her backpack back with her laptop inside",
+    "knows": [
+     "Her backpack is black and small",
+     "Her laptop is in it",
+     "She has her ID with her"
+    ]
+   }
+  ],
+  "flow": [
+   "greeting and offer of help",
+   "reason for the visit",
+   "clerk asks for a description",
+   "description",
+   "clerk shows the bags found",
+   "traveller picks out hers",
+   "clerk asks for ID",
+   "traveller hands over ID",
+   "clerk hands over bag and asks her to check it",
+   "traveller checks, thanks, leaves"
+  ],
+  "facts": [
+   {
+    "line": 1,
+    "fact": "Ana is looking for her backpack from the nine o'clock train"
+   },
+   {
+    "line": 3,
+    "fact": "The backpack is black and small and has a laptop in it"
+   },
+   {
+    "line": 4,
+    "fact": "The office has two black backpacks"
+   },
+   {
+    "line": 5,
+    "fact": "The first one is big; the other is Ana's"
+   },
+   {
+    "line": 6,
+    "fact": "The clerk needs her ID"
+   },
+   {
+    "line": 7,
+    "fact": "Ana has her ID and hands it over"
+   },
+   {
+    "line": 8,
+    "fact": "The clerk gives her the backpack and asks her to open it"
+   },
+   {
+    "line": 9,
+    "fact": "The laptop is inside"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Buenos días. ¿En qué le puedo ayudar?",
+   "translation": "Good morning. How can I help you?",
+   "grammar_tags": [
+    "es.a1.greetings"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Buenos días. Busco mi mochila. Está en el tren de las nueve.",
+   "translation": "Good morning. I'm looking for my backpack. It's on the nine o'clock train.",
+   "grammar_tags": [
+    "es.a1.estar_location"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿Cómo es su mochila?",
+   "translation": "What does your backpack look like?",
+   "grammar_tags": [
+    "es.a1.questions"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Es negra y pequeña. Tiene una computadora.",
+   "translation": "It's black and small. It has a laptop in it.",
+   "grammar_tags": [
+    "es.a1.adjective_agreement"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Tenemos dos mochilas negras aquí. ¿Es esta?",
+   "translation": "We have two black backpacks here. Is it this one?",
+   "grammar_tags": [
+    "es.a1.demonstratives"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "No, esa es grande. La otra es mi mochila.",
+   "translation": "No, that one's big. The other one is my backpack.",
+   "grammar_tags": [
+    "es.a1.demonstratives"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Bueno. ¿Tiene su identificación, por favor?",
+   "translation": "Okay. Do you have your ID, please?",
+   "grammar_tags": [
+    "es.a1.tener"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, la tengo. Aquí tiene.",
+   "translation": "Yes, I have it. Here you go.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Gracias. Aquí tiene su mochila. ¿La puede abrir, por favor?",
+   "translation": "Thank you. Here's your backpack. Can you open it, please?",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Claro. Sí, aquí está la computadora. ¡Muchas gracias! Adiós.",
+   "translation": "Sure. Yes, here's the laptop. Thank you very much! Goodbye.",
+   "grammar_tags": []
+  }
+ ]
+}

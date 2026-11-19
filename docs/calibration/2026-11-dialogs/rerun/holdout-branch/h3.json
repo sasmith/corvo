@@ -1,0 +1,157 @@
+{
+ "scene": "h3",
+ "tag": "branch",
+ "attempts": 1,
+ "title": "The Back Brake",
+ "topic": "Taking a bike in for repair",
+ "setting": "Andrés takes his bike to a small neighborhood repair shop because the back brake doesn't work. Don Beto, the mechanic, has a look.",
+ "grammar_points": [
+  "es.a1.tener_que"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Don Beto",
+   "voice_role": "male_2"
+  },
+  {
+   "id": "B",
+   "name": "Andrés",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "He runs the little bike repair shop.",
+    "goal": "Find the problem, quote a price and take the bike in for repair.",
+    "knows": [
+     "A customer just walked in with a bike"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "His back brake doesn't work.",
+    "goal": "Get the brake fixed today, because he rides to the office tomorrow.",
+    "knows": [
+     "The back brake doesn't work",
+     "He needs the bike tomorrow"
+    ]
+   }
+  ],
+  "flow": [
+   "greeting and what's wrong",
+   "mechanic checks and diagnoses",
+   "price",
+   "mechanic needs to keep the bike",
+   "customer asks when it will be ready",
+   "payment question",
+   "close"
+  ],
+  "facts": [
+   {
+    "line": 1,
+    "fact": "The back brake doesn't work"
+   },
+   {
+    "line": 2,
+    "fact": "The cable is broken and must be replaced"
+   },
+   {
+    "line": 4,
+    "fact": "It costs one hundred pesos"
+   },
+   {
+    "line": 4,
+    "fact": "The bike has to stay at the shop"
+   },
+   {
+    "line": 5,
+    "fact": "Andrés has to ride to the office tomorrow"
+   },
+   {
+    "line": 6,
+    "fact": "The bike will be ready at three"
+   },
+   {
+    "line": 8,
+    "fact": "He can pay by card as well as cash"
+   },
+   {
+    "line": 9,
+    "fact": "Andrés will come back at three"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Buenos días, bienvenido. ¿Qué tiene su bicicleta?",
+   "translation": "Good morning, welcome. What's wrong with your bike?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Buenos días. El freno trasero no funciona.",
+   "translation": "Good morning. The back brake doesn't work.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "A ver... El cable está roto. Hay que cambiarlo.",
+   "translation": "Let's see... The cable is broken. It needs to be replaced.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "¿Cuánto cuesta?",
+   "translation": "How much is it?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Cien pesos. Pero tiene que dejar la bicicleta aquí.",
+   "translation": "A hundred pesos. But you have to leave the bike here.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "¿Está lista hoy? Mañana tengo que ir a la oficina en bicicleta.",
+   "translation": "Will it be ready today? Tomorrow I have to ride to the office.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, claro. Está lista a las tres.",
+   "translation": "Yes, of course. It'll be ready at three.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Perfecto. ¿Tengo que pagar en efectivo?",
+   "translation": "Perfect. Do I have to pay in cash?",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "No, también puede pagar con tarjeta.",
+   "translation": "No, you can also pay by card.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Muy bien, gracias. Vuelvo a las tres.",
+   "translation": "Very good, thank you. I'll come back at three.",
+   "grammar_tags": []
+  }
+ ]
+}

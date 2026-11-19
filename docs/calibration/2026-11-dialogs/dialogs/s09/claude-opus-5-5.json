@@ -1,0 +1,148 @@
+{
+ "scene": 9,
+ "model": "claude-opus-5-5",
+ "attempts": 2,
+ "title": "No Hot Water in the Shower",
+ "topic": "Complaining about the shower in a hotel room",
+ "setting": "A hotel guest, Laura, goes down to the reception desk because the shower in her room has no hot water. Jorge, the receptionist, tries to fix things fast.",
+ "grammar_points": [
+  "es.a1.direct_object_pronouns"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Laura",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Jorge",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Guest whose room shower has no hot water",
+    "goal": "Get a working hot shower quickly before her meeting",
+    "knows": [
+     "she is in room thirty",
+     "the shower has no hot water",
+     "she has a meeting at ten"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Works at the hotel reception",
+    "goal": "Solve the guest's problem and keep her happy",
+    "knows": [
+     "a technician is available",
+     "there is a free room on the second floor"
+    ]
+   }
+  ],
+  "flow": [
+   "guest gets attention and states the problem",
+   "receptionist apologizes and offers a technician",
+   "guest says she is in a hurry",
+   "receptionist offers another room",
+   "guest accepts and asks about luggage",
+   "receptionist handles luggage and hands over key",
+   "guest checks the new shower works",
+   "thanks and close"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Laura is in room thirty and the shower has no hot water"
+   },
+   {
+    "line": 1,
+    "fact": "a technician will check the shower right away"
+   },
+   {
+    "line": 2,
+    "fact": "Laura is in a hurry; she has a meeting at ten"
+   },
+   {
+    "line": 3,
+    "fact": "there is another room free on the second floor"
+   },
+   {
+    "line": 4,
+    "fact": "Laura accepts the room and asks about her suitcases"
+   },
+   {
+    "line": 5,
+    "fact": "the hotel will take the suitcases; her new room is twenty"
+   },
+   {
+    "line": 7,
+    "fact": "the shower in the new room is new and works well"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Disculpe. Estoy en la habitación treinta y la regadera no tiene agua caliente.",
+   "translation": "Excuse me. I'm in room thirty and the shower has no hot water.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Perdón, señora. Un técnico la revisa ahorita.",
+   "translation": "Sorry, ma'am. A technician will check it right away.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Gracias, pero tengo prisa. Tengo una reunión a las diez.",
+   "translation": "Thanks, but I'm in a hurry. I have a meeting at ten.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Entonces, ¿quiere otra habitación? Tenemos una en el segundo piso.",
+   "translation": "Then do you want another room? We have one on the second floor.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, la quiero. ¿Y mis maletas?",
+   "translation": "Yes, I'll take it. And my suitcases?",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Nosotros las llevamos. Aquí tiene la llave: habitación veinte.",
+   "translation": "We'll take them. Here's your key: room twenty.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿Y esa regadera funciona bien?",
+   "translation": "And does that shower work well?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, funciona muy bien. Es nueva.",
+   "translation": "Yes, it works very well. It's new.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Perfecto. Muchas gracias, muy amable.",
+   "translation": "Perfect. Thank you very much, that's very kind.",
+   "grammar_tags": []
+  }
+ ]
+}

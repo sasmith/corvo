@@ -1,0 +1,154 @@
+{
+ "scene": "h5",
+ "tag": "main",
+ "attempts": 1,
+ "title": "The Black Backpack",
+ "topic": "Reporting a lost bag at the station's lost and found",
+ "setting": "Laura left her small black backpack on the ten o'clock train. She goes to the lost and found office at the station, where Andrés works.",
+ "grammar_points": [
+  "es.a1.direct_object_pronouns"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Laura",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Andrés",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "She left her backpack on the train",
+    "goal": "Get her black backpack back",
+    "knows": [
+     "Her backpack is small and black",
+     "It was on the ten o'clock train",
+     "Her keys and her card are in it",
+     "She has her ID with her"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "He works at the station's lost and found",
+    "goal": "Find the right backpack and give it to its owner after checking ID",
+    "knows": [
+     "Two black backpacks came in from the trains"
+    ]
+   }
+  ],
+  "flow": [
+   "greeting and checking it is the right office",
+   "clerk asks what she is looking for",
+   "she says what she lost and where",
+   "clerk asks for a detail",
+   "she describes it and what is inside",
+   "clerk offers to show the backpacks he has",
+   "she recognizes hers",
+   "clerk asks for ID",
+   "she hands it over",
+   "clerk gives her the backpack"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "This is the lost and found office"
+   },
+   {
+    "line": 2,
+    "fact": "Laura is looking for her black backpack from the ten o'clock train"
+   },
+   {
+    "line": 4,
+    "fact": "The backpack is small and has her keys and her card"
+   },
+   {
+    "line": 5,
+    "fact": "The office has two black backpacks"
+   },
+   {
+    "line": 6,
+    "fact": "One of them is Laura's"
+   },
+   {
+    "line": 8,
+    "fact": "Laura has her ID and hands it over"
+   },
+   {
+    "line": 9,
+    "fact": "Andrés gives Laura her backpack"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Buenos días. Disculpe, ¿aquí es objetos perdidos?",
+   "translation": "Good morning. Excuse me, is this the lost and found?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, buenos días. ¿Qué busca?",
+   "translation": "Yes, good morning. What are you looking for?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Busco mi mochila negra. Está en el tren de las diez.",
+   "translation": "I'm looking for my black backpack. It's on the ten o'clock train.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "¿Es grande o pequeña?",
+   "translation": "Is it big or small?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Pequeña. Tiene mis llaves y mi tarjeta.",
+   "translation": "Small. It has my keys and my card in it.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Hay dos mochilas negras aquí. ¿Las quiere ver?",
+   "translation": "There are two black backpacks here. Do you want to see them?",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, por favor. ¡Esa es mi mochila!",
+   "translation": "Yes, please. That's my backpack!",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Muy bien. ¿Tiene su identificación?",
+   "translation": "Very good. Do you have your ID?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, la tengo. Aquí tiene.",
+   "translation": "Yes, I have it. Here you go.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Gracias. Aquí tiene su mochila.",
+   "translation": "Thank you. Here's your backpack.",
+   "grammar_tags": []
+  }
+ ]
+}

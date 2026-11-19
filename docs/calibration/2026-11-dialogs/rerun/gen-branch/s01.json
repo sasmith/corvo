@@ -1,0 +1,152 @@
+{
+ "scene": "s01",
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "A New Phone Charger",
+ "topic": "Buying a phone charger at a small electronics shop",
+ "setting": "Laura's phone charger stopped working this morning. She walks into a small electronics shop near her home, phone in hand, and asks the clerk, Daniel, for a charger that fits it.",
+ "grammar_points": [
+  "es.a1.direct_object_pronouns"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Daniel",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Laura",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "B",
+    "reason": "Her phone charger stopped working this morning",
+    "goal": "Buy a charger that fits her phone, ideally with a warranty",
+    "knows": [
+     "her charger is new and broke",
+     "she has her phone with her to show"
+    ]
+   },
+   {
+    "speaker": "A",
+    "reason": "Works as the clerk in the small electronics shop",
+    "goal": "Find the right charger and make the sale",
+    "knows": [
+     "which chargers fit which phones",
+     "the price and the one-month warranty"
+    ]
+   }
+  ],
+  "flow": [
+   "greeting; customer says her charger broke and shows her phone",
+   "clerk has chargers, picks the one for her phone, gives the price",
+   "customer asks about a warranty since her charger was new",
+   "clerk confirms one month",
+   "customer decides to buy",
+   "clerk says the total and asks how she pays",
+   "customer pays by card",
+   "clerk hands over charger and ticket, notes it's needed for the warranty",
+   "thanks and goodbye"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Laura's charger doesn't work; she wants one for this phone"
+   },
+   {
+    "line": 1,
+    "fact": "The shop has chargers; this one fits her phone; it costs ninety pesos"
+   },
+   {
+    "line": 2,
+    "fact": "Her old charger was new and broke, so she asks about a warranty"
+   },
+   {
+    "line": 3,
+    "fact": "The charger has a one-month warranty"
+   },
+   {
+    "line": 4,
+    "fact": "Laura buys it"
+   },
+   {
+    "line": 5,
+    "fact": "Total is ninety pesos; cash or card"
+   },
+   {
+    "line": 6,
+    "fact": "She pays by card"
+   },
+   {
+    "line": 7,
+    "fact": "She gets the charger and ticket; the ticket is needed for the warranty"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "B",
+   "text": "Buenos días. Mi cargador no funciona. ¿Tiene cargadores para este celular?",
+   "translation": "Good morning. My charger doesn't work. Do you have chargers for this phone?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, aquí los tengo. Este es para ese celular. Cuesta noventa pesos.",
+   "translation": "Yes, I have them right here. This one is for that phone. It's ninety pesos.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "¿Tiene garantía? Mi cargador es nuevo y no funciona.",
+   "translation": "Does it have a warranty? My charger is new and it doesn't work.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, tiene un mes de garantía.",
+   "translation": "Yes, it has a one-month warranty.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Perfecto, lo llevo.",
+   "translation": "Perfect, I'll take it.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Son noventa pesos. ¿Efectivo o tarjeta?",
+   "translation": "That's ninety pesos. Cash or card?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Con tarjeta, por favor. Aquí tiene.",
+   "translation": "Card, please. Here you go.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Aquí tiene su cargador y su ticket. Lo necesita para la garantía.",
+   "translation": "Here's your charger and your receipt. You need it for the warranty.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Muchas gracias. Adiós.",
+   "translation": "Thank you very much. Goodbye.",
+   "grammar_tags": []
+  }
+ ]
+}

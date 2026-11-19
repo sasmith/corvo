@@ -1,0 +1,49 @@
+{
+ "seed": 20261118,
+ "groups": {
+  "s02": {
+   "A": "gemini-4-argon",
+   "B": "claude-opus-5-5",
+   "C": "kimi-k3.1-pro",
+   "D": "claude-opus-5"
+  },
+  "s03": {
+   "A": "claude-opus-5",
+   "B": "gemini-4-argon",
+   "C": "kimi-k3.1-pro",
+   "D": "claude-opus-5-5"
+  },
+  "s04": {
+   "A": "claude-opus-5-5",
+   "B": "gemini-4-argon",
+   "C": "claude-opus-5",
+   "D": "kimi-k3.1-pro"
+  },
+  "s06": {
+   "A": "claude-opus-5",
+   "B": "claude-opus-5-5",
+   "C": "gemini-4-argon",
+   "D": "kimi-k3.1-pro"
+  },
+  "s07": {
+   "A": "claude-opus-5",
+   "B": "claude-opus-5-5",
+   "C": "gemini-4-argon",
+   "D": "kimi-k3.1-pro"
+  },
+  "s09": {
+   "A": "kimi-k3.1-pro",
+   "B": "claude-opus-5-5",
+   "C": "gemini-4-argon",
+   "D": "claude-opus-5"
+  }
+ },
+ "singles": {
+  "s01": "claude-opus-5-5",
+  "s05": "claude-opus-5-5",
+  "s08": "claude-opus-5-5",
+  "s10": "claude-opus-5-5",
+  "s11": "claude-opus-5-5",
+  "s12": "claude-opus-5-5"
+ }
+}

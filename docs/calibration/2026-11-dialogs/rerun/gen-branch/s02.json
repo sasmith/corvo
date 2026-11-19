@@ -1,0 +1,150 @@
+{
+ "scene": "s02",
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "A Sore Throat at the Clinic",
+ "topic": "Seeing a doctor about a sore throat",
+ "setting": "Luis has had a sore throat and a slight fever since Monday. He sees Dr. Ramírez, a general practitioner at a neighbourhood clinic.",
+ "grammar_points": [
+  "es.a1.tener_que"
+ ],
+ "speakers": [
+  {
+   "id": "D",
+   "name": "Doctora Ramírez",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "P",
+   "name": "Luis",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "D",
+    "reason": "She is the general practitioner at the clinic.",
+    "goal": "Find out what is wrong, examine Luis, diagnose and treat him.",
+    "knows": [
+     "A new patient is waiting",
+     "Nothing yet about his symptoms"
+    ]
+   },
+   {
+    "speaker": "P",
+    "reason": "He has had a sore throat and a slight fever since Monday.",
+    "goal": "Get treatment and find out if he can go to work tomorrow.",
+    "knows": [
+     "His symptoms started on Monday",
+     "He has to work tomorrow"
+    ]
+   }
+  ],
+  "flow": [
+   "doctor greets and asks what's wrong",
+   "patient greets back and describes symptoms and since when",
+   "doctor examines the throat and names the diagnosis",
+   "patient asks about medicine",
+   "doctor names the antibiotic with dose and days",
+   "patient asks if he can go to work",
+   "doctor says no, rest and fluids",
+   "patient asks for the prescription; doctor hands it over with a reminder",
+   "thanks and goodbye"
+  ],
+  "facts": [
+   {
+    "line": 1,
+    "fact": "Luis has a sore throat and fever since Monday"
+   },
+   {
+    "line": 2,
+    "fact": "It is a throat infection"
+   },
+   {
+    "line": 4,
+    "fact": "He gets an antibiotic: one pill every eight hours for five days"
+   },
+   {
+    "line": 5,
+    "fact": "Luis has to work tomorrow"
+   },
+   {
+    "line": 6,
+    "fact": "He must rest two days and drink lots of water"
+   },
+   {
+    "line": 8,
+    "fact": "He gets the prescription and must take all the pills"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "D",
+   "text": "Buenos días. Pase, por favor. ¿Qué le pasa?",
+   "translation": "Good morning. Come in, please. What seems to be the problem?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "P",
+   "text": "Buenos días, doctora. Tengo dolor de garganta y fiebre desde el lunes.",
+   "translation": "Good morning, doctor. I've had a sore throat and a fever since Monday.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "D",
+   "text": "A ver, abra la boca, por favor. Sí, es una infección de garganta.",
+   "translation": "Let's see, open your mouth, please. Yes, it's a throat infection.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "P",
+   "text": "¿Necesito medicina?",
+   "translation": "Do I need medicine?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "D",
+   "text": "Sí, un antibiótico. Tome una pastilla cada ocho horas, por cinco días.",
+   "translation": "Yes, an antibiotic. Take one pill every eight hours, for five days.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "P",
+   "text": "Tengo que trabajar mañana. ¿Puedo ir a la oficina?",
+   "translation": "I have to work tomorrow. Can I go to the office?",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "D",
+   "text": "Mañana no. Tiene que descansar dos días y tomar mucha agua.",
+   "translation": "Not tomorrow. You need to rest for two days and drink lots of water.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "P",
+   "text": "Bueno. ¿Y la receta, doctora?",
+   "translation": "Okay. And the prescription, doctor?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "D",
+   "text": "Aquí tiene. Hay que tomar todas las pastillas, los cinco días.",
+   "translation": "Here you go. You have to take all the pills, all five days.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "P",
+   "text": "Muchas gracias, doctora. Adiós.",
+   "translation": "Thank you very much, doctor. Goodbye.",
+   "grammar_tags": []
+  }
+ ]
+}

@@ -1,0 +1,144 @@
+{
+ "scene": "s08",
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "Getting Ready for the Client Meeting",
+ "topic": "Asking a coworker for help before a client meeting",
+ "setting": "In an office in Mexico City, Ana has a meeting with clients at three this afternoon. She asks her coworker Luis for help getting ready.",
+ "grammar_points": [
+  "es.a1.tener_que"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Ana",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Luis",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "She has a client meeting at three and too much to do",
+    "goal": "Get Luis to take one task off her hands",
+    "knows": [
+     "meeting with five clients at three",
+     "the clients arrive at a quarter to three",
+     "the presentation still needs printing and the room needs setting up"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Her coworker, at his desk nearby",
+    "goal": "Help Ana and find out exactly what she needs and by when",
+    "knows": [
+     "nothing about the meeting yet"
+    ]
+   }
+  ],
+  "flow": [
+   "Ana asks for help, says what the meeting is and when",
+   "Luis asks what she needs",
+   "Ana names the tasks: print the presentation, set up the room",
+   "Luis takes the printing and asks how many copies",
+   "Ana gives the number",
+   "Luis asks by when",
+   "Ana gives the deadline and its reason",
+   "Luis confirms and says he'll take them to the room",
+   "Ana thanks him and says she'll do the room and coffee"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Ana has a meeting with clients today at three"
+   },
+   {
+    "line": 2,
+    "fact": "The presentation must be printed and the room set up"
+   },
+   {
+    "line": 3,
+    "fact": "Luis will print the presentation"
+   },
+   {
+    "line": 4,
+    "fact": "Six copies: five clients plus Ana"
+   },
+   {
+    "line": 6,
+    "fact": "Copies needed by two thirty; clients arrive at a quarter to three"
+   },
+   {
+    "line": 7,
+    "fact": "Luis will take the copies to the room"
+   },
+   {
+    "line": 8,
+    "fact": "Ana will set up the room and the coffee"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Luis, ¿me ayudas? Tengo una junta con unos clientes hoy a las tres.",
+   "translation": "Luis, can you help me? I have a meeting with some clients today at three.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Claro. ¿Qué necesitas?",
+   "translation": "Sure. What do you need?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Tengo que imprimir la presentación para los clientes. También hay que preparar la sala.",
+   "translation": "I have to print the presentation for the clients. And the room has to be set up.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Yo imprimo la presentación. ¿Cuántas copias necesitas?",
+   "translation": "I'll print the presentation. How many copies do you need?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Seis, por favor. Son cinco clientes y yo.",
+   "translation": "Six, please. It's five clients and me.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Muy bien. ¿Para qué hora las necesitas?",
+   "translation": "Okay. What time do you need them by?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Para las dos y media. Los clientes llegan a las tres menos cuarto.",
+   "translation": "By two thirty. The clients arrive at a quarter to three.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Perfecto. Las imprimo y las llevo a la sala.",
+   "translation": "Perfect. I'll print them and take them to the room.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Muchas gracias, Luis. Yo preparo la sala y el café.",
+   "translation": "Thank you very much, Luis. I'll set up the room and the coffee.",
+   "grammar_tags": []
+  }
+ ]
+}

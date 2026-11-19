@@ -1,0 +1,190 @@
+{
+ "scene": 6,
+ "model": "claude-opus-5",
+ "attempts": 2,
+ "title": "Moving a Dentist Appointment",
+ "topic": "Calling to move a dentist appointment",
+ "setting": "Luis phones the dentist's office. He cannot make Thursday's appointment because he leaves the office too late, so he asks for another day.",
+ "grammar_points": [
+  "es.a1.irregular_yo"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Marisol",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Luis",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "She answers the phone at the dentist's office",
+    "goal": "Find the patient a new slot and write it down",
+    "knows": [
+     "the week's free slots",
+     "Thursday five o'clock is taken by Luis"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "He is a patient with an appointment on Thursday he cannot keep",
+    "goal": "Move the appointment to a day when he leaves work early",
+    "knows": [
+     "his appointment is Thursday at five",
+     "he leaves the office late on Thursday",
+     "he has a meeting Friday"
+    ]
+   }
+  ],
+  "flow": [
+   "office answers the phone",
+   "patient gives his name and his reason for calling",
+   "receptionist confirms the current appointment",
+   "patient explains the work conflict",
+   "receptionist offers another day and time",
+   "patient rejects it and asks about next week",
+   "receptionist offers Monday morning",
+   "patient accepts",
+   "receptionist writes it down and checks he knows the address",
+   "thanks and goodbye"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "the call reaches the dentist's office"
+   },
+   {
+    "line": 1,
+    "fact": "the caller is Luis Ortega and wants to change Thursday's appointment"
+   },
+   {
+    "line": 2,
+    "fact": "his appointment is Thursday at five in the afternoon"
+   },
+   {
+    "line": 3,
+    "fact": "he leaves the office very late on Thursday"
+   },
+   {
+    "line": 4,
+    "fact": "there is a free slot Friday at ten"
+   },
+   {
+    "line": 5,
+    "fact": "he has a meeting Friday, and asks about next week"
+   },
+   {
+    "line": 6,
+    "fact": "there is a slot Monday at nine in the morning"
+   },
+   {
+    "line": 7,
+    "fact": "he leaves early Monday and will come at nine"
+   },
+   {
+    "line": 8,
+    "fact": "she books Monday and asks if he knows Hidalgo street"
+   },
+   {
+    "line": 9,
+    "fact": "he knows the street; they say goodbye"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Oficina de la dentista, buenos días.",
+   "translation": "Dentist's office, good morning.",
+   "grammar_tags": [
+    "es.a1.greetings"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Buenos días. Soy Luis Ortega. Necesito cambiar mi cita del jueves.",
+   "translation": "Good morning. I'm Luis Ortega. I need to change my Thursday appointment.",
+   "grammar_tags": [
+    "es.a1.ser_identity",
+    "es.a1.necesitar_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Claro. Su cita es el jueves a las cinco de la tarde.",
+   "translation": "Of course. Your appointment is Thursday at five in the afternoon.",
+   "grammar_tags": [
+    "es.a1.possessives",
+    "es.a1.time",
+    "es.a1.days_dates"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, pero el jueves salgo muy tarde de la oficina.",
+   "translation": "Yes, but on Thursday I leave the office very late.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿Puede venir el viernes? Hay una hora a las diez.",
+   "translation": "Can you come on Friday? There's a slot at ten.",
+   "grammar_tags": [
+    "es.a1.usted",
+    "es.a1.hay",
+    "es.a1.time"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "No sé... el viernes tengo una reunión. ¿Y la próxima semana?",
+   "translation": "I don't know... on Friday I have a meeting. And next week?",
+   "grammar_tags": [
+    "es.a1.irregular_yo",
+    "es.a1.tener"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "El lunes hay una hora a las nueve de la mañana.",
+   "translation": "On Monday there's a slot at nine in the morning.",
+   "grammar_tags": [
+    "es.a1.hay",
+    "es.a1.time"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Perfecto. El lunes salgo temprano y vengo a las nueve.",
+   "translation": "Perfect. On Monday I leave early and I'll come at nine.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Bueno. Pongo su cita el lunes. ¿Conoce la calle Hidalgo?",
+   "translation": "Good. I'm putting your appointment on Monday. Do you know Hidalgo street?",
+   "grammar_tags": [
+    "es.a1.irregular_yo",
+    "es.a1.usted"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, conozco la calle. Muchas gracias. Hasta luego.",
+   "translation": "Yes, I know the street. Thank you very much. See you later.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  }
+ ]
+}

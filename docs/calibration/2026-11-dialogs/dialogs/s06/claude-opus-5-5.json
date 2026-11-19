@@ -1,0 +1,159 @@
+{
+ "scene": 6,
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "Moving a Dentist Appointment",
+ "topic": "Calling to move a dentist appointment",
+ "setting": "Laura phones the dental office of Doctor Ruiz. She can't make her Thursday appointment because of work and wants to move it.",
+ "grammar_points": [
+  "es.a1.irregular_yo"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Marcos",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Laura",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Receptionist at the dental office, answers the phone",
+    "goal": "Find the patient's appointment, give her a new slot, remind her of the office's new address",
+    "knows": [
+     "The office recently moved to Hidalgo Street",
+     "There are free slots on Saturday morning"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Patient with an appointment on Thursday at five",
+    "goal": "Move the appointment to a day she doesn't work",
+    "knows": [
+     "She leaves work at six on Thursday",
+     "She doesn't work on Saturday",
+     "She already knows about the new office, which is near her home"
+    ]
+   }
+  ],
+  "flow": [
+   "receptionist answers with the office name",
+   "patient greets and says she needs to change her appointment",
+   "receptionist asks her name",
+   "patient gives name and reason",
+   "receptionist finds the appointment and offers Saturday",
+   "patient accepts, says morning",
+   "receptionist confirms the time and mentions the new address",
+   "patient says she knows it",
+   "goodbye"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "This is Doctor Ruiz's office"
+   },
+   {
+    "line": 1,
+    "fact": "Laura has an appointment Thursday and wants to change it"
+   },
+   {
+    "line": 3,
+    "fact": "Her name is Laura Gomez; on Thursday she leaves work at six"
+   },
+   {
+    "line": 4,
+    "fact": "The appointment is Thursday at five; Saturday is offered"
+   },
+   {
+    "line": 5,
+    "fact": "She doesn't work Saturday and will come in the morning"
+   },
+   {
+    "line": 6,
+    "fact": "New appointment Saturday at ten; office is on Hidalgo Street"
+   },
+   {
+    "line": 7,
+    "fact": "Laura knows the place; it's near her home"
+   },
+   {
+    "line": 8,
+    "fact": "They'll see each other Saturday"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Consultorio del doctor Ruiz, buenos días.",
+   "translation": "Doctor Ruiz's office, good morning.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Buenos días. Tengo cita el jueves, pero necesito cambiarla.",
+   "translation": "Good morning. I have an appointment on Thursday, but I need to change it.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Claro. ¿Cómo se llama?",
+   "translation": "Of course. What's your name?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Laura Gómez. Es que el jueves salgo del trabajo a las seis.",
+   "translation": "Laura Gomez. The thing is, on Thursday I get off work at six.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Aquí está su cita: jueves a las cinco. ¿Puede venir el sábado?",
+   "translation": "Here's your appointment: Thursday at five. Can you come on Saturday?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, el sábado no trabajo. Vengo en la mañana.",
+   "translation": "Yes, I don't work on Saturday. I'll come in the morning.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Perfecto, el sábado a las diez. El consultorio nuevo está en la calle Hidalgo.",
+   "translation": "Perfect, Saturday at ten. The new office is on Hidalgo Street.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, ya sé. Lo conozco, está cerca de mi casa.",
+   "translation": "Yes, I know. I know the place, it's near my house.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Muy bien. Nos vemos el sábado.",
+   "translation": "Very good. See you on Saturday.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Gracias. Hasta luego.",
+   "translation": "Thank you. See you later.",
+   "grammar_tags": []
+  }
+ ]
+}

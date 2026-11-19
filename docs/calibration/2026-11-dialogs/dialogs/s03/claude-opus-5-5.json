@@ -1,0 +1,172 @@
+{
+ "scene": 3,
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "A New Apartment in the City",
+ "topic": "Viewing a flat for rent",
+ "setting": "Daniel has just moved to the city for a new job. He visits a small one-bedroom apartment for rent with its owner, Mrs. Ruiz.",
+ "grammar_points": [
+  "es.a1.irregular_yo"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Señora Ruiz",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Daniel",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Owns the apartment and is renting it out",
+    "goal": "Show the apartment and find a reliable tenant",
+    "knows": [
+     "Daniel called about the ad",
+     "He is coming to see it this morning"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Just moved to the city for a new job and needs a place",
+    "goal": "See if the apartment suits his routine and rent it",
+    "knows": [
+     "Saw the ad with the monthly price",
+     "He has a bicycle",
+     "He works in an office"
+    ]
+   }
+  ],
+  "flow": [
+   "greeting and entering the living room",
+   "newcomer explains where he is from",
+   "owner asks if he knows the city",
+   "question about the train station",
+   "showing the bedroom",
+   "his work schedule",
+   "showing the kitchen",
+   "where to keep the bicycle",
+   "owner asks if he likes it",
+   "he decides and promises the deposit"
+  ],
+  "facts": [
+   {
+    "line": 1,
+    "fact": "Daniel comes from Monterrey and has a new job here"
+   },
+   {
+    "line": 3,
+    "fact": "Daniel does not know the city or where the station is"
+   },
+   {
+    "line": 4,
+    "fact": "The station is on this street; this is the bedroom"
+   },
+   {
+    "line": 5,
+    "fact": "Daniel leaves very early for the office"
+   },
+   {
+    "line": 6,
+    "fact": "The kitchen is small but complete"
+   },
+   {
+    "line": 7,
+    "fact": "Daniel only makes coffee; he asks where to put his bicycle"
+   },
+   {
+    "line": 8,
+    "fact": "The bicycle goes in the garden next to the kitchen"
+   },
+   {
+    "line": 9,
+    "fact": "Daniel likes the apartment and will bring the deposit tomorrow"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Buenos días. Pase, por favor. Esta es la sala.",
+   "translation": "Good morning. Come in, please. This is the living room.",
+   "grammar_tags": [
+    "es.a1.demonstratives"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Gracias, es muy bonita. Vengo de Monterrey, tengo un trabajo nuevo aquí.",
+   "translation": "Thanks, it's very nice. I'm coming from Monterrey; I have a new job here.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¡Bienvenido! ¿Conoce la ciudad?",
+   "translation": "Welcome! Do you know the city?",
+   "grammar_tags": [
+    "es.a1.usted"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "No, no conozco la ciudad. No sé dónde está la estación.",
+   "translation": "No, I don't know the city. I don't know where the station is.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Está muy cerca, en esta calle. Y esta es la recámara.",
+   "translation": "It's very close, on this street. And this is the bedroom.",
+   "grammar_tags": [
+    "es.a1.estar_location"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Perfecto. Salgo muy temprano a la oficina.",
+   "translation": "Perfect. I leave for the office very early.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "La cocina es pequeña, pero tiene todo.",
+   "translation": "The kitchen is small, but it has everything.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "No cocino mucho, solo hago café. ¿Dónde pongo mi bicicleta?",
+   "translation": "I don't cook much, I only make coffee. Where do I put my bicycle?",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "En el jardín, al lado de la cocina. ¿Le gusta el departamento?",
+   "translation": "In the garden, next to the kitchen. Do you like the apartment?",
+   "grammar_tags": [
+    "es.a1.gustar"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, me gusta mucho. Mañana traigo el depósito.",
+   "translation": "Yes, I like it a lot. Tomorrow I'll bring the deposit.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  }
+ ]
+}

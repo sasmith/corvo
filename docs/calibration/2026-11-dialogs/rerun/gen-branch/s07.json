@@ -1,0 +1,170 @@
+{
+ "scene": "s07",
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "Saturday Morning at the Door",
+ "topic": "Chatting with a neighbour at the building entrance",
+ "setting": "On a Saturday morning, Lucía comes back from the market with heavy bags. Her neighbour Diego is at the building entrance.",
+ "grammar_points": [
+  "es.a1.ir_a_inf"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Lucía",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Diego",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Coming home from the market with heavy bags of food",
+    "goal": "Get her bags inside and invite her friendly neighbour to her mother's birthday meal",
+    "knows": [
+     "It is her mother's birthday today",
+     "She bought food at the market to make pozole",
+     "Her family is coming at three",
+     "Her brother is bringing the cake"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Lives in the same building and is at the entrance",
+    "goal": "Help his neighbour and chat for a moment",
+    "knows": [
+     "Lucía is his neighbour",
+     "He sees her carrying heavy bags"
+    ]
+   }
+  ],
+  "flow": [
+   "greeting and offer of help, asked as a question",
+   "help accepted; Diego takes the bags",
+   "question about her plans from the food he sees",
+   "answer: birthday, pozole",
+   "follow-up: is the family coming",
+   "invitation: lunch at her home at three",
+   "acceptance; guest asks what to bring",
+   "host says nothing, the cake is covered",
+   "Diego hands the bags back; goodbye"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Diego offers to help with the bags"
+   },
+   {
+    "line": 1,
+    "fact": "Lucía accepts; the bags are heavy"
+   },
+   {
+    "line": 2,
+    "fact": "Diego asks if she is going to cook today"
+   },
+   {
+    "line": 3,
+    "fact": "It is her mother's birthday and she is going to make pozole"
+   },
+   {
+    "line": 4,
+    "fact": "Diego asks if the whole family is coming"
+   },
+   {
+    "line": 5,
+    "fact": "Everyone is coming; Lucía invites Diego to eat at her home at three"
+   },
+   {
+    "line": 6,
+    "fact": "Diego accepts and asks if he should bring something"
+   },
+   {
+    "line": 7,
+    "fact": "Nothing needed; her brother is bringing the cake"
+   },
+   {
+    "line": 8,
+    "fact": "Diego hands back the bags; they will see each other at three"
+   },
+   {
+    "line": 9,
+    "fact": "Lucía thanks him and says goodbye"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "B",
+   "text": "Buenos días, Lucía. ¿Te ayudo con las bolsas?",
+   "translation": "Good morning, Lucía. Can I help you with the bags?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, gracias. Pesan mucho.",
+   "translation": "Yes, thanks. They're really heavy.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "¡Cuánta comida! ¿Vas a cocinar hoy?",
+   "translation": "So much food! Are you going to cook today?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, es el cumpleaños de mi mamá. Voy a hacer pozole.",
+   "translation": "Yes, it's my mom's birthday. I'm going to make pozole.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "¡Qué rico! ¿Va a venir toda tu familia?",
+   "translation": "Delicious! Is your whole family going to come?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, todos. ¿Quieres venir a comer a mi casa a las tres?",
+   "translation": "Yes, everyone. Do you want to come eat at my place at three?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "¡Claro! Me gusta mucho el pozole. ¿Llevo algo?",
+   "translation": "Sure! I really like pozole. Should I bring something?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "No, nada. Mi hermano va a traer el pastel.",
+   "translation": "No, nothing. My brother is going to bring the cake.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Perfecto. Aquí tienes tus bolsas. Nos vemos a las tres.",
+   "translation": "Perfect. Here are your bags. See you at three.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Muchas gracias, Diego. ¡Adiós!",
+   "translation": "Thank you very much, Diego. Goodbye!",
+   "grammar_tags": []
+  }
+ ]
+}

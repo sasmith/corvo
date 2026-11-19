@@ -1,0 +1,189 @@
+{
+ "scene": 3,
+ "model": "moonshotai/kimi-k3.1-pro",
+ "attempts": 1,
+ "title": "Viewing a One-Bedroom Apartment",
+ "topic": "Viewing a flat for rent",
+ "setting": "Daniel has just moved to the city for a new job. He is viewing a one-bedroom apartment with Elena, its owner.",
+ "grammar_points": [
+  "es.a1.irregular_yo"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Elena",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Daniel",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Elena owns the apartment and is showing it to a prospective tenant.",
+    "goal": "Answer Daniel's questions and arrange the next step toward renting the apartment.",
+    "knows": [
+     "A prospective tenant has an appointment to view the apartment.",
+     "The apartment's layout and rental terms.",
+     "Water is included, electricity is not, and the deposit is one month.",
+     "The station is nearby."
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Daniel has just moved for a new job and arranged this viewing after seeing the rental listing.",
+    "goal": "Inspect the apartment, understand the costs and commute, and decide whether to rent it.",
+    "knows": [
+     "The apartment has one bedroom.",
+     "The address and time of the viewing.",
+     "He does not know the neighborhood well.",
+     "He needs to leave early for work."
+    ]
+   }
+  ],
+  "flow": [
+   "Greeting and purpose of the visit",
+   "Brief walk-through of the apartment",
+   "Questions about utilities and the deposit",
+   "Commute concern and answer about the station",
+   "Decision and arrangement for the deposit",
+   "Contact card, thanks, and goodbye"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Elena is the owner showing the apartment."
+   },
+   {
+    "line": 1,
+    "fact": "The visitor is Daniel."
+   },
+   {
+    "line": 1,
+    "fact": "Daniel has come about the apartment."
+   },
+   {
+    "line": 2,
+    "fact": "The apartment has a living room, kitchen, bathroom, and one bedroom."
+   },
+   {
+    "line": 3,
+    "fact": "Daniel likes the apartment's appearance."
+   },
+   {
+    "line": 4,
+    "fact": "Water is included, but electricity is not."
+   },
+   {
+    "line": 4,
+    "fact": "The deposit is one month."
+   },
+   {
+    "line": 5,
+    "fact": "Daniel does not know the street well."
+   },
+   {
+    "line": 5,
+    "fact": "Daniel leaves early for work."
+   },
+   {
+    "line": 6,
+    "fact": "The station is very close, ten minutes away."
+   },
+   {
+    "line": 7,
+    "fact": "Daniel wants to rent the apartment."
+   },
+   {
+    "line": 7,
+    "fact": "Daniel proposes returning tomorrow with the deposit."
+   },
+   {
+    "line": 8,
+    "fact": "Elena accepts Daniel's proposal."
+   },
+   {
+    "line": 8,
+    "fact": "Elena gives Daniel her card."
+   },
+   {
+    "line": 9,
+    "fact": "Daniel confirms that he will come early tomorrow."
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Buenos días, bienvenido. Soy Elena, la dueña.",
+   "translation": "Good morning, welcome. I'm Elena, the owner.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Mucho gusto, Elena. Soy Daniel y vengo por el departamento.",
+   "translation": "Nice to meet you, Elena. I'm Daniel, and I'm here about the apartment.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Este es el departamento: sala, cocina, baño y una habitación.",
+   "translation": "This is the apartment: living room, kitchen, bathroom, and one bedroom.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Está bonito. ¿La renta incluye agua y luz?",
+   "translation": "It's nice. Does the rent include water and electricity?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Incluye agua, pero no luz. El depósito es de un mes.",
+   "translation": "It includes water, but not electricity. The deposit is one month.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "No conozco bien la calle y salgo temprano al trabajo. ¿Está cerca la estación?",
+   "translation": "I don't know the street well, and I leave early for work. Is the station nearby?",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, está muy cerca, a diez minutos.",
+   "translation": "Yes, it's very close, ten minutes away.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Perfecto. Me gusta y quiero rentarlo. ¿Vengo mañana con el depósito?",
+   "translation": "Perfect. I like it and want to rent it. Should I come tomorrow with the deposit?",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, claro. Aquí tiene mi tarjeta.",
+   "translation": "Yes, of course. Here's my card.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Gracias. Vengo mañana temprano. Adiós.",
+   "translation": "Thanks. I'll come early tomorrow. Goodbye.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  }
+ ]
+}

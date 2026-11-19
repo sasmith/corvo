@@ -1,0 +1,155 @@
+{
+ "scene": 7,
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "A Party in the Garden",
+ "topic": "Chatting with a neighbour at the building entrance",
+ "setting": "On a Saturday morning, Lucía comes back from the market with heavy bags. Her neighbour Andrés meets her at the entrance of their building.",
+ "grammar_points": [
+  "es.a1.ir_a_inf"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Andrés",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "L",
+   "name": "Lucía",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Lives in the building; is at the entrance and sees his neighbour arrive with bags.",
+    "goal": "Help her with the bags and chat in a friendly way.",
+    "knows": [
+     "Lucía is his neighbour",
+     "She has a daughter"
+    ]
+   },
+   {
+    "speaker": "L",
+    "reason": "Coming back from the market with lots of food for her daughter's birthday party.",
+    "goal": "Get help with the heavy bags and invite her neighbour to the party.",
+    "knows": [
+     "Her daughter's birthday is tomorrow",
+     "The party is tomorrow at two in the garden"
+    ]
+   }
+  ],
+  "flow": [
+   "greeting and offer of help",
+   "accepting help",
+   "asking about all the food",
+   "explaining the party",
+   "question about the daughter's age",
+   "invitation",
+   "asking the time",
+   "time and place",
+   "offering to bring something",
+   "thanks"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Andrés offers to help with the bags"
+   },
+   {
+    "line": 1,
+    "fact": "The bags are very heavy"
+   },
+   {
+    "line": 3,
+    "fact": "Tomorrow is the daughter's birthday; there will be a party"
+   },
+   {
+    "line": 5,
+    "fact": "The daughter is turning six; Andrés is invited"
+   },
+   {
+    "line": 7,
+    "fact": "The meal is at two, in the garden"
+   },
+   {
+    "line": 8,
+    "fact": "Andrés will bring a cake"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Buenos días, Lucía. ¿Te ayudo con las bolsas?",
+   "translation": "Good morning, Lucía. Can I help you with the bags?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "L",
+   "text": "Buenos días, Andrés. Sí, gracias. Están muy pesadas.",
+   "translation": "Good morning, Andrés. Yes, thanks. They're very heavy.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "¡Cuánta comida! ¿Vas a cocinar hoy?",
+   "translation": "So much food! Are you going to cook today?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "L",
+   "text": "Sí, mañana es el cumpleaños de mi hija. Vamos a hacer una fiesta.",
+   "translation": "Yes, tomorrow is my daughter's birthday. We're going to have a party.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¡Qué bonito! ¿Cuántos años va a cumplir?",
+   "translation": "How lovely! How old is she going to be?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "L",
+   "text": "Va a cumplir seis. ¿Quieres comer con nosotros?",
+   "translation": "She's turning six. Do you want to eat with us?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Claro, gracias. ¿A qué hora?",
+   "translation": "Sure, thanks. What time?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "L",
+   "text": "La comida es a las dos, en el jardín.",
+   "translation": "The meal is at two, in the garden.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Perfecto. Yo voy a llevar un pastel.",
+   "translation": "Perfect. I'm going to bring a cake.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "L",
+   "text": "¡Muchas gracias, Andrés! Eres muy amable.",
+   "translation": "Thank you very much, Andrés! You're very kind.",
+   "grammar_tags": []
+  }
+ ]
+}

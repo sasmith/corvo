@@ -1,0 +1,171 @@
+{
+ "scene": 6,
+ "model": "moonshotai/kimi-k3.1-pro",
+ "attempts": 3,
+ "title": "Moving Thursday's Dentist Appointment",
+ "topic": "Calling to move a dentist appointment",
+ "setting": "Sofia phones her dentist's office because a work meeting conflicts with her Thursday appointment. The receptionist helps her move it to Friday.",
+ "grammar_points": [
+  "es.a1.irregular_yo"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Sofia",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Diego",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "She is a patient whose Thursday dentist appointment now conflicts with a work meeting.",
+    "goal": "Move the Thursday appointment to a time she can attend.",
+    "knows": [
+     "Her appointment is Thursday at four.",
+     "She has a meeting Thursday at three.",
+     "She leaves work at three on Friday."
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "He works at the dentist's office and answers the phone.",
+    "goal": "Identify the patient's appointment and offer a suitable new time.",
+    "knows": [
+     "He works at Doctor Lara's office.",
+     "He can check the appointment schedule.",
+     "He does not yet know who is calling or why."
+    ]
+   }
+  ],
+  "flow": [
+   "Receptionist answers and identifies the office",
+   "Caller identifies herself and gives the appointment time",
+   "Caller explains the work conflict",
+   "Receptionist offers to move the appointment to Friday",
+   "Caller accepts Friday and gives her available time",
+   "Receptionist offers a four-thirty appointment",
+   "Caller accepts and thanks him",
+   "Receptionist confirms the new appointment and closes"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Diego answers at Doctor Lara's office and asks what the caller needs."
+   },
+   {
+    "line": 1,
+    "fact": "Sofia identifies herself and has a Thursday appointment at four."
+   },
+   {
+    "line": 2,
+    "fact": "Sofia has a meeting at three and does not know what to do about the appointment."
+   },
+   {
+    "line": 3,
+    "fact": "Diego offers to move the appointment to Friday."
+   },
+   {
+    "line": 4,
+    "fact": "Sofia accepts Friday and leaves work at three that day."
+   },
+   {
+    "line": 5,
+    "fact": "Diego offers to schedule the appointment for four thirty."
+   },
+   {
+    "line": 6,
+    "fact": "Sofia accepts the time and says she will come then."
+   },
+   {
+    "line": 7,
+    "fact": "The new appointment is confirmed for Friday at four thirty."
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "B",
+   "text": "Buenos días, consultorio del doctor Lara. ¿Qué necesita?",
+   "translation": "Good morning, Doctor Lara's office. How can I help you?",
+   "grammar_tags": [
+    "es.a1.greetings",
+    "es.a1.usted"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Buenos días. Soy Sofía Medina y tengo una cita el jueves a las cuatro.",
+   "translation": "Good morning. I'm Sofia Medina, and I have an appointment on Thursday at four.",
+   "grammar_tags": [
+    "es.a1.ser_identity",
+    "es.a1.tener",
+    "es.a1.days_dates",
+    "es.a1.time"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Tengo una reunión a las tres y no sé qué hacer.",
+   "translation": "I have a meeting at three, and I don't know what to do.",
+   "grammar_tags": [
+    "es.a1.tener",
+    "es.a1.time",
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Claro. ¿Quiere cambiar la cita para el viernes?",
+   "translation": "Sure. Would you like to move the appointment to Friday?",
+   "grammar_tags": [
+    "es.a1.stem_e_ie",
+    "es.a1.usted"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí. El viernes salgo del trabajo a las tres.",
+   "translation": "Yes. On Friday, I get off work at three.",
+   "grammar_tags": [
+    "es.a1.irregular_yo",
+    "es.a1.days_dates",
+    "es.a1.time"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Puedo hacer la cita para las cuatro y media. ¿Está bien?",
+   "translation": "I can schedule the appointment for four thirty. Is that all right?",
+   "grammar_tags": [
+    "es.a1.stem_o_ue",
+    "es.a1.time"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, vengo a esa hora. Gracias.",
+   "translation": "Yes, I'll come at that time. Thank you.",
+   "grammar_tags": [
+    "es.a1.irregular_yo",
+    "es.a1.demonstratives",
+    "es.a1.greetings"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Su cita es el viernes a las cuatro y media. Adiós.",
+   "translation": "Your appointment is on Friday at four thirty. Goodbye.",
+   "grammar_tags": [
+    "es.a1.days_dates",
+    "es.a1.time",
+    "es.a1.greetings"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,303 @@
+# The scene library: kinds of everyday scene -> the steps such a scene really goes
+# through, what to watch for, and per-language realism notes.
+#
+# The generator gets the entry that matches a lesson's topic and situation as a guide
+# (not a script); the reviewer doesn't (see scenes.py). Beats are
+# language-neutral; `realism` is keyed by language and written for that language's
+# pinned dialect (es = es-MX).
+#
+# First version from the dialog calibration (card t_1ea5dfa2, docs/DIALOG-CALIBRATION.md):
+# 12 scenes, 30 dialogs rated by Alex. Each `watch` line and most realism notes come
+# from one of his comments or from a reviewer/judge flag that his ratings bore out; the
+# source dialog is named after it. `example` is a dialog he rated 5 that the reviewer
+# found no dialog error in, so its Spanish is clean as well as natural to him.
+#
+# `match`: case-insensitive words or phrases looked for in the topic and situation
+# (whole words, a plain plural counts); the entry with the most hits wins (file order on
+# a tie), and it needs at least two (scenes.MIN_HITS), since one word alone misleads
+# ("office" in a post office). `topics`: ids from topics.yaml this entry covers.
+
+scenes:
+  - id: doctor
+    name: seeing a doctor
+    topics: [doctor-visit]
+    match: [doctor, clinic, sore throat, fever, symptoms, consultation, médico, gp]
+    beats:
+      - greeting returned on both sides; the doctor asks what brings the patient in
+      - the patient describes the symptoms and since when
+      - the doctor examines (a polite instruction) and names the diagnosis
+      - treatment that fits that diagnosis; any medicine named, with dose and how many days
+      - the patient's real-life question (can I go to work, can I eat normally)
+      - the doctor's answer and advice; thanks and goodbye
+    watch:
+      - "the doctor names what it is (a throat infection, the flu), not a bare 'an infection' (s02.A)"
+      - "a common cold gets rest and fluids, not a prescribed course of pills every eight hours (s02.C, s02.D)"
+      - "a doctor writing a prescription doesn't point at 'these pills and this syrup' as if handing them over (s02.A, s02.B)"
+      - "the doctor gives instructions as requests or commands ('open your mouth'), not as 'you have to' (s02.A, s02.D)"
+      - "the patient asks what a patient wants to know (can I go to work?), not 'do I have to rest?' (s02.A)"
+    realism:
+      es:
+        - "consultorio; the patient says 'Buenos días, doctor(a)' back before the symptoms"
+        - "commands for the exam: 'Abra la boca, por favor', 'A ver, déjeme revisarle la garganta' (article with body parts, not 'su garganta')"
+        - "gripa is the everyday word for a cold; with a red throat and fever: 'una infección de garganta'"
+        - "the receta names the medicine and says 'cada ocho horas, por cinco días'; the patient buys it at the farmacia"
+
+  - id: phone-appointment
+    name: calling to book or move an appointment
+    match: [appointment, dentist, reschedule, book a, booking, cita]
+    beats:
+      - the office answers with its name; the caller greets and says why they're calling
+      - the office asks whose appointment it is (the name) and finds it
+      - the caller says briefly why the time doesn't work
+      - the office offers a day and time, or the caller asks whether a time is free
+      - the caller accepts out loud ("yes, ten is fine"); the office confirms day and time
+      - any practical note with a lead-in; thanks and goodbye
+    watch:
+      - "the office controls the schedule: the caller asks whether a slot is free, doesn't announce 'I'll come in the morning' (s06.B, s06.C)"
+      - "accepting a slot sounds like 'ten works' or 'see you at ten', not 'I'll come on Friday at ten' (s06.C)"
+      - "no filler like 'I don't know what to do' from someone who called to move an appointment (s06.D)"
+      - "the conflict really clashes (a 4:00 appointment and a 3:00 meeting needs a reason) (s06.D)"
+      - "a new address or a reminder comes with a lead-in ('we've moved: ...') (s06.B, s06.A)"
+    realism:
+      es:
+        - "'Consultorio del doctor Ruiz, buenos días' (not 'oficina'); '¿A nombre de quién?'"
+        - "free slots: 'tengo un espacio a las diez', 'tengo lugar el viernes' (not 'hay una hora', which is Spain/Chile)"
+        - "a work meeting is usually 'una junta'"
+        - "the caller: '¿Tiene algo el viernes en la mañana?', 'Sí, a las diez está bien'"
+
+  - id: directions
+    name: asking for directions
+    topics: [ask-directions]
+    match: [directions, how to get to, metro, station, way to, nearest]
+    beats:
+      - excuse me, and where the person wants to go
+      - the whole route in one turn (two or three steps), with a landmark
+      - one check question (which side, how long on foot)
+      - a practical question about the destination (can I buy a ticket there?)
+      - the answer; thanks, and the reply to the thanks
+    watch:
+      - "the route comes in one turn; the asker doesn't have to say 'and then?' to get the second step (s04.A)"
+      - "distance and time agree: two blocks is a two-minute walk, not ten minutes (s04.D)"
+      - "no answer to a question nobody asked ('you don't need a bus') (s04.D)"
+      - "no side remark that doesn't help (a meeting he has to get to) (s04.D)"
+      - "a visitor asks whether they *can* buy a ticket there, not whether one *has to* (s04.C, s04.D)"
+      - "'that corner' needs a corner already named, or a map they're both looking at (s04.B)"
+    realism:
+      es:
+        - "cuadras for blocks; 'Está a dos cuadras', 'Cruce esta calle y camine cinco cuadras'"
+        - "CDMX metro: a rechargeable card bought and topped up at the taquilla (not the 'caja'); '¿Ahí puedo comprar la tarjeta?'"
+        - "the helper answers thanks with 'De nada' or 'Con gusto' before goodbye (s04.A)"
+
+  - id: rental
+    name: viewing a flat for rent
+    topics: [rent-apartment]
+    match: [rent, flat, apartment, landlord, owner, housing, viewing, departamento]
+    beats:
+      - greeting; the visitor says they've come about the flat
+      - the owner shows the rooms, saying what there is
+      - the rent, what it includes, the deposit (rent amount before the deposit)
+      - the visitor's practical question, tied to their situation (the commute, where a bike is kept)
+      - the decision, and a clear next step (when to bring the deposit, with a time)
+      - goodbye
+    watch:
+      - "each remark answers what was said or what's in view: not 'the living room is big and I don't know the city' (s03.B)"
+      - "no line that's there only to use today's verb (when I leave for work, what I cook) (s03.B, s03.D)"
+      - "the owner says what there is, rather than one oddly specific missing item (s03.A)"
+      - "a question about where something goes says where (inside, the patio, downstairs) (s03.A)"
+      - "a welcome comes once, at the greeting (s03.A)"
+      - "the visitor doesn't agree to a deposit before hearing the rent (s03.A)"
+    realism:
+      es:
+        - "departamento, recámara, renta; '¿La renta incluye agua y luz?'; one month's depósito is normal"
+        - "someone new to the city doesn't know la colonia, not 'la calle'"
+        - "a bike is kept in the patio or the entrance"
+
+  - id: restaurant
+    name: ordering at a restaurant
+    topics: [restaurant-dinner]
+    match: [restaurant, set lunch, menu, waiter, order, comida corrida, café, cafe, lunch]
+    beats:
+      - the waiter greets and offers (the set menu, a table)
+      - the customer asks what there is today
+      - the waiter lists it
+      - one real question about a dish (spicy? what's in it?) and the waiter's answer or offer
+      - drink; dessert or the bill
+      - the waiter says what happens next (the soup is coming)
+    watch:
+      - "the customer's reason fits (a time limit said once, and answered) (s05)"
+    realism:
+      es:
+        - "comida corrida: sopa (de fideo, consomé, de jitomate), arroz, guisado, agua del día (jamaica, horchata, limón), postre (gelatina)"
+        - "'¿Qué hay hoy?' / 'Hoy hay...'; 'la cuenta, por favor'"
+    example:
+      es:
+        source: s05 (Alex 5/5; reviewer, no issues)
+        setting: "On a weekday afternoon, Lucía stops at a small family restaurant near her office for the set lunch. Don Ramón, the waiter, tells her today's options."
+        dialog:
+          - ["Don Ramón", "Buenas tardes, bienvenida. ¿Va a querer la comida corrida?", "Good afternoon, welcome. Will you have the set lunch?"]
+          - ["Lucía", "Sí, por favor. Pero no conozco el menú. ¿Qué hay hoy?", "Yes, please. But I don't know the menu. What is there today?"]
+          - ["Don Ramón", "Hoy hay sopa de tomate, arroz y pollo en mole.", "Today there's tomato soup, rice, and chicken in mole."]
+          - ["Lucía", "¿El mole es muy picante?", "Is the mole very spicy?"]
+          - ["Don Ramón", "Un poco. Le pongo poco mole, ¿está bien?", "A little. I'll put on just a little mole for you, all right?"]
+          - ["Lucía", "Sí, gracias. Es que tengo prisa: salgo en veinte minutos.", "Yes, thank you. The thing is, I'm in a hurry: I'm leaving in twenty minutes."]
+          - ["Don Ramón", "No se preocupe, todo sale rápido. ¿Agua de jamaica o de limón?", "Don't worry, everything comes out fast. Hibiscus water or lime water?"]
+          - ["Lucía", "De jamaica, por favor. ¿El postre viene con la comida?", "Hibiscus, please. Does dessert come with the meal?"]
+          - ["Don Ramón", "Sí, hoy es gelatina. Le traigo su sopa en un minuto.", "Yes, today it's gelatin. I'll bring you your soup in a minute."]
+
+  - id: shop
+    name: buying something in a shop
+    topics: [market-fruit, bakery, clothing-store]
+    match: [shop, store, buy, buying, charger, market, stall, bakery, clerk]
+    beats:
+      - greeting; what the customer needs and why
+      - the clerk asks what's needed to pick the right one
+      - the clerk has it (or an alternative) and may offer one related thing
+      - the price; the customer decides
+      - payment (the clerk asks how) and the receipt; thanks
+    watch:
+      - "an extra question fits the item (a warranty on a cheap accessory only with a reason, like the old one just broke) (s01)"
+    realism:
+      es:
+        - "'¿Efectivo o tarjeta?'; 'su ticket' is more common than 'recibo' in small shops"
+        - "say the total before taking the money"
+
+  - id: neighbour
+    name: small talk with a neighbour
+    topics: [meet-neighbor]
+    match: [neighbour, neighbor, building entrance, vecino, small talk]
+    beats:
+      - greeting; an offer of help (asked as a question), and the help happens
+      - a question about what the other is doing, and its answer
+      - one follow-up that grows from that answer
+      - an invitation said out loud (what, when, where), or a reason the chat ends
+      - the reply (yes or no); a guest asks what to bring
+      - goodbye
+    watch:
+      - "an invitation is asked ('Do you want to come for coffee at four?'), not announced ('Then let's have coffee at four') (s07.A)"
+      - "an invitation is said out loud; asking 'will you be around this afternoon?' isn't one (s07.C)"
+      - "an offer of help is asked, not announced ('I'll carry this bag') (s07.D)"
+      - "a guest asks '¿Llevo algo?'; the host provides the birthday cake (s07.B)"
+      - "no plans listed that nobody asked about and that lead nowhere (cleaning the flat later) (s07.D)"
+      - "today's verb form in at most about half the lines: the 'going to' chats read like drills (s07.A, s07.C)"
+    realism:
+      es:
+        - "tú between neighbours of similar age; '¿Te ayudo con las bolsas?'"
+        - "'¿Quieres venir a tomar un café a las cuatro?'; close with 'Nos vemos'"
+
+  - id: workplace
+    name: a workplace exchange
+    match: [coworker, colleague, office, meeting, client, workplace, boss]
+    beats:
+      - the asker says what they need and why, with the time
+      - the helper asks what they need to know
+      - the tasks, named specifically (print the presentation for the clients)
+      - the helper takes one and asks one practical question
+      - any deadline comes from whoever owns it, with its reason
+      - thanks
+    watch:
+      - "'I'll print them' needs 'them' named specifically first (s08)"
+      - "a deadline has an owner and a reason ('the clients arrive at 2:45') (s08)"
+    realism:
+      es:
+        - "a meeting is 'una junta'; deadlines: 'para las dos y media' (by), not 'a las'"
+
+  - id: hotel-problem
+    name: a problem or complaint at a hotel
+    topics: [hotel-problem]
+    match: [hotel, reception, front desk, room, shower, complain, complaint, broken]
+    beats:
+      - the guest greets, gives the room number and the problem
+      - the clerk apologises and offers a fix with a time
+      - the guest's constraint (in a hurry), if there is one
+      - the clerk offers an alternative (another room)
+      - the practical details (luggage, keys), handled by the right person
+      - thanks and close
+    watch:
+      - "the clerk doesn't guess the problem before hearing it ('Is the bathroom not working?') (s09.C)"
+      - "staff don't vouch for what they haven't checked ('that shower works very well') (s09.B)"
+      - "the guest keeps the old key until their things are moved (s09.C)"
+      - "the bellboy carries suitcases, not the technician (s09.D)"
+      - "lines are more than the bare minimum: a flat three-exchange fix feels lackluster (s09.A)"
+    realism:
+      es:
+        - "regadera (not ducha); 'Buenos días, ¿en qué le puedo ayudar?'"
+        - "apology: 'Una disculpa' or 'Disculpe las molestias', not a bare 'Perdón'"
+        - "'el botones' takes the luggage; 'ahorita mando al técnico'"
+
+  - id: making-plans
+    name: making plans with a friend
+    topics: [what-time, movie-plans]
+    match: [plans, sunday, weekend, friend, together, invite, meet up]
+    beats:
+      - greeting (on the phone, the phone greeting)
+      - what are you doing on ...? / are you free?
+      - a suggestion asked as a question
+      - "details agreed: time, meeting place"
+      - an add-on suggested as a question (something to eat after)
+      - confirm and close
+    watch:
+      - "a suggestion sounds like one ('shall we get tacos after?'), not 'are we going to eat tacos?' (s10)"
+    realism:
+      es:
+        - "phone: '¿Bueno?' / 'Hola, ¿qué onda?'; 'ir al museo' rather than 'visitar el museo'"
+        - "'¿Y si vamos por unos tacos después?'; agreeing: 'Sale', 'Va'; close 'Nos vemos'"
+
+  - id: family
+    name: family talk
+    topics: []
+    match: [mother, father, family, son, daughter, sister, brother, aunt, grandmother]
+    beats:
+      - a question about the family event
+      - who's coming and when
+      - who brings or does what
+      - a request for help, and the yes
+    watch: []
+    realism:
+      es:
+        - "Sunday comida around two; family arrives around one; '¿A qué hora llegan?'"
+        - "'¿Puedes llegar a las doce para ayudarme?'"
+    example:
+      es:
+        source: s11 (Alex 5; reviewer, no issues)
+        setting: "Diego is helping his mother Rosa in her kitchen. They talk about the big family lunch on Sunday: the food, who is coming, and when."
+        dialog:
+          - ["Diego", "Mamá, ¿qué vas a preparar para la comida del domingo?", "Mom, what are you going to make for Sunday lunch?"]
+          - ["Rosa", "Voy a preparar mole con arroz. A tu papá le gusta mucho.", "I'm going to make mole with rice. Your dad really likes it."]
+          - ["Diego", "¡Perfecto! ¿Y quién va a venir?", "Perfect! And who's going to come?"]
+          - ["Rosa", "Va a venir tu tía Carmen con tus primos. Y tu hermano también.", "Your aunt Carmen is going to come with your cousins. And your brother too."]
+          - ["Diego", "¿Van a llegar temprano?", "Are they going to arrive early?"]
+          - ["Rosa", "Sí, a la una. Vamos a comer a las dos.", "Yes, at one. We're going to eat at two."]
+          - ["Diego", "Bueno. Yo voy a traer un pastel y refrescos.", "Okay. I'm going to bring a cake and sodas."]
+          - ["Rosa", "Gracias. ¿Puedes llegar a las doce para cocinar conmigo?", "Thanks. Can you come at twelve to cook with me?"]
+          - ["Diego", "Claro, mamá. Llego a las doce.", "Of course, Mom. I'll be here at twelve."]
+
+  - id: missed-transport
+    name: a travel mishap
+    topics: []
+    match: [bus, missed, travel, ticket counter, mishap, train, platform, luggage]
+    beats:
+      - excuse me, and the question (has the 10:00 left?)
+      - the answer, with the fact that matters (the time now)
+      - the traveller's ask (can I change it?)
+      - the clerk's offer and its cost or condition
+      - payment; the new ticket and where to go
+      - one check question; thanks and a farewell (have a good trip)
+    watch: []
+    realism:
+      es:
+        - "'¿Ya salió el de las diez?'; andén; many lines only change a ticket before departure, so a change after it is a favour or has a fee"
+    example:
+      es:
+        source: s12 (Alex 5; reviewer, one minor note); line 3 edited from "Tengo mi boleto" so she hands it over (main's reviewer flagged that he changes a ticket he never took)
+        setting: "Sofía reaches the bus station a few minutes late. Her ten o'clock bus to Puebla has already left, so she goes to the ticket counter, where Jorge is working."
+        dialog:
+          - ["Sofía", "Disculpe, el autobús de las diez a Puebla, ¿ya salió?", "Excuse me, has the ten o'clock bus to Puebla already left?"]
+          - ["Jorge", "Sí, ya salió. Son las diez y diez.", "Yes, it already left. It's ten past ten."]
+          - ["Sofía", "¡Ay, no! Aquí está mi boleto. ¿Lo puedo cambiar?", "Oh, no! Here's my ticket. Can I change it?"]
+          - ["Jorge", "Sí, lo cambio para las once. Hay un cargo de cincuenta pesos.", "Yes, I'll change it to the eleven o'clock. There's a fifty-peso fee."]
+          - ["Sofía", "Está bien. Lo pago con tarjeta. Aquí tiene.", "All right. I'll pay it by card. Here you go."]
+          - ["Jorge", "Gracias. Aquí tiene su boleto nuevo. Sale del andén cuatro.", "Thank you. Here's your new ticket. It leaves from platform four."]
+          - ["Sofía", "¿El andén cuatro? ¿Dónde lo encuentro?", "Platform four? Where do I find it?"]
+          - ["Jorge", "Está a la derecha, junto a la cafetería.", "It's on the right, next to the cafeteria."]
+          - ["Sofía", "Muchas gracias. Adiós.", "Thank you very much. Goodbye."]
+          - ["Jorge", "Adiós. ¡Buen viaje!", "Goodbye. Have a good trip!"]

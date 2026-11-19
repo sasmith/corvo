@@ -1,0 +1,152 @@
+{
+ "scene": "s12",
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "The Bus Already Left",
+ "topic": "Missing a bus at the bus station",
+ "setting": "Daniel gets to the bus station a few minutes late. His ten o'clock bus to Puebla has already left, so he goes to the ticket counter, where Lucía is working.",
+ "grammar_points": [
+  "es.a1.direct_object_pronouns"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Daniel",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Lucía",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Traveller who arrived late for his ten o'clock bus to Puebla",
+    "goal": "Get onto a later bus and know where to go with his suitcase",
+    "knows": [
+     "his ticket is for the ten o'clock bus to Puebla",
+     "he is a few minutes late"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Ticket clerk at the bus station",
+    "goal": "Help the traveller change his ticket and send him to the right platform",
+    "knows": [
+     "the ten o'clock bus has left",
+     "there is a bus at ten thirty",
+     "changing a ticket after departure has a fee"
+    ]
+   }
+  ],
+  "flow": [
+   "excuse me, has the ten o'clock left",
+   "yes, and the time now",
+   "oh no, can you change my ticket",
+   "offer of the ten thirty and the fee",
+   "traveller agrees and hands over ticket and card",
+   "new ticket and platform",
+   "check question about the suitcase",
+   "thanks, goodbye, have a good trip"
+  ],
+  "facts": [
+   {
+    "line": 1,
+    "fact": "The ten o'clock bus already left; it is ten twenty"
+   },
+   {
+    "line": 2,
+    "fact": "Daniel has his ticket and asks to change it"
+   },
+   {
+    "line": 3,
+    "fact": "The clerk changes it to ten thirty; it costs thirty pesos"
+   },
+   {
+    "line": 4,
+    "fact": "Daniel agrees and pays by card"
+   },
+   {
+    "line": 5,
+    "fact": "The new bus leaves from platform three"
+   },
+   {
+    "line": 7,
+    "fact": "He takes his suitcase to the platform, where it is taken in"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Disculpe, ¿ya salió el autobús de las diez a Puebla?",
+   "translation": "Excuse me, has the ten o'clock bus to Puebla already left?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, ya salió. Son las diez y veinte.",
+   "translation": "Yes, it already left. It's ten twenty.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "¡Ay, no! Aquí tengo mi boleto. ¿Lo puede cambiar?",
+   "translation": "Oh, no! I have my ticket here. Can you change it?",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, lo cambio para las diez y media. Son treinta pesos.",
+   "translation": "Yes, I'll change it to the ten thirty. It's thirty pesos.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Está bien. Aquí tiene el boleto y mi tarjeta.",
+   "translation": "All right. Here's the ticket and my card.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Gracias. Aquí tiene su boleto nuevo. Sale del andén tres.",
+   "translation": "Thank you. Here's your new ticket. It leaves from platform three.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "¿Y mi maleta? ¿La llevo al andén?",
+   "translation": "And my suitcase? Do I take it to the platform?",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, la lleva al andén. Allá la reciben.",
+   "translation": "Yes, you take it to the platform. They take it from you there.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Perfecto. Muchas gracias. Adiós.",
+   "translation": "Perfect. Thank you very much. Goodbye.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Adiós. ¡Buen viaje!",
+   "translation": "Goodbye. Have a good trip!",
+   "grammar_tags": []
+  }
+ ]
+}

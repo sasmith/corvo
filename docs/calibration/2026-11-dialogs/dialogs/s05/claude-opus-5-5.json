@@ -1,0 +1,159 @@
+{
+ "scene": 5,
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "The Set Lunch",
+ "topic": "Ordering the set lunch at a small restaurant",
+ "setting": "On a weekday afternoon, Lucía stops at a small family restaurant near her office for the set lunch. Don Ramón, the waiter, tells her today's options.",
+ "grammar_points": [
+  "es.a1.irregular_yo"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Don Ramón",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Lucía",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Works as the waiter at the family restaurant",
+    "goal": "Take the customer's order for the set lunch and serve her quickly",
+    "knows": [
+     "Today's soup, rice and main dish",
+     "The drinks of the day",
+     "Dessert comes with the set lunch"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Came in on her lunch break from work",
+    "goal": "Order a quick set lunch she will like",
+    "knows": [
+     "She has not eaten here before",
+     "She has to leave soon"
+    ]
+   }
+  ],
+  "flow": [
+   "waiter greets and offers the set lunch",
+   "customer accepts but asks what there is today",
+   "waiter lists the dishes",
+   "customer asks if the mole is spicy",
+   "waiter offers to serve less mole",
+   "customer agrees and mentions she is in a hurry",
+   "waiter reassures her and asks about the drink",
+   "customer picks a drink and asks about dessert",
+   "waiter answers and says the soup is coming"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "The waiter offers the set lunch"
+   },
+   {
+    "line": 1,
+    "fact": "The customer doesn't know the menu here"
+   },
+   {
+    "line": 2,
+    "fact": "Today there is tomato soup, rice, and chicken in mole"
+   },
+   {
+    "line": 4,
+    "fact": "The mole is a little spicy; he will serve her only a little"
+   },
+   {
+    "line": 5,
+    "fact": "She has to leave in twenty minutes"
+   },
+   {
+    "line": 6,
+    "fact": "The food comes out fast; drinks are hibiscus or lime water"
+   },
+   {
+    "line": 7,
+    "fact": "She picks hibiscus water"
+   },
+   {
+    "line": 8,
+    "fact": "Dessert is included: today it is gelatin; the soup is coming in a minute"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Buenas tardes, bienvenida. ¿Va a querer la comida corrida?",
+   "translation": "Good afternoon, welcome. Will you have the set lunch?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, por favor. Pero no conozco el menú. ¿Qué hay hoy?",
+   "translation": "Yes, please. But I don't know the menu. What is there today?",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Hoy hay sopa de tomate, arroz y pollo en mole.",
+   "translation": "Today there's tomato soup, rice, and chicken in mole.",
+   "grammar_tags": [
+    "es.a1.hay"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "¿El mole es muy picante?",
+   "translation": "Is the mole very spicy?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Un poco. Le pongo poco mole, ¿está bien?",
+   "translation": "A little. I'll put on just a little mole for you, all right?",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, gracias. Es que tengo prisa: salgo en veinte minutos.",
+   "translation": "Yes, thank you. The thing is, I'm in a hurry: I'm leaving in twenty minutes.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "No se preocupe, todo sale rápido. ¿Agua de jamaica o de limón?",
+   "translation": "Don't worry, everything comes out fast. Hibiscus water or lime water?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "De jamaica, por favor. ¿El postre viene con la comida?",
+   "translation": "Hibiscus, please. Does dessert come with the meal?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, hoy es gelatina. Le traigo su sopa en un minuto.",
+   "translation": "Yes, today it's gelatin. I'll bring you your soup in a minute.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  }
+ ]
+}

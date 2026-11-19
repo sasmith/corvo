@@ -1,0 +1,151 @@
+{
+ "scene": "s04",
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "The Way to the Metro",
+ "topic": "Asking how to get to the metro",
+ "setting": "A visitor comes out of a museum in Mexico City. He asks a woman waiting at a bus stop how to get to the nearest metro station.",
+ "grammar_points": [
+  "es.a1.tener_que"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Daniel",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Rosa",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "A visitor who just left a museum and wants to take the metro",
+    "goal": "Find the nearest metro station and learn how to get a card",
+    "knows": [
+     "He is near a museum",
+     "He has no metro card"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "A local woman waiting for her bus",
+    "goal": "Help the stranger quickly and politely",
+    "knows": [
+     "The station is three blocks away, by the park",
+     "Cards are sold and topped up at the ticket window, cash only"
+    ]
+   }
+  ],
+  "flow": [
+   "excuse me, asks for a metro station nearby",
+   "route in one turn with a landmark",
+   "check: is it far on foot",
+   "answer: five minutes",
+   "practical question: can he buy a card there",
+   "answer: at the ticket window, top-ups too",
+   "does he have to pay cash",
+   "yes",
+   "thanks",
+   "reply and goodbye"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Daniel is looking for a metro station nearby"
+   },
+   {
+    "line": 1,
+    "fact": "Cross this street, walk three blocks; the station is next to the park"
+   },
+   {
+    "line": 3,
+    "fact": "It is a five-minute walk"
+   },
+   {
+    "line": 4,
+    "fact": "Daniel has no metro card"
+   },
+   {
+    "line": 5,
+    "fact": "Cards are sold and topped up at the ticket window"
+   },
+   {
+    "line": 7,
+    "fact": "At the ticket window you pay in cash"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Disculpe, señora. ¿Hay una estación del metro cerca de aquí?",
+   "translation": "Excuse me, ma'am. Is there a metro station near here?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Sí. Tiene que cruzar esta calle y caminar tres cuadras. Está junto al parque.",
+   "translation": "Yes. You have to cross this street and walk three blocks. It's next to the park.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿Está lejos para caminar?",
+   "translation": "Is it far to walk?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "No, está muy cerca. Son cinco minutos.",
+   "translation": "No, it's very close. It's five minutes.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Perfecto. No tengo tarjeta. ¿Ahí puedo comprar una?",
+   "translation": "Perfect. I don't have a card. Can I buy one there?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, en la taquilla. Ahí también la puede recargar.",
+   "translation": "Yes, at the ticket window. You can also top it up there.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "¿Y tengo que pagar en efectivo?",
+   "translation": "And do I have to pay in cash?",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, ahí hay que pagar en efectivo.",
+   "translation": "Yes, there you have to pay in cash.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Muchas gracias, señora. Muy amable.",
+   "translation": "Thank you very much, ma'am. Very kind of you.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Con gusto. Adiós.",
+   "translation": "My pleasure. Goodbye.",
+   "grammar_tags": []
+  }
+ ]
+}

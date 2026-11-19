@@ -1,0 +1,169 @@
+{
+ "scene": "h2",
+ "tag": "main",
+ "attempts": 1,
+ "title": "Sending a Package",
+ "topic": "Sending a package at the post office",
+ "setting": "Laura brings a small box to the post office counter. She wants to send a birthday gift to her sister in another city.",
+ "grammar_points": [
+  "es.a1.ir_a_inf"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Raúl",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Laura",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Works at the post office counter",
+    "goal": "Weigh the box, get the address, charge for postage and give a receipt",
+    "knows": [
+     "A customer has come up to the counter with a small box"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Wants to send a birthday gift to her sister",
+    "goal": "Send the box so it arrives before her sister's birthday on Friday",
+    "knows": [
+     "Her sister lives in Guadalajara",
+     "The birthday is on Friday",
+     "She has the address with her",
+     "She has cash"
+    ]
+   }
+  ],
+  "flow": [
+   "greeting and the clerk asks what she is sending",
+   "customer says what it is and who it is for",
+   "clerk asks the destination city",
+   "customer gives the city and why the date matters",
+   "clerk weighs the box and asks for the address",
+   "customer hands over the address and asks if it will arrive in time",
+   "clerk gives the delivery day and the price",
+   "customer pays in cash",
+   "clerk gives the receipt, goodbyes"
+  ],
+  "facts": [
+   {
+    "line": 1,
+    "fact": "Laura is sending a box to her sister"
+   },
+   {
+    "line": 3,
+    "fact": "The sister lives in Guadalajara"
+   },
+   {
+    "line": 3,
+    "fact": "It is a gift; the birthday is on Friday"
+   },
+   {
+    "line": 4,
+    "fact": "The box weighs one kilo"
+   },
+   {
+    "line": 5,
+    "fact": "Laura gives the address"
+   },
+   {
+    "line": 6,
+    "fact": "The box will arrive on Thursday"
+   },
+   {
+    "line": 6,
+    "fact": "It costs eighty pesos"
+   },
+   {
+    "line": 7,
+    "fact": "Laura pays in cash"
+   },
+   {
+    "line": 8,
+    "fact": "The clerk gives her the receipt"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Buenos días. ¿Qué va a mandar hoy?",
+   "translation": "Good morning. What are you going to send today?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Buenos días. Voy a mandar esta caja a mi hermana.",
+   "translation": "Good morning. I'm going to send this box to my sister.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Muy bien. ¿En qué ciudad vive su hermana?",
+   "translation": "Very good. What city does your sister live in?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "En Guadalajara. Es un regalo; su cumpleaños es el viernes.",
+   "translation": "In Guadalajara. It's a gift; her birthday is on Friday.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Voy a pesar la caja... Un kilo. ¿Tiene la dirección?",
+   "translation": "I'm going to weigh the box... One kilo. Do you have the address?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, aquí está. ¿Va a llegar antes del viernes?",
+   "translation": "Yes, here it is. Is it going to arrive before Friday?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, va a llegar el jueves. Son ochenta pesos.",
+   "translation": "Yes, it's going to arrive on Thursday. That's eighty pesos.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Perfecto. Voy a pagar en efectivo. Aquí tiene.",
+   "translation": "Perfect. I'm going to pay in cash. Here you go.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Gracias. Aquí tiene su recibo. Adiós.",
+   "translation": "Thank you. Here's your receipt. Goodbye.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Muchas gracias. Adiós.",
+   "translation": "Thank you very much. Goodbye.",
+   "grammar_tags": []
+  }
+ ]
+}

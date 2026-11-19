@@ -1,0 +1,170 @@
+{
+ "scene": "s03",
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "Viewing a Flat",
+ "topic": "Viewing a flat for rent",
+ "setting": "Daniel has just moved to the city for a new job. He visits a one-bedroom flat and meets its owner, Mrs. Ramírez.",
+ "grammar_points": [
+  "es.a1.irregular_yo"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Señora Ramírez",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Daniel",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Owns the flat and is renting it out",
+    "goal": "Show the flat and find a reliable tenant",
+    "knows": [
+     "Daniel called about the flat",
+     "the rent and deposit terms"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Just moved to the city for a new job and needs a place",
+    "goal": "See the flat, learn the cost, and check it suits his commute",
+    "knows": [
+     "he saw the flat advertised",
+     "he rides a bike to his office",
+     "he doesn't know the area"
+    ]
+   }
+  ],
+  "flow": [
+   "greeting; visitor says he came to see the flat",
+   "owner shows what rooms there are",
+   "visitor asks the monthly rent",
+   "owner gives rent, what it includes, deposit",
+   "visitor asks where to keep his bike",
+   "owner says the patio",
+   "visitor asks about the train, since he doesn't know the area",
+   "owner answers",
+   "visitor decides and offers to bring the deposit tomorrow",
+   "owner confirms a time; goodbye"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Daniel came to see the flat"
+   },
+   {
+    "line": 1,
+    "fact": "The flat has a living room, kitchen, one bedroom and a bathroom"
+   },
+   {
+    "line": 3,
+    "fact": "Rent is seven thousand pesos a month, includes water but not electricity"
+   },
+   {
+    "line": 3,
+    "fact": "Deposit is one month"
+   },
+   {
+    "line": 4,
+    "fact": "Daniel goes to his office by bike"
+   },
+   {
+    "line": 5,
+    "fact": "The bike can go in the patio, on the right"
+   },
+   {
+    "line": 6,
+    "fact": "Daniel doesn't know the neighborhood"
+   },
+   {
+    "line": 7,
+    "fact": "The train station is ten minutes away"
+   },
+   {
+    "line": 8,
+    "fact": "Daniel will rent the flat"
+   },
+   {
+    "line": 9,
+    "fact": "He brings the deposit tomorrow at ten, here"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "B",
+   "text": "Buenos días. Soy Daniel. Vengo a ver el departamento.",
+   "translation": "Good morning. I'm Daniel. I've come to see the flat.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Mucho gusto, Daniel. Pase. Hay sala, cocina, una recámara y un baño.",
+   "translation": "Nice to meet you, Daniel. Come in. There's a living room, a kitchen, a bedroom and a bathroom.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Es muy bonito. ¿Cuánto cuesta al mes?",
+   "translation": "It's very nice. How much is it a month?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Siete mil pesos. Incluye agua, pero no luz. Y un mes de depósito.",
+   "translation": "Seven thousand pesos. It includes water, but not electricity. And one month's deposit.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Bien. Voy a la oficina en bicicleta. ¿Dónde la pongo?",
+   "translation": "Good. I ride my bike to the office. Where do I put it?",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Puede ponerla en el patio, aquí a la derecha.",
+   "translation": "You can put it in the patio, here on the right.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Gracias. No conozco la colonia. ¿Hay una estación de tren cerca?",
+   "translation": "Thanks. I don't know the neighborhood. Is there a train station nearby?",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, la estación está a diez minutos de aquí.",
+   "translation": "Yes, the station is ten minutes from here.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Me gusta mucho. Lo rento. ¿Le traigo el depósito mañana?",
+   "translation": "I really like it. I'll take it. Shall I bring you the deposit tomorrow?",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, mañana a las diez. Aquí lo espero. Hasta luego.",
+   "translation": "Yes, tomorrow at ten. I'll wait for you here. See you later.",
+   "grammar_tags": []
+  }
+ ]
+}

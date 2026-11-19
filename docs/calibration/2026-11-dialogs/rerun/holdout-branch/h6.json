@@ -1,0 +1,169 @@
+{
+ "scene": "h6",
+ "tag": "branch",
+ "attempts": 1,
+ "title": "A Birthday Party on Saturday",
+ "topic": "Planning a child's birthday party with another parent",
+ "setting": "Two parents wait outside their children's school at pickup time. Laura is planning a birthday party for her son Mateo, and she invites Jorge and his daughter Sofía.",
+ "grammar_points": [
+  "es.a1.ir_a_inf"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Laura",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Jorge",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Mother of Mateo, picking him up from school",
+    "goal": "Invite Jorge and his daughter to Mateo's party and tell them the plans",
+    "knows": [
+     "The party is Saturday at four in the park",
+     "She is buying the cake and the sodas",
+     "Her brother is bringing a piñata"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Father of Sofía, Mateo's classmate, also at pickup",
+    "goal": "Find out about the party, accept the invitation, offer to bring something",
+    "knows": [
+     "He knows Laura and Mateo from school",
+     "His daughter loves piñatas"
+    ]
+   }
+  ],
+  "flow": [
+   "greeting and news of the party",
+   "question about the child's age",
+   "invitation with time and place",
+   "acceptance and offer to bring something",
+   "host declines and says what she'll buy",
+   "question about a piñata",
+   "answer",
+   "reaction",
+   "goodbye"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Laura is having a birthday party for Mateo on Saturday"
+   },
+   {
+    "line": 1,
+    "fact": "Jorge asks how old Mateo will be"
+   },
+   {
+    "line": 2,
+    "fact": "Mateo turns six; Jorge and Sofía are invited; it's at the park at four"
+   },
+   {
+    "line": 3,
+    "fact": "Jorge accepts and offers sweet bread or sodas"
+   },
+   {
+    "line": 4,
+    "fact": "Laura will buy the cake and sodas herself"
+   },
+   {
+    "line": 5,
+    "fact": "Jorge asks if there will be a piñata"
+   },
+   {
+    "line": 6,
+    "fact": "Laura's brother is bringing a very big piñata"
+   },
+   {
+    "line": 7,
+    "fact": "Jorge's daughter loves piñatas"
+   },
+   {
+    "line": 8,
+    "fact": "They will see each other Saturday"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Hola, Jorge. El sábado vamos a hacer una fiesta de cumpleaños para Mateo.",
+   "translation": "Hi, Jorge. On Saturday we're going to have a birthday party for Mateo.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "¡Qué bonito! ¿Cuántos años va a cumplir?",
+   "translation": "How nice! How old is he going to be?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Seis. ¿Sofía y tú quieren ir? Es en el parque, a las cuatro.",
+   "translation": "Six. Do you and Sofía want to come? It's at the park, at four.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Claro, vamos a ir. ¿Llevo pan dulce o refrescos?",
+   "translation": "Sure, we're going to go. Should I bring sweet bread or sodas?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "No, gracias. Voy a comprar el pastel y los refrescos.",
+   "translation": "No, thanks. I'm going to buy the cake and the sodas.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "¿Y va a haber piñata?",
+   "translation": "And is there going to be a piñata?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¡Claro! Mi hermano va a traer una piñata muy grande.",
+   "translation": "Of course! My brother is going to bring a really big piñata.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Perfecto. A mi hija le gustan mucho las piñatas.",
+   "translation": "Perfect. My daughter really loves piñatas.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Bueno, nos vemos el sábado. Adiós, Jorge.",
+   "translation": "Okay, see you on Saturday. Goodbye, Jorge.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Adiós, Laura. Y gracias.",
+   "translation": "Goodbye, Laura. And thank you.",
+   "grammar_tags": []
+  }
+ ]
+}

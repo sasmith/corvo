@@ -39,6 +39,10 @@ class Issue:
         return f"[{self.severity}] {self.code}: {self.message}"
 
 
+# Share of dialog lines tagged with one grammar point from which validate_script warns.
+GRAMMAR_DENSITY_WARN = 0.6
+
+
 def _forces_change(lng: Language, base: str, item: SubstitutionItem) -> bool:
     """Whether a replacement cue changed more of the sentence than the cue itself
     (agreement: an article, an adjective ending, a verb form, a counter)."""
@@ -691,6 +695,18 @@ def validate_script(script: LessonScript, spec: LessonSpec | None = None) -> lis
         extra = set(line.grammar_tags) - allowed
         if allowed and extra:
             warn("unplanned_grammar_tag", f"dialog[{i}] tags {sorted(extra)} not in spec")
+    # Dialog calibration (docs/DIALOG-CALIBRATION.md): dialogs with today's point on 60%
+    # or more of their lines rated 3.4 on average for realism, against 4.3 below that.
+    # A warning, not an error: a scene about plans may well need a future form throughout.
+    if script.dialog:
+        for g in spec.grammar_points:
+            share = sum(1 for ln in script.dialog if g in ln.grammar_tags) / len(script.dialog)
+            if share >= GRAMMAR_DENSITY_WARN:
+                warn(
+                    "grammar_point_density",
+                    f"{g} is on {share:.0%} of the dialog lines; check each is how a "
+                    "speaker would really say it",
+                )
 
     # Known-vocabulary check (token-level until lemmatization lands; warnings only)
     if spec.known_words:

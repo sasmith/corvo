@@ -1,0 +1,145 @@
+{
+ "scene": 3,
+ "model": "google/gemini-4-argon",
+ "attempts": 2,
+ "title": "Viewing an Apartment",
+ "topic": "Viewing a flat for rent",
+ "setting": "Diego has just moved to the city for a new job and is visiting a one-bedroom apartment with the owner, Elena.",
+ "grammar_points": [
+  "es.a1.irregular_yo"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Elena",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Diego",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Owner of the flat showing it to a prospective tenant.",
+    "goal": "Show the one-bedroom flat and find a good tenant.",
+    "knows": [
+     "The flat has one bedroom, a living room, a kitchen, and a bathroom.",
+     "The price and deposit were already stated in the ad."
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Prospective tenant viewing the flat.",
+    "goal": "See if the flat and neighborhood fit his daily routine for his new job.",
+    "knows": [
+     "Just moved to the city for a new job.",
+     "Looking for a one-bedroom flat."
+    ]
+   }
+  ],
+  "flow": [
+   "Owner welcomes visitor into the flat",
+   "Showing the rooms and talking about the neighborhood",
+   "Asking about daily commute and nearby transport",
+   "Closing with plans to return tomorrow with documents and deposit"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "A invites B in and puts the keys on the table."
+   },
+   {
+    "line": 1,
+    "fact": "B notices the living room is big and mentions not knowing the city well."
+   },
+   {
+    "line": 2,
+    "fact": "A says the street is quiet and points out the bedroom and bathroom."
+   },
+   {
+    "line": 3,
+    "fact": "B came for a new job and asks if there is a bus nearby."
+   },
+   {
+    "line": 4,
+    "fact": "A says the bus passes on this street and asks what time B leaves for the office."
+   },
+   {
+    "line": 5,
+    "fact": "B leaves at seven and makes food at home in the afternoon."
+   },
+   {
+    "line": 6,
+    "fact": "A says the kitchen is ready and asks what time B can come back tomorrow."
+   },
+   {
+    "line": 7,
+    "fact": "B doesn't know what time yet, but will bring the papers and deposit tomorrow."
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Pase, por favor. Pongo las llaves sobre esta mesa.",
+   "translation": "Come in, please. I put the keys on this table.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Gracias. La sala es grande, y no conozco bien la ciudad.",
+   "translation": "Thank you. The living room is big, and I don't know the city well.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "La calle es tranquila. De este lado está la habitación y el baño.",
+   "translation": "The street is quiet. On this side is the bedroom and the bathroom.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Se ve muy bien. Vengo por un trabajo nuevo, ¿hay autobús cerca?",
+   "translation": "It looks very good. I'm coming for a new job; is there a bus nearby?",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, pasa en esta calle. ¿A qué hora sale usted a la oficina?",
+   "translation": "Yes, it passes by on this street. What time do you leave for the office?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Salgo a las siete, y por la tarde hago comida en casa.",
+   "translation": "I leave at seven, and in the afternoon I make food at home.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "La cocina está lista. ¿A qué hora puede volver mañana?",
+   "translation": "The kitchen is ready. What time can you come back tomorrow?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "No sé a qué hora, pero mañana traigo los papeles y el depósito.",
+   "translation": "I don't know what time, but tomorrow I'll bring the papers and the deposit.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,159 @@
+{
+ "scene": 6,
+ "model": "google/gemini-4-argon",
+ "attempts": 1,
+ "title": "Changing a Dentist Appointment",
+ "topic": "Calling to move a dentist appointment",
+ "setting": "Carlos calls the dentist's office to reschedule his Thursday appointment and speaks with Elena, the receptionist.",
+ "grammar_points": [
+  "es.a1.irregular_yo"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Carlos",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Elena",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Calling the dentist's office to reschedule an appointment.",
+    "goal": "Move his Thursday dentist appointment to another day and check if he needs to bring his X-rays.",
+    "knows": [
+     "Has a dentist appointment scheduled for Thursday",
+     "Has to work late on Thursday",
+     "Works from home on Friday"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Receptionist answering the phone at the dentist's office.",
+    "goal": "Find a new time for the patient's appointment that fits the dentist's schedule.",
+    "knows": [
+     "The dentist's schedule for Thursday and Friday"
+    ]
+   }
+  ],
+  "flow": [
+   "Patient states reason for calling (reschedule Thursday appointment)",
+   "Receptionist asks what time he can come",
+   "Patient explains Thursday conflict (leaves work late)",
+   "Receptionist proposes Friday morning",
+   "Patient says Friday works (works from home) and accepts 10:00 AM",
+   "Patient asks whether to bring X-rays and says goodbye"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Carlos needs to change his Thursday appointment."
+   },
+   {
+    "line": 2,
+    "fact": "Carlos leaves the office late on Thursday, at seven."
+   },
+   {
+    "line": 3,
+    "fact": "The dentist is in the office early on Friday."
+   },
+   {
+    "line": 4,
+    "fact": "Carlos does all his work from home on Friday."
+   },
+   {
+    "line": 5,
+    "fact": "Elena suggests ten o'clock on Friday for the appointment."
+   },
+   {
+    "line": 6,
+    "fact": "Carlos agrees to come on Friday at ten."
+   },
+   {
+    "line": 8,
+    "fact": "Carlos asks if he should bring his X-rays."
+   },
+   {
+    "line": 9,
+    "fact": "Elena confirms he should bring the X-rays."
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Buenos días, necesito cambiar mi cita del jueves.",
+   "translation": "Good morning, I need to change my appointment on Thursday.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Claro, ¿a qué hora puede venir?",
+   "translation": "Of course, what time can you come?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "El jueves salgo tarde de la oficina, a las siete.",
+   "translation": "On Thursday I leave the office late, at seven.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "¿Y el viernes? El dentista está aquí temprano.",
+   "translation": "And Friday? The dentist is here early.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "El viernes hago todo mi trabajo en casa.",
+   "translation": "On Friday I do all my work at home.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Perfecto, ¿pongo su cita a las diez?",
+   "translation": "Perfect, shall I put your appointment at ten?",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, vengo el viernes a las diez.",
+   "translation": "Yes, I'll come on Friday at ten.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "¿Necesita algo más?",
+   "translation": "Do you need anything else?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "No sé... ¿traigo mis radiografías?",
+   "translation": "I don't know... do I bring my X-rays?",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, por favor. Hasta luego.",
+   "translation": "Yes, please. See you later.",
+   "grammar_tags": []
+  }
+ ]
+}

@@ -1,0 +1,157 @@
+{
+ "scene": "s09",
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "No Hot Water",
+ "topic": "Complaining about the shower in a hotel room",
+ "setting": "A hotel guest goes down to reception in the morning. The shower in her room has no hot water, and she has a meeting soon.",
+ "grammar_points": [
+  "es.a1.direct_object_pronouns"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Laura",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Jorge",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Guest in room 32; the shower has no hot water",
+    "goal": "Get a working hot shower quickly before her meeting",
+    "knows": [
+     "her room is 32",
+     "the shower water is cold",
+     "she has a meeting at ten"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Works at the reception desk",
+    "goal": "Solve the guest's problem politely",
+    "knows": [
+     "room 35 on the same floor is free",
+     "a technician and a bellboy are available"
+    ]
+   }
+  ],
+  "flow": [
+   "clerk greets",
+   "guest gives room and problem",
+   "clerk apologises and offers technician with a time",
+   "guest says she is in a hurry",
+   "clerk offers another room",
+   "guest accepts and asks about luggage",
+   "bellboy will move luggage; clerk hands over new key",
+   "guest asks about old key; she keeps it until bellboy collects it",
+   "thanks and close"
+  ],
+  "facts": [
+   {
+    "line": 1,
+    "fact": "Guest is in room 32 and the shower has no hot water"
+   },
+   {
+    "line": 2,
+    "fact": "Technician can check it in twenty minutes"
+   },
+   {
+    "line": 3,
+    "fact": "Guest has a meeting at ten and is in a hurry"
+   },
+   {
+    "line": 4,
+    "fact": "Room 35 on the same floor is available"
+   },
+   {
+    "line": 5,
+    "fact": "Guest takes room 35"
+   },
+   {
+    "line": 6,
+    "fact": "Bellboy will take her suitcases; she gets the key to 35"
+   },
+   {
+    "line": 8,
+    "fact": "She keeps the old key; the bellboy collects it in her room"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "B",
+   "text": "Buenos días, ¿en qué le puedo ayudar?",
+   "translation": "Good morning, how can I help you?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Buenos días. Estoy en la treinta y dos. La regadera no tiene agua caliente.",
+   "translation": "Good morning. I'm in thirty-two. The shower has no hot water.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Disculpe las molestias. Ahorita mando al técnico; la revisa en veinte minutos.",
+   "translation": "Sorry for the trouble. I'll send the technician right away; he can check it in twenty minutes.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Pero tengo prisa. Tengo una reunión a las diez.",
+   "translation": "But I'm in a hurry. I have a meeting at ten.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "¿Prefiere otra habitación? Tengo la treinta y cinco, en su piso.",
+   "translation": "Would you prefer another room? I have thirty-five, on your floor.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, la quiero, por favor. ¿Y mis maletas?",
+   "translation": "Yes, I'll take it, please. And my suitcases?",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "El botones las lleva. Aquí tiene la llave de la treinta y cinco.",
+   "translation": "The bellboy will take them. Here's the key to thirty-five.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Gracias. ¿Y esta llave?",
+   "translation": "Thank you. And this key?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Usted la tiene, y el botones la recibe en su habitación.",
+   "translation": "You hold on to it, and the bellboy collects it in your room.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Perfecto. Muchas gracias, muy amable.",
+   "translation": "Perfect. Thank you very much, that's very kind.",
+   "grammar_tags": []
+  }
+ ]
+}

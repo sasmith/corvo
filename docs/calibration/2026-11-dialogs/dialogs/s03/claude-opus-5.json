@@ -1,0 +1,196 @@
+{
+ "scene": 3,
+ "model": "claude-opus-5",
+ "attempts": 2,
+ "title": "Looking at an Apartment",
+ "topic": "Viewing a flat for rent",
+ "setting": "Ana has just moved to the city for a new job. She meets the owner at a one-bedroom apartment she saw advertised.",
+ "grammar_points": [
+  "es.a1.irregular_yo"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Ana",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Raul",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "She has just moved to the city for a new job and came to see the apartment from the ad",
+    "goal": "See the place, find out if it is furnished and what is included, and take it",
+    "knows": [
+     "she saw an ad for a one-bedroom apartment",
+     "she is new in the city",
+     "she works at an office and leaves at six",
+     "she has a bicycle"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "He owns the apartment and is showing it today",
+    "goal": "Show the rooms, explain what is included and the deposit, and get a tenant",
+    "knows": [
+     "someone is coming today to see it",
+     "there is no desk but he has one",
+     "the electricity is not included",
+     "he asks for one month deposit"
+    ]
+   }
+  ],
+  "flow": [
+   "greeting and introductions",
+   "she says she is new and does not know the area",
+   "he welcomes her and shows the rooms",
+   "she asks if it is furnished",
+   "he answers and offers a desk",
+   "she asks what is included",
+   "he answers and gives the deposit terms",
+   "she accepts and says when she will come",
+   "practical question about the bicycle",
+   "goodbye"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Ana came to see the apartment"
+   },
+   {
+    "line": 1,
+    "fact": "Raul is the owner"
+   },
+   {
+    "line": 2,
+    "fact": "Ana is new and does not know the street or where the market is"
+   },
+   {
+    "line": 3,
+    "fact": "The market is close; the living room and kitchen are right there"
+   },
+   {
+    "line": 4,
+    "fact": "Ana asks whether the apartment is furnished"
+   },
+   {
+    "line": 5,
+    "fact": "It is furnished, but there is no desk; Raul will bring one Saturday"
+   },
+   {
+    "line": 6,
+    "fact": "Ana asks if water and electricity are included"
+   },
+   {
+    "line": 7,
+    "fact": "Water is included, electricity is not; one month deposit is required"
+   },
+   {
+    "line": 8,
+    "fact": "Ana will come tomorrow with the deposit and asks where to put her bicycle"
+   },
+   {
+    "line": 9,
+    "fact": "The bicycle goes next to the window; Raul expects her tomorrow"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Buenos días. Vengo a ver el departamento.",
+   "translation": "Good morning. I'm here to see the apartment.",
+   "grammar_tags": [
+    "es.a1.irregular_yo",
+    "es.a1.greetings"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Buenos días. Soy Raúl, el dueño. Mucho gusto.",
+   "translation": "Good morning. I'm Raul, the owner. Nice to meet you.",
+   "grammar_tags": [
+    "es.a1.ser_identity",
+    "es.a1.greetings"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Encantada, soy Ana. No conozco la calle. No sé dónde está el mercado.",
+   "translation": "Nice to meet you, I'm Ana. I don't know this street. I don't know where the market is.",
+   "grammar_tags": [
+    "es.a1.irregular_yo",
+    "es.a1.negation",
+    "es.a1.estar_location"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Bienvenida. El mercado está cerca. Aquí está la sala y la cocina.",
+   "translation": "Welcome. The market is close by. Here's the living room and the kitchen.",
+   "grammar_tags": [
+    "es.a1.estar_location"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Muy bonita. Disculpe, ¿el departamento está amueblado?",
+   "translation": "Very nice. Excuse me, is the apartment furnished?",
+   "grammar_tags": [
+    "es.a1.estar_location",
+    "es.a1.adjective_agreement"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, pero no hay escritorio. Traigo uno el sábado.",
+   "translation": "Yes, but there's no desk. I'll bring one on Saturday.",
+   "grammar_tags": [
+    "es.a1.irregular_yo",
+    "es.a1.hay"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Gracias. ¿Incluye el agua y la luz?",
+   "translation": "Thank you. Does it include water and electricity?",
+   "grammar_tags": [
+    "es.a1.present_er_ir",
+    "es.a1.questions"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "El agua sí, la luz no. Y necesito un mes de depósito.",
+   "translation": "Water yes, electricity no. And I need one month's deposit.",
+   "grammar_tags": [
+    "es.a1.negation",
+    "es.a1.present_er_ir"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Está bien, vengo mañana con el depósito. ¿Y dónde pongo mi bicicleta?",
+   "translation": "All right, I'll come tomorrow with the deposit. And where do I put my bicycle?",
+   "grammar_tags": [
+    "es.a1.irregular_yo",
+    "es.a1.questions",
+    "es.a1.possessives"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Aquí, junto a la ventana. Perfecto, la espero mañana. Hasta luego.",
+   "translation": "Here, next to the window. Great, I'll expect you tomorrow. See you later.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns",
+    "es.a1.greetings"
+   ]
+  }
+ ]
+}

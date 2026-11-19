@@ -1,0 +1,166 @@
+{
+ "scene": "h1",
+ "tag": "branch",
+ "attempts": 1,
+ "title": "Something for a Cold",
+ "topic": "Asking a pharmacist for something for a cold",
+ "setting": "Laura has a cold and a stuffy nose. She goes into a small neighborhood pharmacy and asks the pharmacist, Don Ramón, what she can take.",
+ "grammar_points": [
+  "es.a1.direct_object_pronouns"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Laura",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Don Ramón",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "She has a cold and a stuffy nose.",
+    "goal": "Get something for her nose, and then for her throat, and pay.",
+    "knows": [
+     "she has a cold",
+     "her nose is blocked",
+     "her throat hurts a little"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "He is the pharmacist at the small pharmacy.",
+    "goal": "Recommend suitable over-the-counter medicine, explain how to use it, and charge for it.",
+    "knows": [
+     "he stocks nasal drops and throat lozenges",
+     "the drops need no prescription"
+    ]
+   }
+  ],
+  "flow": [
+   "greeting and symptoms",
+   "pharmacist recommends nasal drops",
+   "customer asks how to use them",
+   "dose and duration",
+   "customer takes them and mentions her throat",
+   "pharmacist offers lozenges",
+   "customer asks the total",
+   "price and payment method",
+   "customer pays",
+   "pharmacist hands over the items with advice"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Laura has a cold and a stuffy nose"
+   },
+   {
+    "line": 1,
+    "fact": "he has nose drops that need no prescription"
+   },
+   {
+    "line": 3,
+    "fact": "two drops, three times a day, for five days only"
+   },
+   {
+    "line": 4,
+    "fact": "Laura takes the drops; her throat also hurts"
+   },
+   {
+    "line": 5,
+    "fact": "he recommends lemon lozenges"
+   },
+   {
+    "line": 6,
+    "fact": "Laura wants the lozenges too"
+   },
+   {
+    "line": 7,
+    "fact": "everything costs eighty-five pesos"
+   },
+   {
+    "line": 8,
+    "fact": "Laura pays in cash"
+   },
+   {
+    "line": 9,
+    "fact": "he hands over the items and tells her to rest"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Buenos días. Tengo resfriado y la nariz tapada. ¿Qué me recomienda?",
+   "translation": "Good morning. I have a cold and a stuffy nose. What do you recommend?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Para la nariz tengo unas gotas. No necesita receta.",
+   "translation": "For your nose I have some drops. You don't need a prescription.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "¿Y cómo las uso?",
+   "translation": "And how do I use them?",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Dos gotas, tres veces al día. Solo cinco días.",
+   "translation": "Two drops, three times a day. Five days only.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Perfecto, las llevo. También me duele la garganta.",
+   "translation": "Perfect, I'll take them. My throat hurts too.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Estas pastillas de limón son muy buenas. ¿Las quiere?",
+   "translation": "These lemon lozenges are very good. Do you want them?",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, las quiero. ¿Cuánto cuesta todo?",
+   "translation": "Yes, I want them. How much is everything?",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Son ochenta y cinco pesos. ¿Paga con tarjeta?",
+   "translation": "It's eighty-five pesos. Are you paying by card?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "No, en efectivo. Aquí tiene.",
+   "translation": "No, in cash. Here you go.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Gracias. Aquí tiene sus gotas y sus pastillas. Debe descansar mucho.",
+   "translation": "Thank you. Here are your drops and your lozenges. You should rest a lot.",
+   "grammar_tags": []
+  }
+ ]
+}

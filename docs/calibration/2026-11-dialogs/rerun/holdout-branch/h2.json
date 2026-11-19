@@ -1,0 +1,163 @@
+{
+ "scene": "h2",
+ "tag": "branch",
+ "attempts": 1,
+ "title": "Sending a Birthday Package",
+ "topic": "Sending a package at the post office",
+ "setting": "At a post office counter in Mexico, Sofía hands a small box to the clerk, Raúl. It's a birthday gift for her sister in Monterrey.",
+ "grammar_points": [
+  "es.a1.ir_a_inf"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Raúl",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Sofía",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Works at the post office counter.",
+    "goal": "Weigh the package, get the form filled out, charge the customer and give her a receipt.",
+    "knows": [
+     "The customer has put a small box on the counter"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Came to send a birthday gift to her sister.",
+    "goal": "Send the box and make sure it arrives before her sister's birthday on Friday.",
+    "knows": [
+     "Her sister lives in Monterrey",
+     "Her sister's birthday is Friday",
+     "She has her card with her"
+    ]
+   }
+  ],
+  "flow": [
+   "greeting and the clerk asks what she is sending",
+   "customer says what it is and where it goes",
+   "clerk weighs it and gives her a form for the address",
+   "customer asks the price and delivery time",
+   "clerk answers",
+   "customer is satisfied and hands back the filled form",
+   "clerk asks how she will pay",
+   "customer pays by card",
+   "clerk gives the receipt",
+   "thanks and goodbye"
+  ],
+  "facts": [
+   {
+    "line": 1,
+    "fact": "The box is a gift for her sister in Monterrey"
+   },
+   {
+    "line": 2,
+    "fact": "The package weighs two kilos"
+   },
+   {
+    "line": 2,
+    "fact": "She has to fill out a form with the address"
+   },
+   {
+    "line": 4,
+    "fact": "It costs ninety pesos"
+   },
+   {
+    "line": 4,
+    "fact": "It will arrive in three days"
+   },
+   {
+    "line": 5,
+    "fact": "The sister's birthday is on Friday"
+   },
+   {
+    "line": 7,
+    "fact": "She pays by card"
+   },
+   {
+    "line": 8,
+    "fact": "She gets a receipt"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Buenos días. ¿Qué va a mandar?",
+   "translation": "Good morning. What are you sending?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Voy a mandar este regalo a mi hermana en Monterrey.",
+   "translation": "I'm going to send this gift to my sister in Monterrey.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Muy bien. Pesa dos kilos. Necesita llenar esta forma con la dirección.",
+   "translation": "Very good. It weighs two kilos. You need to fill out this form with the address.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Claro. ¿Cuánto cuesta? ¿Y cuántos días va a tardar?",
+   "translation": "Sure. How much is it? And how many days is it going to take?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Cuesta noventa pesos. Va a llegar en tres días.",
+   "translation": "It's ninety pesos. It's going to arrive in three days.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Perfecto, su cumpleaños es el viernes. Aquí tiene la forma.",
+   "translation": "Perfect, her birthday is on Friday. Here's the form.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Gracias. ¿Va a pagar en efectivo o con tarjeta?",
+   "translation": "Thank you. Are you going to pay in cash or by card?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Con tarjeta, por favor. Aquí tiene.",
+   "translation": "By card, please. Here you go.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Listo. Aquí tiene su recibo.",
+   "translation": "All set. Here's your receipt.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Muchas gracias. Adiós.",
+   "translation": "Thank you very much. Goodbye.",
+   "grammar_tags": []
+  }
+ ]
+}

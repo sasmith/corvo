@@ -1,0 +1,151 @@
+{
+ "scene": 2,
+ "model": "google/gemini-4-argon",
+ "attempts": 1,
+ "title": "At the Doctor's Office",
+ "topic": "Seeing a doctor about a sore throat",
+ "setting": "Marco visits a doctor at a neighborhood clinic because he has had a sore throat and a slight fever.",
+ "grammar_points": [
+  "es.a1.tener_que"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Marco",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Doctor",
+   "voice_role": "male_2"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Patient visiting a neighborhood clinic because he feels sick.",
+    "goal": "Get a diagnosis and treatment for his sore throat, fever, and cough.",
+    "knows": [
+     "Has had a sore throat, slight fever, and cough for three days"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "General practitioner at a neighborhood clinic.",
+    "goal": "Examine the patient, diagnose the illness, and prescribe treatment.",
+    "knows": [
+     "Works as a doctor at the clinic"
+    ]
+   }
+  ],
+  "flow": [
+   "Patient greets doctor and states main symptoms",
+   "Doctor asks how long the symptoms have lasted",
+   "Patient gives duration and mentions cough",
+   "Doctor examines patient's throat and gives diagnosis",
+   "Patient asks what medicine to take",
+   "Doctor prescribes medicine, hands over prescription, and advises rest and water"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Marco has a sore throat and a slight fever."
+   },
+   {
+    "line": 2,
+    "fact": "He has had the symptoms for three days and also has a bad cough."
+   },
+   {
+    "line": 4,
+    "fact": "His throat is very red and he has an infection."
+   },
+   {
+    "line": 6,
+    "fact": "He must take pills and syrup."
+   },
+   {
+    "line": 7,
+    "fact": "The doctor gives him the prescription to buy the medicine today."
+   },
+   {
+    "line": 9,
+    "fact": "He must rest for three days and drink lots of water."
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Buenos días, doctor. Tengo dolor de garganta y un poco de fiebre.",
+   "translation": "Good morning, Doctor. I have a sore throat and a slight fever.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "¿Desde cuándo tiene estos síntomas?",
+   "translation": "Since when have you had these symptoms?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Desde hace tres días. También tengo mucha tos.",
+   "translation": "For three days now. I also have a bad cough.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "A ver, tiene que abrir la boca, por favor.",
+   "translation": "Let's see, you have to open your mouth, please.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Su garganta está muy roja. Es una infección.",
+   "translation": "Your throat is very red. It's an infection.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "¿Qué tengo que tomar?",
+   "translation": "What do I have to take?",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Tiene que tomar estas pastillas y este jarabe.",
+   "translation": "You have to take these pills and this syrup.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Aquí tiene la receta. Hay que comprar la medicina hoy.",
+   "translation": "Here's your prescription. One has to buy the medicine today.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿Y tengo que descansar en casa?",
+   "translation": "And do I have to rest at home?",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, hay que descansar tres días y tomar mucha agua.",
+   "translation": "Yes, you have to rest for three days and drink lots of water.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  }
+ ]
+}

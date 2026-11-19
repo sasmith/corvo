@@ -1,0 +1,177 @@
+{
+ "scene": 9,
+ "model": "claude-opus-5",
+ "attempts": 1,
+ "title": "No Hot Water in the Shower",
+ "topic": "Complaining about the shower in a hotel room",
+ "setting": "A guest comes down to the front desk of a hotel in Mexico. The shower in his room has no hot water.",
+ "grammar_points": [
+  "es.a1.direct_object_pronouns"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Daniel",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Lupita",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "He is a guest and the shower in his room has no hot water",
+    "goal": "Get hot water, or a different room, quickly because he is in a hurry",
+    "knows": [
+     "he tried the shower",
+     "the water is cold",
+     "he has a key to his room",
+     "he is in a hurry"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "She works at the front desk",
+    "goal": "Fix the complaint: send the technician or move the guest",
+    "knows": [
+     "the hotel has a technician",
+     "there is a free room on the second floor"
+    ]
+   }
+  ],
+  "flow": [
+   "guest gets the clerk's attention and states the problem",
+   "clerk checks what exactly is wrong",
+   "guest confirms the water is cold",
+   "clerk offers the technician",
+   "guest says he is in a hurry and asks to change rooms",
+   "clerk offers another room and asks if he wants it",
+   "guest accepts and asks about his suitcases",
+   "clerk hands over the key",
+   "guest thanks her and leaves"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "the shower in the guest's room does not work"
+   },
+   {
+    "line": 2,
+    "fact": "there is no hot water; the water is very cold"
+   },
+   {
+    "line": 3,
+    "fact": "the clerk is sending the technician right now to check it"
+   },
+   {
+    "line": 4,
+    "fact": "the guest is in a hurry and asks to change rooms"
+   },
+   {
+    "line": 5,
+    "fact": "there is another room on the second floor"
+   },
+   {
+    "line": 6,
+    "fact": "the guest wants that room and asks about his suitcases"
+   },
+   {
+    "line": 7,
+    "fact": "the technician takes the suitcases; the clerk hands over the key"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Disculpe, la regadera de mi habitación no funciona.",
+   "translation": "Excuse me, the shower in my room doesn't work.",
+   "grammar_tags": [
+    "es.a1.negation",
+    "es.a1.present_ar",
+    "es.a1.possessives"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Perdón. ¿No hay agua caliente?",
+   "translation": "Sorry. There's no hot water?",
+   "grammar_tags": [
+    "es.a1.hay",
+    "es.a1.negation"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "No, no hay. El agua está muy fría.",
+   "translation": "No, there isn't. The water is very cold.",
+   "grammar_tags": [
+    "es.a1.hay",
+    "es.a1.estar_location",
+    "es.a1.adjective_agreement"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Ahorita mando al técnico. Él la revisa.",
+   "translation": "I'll send the technician right now. He'll check it.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns",
+    "es.a1.present_ar",
+    "es.a1.subject_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Gracias, pero tengo prisa. ¿Puedo cambiar de habitación?",
+   "translation": "Thanks, but I'm in a hurry. Can I change rooms?",
+   "grammar_tags": [
+    "es.a1.tener",
+    "es.a1.stem_o_ue",
+    "es.a1.necesitar_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Claro. Hay otra habitación en el segundo piso. ¿La quiere?",
+   "translation": "Of course. There's another room on the second floor. Do you want it?",
+   "grammar_tags": [
+    "es.a1.hay",
+    "es.a1.direct_object_pronouns",
+    "es.a1.stem_e_ie",
+    "es.a1.usted"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, la quiero. ¿Y mis maletas?",
+   "translation": "Yes, I want it. And my suitcases?",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns",
+    "es.a1.stem_e_ie",
+    "es.a1.possessives"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "El técnico las lleva. Aquí tiene la llave.",
+   "translation": "The technician will take them. Here's your key.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns",
+    "es.a1.present_ar"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Muchas gracias. Adiós.",
+   "translation": "Thank you very much. Goodbye.",
+   "grammar_tags": [
+    "es.a1.greetings"
+   ]
+  }
+ ]
+}

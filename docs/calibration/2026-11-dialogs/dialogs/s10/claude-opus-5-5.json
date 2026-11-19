@@ -1,0 +1,148 @@
+{
+ "scene": 10,
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "Plans for Sunday",
+ "topic": "Making plans for Sunday with a friend",
+ "setting": "It's Friday evening. Laura calls her friend Diego to ask about his plans for Sunday.",
+ "grammar_points": [
+  "es.a1.ir_a_inf"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Laura",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Diego",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Wants company for a Sunday outing",
+    "goal": "Get Diego to come with her to the new museum and set a meeting time",
+    "knows": [
+     "She plans to visit the new museum downtown on Sunday",
+     "She plans to take the 9:30 train"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Laura's friend, called on Friday evening",
+    "goal": "Find out what she's planning, join in, and suggest food afterward",
+    "knows": [
+     "He has nothing planned for Sunday"
+    ]
+   }
+  ],
+  "flow": [
+   "ask about Sunday",
+   "say he is free",
+   "propose the museum and invite",
+   "agree and ask the time",
+   "give the train time",
+   "suggest tacos after and offer to pay",
+   "thank and set meeting place",
+   "confirm meeting time and say goodbye"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Laura asks what Diego is doing Sunday"
+   },
+   {
+    "line": 1,
+    "fact": "Diego has no plans and is free"
+   },
+   {
+    "line": 2,
+    "fact": "Laura is going to visit the new museum downtown and invites him"
+   },
+   {
+    "line": 3,
+    "fact": "Diego accepts and asks what time they leave"
+   },
+   {
+    "line": 4,
+    "fact": "They will take the 9:30 train"
+   },
+   {
+    "line": 5,
+    "fact": "Diego proposes tacos after and will pay"
+   },
+   {
+    "line": 6,
+    "fact": "They will meet at the station on Sunday"
+   },
+   {
+    "line": 7,
+    "fact": "They meet at 9:15"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Diego, ¿qué vas a hacer el domingo?",
+   "translation": "Diego, what are you going to do on Sunday?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "No tengo planes. Estoy libre. ¿Por qué?",
+   "translation": "I don't have any plans. I'm free. Why?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Voy a visitar el museo nuevo del centro. ¿Quieres ir?",
+   "translation": "I'm going to visit the new museum downtown. Do you want to go?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "¡Claro! ¿A qué hora vas a salir?",
+   "translation": "Sure! What time are you going to leave?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Vamos a tomar el tren de las nueve y media.",
+   "translation": "We're going to take the nine-thirty train.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Perfecto. Y después, ¿vamos a comer tacos? Yo invito.",
+   "translation": "Perfect. And afterward, are we going to eat tacos? My treat.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¡Gracias! Nos vemos en la estación el domingo.",
+   "translation": "Thanks! See you at the station on Sunday.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, a las nueve y cuarto. Adiós, Laura.",
+   "translation": "Yes, at a quarter past nine. Goodbye, Laura.",
+   "grammar_tags": []
+  }
+ ]
+}

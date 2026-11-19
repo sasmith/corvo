@@ -1,0 +1,160 @@
+{
+ "scene": 4,
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "The Way to the Metro",
+ "topic": "Asking how to get to the metro",
+ "setting": "A visitor comes out of a museum in Mexico City and asks a woman waiting at a bus stop how to get to the nearest metro station.",
+ "grammar_points": [
+  "es.a1.tener_que"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Tomás",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Lucía",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Visitor who just left a museum and does not know the area",
+    "goal": "Find the nearest metro station and the line to the Zocalo",
+    "knows": [
+     "He has to get to the Zocalo",
+     "He does not know where the metro is"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Local woman waiting for her bus at the stop",
+    "goal": "Give the visitor quick, clear directions",
+    "knows": [
+     "The station is five blocks away",
+     "You need a card from the ticket window",
+     "Line two, the blue line, goes to the Zocalo"
+    ]
+   }
+  ],
+  "flow": [
+   "get attention and ask if a station is near",
+   "first direction",
+   "ask what comes next",
+   "rest of the directions",
+   "ask about paying",
+   "explain the card",
+   "say destination and ask which line",
+   "give the line",
+   "thank",
+   "goodbye"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Tomás is looking for a metro station nearby"
+   },
+   {
+    "line": 1,
+    "fact": "The station is close; he has to cross this street"
+   },
+   {
+    "line": 3,
+    "fact": "Then he walks five blocks; the station is on the corner"
+   },
+   {
+    "line": 4,
+    "fact": "Tomás asks whether you must buy a ticket"
+   },
+   {
+    "line": 5,
+    "fact": "You have to buy a card at the ticket window"
+   },
+   {
+    "line": 6,
+    "fact": "Tomás has to go to the Zocalo"
+   },
+   {
+    "line": 7,
+    "fact": "He should take line two, the blue one, only three stations"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Disculpe, ¿hay una estación del metro cerca?",
+   "translation": "Excuse me, is there a metro station nearby?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, está cerca. Tiene que cruzar esta calle.",
+   "translation": "Yes, it's close. You have to cross this street.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿Y después?",
+   "translation": "And then?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Después, tiene que caminar cinco cuadras. Está en la esquina.",
+   "translation": "Then you have to walk five blocks. It's on the corner.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿Hay que comprar boleto?",
+   "translation": "Do you have to buy a ticket?",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, hay que comprar una tarjeta en la taquilla.",
+   "translation": "Yes, you have to buy a card at the ticket window.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Tengo que ir al Zócalo. ¿Qué línea tengo que tomar?",
+   "translation": "I have to go to the Zócalo. Which line do I have to take?",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "La línea dos, la azul. Son solo tres estaciones.",
+   "translation": "Line two, the blue one. It's only three stations.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Perfecto. Muchas gracias, es muy amable.",
+   "translation": "Perfect. Thank you very much, that's very kind of you.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Adiós.",
+   "translation": "Goodbye.",
+   "grammar_tags": []
+  }
+ ]
+}

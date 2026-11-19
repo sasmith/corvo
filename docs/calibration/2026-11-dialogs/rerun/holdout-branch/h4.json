@@ -1,0 +1,171 @@
+{
+ "scene": "h4",
+ "tag": "branch",
+ "attempts": 1,
+ "title": "At the Barbershop",
+ "topic": "Getting a haircut",
+ "setting": "On a weekday morning, Luis walks into a small neighbourhood barbershop. He shows Don Ramiro, the barber, a photo of the haircut he wants.",
+ "grammar_points": [
+  "es.a1.irregular_yo"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Don Ramiro",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Luis",
+   "voice_role": "male_2"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "He is the barber at the shop.",
+    "goal": "Find out what cut the customer wants and give a good, quick haircut.",
+    "knows": [
+     "A customer has just come in"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "He needs a haircut before work.",
+    "goal": "Get his hair cut like the photo, quickly, since he has to go to the office soon.",
+    "knows": [
+     "He has a photo of the cut he wants",
+     "He leaves for the office in half an hour",
+     "He plans to come back on Saturday for his beard"
+    ]
+   }
+  ],
+  "flow": [
+   "greeting and asking how the customer wants his hair",
+   "customer shows a photo and describes sides and top",
+   "barber recognizes the cut and asks about the back",
+   "customer unsure, asks the barber's opinion",
+   "barber suggests short at the back",
+   "customer agrees and mentions he is in a hurry",
+   "barber reassures him and offers a beard trim",
+   "customer declines for today and says when he will come back",
+   "barber offers gel at the end",
+   "customer accepts"
+  ],
+  "facts": [
+   {
+    "line": 1,
+    "fact": "Luis brought a photo; he wants it short on the sides and a bit long on top"
+   },
+   {
+    "line": 2,
+    "fact": "Don Ramiro does this cut often"
+   },
+   {
+    "line": 3,
+    "fact": "Luis doesn't know how he wants the back"
+   },
+   {
+    "line": 4,
+    "fact": "Don Ramiro suggests short at the back, like the photo"
+   },
+   {
+    "line": 5,
+    "fact": "Luis leaves for the office in half an hour"
+   },
+   {
+    "line": 6,
+    "fact": "The cut is quick; Don Ramiro offers to trim the beard"
+   },
+   {
+    "line": 7,
+    "fact": "Luis will come Saturday for the beard"
+   },
+   {
+    "line": 8,
+    "fact": "Don Ramiro offers gel at the end"
+   },
+   {
+    "line": 9,
+    "fact": "Luis wants a little gel"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Buenos días, pase. ¿Cómo quiere el pelo?",
+   "translation": "Good morning, come in. How would you like your hair?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Traigo una foto. Corto de los lados, pero arriba un poco largo.",
+   "translation": "I brought a photo. Short on the sides, but a little long on top.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "A ver... Sí, ese corte lo hago mucho. ¿Y atrás?",
+   "translation": "Let's see... Yes, I do that cut a lot. And the back?",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "No sé. ¿Usted qué dice?",
+   "translation": "I don't know. What do you say?",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Yo digo que atrás corto, como en la foto.",
+   "translation": "I say short at the back, like in the photo.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Perfecto. Pero tengo prisa: salgo para la oficina en media hora.",
+   "translation": "Perfect. But I'm in a hurry: I leave for the office in half an hour.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "No se preocupe, es rápido. ¿Le corto la barba también?",
+   "translation": "Don't worry, it's quick. Shall I trim your beard too?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Hoy no, gracias. Vengo el sábado para la barba.",
+   "translation": "Not today, thanks. I'll come on Saturday for the beard.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Muy bien. Y al final, ¿le pongo gel?",
+   "translation": "Very good. And at the end, shall I put some gel on?",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, un poco, por favor.",
+   "translation": "Yes, a little, please.",
+   "grammar_tags": []
+  }
+ ]
+}

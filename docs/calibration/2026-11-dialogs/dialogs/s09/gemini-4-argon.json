@@ -1,0 +1,171 @@
+{
+ "scene": 9,
+ "model": "google/gemini-4-argon",
+ "attempts": 2,
+ "title": "No Hot Water in the Shower",
+ "topic": "Complaining about the shower in a hotel room",
+ "setting": "A hotel guest goes down to the front desk in the morning to report a problem in their room.",
+ "grammar_points": [
+  "es.a1.direct_object_pronouns"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Laura",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Mateo",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Guest at the hotel whose shower has no hot water",
+    "goal": "Get hot water to shower right away before an early meeting",
+    "knows": [
+     "Staying in room 10",
+     "The shower in room 10 only runs cold water",
+     "Has an early meeting today"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Receptionist working the front desk at the hotel",
+    "goal": "Resolve the guest's issue by sending the technician or moving the guest to an available room",
+    "knows": [
+     "Works at reception",
+     "The technician is at the hotel today",
+     "Room 20 is vacant and ready with clean towels"
+    ]
+   }
+  ],
+  "flow": [
+   "Guest reports a problem in room 10",
+   "Receptionist asks what is wrong",
+   "Guest explains the shower only has cold water",
+   "Receptionist apologizes and offers a repair in 20 minutes",
+   "Guest explains they are in a hurry and asks for another room now",
+   "Receptionist offers room 20",
+   "Guest accepts and checks that it has clean towels",
+   "Receptionist confirms, hands over the new key, and receives the old key"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Guest in room 10 has a problem"
+   },
+   {
+    "line": 1,
+    "fact": "Receptionist asks if it's the bathroom"
+   },
+   {
+    "line": 2,
+    "fact": "The shower only has cold water"
+   },
+   {
+    "line": 3,
+    "fact": "The technician is on site and can fix it in 20 minutes"
+   },
+   {
+    "line": 4,
+    "fact": "Guest has an early meeting and asks for another room now"
+   },
+   {
+    "line": 5,
+    "fact": "Room 20 is available and receptionist offers a room change"
+   },
+   {
+    "line": 6,
+    "fact": "Guest takes room 20 and asks if it has clean towels"
+   },
+   {
+    "line": 7,
+    "fact": "Room 20 has clean towels and receptionist hands over the new key"
+   },
+   {
+    "line": 8,
+    "fact": "Guest asks whether to leave the old key at the desk"
+   },
+   {
+    "line": 9,
+    "fact": "Receptionist takes the old key"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Disculpe, tengo un problema en la habitación diez.",
+   "translation": "Excuse me, I have a problem in room ten.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "¿Qué pasa? ¿No funciona el baño?",
+   "translation": "What's wrong? Is the bathroom not working?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "La regadera. La abro, pero solo sale agua fría.",
+   "translation": "The shower. I turn it on, but only cold water comes out.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Perdón. El técnico está aquí hoy; él la arregla en veinte minutos.",
+   "translation": "Sorry. The technician is here today; he'll fix it in twenty minutes.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Tengo una reunión temprano, ¿tiene otra habitación ahora?",
+   "translation": "I have an early meeting, do you have another room now?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, la veinte. ¿Prefiere cambiar de habitación?",
+   "translation": "Yes, number twenty. Do you prefer to change rooms?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, la tomo. ¿Tiene también toallas limpias?",
+   "translation": "Yes, I'll take it. Does it also have clean towels?",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, las tiene. Aquí tiene su llave nueva.",
+   "translation": "Yes, it has them. Here's your new key.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿Le dejo esta llave aquí?",
+   "translation": "Should I leave this key here?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, la recibo yo. Muchas gracias.",
+   "translation": "Yes, I'll take it. Thank you very much.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  }
+ ]
+}

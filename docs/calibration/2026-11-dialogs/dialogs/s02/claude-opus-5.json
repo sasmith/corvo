@@ -1,0 +1,178 @@
+{
+ "scene": 2,
+ "model": "claude-opus-5",
+ "attempts": 2,
+ "title": "At the Doctor with a Sore Throat",
+ "topic": "Seeing a doctor about a sore throat",
+ "setting": "A neighbourhood clinic in Mexico City. A patient has had a sore throat and a slight fever since Monday and sees the general practitioner for the first time.",
+ "grammar_points": [
+  "es.a1.tener_que"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Doctora Ramirez",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Luis",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "She is the general practitioner on duty at the neighbourhood clinic",
+    "goal": "Find out what is wrong, check the patient's throat, and give him treatment instructions",
+    "knows": [
+     "she has a new patient waiting",
+     "patients pay at the cashier and buy medicine at a pharmacy"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "He has had a sore throat and a slight fever since Monday",
+    "goal": "Find out if it is serious and what he has to do to get better",
+    "knows": [
+     "his throat has hurt since Monday",
+     "he has a fever and feels tired",
+     "he has never seen this doctor before"
+    ]
+   }
+  ],
+  "flow": [
+   "doctor greets the patient and introduces herself",
+   "patient returns the greeting",
+   "doctor asks how he feels",
+   "patient describes the sore throat, when it started, and the fever",
+   "doctor examines the throat",
+   "patient asks whether it is serious",
+   "doctor gives the diagnosis and the medicine instructions",
+   "patient asks about resting",
+   "doctor confirms, hands over the prescription, says where to pay",
+   "patient thanks her and leaves"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "the doctor's name is Doctora Ramirez"
+   },
+   {
+    "line": 1,
+    "fact": "the patient is meeting her for the first time"
+   },
+   {
+    "line": 3,
+    "fact": "his throat has hurt since Monday and he has a fever"
+   },
+   {
+    "line": 4,
+    "fact": "the doctor has to look at his throat, so he has to open his mouth"
+   },
+   {
+    "line": 6,
+    "fact": "it is not serious, it is a cold, and he has to take pills every eight hours"
+   },
+   {
+    "line": 8,
+    "fact": "he has to rest three days; here is the prescription and one pays at the cashier"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Buenos días. Soy la doctora Ramírez. Encantada.",
+   "translation": "Good morning. I am Doctor Ramirez. Pleased to meet you.",
+   "grammar_tags": [
+    "es.a1.greetings",
+    "es.a1.ser_identity"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Mucho gusto, doctora.",
+   "translation": "Nice to meet you, doctor.",
+   "grammar_tags": [
+    "es.a1.greetings"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿Cómo se siente?",
+   "translation": "How are you feeling?",
+   "grammar_tags": [
+    "es.a1.questions",
+    "es.a1.usted",
+    "es.a1.stem_e_ie"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Me duele la garganta desde el lunes. También tengo fiebre.",
+   "translation": "My throat has hurt since Monday. I also have a fever.",
+   "grammar_tags": [
+    "es.a1.gustar",
+    "es.a1.days_dates",
+    "es.a1.tener"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Tengo que ver su garganta. Tiene que abrir la boca, por favor.",
+   "translation": "I have to look at your throat. You have to open your mouth, please.",
+   "grammar_tags": [
+    "es.a1.tener_que",
+    "es.a1.possessives",
+    "es.a1.usted"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "¿Es grave, doctora?",
+   "translation": "Is it serious, doctor?",
+   "grammar_tags": [
+    "es.a1.ser_identity",
+    "es.a1.questions"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "No es grave, es un resfriado. Tiene que tomar pastillas cada ocho horas.",
+   "translation": "It is not serious, it is a cold. You have to take pills every eight hours.",
+   "grammar_tags": [
+    "es.a1.negation",
+    "es.a1.tener_que",
+    "es.a1.numbers"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "¿Y tengo que descansar?",
+   "translation": "And do I have to rest?",
+   "grammar_tags": [
+    "es.a1.tener_que",
+    "es.a1.questions"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, tres días. Aquí tiene la receta. Hay que pagar en la caja.",
+   "translation": "Yes, three days. Here is your prescription. You pay at the cashier.",
+   "grammar_tags": [
+    "es.a1.tener_que",
+    "es.a1.numbers"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Perfecto. Muchas gracias, doctora. Adiós.",
+   "translation": "Perfect. Thank you very much, doctor. Goodbye.",
+   "grammar_tags": [
+    "es.a1.greetings"
+   ]
+  }
+ ]
+}

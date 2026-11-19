@@ -17,7 +17,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from . import formulas
+from . import formulas, scenes
 from .config import LLMConfig
 from .langs import get_language
 from .llm import Backend, Turn, make_backend
@@ -97,6 +97,56 @@ _TRANSLATION_GROUPS = (
 )
 # Coherence and realism (feedback 20261109-165216-c05b6b, 20261109-184529-210bd1): the
 # generator's rule, and the reviewer's rubric, for every language.
+#
+# From the dialog calibration (docs/DIALOG-CALIBRATION.md: 30 dialogs Alex rated, card
+# t_1ea5dfa2), what he objected to that the rules above didn't name. Each clause is a
+# kind of complaint he made more than once; the doc lists the dialogs.
+DIALOG_CALIBRATION_RULE = (
+    # Lines in today's structure where a native picks another form (s02.A "tiene que
+    # abrir la boca", s04.C/D "¿hay que comprar el boleto?", s10 "¿vamos a comer
+    # tacos?"), and dialogs where most lines carry it: with today's point on 60% or
+    # more of the lines, his scene mean was 3.4 (n=10), against 4.3 below that (n=20).
+    "Today's grammar serves the scene. Use it only where a speaker would choose it "
+    "(usually on no more than about half of the lines); never phrase a request, "
+    "instruction, question or "
+    'suggestion in it when people say it another way (a doctor says "open your mouth", '
+    'not "you have to open your mouth"; a visitor asks whether they can buy a ticket '
+    "there, not whether one has to). "
+    # Volunteered facts that lead nowhere (s03.B, s04.D, s07.D) and answers to
+    # questions nobody asked (s04.D "you don't have to take a bus").
+    "Every line has a purpose: it answers what was just said or moves its speaker "
+    "toward their goal; no volunteered fact that leads nowhere (a schedule, a chore, a "
+    "meeting nobody asked about), no answer to a question nobody asked. "
+    # Announcing what the other person decides (s06.B/C, s07.A/C/D, s07.B's cake).
+    "What the other person decides is asked, not announced: an appointment slot, an "
+    "invitation (said out loud, with what, when and where), an offer of help, what a "
+    "guest brings. "
+    # Unclear references and knowledge (s04.B "that corner", s08 "I'll print them",
+    # s09.B a clerk vouching for a shower he hasn't seen, s03.A the bike).
+    "Every reference points to something already said or in plain view, and a speaker "
+    "says only what they could know. "
+    # Split routes and numbers that disagree (s04.A, s04.D).
+    "A turn says what belongs together (a route's two or three steps in one turn), and "
+    "numbers agree with each other (two blocks is a short walk, not ten minutes). "
+    # Procedures that don't happen that way (s02.A/C/D, s09.C).
+    "Procedures are what really happens: a doctor names the diagnosis, and prescribes "
+    "only for a condition that gets a prescription, naming the medicine with its dose "
+    "and days; a hotel guest keeps the old key until their things are moved.\n"
+)
+DIALOG_CALIBRATION_REVIEW = (
+    "Also check, as errors at the line: grammar fit (a line phrased in today's structure "
+    "where a native would use another form, such as a command, a can-I question or a "
+    "suggestion; or a dialog where most lines carry the structure and it reads like a "
+    "drill), purpose (a volunteered fact that leads nowhere; an answer to a question "
+    "nobody asked), asking and announcing (a speaker announcing what the other person "
+    "decides: a time slot, an invitation, what a guest will bring; an invitation only "
+    "implied), references and knowledge (this, that, it or them with nothing said or in "
+    "view to point to; a speaker stating what they couldn't know), turn shape (a route "
+    "or list split so the other has to prompt for the rest; numbers that disagree), and "
+    "procedures (a diagnosis left unnamed; a prescription for a condition that doesn't "
+    "get one, or without the medicine, dose and days; who keeps what: keys, X-rays, "
+    "receipts). "
+)
 COHERENCE_RULE = (
     "- The dialog is one coherent, realistic scene. Track who knows what and who has what: "
     "no line tells the listener as news something they already know, said or asked for; "
@@ -108,7 +158,7 @@ COHERENCE_RULE = (
     "speaker objects or hesitates, the other answers as a real person would (an "
     "alternative, an explanation or a compromise), not by repeating the instruction; and "
     "the details (what is offered, asked, listed, priced) are what people really say in "
-    "the dialect's region.\n"
+    "the dialect's region.\n" + "- " + DIALOG_CALIBRATION_RULE
 )
 COHERENCE_REVIEW = (
     "Then check the dialog as one real scene, against its scene_plan (the generator's "
@@ -132,7 +182,7 @@ COHERENCE_REVIEW = (
     "same instruction again), and real-world realism for the dialect's region (what "
     "listings, menus and clerks actually say). Flag each violation as an error at the line, "
     "saying what to change. A realistic detail likely to surprise an English-speaking "
-    "learner that the grammar note doesn't explain is minor. "
+    "learner that the grammar note doesn't explain is minor. " + DIALOG_CALIBRATION_REVIEW
 )
 GRAMMAR_SPOKEN_REVIEW = (
     "Check grammar_spoken, which learners hear instead of reading: it explains the same "
@@ -451,6 +501,9 @@ def spec_prompt(spec: LessonSpec) -> str:
     ]
     if spec.situation:
         parts.append(f"Situation: {spec.situation}")
+    guide = scenes.generator_text(scenes.scene_for(spec.topic, spec.situation), spec.lang)
+    if guide:
+        parts.append(guide)
     if spec.grammar_points:
         syllabus = load_syllabus(spec.lang)
         lines = []
@@ -738,6 +791,9 @@ def _spec_hash(spec: LessonSpec, cfg: LLMConfig, exemplars: str = "") -> str:
     }
     if exemplars:  # only when there are some, so earlier keys stay as they were
         hashed["exemplars"] = exemplars
+    scene = scenes.scene_for(spec.topic, spec.situation)
+    if scene is not None:  # the request's scene notes, which the prompts above don't hold
+        hashed["scene"] = scenes.generator_text(scene, spec.lang)
     payload = json.dumps(hashed, sort_keys=True)
     return hashlib.sha256(payload.encode()).hexdigest()[:20]
 

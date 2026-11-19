@@ -1,0 +1,157 @@
+{
+ "scene": 2,
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "A Sore Throat at the Clinic",
+ "topic": "Seeing a doctor about a sore throat",
+ "setting": "Javier has had a sore throat and a slight fever for three days. He sees Doctor Ruiz, a general practitioner at his neighbourhood clinic.",
+ "grammar_points": [
+  "es.a1.tener_que"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Doctora Ruiz",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Javier",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "General practitioner at the neighbourhood clinic",
+    "goal": "Find out the symptoms, examine the throat, prescribe treatment and give advice",
+    "knows": [
+     "Javier is her next patient",
+     "His name from the appointment list"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Sore throat and fever for three days",
+    "goal": "Get medicine and find out if he can go to work",
+    "knows": [
+     "He has a meeting at the office tomorrow",
+     "There is a pharmacy near the clinic"
+    ]
+   }
+  ],
+  "flow": [
+   "greeting and doctor asks what is wrong",
+   "patient describes symptoms",
+   "doctor examines throat and gives diagnosis",
+   "patient asks about medicine",
+   "doctor prescribes pills and dosage",
+   "patient asks how long",
+   "doctor gives prescription",
+   "patient asks about work",
+   "doctor says rest and gives general advice",
+   "patient thanks and leaves for the pharmacy"
+  ],
+  "facts": [
+   {
+    "line": 1,
+    "fact": "Javier has a sore throat and fever for three days"
+   },
+   {
+    "line": 2,
+    "fact": "Javier has an infection"
+   },
+   {
+    "line": 4,
+    "fact": "He must take the pills every eight hours"
+   },
+   {
+    "line": 6,
+    "fact": "He takes them for five days; he receives a prescription"
+   },
+   {
+    "line": 7,
+    "fact": "Javier has a meeting tomorrow"
+   },
+   {
+    "line": 8,
+    "fact": "He must rest two days and drink hot tea"
+   },
+   {
+    "line": 9,
+    "fact": "Javier is going to the pharmacy now"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Buenos días, Javier. ¿Qué tiene?",
+   "translation": "Good morning, Javier. What's wrong?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Me duele mucho la garganta y tengo fiebre desde hace tres días.",
+   "translation": "My throat really hurts, and I've had a fever for three days.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Voy a revisar su garganta. Mmm, tiene una infección.",
+   "translation": "I'm going to check your throat. Hmm, you have an infection.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "¿Tengo que tomar medicina?",
+   "translation": "Do I have to take medicine?",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, tiene que tomar estas pastillas cada ocho horas.",
+   "translation": "Yes, you have to take these pills every eight hours.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "¿Cuántos días tengo que tomarlas?",
+   "translation": "How many days do I have to take them?",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Cinco días. Aquí tiene la receta.",
+   "translation": "Five days. Here's your prescription.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Gracias. Mañana tengo una reunión. ¿Puedo ir a la oficina?",
+   "translation": "Thank you. I have a meeting tomorrow. Can I go to the office?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "No, tiene que descansar dos días. Y hay que tomar té caliente.",
+   "translation": "No, you have to rest for two days. And you should drink hot tea.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Muchas gracias, doctora. Voy a la farmacia ahora.",
+   "translation": "Thank you very much, doctor. I'm going to the pharmacy now.",
+   "grammar_tags": []
+  }
+ ]
+}

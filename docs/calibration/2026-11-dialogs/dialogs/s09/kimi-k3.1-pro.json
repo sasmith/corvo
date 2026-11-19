@@ -1,0 +1,126 @@
+{
+ "scene": 9,
+ "model": "moonshotai/kimi-k3.1-pro",
+ "attempts": 2,
+ "title": "No Hot Water in the Shower",
+ "topic": "Complaining about the shower in a hotel room",
+ "setting": "A hotel guest goes down to reception because the shower in her room has no hot water. The clerk apologizes and arranges for a technician to check and repair it.",
+ "grammar_points": [
+  "es.a1.direct_object_pronouns"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Ana",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Luis",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Hotel guest staying in room three; she came down to reception because her shower has no hot water.",
+    "goal": "Report the problem and get the shower repaired today.",
+    "knows": [
+     "She is staying in room three.",
+     "Her shower has no hot water."
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Reception clerk on duty; he handles guest problems and maintenance requests.",
+    "goal": "Understand the problem, apologize, and arrange the repair.",
+    "knows": [
+     "He works at reception.",
+     "He can send a technician to check the shower."
+    ]
+   }
+  ],
+  "flow": [
+   "greeting and request for attention",
+   "guest identifies herself and her room",
+   "guest reports the shower problem",
+   "clerk apologizes and gives a repair plan",
+   "guest asks about repair timing",
+   "clerk confirms the repair",
+   "thanks and leave-taking"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Ana is the guest in room three."
+   },
+   {
+    "line": 2,
+    "fact": "The shower has a problem and no hot water is coming out."
+   },
+   {
+    "line": 3,
+    "fact": "A technician will check the shower in twenty minutes."
+   },
+   {
+    "line": 5,
+    "fact": "The shower will be repaired today."
+   },
+   {
+    "line": 6,
+    "fact": "Ana thanks Luis and says goodbye."
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Disculpe, soy Ana, de la habitación tres.",
+   "translation": "Excuse me, I'm Ana, from room three.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Buenos días. ¿Qué necesita?",
+   "translation": "Good morning. What do you need?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "La ducha tiene un problema. No sale agua caliente.",
+   "translation": "The shower has a problem. No hot water is coming out.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Entiendo. Perdón. El técnico la revisa en veinte minutos.",
+   "translation": "I understand. Sorry. The technician will check it in twenty minutes.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿La arregla hoy?",
+   "translation": "Will he fix it today?",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, la arreglamos hoy.",
+   "translation": "Yes, we'll fix it today.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Gracias. Adiós.",
+   "translation": "Thank you. Goodbye.",
+   "grammar_tags": []
+  }
+ ]
+}

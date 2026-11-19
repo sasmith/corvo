@@ -1,0 +1,160 @@
+{
+ "scene": 4,
+ "model": "moonshotai/kimi-k3.1-pro",
+ "attempts": 1,
+ "title": "Getting to the Nearest Metro Station",
+ "topic": "Asking how to get to the metro",
+ "setting": "A visitor has just left a museum and approaches a woman waiting at a bus stop. He needs directions to the nearest metro station.",
+ "grammar_points": [
+  "es.a1.tener_que"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Daniel",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Lucía",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "A visitor leaving a museum who needs to take the metro.",
+    "goal": "Find the nearest metro station and understand the route and ticket procedure.",
+    "knows": [
+     "He has just come out of the museum.",
+     "He needs to arrive early for a meeting.",
+     "He wants to travel by metro."
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "A local woman waiting at a bus stop near the museum.",
+    "goal": "Give the visitor clear directions and explain where to buy a ticket.",
+    "knows": [
+     "She knows the nearby metro entrance.",
+     "She knows the walking route and ticket-buying process."
+    ]
+   }
+  ],
+  "flow": [
+   "Get attention and ask for directions",
+   "Give the walking route",
+   "Clarify whether to cross the park",
+   "Locate the entrance",
+   "Ask about buying a ticket",
+   "Explain where to buy it",
+   "Mention the time constraint and reassure",
+   "Thank and take leave"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "The visitor wants directions to the nearest metro station."
+   },
+   {
+    "line": 1,
+    "fact": "The route is two blocks on foot, then a right turn."
+   },
+   {
+    "line": 2,
+    "fact": "The visitor asks whether crossing the park is necessary."
+   },
+   {
+    "line": 3,
+    "fact": "The park does not need to be crossed; the entrance is beside it."
+   },
+   {
+    "line": 4,
+    "fact": "The visitor asks whether tickets are bought at the station."
+   },
+   {
+    "line": 5,
+    "fact": "Tickets are bought at the station counter."
+   },
+   {
+    "line": 6,
+    "fact": "The visitor needs to arrive early for a meeting."
+   },
+   {
+    "line": 7,
+    "fact": "The station is ten minutes away, and no bus is needed."
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Perdón, ¿cómo llego al metro más cercano?",
+   "translation": "Excuse me, how do I get to the nearest metro station?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Tiene que caminar dos calles y doblar a la derecha.",
+   "translation": "You have to walk two blocks and turn right.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿Tengo que cruzar el parque?",
+   "translation": "Do I have to cross the park?",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "No, no tiene que cruzarlo. La entrada está junto al parque.",
+   "translation": "No, you don't have to cross it. The entrance is next to the park.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿Hay que comprar el boleto en la estación?",
+   "translation": "Do you have to buy the ticket at the station?",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, hay que comprarlo en la caja.",
+   "translation": "Yes, you have to buy it at the ticket counter.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Perfecto. Tengo que llegar temprano a una reunión.",
+   "translation": "Perfect. I have to get to a meeting early.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Está a diez minutos. No tiene que tomar un autobús.",
+   "translation": "It's ten minutes away. You don't have to take a bus.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Gracias. Adiós.",
+   "translation": "Thanks. Goodbye.",
+   "grammar_tags": []
+  }
+ ]
+}

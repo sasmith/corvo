@@ -1,0 +1,152 @@
+{
+ "scene": "s10",
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "Plans for Sunday",
+ "topic": "Making plans for Sunday with a friend",
+ "setting": "It's Friday evening. Ana calls her friend Diego to make plans for Sunday.",
+ "grammar_points": [
+  "es.a1.ir_a_inf"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Ana",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "D",
+   "name": "Diego",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "She wants to go to the museum on Sunday and calls her friend.",
+    "goal": "Get Diego to come along and agree on a time and place.",
+    "knows": [
+     "The museum opens at ten",
+     "There is a good taco place near the museum"
+    ]
+   },
+   {
+    "speaker": "D",
+    "reason": "He answers his friend's phone call.",
+    "goal": "Find out what Ana wants and make the plan.",
+    "knows": [
+     "He has no plans for Sunday"
+    ]
+   }
+  ],
+  "flow": [
+   "phone greeting",
+   "what are you doing on Sunday?",
+   "suggestion as a question: the museum",
+   "time question",
+   "time and meeting place agreed",
+   "add-on suggestion: tacos after",
+   "agreement",
+   "confirm and close"
+  ],
+  "facts": [
+   {
+    "line": 1,
+    "fact": "Ana asks about Diego's Sunday plans"
+   },
+   {
+    "line": 2,
+    "fact": "Diego is free and plans to rest at home"
+   },
+   {
+    "line": 3,
+    "fact": "Ana invites Diego to the museum"
+   },
+   {
+    "line": 5,
+    "fact": "The museum opens at ten; they will meet at ten thirty at the museum"
+   },
+   {
+    "line": 6,
+    "fact": "Diego suggests tacos after"
+   },
+   {
+    "line": 7,
+    "fact": "There is a good taco place near the museum"
+   },
+   {
+    "line": 8,
+    "fact": "Diego will bring cash"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "D",
+   "text": "¿Bueno?",
+   "translation": "Hello?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Hola, Diego, ¿qué onda? ¿Qué vas a hacer el domingo?",
+   "translation": "Hi, Diego, what's up? What are you going to do on Sunday?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "D",
+   "text": "Estoy libre. Voy a descansar en casa.",
+   "translation": "I'm free. I'm going to rest at home.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿Quieres ir al museo conmigo?",
+   "translation": "Do you want to go to the museum with me?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "D",
+   "text": "¡Claro! ¿A qué hora abre?",
+   "translation": "Sure! What time does it open?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Abre a las diez. ¿Nos vemos a las diez y media en el museo?",
+   "translation": "It opens at ten. Shall we meet at ten thirty at the museum?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "D",
+   "text": "Sale. ¿Y si vamos por unos tacos después?",
+   "translation": "Okay. What if we go get some tacos after?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "¡Va! Hay una taquería muy buena cerca del museo.",
+   "translation": "Sure! There's a really good taco place near the museum.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "D",
+   "text": "Perfecto. Voy a llevar efectivo. Nos vemos el domingo.",
+   "translation": "Perfect. I'm going to bring cash. See you on Sunday.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Nos vemos. ¡Adiós!",
+   "translation": "See you. Goodbye!",
+   "grammar_tags": []
+  }
+ ]
+}

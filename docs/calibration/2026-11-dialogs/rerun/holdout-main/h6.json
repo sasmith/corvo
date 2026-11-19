@@ -1,0 +1,153 @@
+{
+ "scene": "h6",
+ "tag": "main",
+ "attempts": 1,
+ "title": "Planning a Birthday Party",
+ "topic": "Planning a child's birthday party with another parent",
+ "setting": "At school pickup, Laura tells Carlos, another parent, about the birthday party she is planning for her son Diego on Saturday.",
+ "grammar_points": [
+  "es.a1.ir_a_inf"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Laura",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Carlos",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Mother picking up her son Diego; she is planning his birthday party",
+    "goal": "Invite Carlos's daughter Sofía and share the plans",
+    "knows": [
+     "The party is Saturday at four in the park",
+     "Diego is turning seven",
+     "She will buy the cake and cook the food"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Father picking up his daughter Sofía, Diego's classmate",
+    "goal": "Find out the details and offer to help",
+    "knows": [
+     "Diego is in Sofía's class",
+     "Sofía loves piñatas"
+    ]
+   }
+  ],
+  "flow": [
+   "invitation",
+   "asking the day",
+   "day, time, place and age",
+   "asking about the cake",
+   "who does what",
+   "offer of help",
+   "thanks and extra detail",
+   "reaction",
+   "goodbye"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Laura is inviting Sofía to Diego's party"
+   },
+   {
+    "line": 2,
+    "fact": "The party is Saturday at four in the park"
+   },
+   {
+    "line": 2,
+    "fact": "Diego is turning seven"
+   },
+   {
+    "line": 4,
+    "fact": "Laura will buy the cake and cook the food"
+   },
+   {
+    "line": 5,
+    "fact": "Carlos offers to bring the balloons"
+   },
+   {
+    "line": 6,
+    "fact": "There will be a piñata"
+   },
+   {
+    "line": 7,
+    "fact": "Sofía really likes piñatas"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Carlos, voy a invitar a Sofía a la fiesta de Diego.",
+   "translation": "Carlos, I'm going to invite Sofía to Diego's party.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "¡Qué amable! ¿Qué día es?",
+   "translation": "How kind! What day is it?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "El sábado a las cuatro, en el parque. Va a cumplir siete años.",
+   "translation": "Saturday at four, in the park. He's going to turn seven.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "¡Siete años! ¿Tú vas a hacer el pastel?",
+   "translation": "Seven! Are you going to make the cake?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "No, voy a comprar el pastel. Pero voy a cocinar la comida.",
+   "translation": "No, I'm going to buy the cake. But I'm going to cook the food.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "¿Necesitas ayuda? Yo puedo llevar los globos.",
+   "translation": "Do you need help? I can bring the balloons.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Muchas gracias. También vamos a tener una piñata.",
+   "translation": "Thank you very much. We're also going to have a piñata.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "¡Perfecto! A Sofía le gustan mucho las piñatas.",
+   "translation": "Perfect! Sofía really likes piñatas.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Nos vemos el sábado, Carlos. ¡Adiós!",
+   "translation": "See you Saturday, Carlos. Goodbye!",
+   "grammar_tags": []
+  }
+ ]
+}

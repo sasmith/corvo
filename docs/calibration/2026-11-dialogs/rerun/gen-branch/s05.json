@@ -1,0 +1,158 @@
+{
+ "scene": "s05",
+ "model": "claude-opus-5-5",
+ "attempts": 2,
+ "title": "The Set Lunch",
+ "topic": "Ordering the set lunch at a small restaurant",
+ "setting": "On a weekday afternoon, Ana comes in from her office for the set lunch at a small family restaurant. Don Chuy, the waiter, tells her what there is today.",
+ "grammar_points": [
+  "es.a1.irregular_yo"
+ ],
+ "speakers": [
+  {
+   "id": "C",
+   "name": "Don Chuy",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "A",
+   "name": "Ana",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "C",
+    "reason": "He is the waiter at the family restaurant.",
+    "goal": "Take Ana's order for the set lunch and serve her quickly.",
+    "knows": [
+     "today's set lunch",
+     "the drinks of the day"
+    ]
+   },
+   {
+    "speaker": "A",
+    "reason": "She works nearby and came in for lunch on a weekday.",
+    "goal": "Eat the set lunch fast and get back to work.",
+    "knows": [
+     "she is in a hurry",
+     "she doesn't know today's dishes"
+    ]
+   }
+  ],
+  "flow": [
+   "waiter greets and offers the set lunch",
+   "customer accepts and asks what there is today",
+   "waiter lists the dishes",
+   "customer asks if the main dish is spicy",
+   "waiter answers and offers an alternative",
+   "customer chooses and mentions her hurry",
+   "waiter reassures her and offers the drinks",
+   "customer picks a drink and asks for the bill early",
+   "waiter says what comes next"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "the waiter offers the set lunch"
+   },
+   {
+    "line": 1,
+    "fact": "Ana wants the set lunch and asks what there is"
+   },
+   {
+    "line": 2,
+    "fact": "today: noodle soup, rice and stuffed chiles"
+   },
+   {
+    "line": 3,
+    "fact": "Ana asks if the stuffed chiles are spicy"
+   },
+   {
+    "line": 4,
+    "fact": "not very; chicken is possible instead"
+   },
+   {
+    "line": 5,
+    "fact": "Ana takes the chiles; she comes from the office and is in a hurry"
+   },
+   {
+    "line": 6,
+    "fact": "food comes out fast; drinks are hibiscus or horchata"
+   },
+   {
+    "line": 7,
+    "fact": "Ana wants horchata and the bill with the meal"
+   },
+   {
+    "line": 8,
+    "fact": "soup and bill arrive in five minutes"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "C",
+   "text": "Buenas tardes. ¿Le traigo la comida corrida?",
+   "translation": "Good afternoon. Shall I bring you the set lunch?",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, por favor. ¿Qué hay hoy?",
+   "translation": "Yes, please. What is there today?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "C",
+   "text": "Hoy hay sopa de fideo, arroz y chiles rellenos.",
+   "translation": "Today there's noodle soup, rice, and stuffed chiles.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "¿Los chiles rellenos son muy picantes?",
+   "translation": "Are the stuffed chiles very spicy?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "C",
+   "text": "No mucho. Pero si prefiere, le pongo pollo.",
+   "translation": "Not very. But if you'd rather, I can give you chicken.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Los chiles, por favor. Es que vengo de la oficina y tengo prisa.",
+   "translation": "The chiles, please. The thing is, I'm coming from the office and I'm in a hurry.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "C",
+   "text": "Claro, aquí todo sale rápido. ¿De tomar? Hay jamaica y horchata.",
+   "translation": "Of course, everything comes out fast here. To drink? There's hibiscus and horchata.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Horchata, por favor. ¿Y me trae la cuenta con la comida?",
+   "translation": "Horchata, please. And can you bring me the bill with the food?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "C",
+   "text": "Claro. Le traigo la sopa y la cuenta en cinco minutos.",
+   "translation": "Of course. I'll bring you the soup and the bill in five minutes.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  }
+ ]
+}

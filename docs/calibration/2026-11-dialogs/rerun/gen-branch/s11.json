@@ -1,0 +1,145 @@
+{
+ "scene": "s11",
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "Sunday Lunch with Mom",
+ "topic": "Talking about the family lunch with your mother",
+ "setting": "Marco is helping his mother Elena in her kitchen. They talk about the family lunch on Sunday: who is coming, when, and who brings what.",
+ "grammar_points": [
+  "es.a1.ir_a_inf"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Marco",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Elena",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Adult son helping his mother in her kitchen",
+    "goal": "Find out who is coming on Sunday, when, and what he should bring",
+    "knows": [
+     "There is a family lunch at his mother's house on Sunday",
+     "His uncle Raúl is often late"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Mother hosting the Sunday family lunch",
+    "goal": "Plan the lunch and get her son to come early to help",
+    "knows": [
+     "Who is coming and when",
+     "She will make enchiladas",
+     "Grandma is bringing beans"
+    ]
+   }
+  ],
+  "flow": [
+   "question about the Sunday lunch: how many are coming",
+   "who is coming",
+   "what time they arrive",
+   "what mom will cook and what grandma brings",
+   "son offers to buy tortillas and sodas",
+   "mom asks him to come early to help",
+   "son agrees and gives a time"
+  ],
+  "facts": [
+   {
+    "line": 1,
+    "fact": "There will be ten people: grandma, uncle Raúl and the cousins"
+   },
+   {
+    "line": 3,
+    "fact": "Family arrives at one; Raúl is always late"
+   },
+   {
+    "line": 5,
+    "fact": "Elena will make enchiladas; grandma brings the beans"
+   },
+   {
+    "line": 6,
+    "fact": "Marco will buy the tortillas and sodas"
+   },
+   {
+    "line": 7,
+    "fact": "Elena asks Marco to come early Sunday to help"
+   },
+   {
+    "line": 8,
+    "fact": "Marco will arrive at eleven"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Mamá, ¿cuántos van a venir a la comida del domingo?",
+   "translation": "Mom, how many people are coming to Sunday lunch?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Vamos a ser diez. Tu abuela, tu tío Raúl y tus primas.",
+   "translation": "There are going to be ten of us. Your grandma, your uncle Raúl and your cousins.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿A qué hora llegan?",
+   "translation": "What time are they getting here?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "A la una, pero tu tío Raúl siempre llega tarde.",
+   "translation": "At one, but your uncle Raúl is always late.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "¿Y qué vas a cocinar?",
+   "translation": "And what are you going to cook?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Voy a hacer enchiladas. Tu abuela trae los frijoles.",
+   "translation": "I'm going to make enchiladas. Your grandma is bringing the beans.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Bueno, yo compro las tortillas y los refrescos.",
+   "translation": "Okay, I'll buy the tortillas and the sodas.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Gracias, hijo. ¿Puedes venir temprano el domingo para ayudarme en la cocina?",
+   "translation": "Thanks, son. Can you come early on Sunday to help me in the kitchen?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Claro, mamá. Llego a las once.",
+   "translation": "Of course, Mom. I'll be here at eleven.",
+   "grammar_tags": []
+  }
+ ]
+}

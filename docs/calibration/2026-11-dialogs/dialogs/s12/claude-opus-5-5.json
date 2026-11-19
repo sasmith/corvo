@@ -1,0 +1,157 @@
+{
+ "scene": 12,
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "The Bus to Puebla Has Left",
+ "topic": "Missing a bus at the bus station",
+ "setting": "Sofía reaches the bus station a few minutes late. Her ten o'clock bus to Puebla has already left, so she goes to the ticket counter, where Jorge is working.",
+ "grammar_points": [
+  "es.a1.direct_object_pronouns"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Sofía",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Jorge",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Traveller who arrived late for her ten o'clock bus to Puebla",
+    "goal": "Find out if the bus left and change her ticket to a later bus",
+    "knows": [
+     "She has a ticket for the ten o'clock bus to Puebla",
+     "She is a few minutes late"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Clerk at the bus company ticket counter",
+    "goal": "Help her change the ticket, charge the fee, and send her to the right platform",
+    "knows": [
+     "The ten o'clock bus has left",
+     "The next bus leaves at eleven",
+     "Changing a ticket costs a fee"
+    ]
+   }
+  ],
+  "flow": [
+   "Traveller gets the clerk's attention and asks if the bus left",
+   "Clerk confirms and gives the time",
+   "Traveller asks to change her ticket",
+   "Clerk offers the next bus and states the fee",
+   "Traveller pays",
+   "Clerk hands over the new ticket and platform",
+   "Traveller asks where the platform is",
+   "Clerk gives directions",
+   "Thanks and goodbye"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Sofía is asking about the ten o'clock bus to Puebla"
+   },
+   {
+    "line": 1,
+    "fact": "The bus already left; it is ten past ten"
+   },
+   {
+    "line": 2,
+    "fact": "Sofía has a ticket and wants to change it"
+   },
+   {
+    "line": 3,
+    "fact": "The ticket can be changed to the eleven o'clock bus for a fee of fifty pesos"
+   },
+   {
+    "line": 4,
+    "fact": "Sofía pays by card"
+   },
+   {
+    "line": 5,
+    "fact": "The new bus leaves from platform four"
+   },
+   {
+    "line": 7,
+    "fact": "Platform four is on the right, next to the cafeteria"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Disculpe, el autobús de las diez a Puebla, ¿ya salió?",
+   "translation": "Excuse me, has the ten o'clock bus to Puebla already left?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, ya salió. Son las diez y diez.",
+   "translation": "Yes, it already left. It's ten past ten.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "¡Ay, no! Tengo mi boleto. ¿Lo puedo cambiar?",
+   "translation": "Oh, no! I have my ticket. Can I change it?",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, lo cambio para las once. Hay un cargo de cincuenta pesos.",
+   "translation": "Yes, I'll change it to the eleven o'clock. There's a fifty-peso fee.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Está bien. Lo pago con tarjeta. Aquí tiene.",
+   "translation": "All right. I'll pay it by card. Here you go.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Gracias. Aquí tiene su boleto nuevo. Sale del andén cuatro.",
+   "translation": "Thank you. Here's your new ticket. It leaves from platform four.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "¿El andén cuatro? ¿Dónde lo encuentro?",
+   "translation": "Platform four? Where do I find it?",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Está a la derecha, junto a la cafetería.",
+   "translation": "It's on the right, next to the cafeteria.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Muchas gracias. Adiós.",
+   "translation": "Thank you very much. Goodbye.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Adiós. ¡Buen viaje!",
+   "translation": "Goodbye. Have a good trip!",
+   "grammar_tags": []
+  }
+ ]
+}

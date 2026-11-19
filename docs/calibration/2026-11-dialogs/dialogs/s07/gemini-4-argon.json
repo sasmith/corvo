@@ -1,0 +1,161 @@
+{
+ "scene": 7,
+ "model": "google/gemini-4-argon",
+ "attempts": 2,
+ "title": "Saturday Plans with a Neighbor",
+ "topic": "Chatting with a neighbour at the building entrance",
+ "setting": "Diego runs into his neighbor Carmen at the entrance of their apartment building on a Saturday morning as she comes back from the market with bags.",
+ "grammar_points": [
+  "es.a1.ir_a_inf"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Diego",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Carmen",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Running into his neighbor at the building entrance on Saturday morning.",
+    "goal": "Say hello, help his neighbor with her heavy bags, and chat about Saturday plans.",
+    "knows": [
+     "Carmen is his neighbor returning with full bags."
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Coming back from the market with bags for a party.",
+    "goal": "Get her groceries upstairs and invite her friendly neighbor to her afternoon gathering.",
+    "knows": [
+     "She just bought groceries at the market for a party at her apartment today."
+    ]
+   }
+  ],
+  "flow": [
+   "greeting and offer to help with bags",
+   "reason for the full bags (having a party today)",
+   "asking about the food plans",
+   "asking about guests and inviting the neighbor",
+   "neighbor explains morning plan and accepts",
+   "setting the time and offering to bring drinks"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Diego offers to help Carmen with her market bags."
+   },
+   {
+    "line": 1,
+    "fact": "Carmen accepts and explains she is having a party today."
+   },
+   {
+    "line": 2,
+    "fact": "Diego asks what she is going to make."
+   },
+   {
+    "line": 3,
+    "fact": "Carmen is going to make chicken with rice and a cake."
+   },
+   {
+    "line": 4,
+    "fact": "Diego asks if many guests are coming."
+   },
+   {
+    "line": 5,
+    "fact": "Carmen's brothers and some friends are coming; she asks if Diego will be around in the afternoon."
+   },
+   {
+    "line": 6,
+    "fact": "Diego is going to clean his apartment early, then he will be there in the afternoon."
+   },
+   {
+    "line": 7,
+    "fact": "Carmen invites him to eat at four."
+   },
+   {
+    "line": 8,
+    "fact": "Diego thanks her and says he will bring some drinks."
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Buenos días, Carmen. ¿Te ayudo con esas bolsas?",
+   "translation": "Good morning, Carmen. Can I help you with those bags?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, por favor, Diego. Voy a hacer una fiesta hoy.",
+   "translation": "Yes, please, Diego. I'm going to have a party today.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¡Qué bien! ¿Qué vas a preparar?",
+   "translation": "How nice! What are you going to make?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Voy a preparar pollo con arroz y un pastel.",
+   "translation": "I'm going to make chicken with rice and a cake.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿Van a venir muchos invitados?",
+   "translation": "Are many guests going to come?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, mis hermanos y unos amigos. ¿Vas a estar aquí en la tarde?",
+   "translation": "Yes, my brothers and some friends. Are you going to be here in the afternoon?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Voy a limpiar mi departamento temprano, pero en la tarde sí.",
+   "translation": "I'm going to clean my apartment early, but in the afternoon I will.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "¡Perfecto! Vamos a comer a las cuatro.",
+   "translation": "Perfect! We're going to eat at four.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Gracias, voy a llevar unas bebidas.",
+   "translation": "Thanks, I'm going to bring some drinks.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  }
+ ]
+}

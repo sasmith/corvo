@@ -1,0 +1,177 @@
+{
+ "scene": 7,
+ "model": "claude-opus-5",
+ "attempts": 1,
+ "title": "A Saturday Chat at the Door",
+ "topic": "Chatting with a neighbour at the building entrance",
+ "setting": "Saturday morning at the entrance of an apartment building. Rosa is coming back from the market with heavy bags when she runs into her neighbour Daniel, who is on his way out.",
+ "grammar_points": [
+  "es.a1.ir_a_inf"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Rosa",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Daniel",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "She lives in the building and is coming home from the market",
+    "goal": "Get the heavy bags upstairs and be friendly with her neighbour",
+    "knows": [
+     "she bought chicken and vegetables",
+     "her brother is coming to eat today",
+     "Daniel is her neighbour"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "He lives in the building and is leaving to play soccer",
+    "goal": "Offer help with the bags and chat for a minute",
+    "knows": [
+     "he plays soccer in the park on Saturdays",
+     "he will be back around one"
+    ]
+   }
+  ],
+  "flow": [
+   "greeting and offer of help with the bags",
+   "thanks, and why the bags are heavy",
+   "follow-up question about the cooking",
+   "the other neighbour's own plans for the day",
+   "when he will be back",
+   "an invitation for coffee in the afternoon",
+   "what he will bring",
+   "goodbye"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Daniel offers to carry Rosa's bags"
+   },
+   {
+    "line": 1,
+    "fact": "The bags are heavy; Rosa is going to cook for her family today"
+   },
+   {
+    "line": 3,
+    "fact": "She is making chicken with vegetables; her brother is coming to eat"
+   },
+   {
+    "line": 4,
+    "fact": "Daniel is going to play soccer in the park"
+   },
+   {
+    "line": 6,
+    "fact": "He is coming back at one and will rest afterwards"
+   },
+   {
+    "line": 7,
+    "fact": "They agree to have coffee at four"
+   },
+   {
+    "line": 8,
+    "fact": "Daniel will bring sweet bread"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "B",
+   "text": "Buenos días, Rosa. ¿Puedo ayudarte con esas bolsas?",
+   "translation": "Good morning, Rosa. Can I help you with those bags?",
+   "grammar_tags": [
+    "es.a1.greetings",
+    "es.a1.necesitar_inf",
+    "es.a1.demonstratives"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Muchas gracias, Daniel. Están muy pesadas. Hoy voy a cocinar para mi familia.",
+   "translation": "Thank you so much, Daniel. They're very heavy. Today I'm going to cook for my family.",
+   "grammar_tags": [
+    "es.a1.estar_location",
+    "es.a1.ir_a_inf",
+    "es.a1.possessives"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "¿Y qué vas a cocinar?",
+   "translation": "And what are you going to cook?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf",
+    "es.a1.questions"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Pollo con verduras. Mi hermano va a venir a comer.",
+   "translation": "Chicken with vegetables. My brother is going to come over for lunch.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Qué bueno. Yo voy a jugar futbol en el parque.",
+   "translation": "That's nice. I'm going to play soccer in the park.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf",
+    "es.a1.subject_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿A qué hora vas a volver?",
+   "translation": "What time are you coming back?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf",
+    "es.a1.time"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "A la una. Después voy a descansar un poco.",
+   "translation": "At one. Afterwards I'm going to rest a little.",
+   "grammar_tags": [
+    "es.a1.time",
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Entonces vamos a tomar un café a las cuatro.",
+   "translation": "Then let's have a coffee at four.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf",
+    "es.a1.time"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Perfecto. Voy a llevar pan dulce.",
+   "translation": "Perfect. I'll bring sweet bread.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Muy bien. Adiós, Daniel.",
+   "translation": "Very good. Bye, Daniel.",
+   "grammar_tags": [
+    "es.a1.greetings"
+   ]
+  }
+ ]
+}

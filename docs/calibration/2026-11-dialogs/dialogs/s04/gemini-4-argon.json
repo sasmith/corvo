@@ -1,0 +1,155 @@
+{
+ "scene": 4,
+ "model": "google/gemini-4-argon",
+ "attempts": 1,
+ "title": "How to get to the metro",
+ "topic": "Asking how to get to the metro",
+ "setting": "Outside a museum, Daniel approaches Laura at a bus stop to ask for directions to the nearest metro station.",
+ "grammar_points": [
+  "es.a1.tener_que"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Daniel",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Laura",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Visitor leaving a museum looking for the metro.",
+    "goal": "Find out how to walk to the nearest metro station and how to pay to get in.",
+    "knows": [
+     "Just came out of a museum",
+     "Wants to take the metro"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Local woman waiting at a bus stop near the museum.",
+    "goal": "Give clear walking directions to the metro entrance and let the visitor know about paying with a card.",
+    "knows": [
+     "The neighborhood layout around the bus stop",
+     "How the Mexico City metro payment works"
+    ]
+   }
+  ],
+  "flow": [
+   "A gets B's attention and asks where the metro station is",
+   "B gives the distance in blocks",
+   "A checks the direction and B corrects them with a landmark to cross",
+   "A confirms the exact spot and B explains where to go down into the station",
+   "A asks about buying a ticket inside and B explains the card payment rule",
+   "A thanks B"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "A asks where the metro station is."
+   },
+   {
+    "line": 1,
+    "fact": "The station is two blocks away."
+   },
+   {
+    "line": 2,
+    "fact": "A asks if it is to the right."
+   },
+   {
+    "line": 3,
+    "fact": "It is to the left, across the avenue."
+   },
+   {
+    "line": 4,
+    "fact": "A checks if the station is on that corner."
+   },
+   {
+    "line": 5,
+    "fact": "The entrance is on the corner, going down."
+   },
+   {
+    "line": 6,
+    "fact": "A asks if they need to buy a ticket inside."
+   },
+   {
+    "line": 7,
+    "fact": "In the metro one has to pay by card, not a paper ticket."
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Disculpe, ¿dónde está la estación de metro?",
+   "translation": "Excuse me, where is the metro station?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "No está lejos. Tiene que caminar dos cuadras.",
+   "translation": "It isn't far. You have to walk two blocks.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿Tengo que caminar a la derecha?",
+   "translation": "Do I have to walk to the right?",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "No, a la izquierda, y tiene que cruzar la avenida.",
+   "translation": "No, to the left, and you have to cross the avenue.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿La estación está en esa esquina?",
+   "translation": "Is the station on that corner?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, en la esquina. Ahí hay que bajar al metro.",
+   "translation": "Yes, on the corner. There you have to go down to the metro.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Perfecto. ¿Y tengo que comprar un boleto adentro?",
+   "translation": "Perfect. And do I have to buy a ticket inside?",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "En el metro hay que pagar con tarjeta.",
+   "translation": "In the metro one has to pay by card.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Ah, claro. Muchas gracias.",
+   "translation": "Ah, right. Thank you very much.",
+   "grammar_tags": []
+  }
+ ]
+}

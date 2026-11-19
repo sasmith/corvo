@@ -1,0 +1,8 @@
+main     n=30 dialog errors/dialog 1.27 | Alex5 1.33 (clean 3/9) | Alex4 1.00 (clean 4/14) | Alex3 1.60 (clean 0/5) | Alex2 2.00 (clean 1/2) | spearman(Alex scene, -errors) 0.07
+main     complaints with an error flag at or near their line (proxy, before hand-coding): 14/33
+generic  n=30 dialog errors/dialog 2.20 | Alex5 2.00 (clean 2/9) | Alex4 2.00 (clean 1/14) | Alex3 3.00 (clean 0/5) | Alex2 2.50 (clean 0/2) | spearman(Alex scene, -errors) 0.25
+generic  complaints with an error flag at or near their line (proxy, before hand-coding): 21/33
+v1       n=30 dialog errors/dialog 4.43 | Alex5 3.44 (clean 0/9) | Alex4 4.21 (clean 0/14) | Alex3 5.80 (clean 0/5) | Alex2 7.00 (clean 0/2) | spearman(Alex scene, -errors) 0.48
+v1       complaints with an error flag at or near their line (proxy, before hand-coding): 32/33
+v2       n=30 dialog errors/dialog 4.07 | Alex5 3.11 (clean 2/9) | Alex4 4.21 (clean 0/14) | Alex3 4.40 (clean 0/5) | Alex2 6.50 (clean 0/2) | spearman(Alex scene, -errors) 0.3
+v2       complaints with an error flag at or near their line (proxy, before hand-coding): 30/33

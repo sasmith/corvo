@@ -1,0 +1,162 @@
+{
+ "scene": 7,
+ "model": "moonshotai/kimi-k3.1-pro",
+ "attempts": 3,
+ "title": "Heavy Bags and Breakfast",
+ "topic": "Chatting with a neighbour at the building entrance",
+ "setting": "On a Saturday morning, two neighbours meet at the entrance of their apartment building. Mario is returning from the market with heavy bags, and Ana is heading out.",
+ "grammar_points": [
+  "es.a1.ir_a_inf"
+ ],
+ "speakers": [
+  {
+   "id": "M",
+   "name": "Mario",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "A",
+   "name": "Ana",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "M",
+    "reason": "He lives in the building and is returning from a Saturday market trip.",
+    "goal": "Get the bags upstairs, make breakfast, and be neighbourly.",
+    "knows": [
+     "He has just bought groceries and sweet bread at the market.",
+     "He is carrying heavy bags into the building.",
+     "He recognises Ana and sees her heading toward the exit."
+    ]
+   },
+   {
+    "speaker": "A",
+    "reason": "She lives in the building and is on her way out for a walk.",
+    "goal": "Help with a bag, get some breakfast, and continue with her Saturday plans.",
+    "knows": [
+     "She intends to walk in the park but wants breakfast first.",
+     "She sees Mario arrive with heavy market bags.",
+     "She plans to clean her apartment later."
+    ]
+   }
+  ],
+  "flow": [
+   "Greeting and a quick check of where Ana is going",
+   "Ana's breakfast plan and question about Mario's market trip",
+   "Ana notices the heavy bags and offers practical help",
+   "Breakfast invitation and acceptance",
+   "What Mario will make",
+   "Their later Saturday plans",
+   "They go upstairs together"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Mario asks whether Ana is going to the park."
+   },
+   {
+    "line": 1,
+    "fact": "Ana plans to eat breakfast before walking in the park."
+   },
+   {
+    "line": 2,
+    "fact": "Mario is back from the market, and his bags are very heavy."
+   },
+   {
+    "line": 3,
+    "fact": "Ana is going to carry one of the bags."
+   },
+   {
+    "line": 4,
+    "fact": "Mario invites Ana to have breakfast with him."
+   },
+   {
+    "line": 5,
+    "fact": "Ana accepts and asks what he will prepare."
+   },
+   {
+    "line": 6,
+    "fact": "Breakfast will be warmed sweet bread and coffee."
+   },
+   {
+    "line": 7,
+    "fact": "Ana will walk and clean her apartment later."
+   },
+   {
+    "line": 8,
+    "fact": "Mario will fix his bicycle, and the neighbours head upstairs."
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "M",
+   "text": "Buenos días, Ana. ¿Vas al parque?",
+   "translation": "Good morning, Ana. Are you going to the park?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, pero primero voy a desayunar. ¿Vuelves del mercado?",
+   "translation": "Yes, but I'm going to have breakfast first. Are you coming back from the market?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "M",
+   "text": "Sí, y estas bolsas están muy pesadas.",
+   "translation": "Yes, and these bags are very heavy.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Voy a llevar esta bolsa.",
+   "translation": "I'll carry this bag.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "M",
+   "text": "Gracias. ¿Quieres desayunar conmigo?",
+   "translation": "Thanks. Do you want to have breakfast with me?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Claro. ¿Qué vas a preparar?",
+   "translation": "Sure. What are you going to make?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "M",
+   "text": "Voy a calentar pan dulce y hacer café.",
+   "translation": "I'm going to heat up some sweet bread and make coffee.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Perfecto. Después voy a caminar y limpiar mi departamento.",
+   "translation": "Perfect. Later I'll go for a walk and clean my apartment.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "M",
+   "text": "Y yo voy a arreglar mi bicicleta. Vamos a subir.",
+   "translation": "And I'm going to fix my bicycle. Let's go up.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  }
+ ]
+}

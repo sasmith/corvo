@@ -1,0 +1,151 @@
+{
+ "scene": 11,
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "Sunday Lunch at Mom's",
+ "topic": "Talking about the family lunch with your mother",
+ "setting": "Diego is helping his mother Rosa in her kitchen. They talk about the big family lunch on Sunday: the food, who is coming, and when.",
+ "grammar_points": [
+  "es.a1.ir_a_inf"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Diego",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Rosa",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Adult son visiting and helping his mother cook",
+    "goal": "Find out the plan for Sunday lunch and offer to help",
+    "knows": [
+     "There is a family lunch on Sunday at his mother's house"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Mother hosting the Sunday family lunch",
+    "goal": "Share the plan and get her son's help with the cooking",
+    "knows": [
+     "What she will cook",
+     "Who is coming and when"
+    ]
+   }
+  ],
+  "flow": [
+   "son asks about the menu",
+   "mother says the dish",
+   "son asks who is coming",
+   "mother lists the guests",
+   "son asks about arrival time",
+   "mother gives arrival and lunch times",
+   "son offers to bring something",
+   "mother thanks him and asks him to come early to help",
+   "son agrees"
+  ],
+  "facts": [
+   {
+    "line": 1,
+    "fact": "Rosa is going to make mole with rice; Dad loves it"
+   },
+   {
+    "line": 3,
+    "fact": "Aunt Carmen, the cousins and Diego's brother are coming"
+   },
+   {
+    "line": 5,
+    "fact": "Guests arrive at one; they eat at two"
+   },
+   {
+    "line": 6,
+    "fact": "Diego will bring a cake and sodas"
+   },
+   {
+    "line": 7,
+    "fact": "Rosa asks Diego to arrive at twelve to cook with her"
+   },
+   {
+    "line": 8,
+    "fact": "Diego agrees to arrive at twelve"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Mamá, ¿qué vas a preparar para la comida del domingo?",
+   "translation": "Mom, what are you going to make for Sunday lunch?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Voy a preparar mole con arroz. A tu papá le gusta mucho.",
+   "translation": "I'm going to make mole with rice. Your dad really likes it.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¡Perfecto! ¿Y quién va a venir?",
+   "translation": "Perfect! And who's going to come?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Va a venir tu tía Carmen con tus primos. Y tu hermano también.",
+   "translation": "Your aunt Carmen is going to come with your cousins. And your brother too.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿Van a llegar temprano?",
+   "translation": "Are they going to arrive early?",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, a la una. Vamos a comer a las dos.",
+   "translation": "Yes, at one. We're going to eat at two.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Bueno. Yo voy a traer un pastel y refrescos.",
+   "translation": "Okay. I'm going to bring a cake and sodas.",
+   "grammar_tags": [
+    "es.a1.ir_a_inf"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Gracias. ¿Puedes llegar a las doce para cocinar conmigo?",
+   "translation": "Thanks. Can you come at twelve to cook with me?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Claro, mamá. Llego a las doce.",
+   "translation": "Of course, Mom. I'll be here at twelve.",
+   "grammar_tags": []
+  }
+ ]
+}

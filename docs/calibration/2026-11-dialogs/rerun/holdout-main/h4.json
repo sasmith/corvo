@@ -1,0 +1,161 @@
+{
+ "scene": "h4",
+ "tag": "main",
+ "attempts": 1,
+ "title": "At the Neighbourhood Barbershop",
+ "topic": "Getting a haircut",
+ "setting": "A new resident walks into a small barbershop on his street. He has a meeting at three and wants a quick haircut.",
+ "grammar_points": [
+  "es.a1.irregular_yo"
+ ],
+ "speakers": [
+  {
+   "id": "R",
+   "name": "Rafa",
+   "voice_role": "male_2"
+  },
+  {
+   "id": "A",
+   "name": "Andrés",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "R",
+    "reason": "He is the barber who owns the shop.",
+    "goal": "Find out how the customer wants his hair cut, do it well, and win a new regular customer.",
+    "knows": [
+     "A customer has just come in",
+     "He doesn't know this customer"
+    ]
+   },
+   {
+    "speaker": "A",
+    "reason": "He moved onto the street recently and needs a haircut before a meeting.",
+    "goal": "Get a short haircut quickly, without a beard trim.",
+    "knows": [
+     "He has a photo of the cut he wants",
+     "He has a meeting at three",
+     "He doesn't know his neighbours yet"
+    ]
+   }
+  ],
+  "flow": [
+   "greeting and barber asks how he wants it",
+   "customer shows a photo",
+   "barber confirms sides and back",
+   "customer explains clippers and scissors",
+   "barber offers a beard trim",
+   "customer declines, he's in a hurry",
+   "barber reassures and makes small talk",
+   "customer says he's new on the street",
+   "introductions"
+  ],
+  "facts": [
+   {
+    "line": 1,
+    "fact": "Andrés brought a photo of the cut he wants"
+   },
+   {
+    "line": 2,
+    "fact": "Very short on the sides and back"
+   },
+   {
+    "line": 3,
+    "fact": "Clippers on the sides, just a little off the top with scissors"
+   },
+   {
+    "line": 5,
+    "fact": "No beard trim; Andrés has a meeting at three"
+   },
+   {
+    "line": 6,
+    "fact": "Rafa will do it quickly"
+   },
+   {
+    "line": 7,
+    "fact": "Andrés lives on this street, is new, and doesn't know the neighbours"
+   },
+   {
+    "line": 8,
+    "fact": "The barber is Rafa; there's always coffee for neighbours"
+   },
+   {
+    "line": 9,
+    "fact": "The customer is Andrés"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "R",
+   "text": "Buenos días, bienvenido. ¿Cómo quiere el pelo hoy?",
+   "translation": "Good morning, welcome. How do you want your hair today?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "No sé bien, pero traigo una foto. Aquí está.",
+   "translation": "I'm not really sure, but I brought a photo. Here it is.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "R",
+   "text": "Claro. ¿Muy corto a los lados y atrás?",
+   "translation": "Sure. Very short on the sides and in the back?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, con máquina. Y arriba, solo un poco con tijeras.",
+   "translation": "Yes, with the clippers. And on top, just a little with scissors.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "R",
+   "text": "Perfecto. ¿Corto la barba también?",
+   "translation": "Perfect. Shall I trim the beard too?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "No, gracias. Tengo prisa. Salgo a una reunión a las tres.",
+   "translation": "No, thanks. I'm in a hurry. I'm leaving for a meeting at three.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "R",
+   "text": "No se preocupe, lo hago rápido. ¿Vive cerca?",
+   "translation": "Don't worry, I'll do it quickly. Do you live nearby?",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, vivo en esta calle, pero soy nuevo. No conozco a los vecinos.",
+   "translation": "Yes, I live on this street, but I'm new. I don't know the neighbours.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "R",
+   "text": "Mucho gusto, me llamo Rafa. Aquí siempre hay café para los vecinos.",
+   "translation": "Nice to meet you, my name is Rafa. There's always coffee here for the neighbours.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Encantado. Yo soy Andrés. ¡Muchas gracias!",
+   "translation": "Pleased to meet you. I'm Andrés. Thank you very much!",
+   "grammar_tags": []
+  }
+ ]
+}

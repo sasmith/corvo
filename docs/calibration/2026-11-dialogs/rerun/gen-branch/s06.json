@@ -1,0 +1,155 @@
+{
+ "scene": "s06",
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "Moving a Dentist Appointment",
+ "topic": "Calling to move a dentist appointment",
+ "setting": "Laura phones her dentist's office to move her Thursday appointment because of a work meeting. Martín, the receptionist, answers.",
+ "grammar_points": [
+  "es.a1.irregular_yo"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Laura",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Martín",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "Patient with a Thursday 5:00 appointment at the dentist",
+    "goal": "Move the appointment to a time that works, and find out about parking",
+    "knows": [
+     "her appointment is Thursday at five",
+     "she has a meeting that day and leaves work at seven",
+     "she will drive"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "Receptionist at Doctor Ruiz's dental office",
+    "goal": "Find the appointment and give the patient a new slot",
+    "knows": [
+     "the schedule",
+     "Friday at ten is free",
+     "there is parking in front"
+    ]
+   }
+  ],
+  "flow": [
+   "office answers with its name",
+   "caller greets and says she wants to change Thursday's appointment",
+   "office asks the name",
+   "caller gives her name",
+   "office finds the appointment",
+   "caller explains the clash",
+   "office offers Friday at ten",
+   "caller accepts and asks about parking",
+   "office answers and confirms",
+   "thanks and goodbye"
+  ],
+  "facts": [
+   {
+    "line": 1,
+    "fact": "Laura wants to change her Thursday appointment"
+   },
+   {
+    "line": 3,
+    "fact": "The appointment is under Laura Gomez"
+   },
+   {
+    "line": 4,
+    "fact": "The appointment is Thursday at five"
+   },
+   {
+    "line": 5,
+    "fact": "Laura has a meeting that day and leaves at seven"
+   },
+   {
+    "line": 6,
+    "fact": "There is a free slot Friday at ten"
+   },
+   {
+    "line": 7,
+    "fact": "Laura accepts ten; she comes by car"
+   },
+   {
+    "line": 8,
+    "fact": "There is parking in front; new appointment Friday at ten"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "B",
+   "text": "Consultorio del doctor Ruiz, buenos días.",
+   "translation": "Doctor Ruiz's office, good morning.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Buenos días. Quiero cambiar mi cita del jueves, por favor.",
+   "translation": "Good morning. I'd like to change my Thursday appointment, please.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Claro. ¿A nombre de quién?",
+   "translation": "Of course. Under what name?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "De Laura Gómez.",
+   "translation": "Laura Gomez.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Aquí está: el jueves a las cinco.",
+   "translation": "Here it is: Thursday at five.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Es que ese día tengo una junta y salgo a las siete.",
+   "translation": "The thing is, that day I have a meeting and I get out at seven.",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Tengo un espacio el viernes a las diez. ¿Le queda bien?",
+   "translation": "I have an opening on Friday at ten. Does that work for you?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Sí, a las diez está bien. Vengo en carro. ¿Hay estacionamiento?",
+   "translation": "Yes, ten is fine. I'm coming by car. Is there parking?",
+   "grammar_tags": [
+    "es.a1.irregular_yo"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, hay estacionamiento enfrente. Nos vemos el viernes a las diez.",
+   "translation": "Yes, there's parking in front. See you Friday at ten.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Perfecto, muchas gracias. Hasta luego.",
+   "translation": "Perfect, thank you very much. See you later.",
+   "grammar_tags": []
+  }
+ ]
+}

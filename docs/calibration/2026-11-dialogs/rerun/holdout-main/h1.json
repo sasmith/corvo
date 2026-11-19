@@ -1,0 +1,157 @@
+{
+ "scene": "h1",
+ "tag": "main",
+ "attempts": 1,
+ "title": "Something for a Cold",
+ "topic": "Asking a pharmacist for something for a cold",
+ "setting": "Marta has a cold and a stuffy nose. She stops at a small neighborhood pharmacy and asks the pharmacist, Luis, what she can take.",
+ "grammar_points": [
+  "es.a1.direct_object_pronouns"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Marta",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Luis",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "She has a cold with a stuffy nose and a slightly sore throat.",
+    "goal": "Get something to take for her nose and throat, without a doctor's visit.",
+    "knows": [
+     "She feels sick",
+     "She doesn't know what to buy"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "He works at the small pharmacy.",
+    "goal": "Find out her symptoms, recommend medicine, sell it.",
+    "knows": [
+     "What medicines he has in stock",
+     "Which ones need a prescription"
+    ]
+   }
+  ],
+  "flow": [
+   "greeting and what do you need",
+   "customer describes symptoms",
+   "pharmacist asks about fever",
+   "customer mentions sore throat",
+   "pharmacist recommends pills for the nose with dosage",
+   "customer asks about the throat",
+   "pharmacist hands over syrup and advises rest",
+   "customer takes both, asks about prescription",
+   "pharmacist says no prescription needed, gives price",
+   "customer pays and thanks"
+  ],
+  "facts": [
+   {
+    "line": 1,
+    "fact": "Marta has a cold and a very stuffy nose"
+   },
+   {
+    "line": 3,
+    "fact": "She has no fever but her throat hurts a little"
+   },
+   {
+    "line": 4,
+    "fact": "Luis recommends pills for the nose, every eight hours"
+   },
+   {
+    "line": 6,
+    "fact": "He has a syrup for the throat and says she should rest"
+   },
+   {
+    "line": 7,
+    "fact": "Marta takes both"
+   },
+   {
+    "line": 8,
+    "fact": "No prescription needed; it costs ninety pesos"
+   },
+   {
+    "line": 9,
+    "fact": "Marta pays"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "B",
+   "text": "Buenos días. ¿Qué necesita?",
+   "translation": "Good morning. What do you need?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Buenos días. Tengo un resfriado y la nariz muy tapada.",
+   "translation": "Good morning. I have a cold and my nose is really stuffy.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "¿Tiene fiebre?",
+   "translation": "Do you have a fever?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "No, pero me duele un poco la garganta.",
+   "translation": "No, but my throat hurts a little.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Para la nariz, tengo estas pastillas. Las toma cada ocho horas.",
+   "translation": "For your nose, I have these pills. You take them every eight hours.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿Y para la garganta? ¿Tiene jarabe?",
+   "translation": "And for my throat? Do you have a syrup?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, lo tengo. Aquí está. Y debe descansar mucho.",
+   "translation": "Yes, I have it. Here you go. And you should rest a lot.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Perfecto, los llevo. ¿Necesito receta?",
+   "translation": "Perfect, I'll take them. Do I need a prescription?",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "No, no la necesita. Son noventa pesos.",
+   "translation": "No, you don't need one. That's ninety pesos.",
+   "grammar_tags": [
+    "es.a1.direct_object_pronouns"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Aquí tiene. Muchas gracias.",
+   "translation": "Here you go. Thank you very much.",
+   "grammar_tags": []
+  }
+ ]
+}

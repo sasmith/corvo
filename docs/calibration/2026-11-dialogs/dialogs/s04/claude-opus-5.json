@@ -1,0 +1,193 @@
+{
+ "scene": 4,
+ "model": "claude-opus-5",
+ "attempts": 2,
+ "title": "How Do I Get to the Metro?",
+ "topic": "Asking how to get to the metro",
+ "setting": "A visitor steps out of a museum with a map in his hand. He stops at a bus stop to ask a woman how to reach the nearest metro station.",
+ "grammar_points": [
+  "es.a1.tener_que"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Daniel",
+   "voice_role": "male_1"
+  },
+  {
+   "id": "B",
+   "name": "Rosa",
+   "voice_role": "female_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "A visitor who just came out of the museum and wants the nearest metro station",
+    "goal": "Find out where the metro is, how to walk there, and whether he must buy a ticket",
+    "knows": [
+     "he has a paper map",
+     "he is near the museum",
+     "he does not know the neighborhood"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "A local woman waiting for her bus at the stop in front of the museum",
+    "goal": "Give the visitor clear, short directions and send him off",
+    "knows": [
+     "the metro station is two blocks away",
+     "the entrance is on the corner next to a cafe",
+     "tickets are paid for in cash at the booth"
+    ]
+   }
+  ],
+  "flow": [
+   "getting her attention and saying where he needs to go",
+   "she says it is close and how far to walk",
+   "he shows his map and asks exactly where",
+   "she points on the map and names the street",
+   "he checks left or right",
+   "she gives the turn and a landmark",
+   "he asks about the ticket",
+   "she explains where and how to pay",
+   "thanks and goodbye"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "the visitor has to go to the metro and asks if it is far"
+   },
+   {
+    "line": 1,
+    "fact": "the station is close, two blocks on foot"
+   },
+   {
+    "line": 2,
+    "fact": "the visitor has a map with him"
+   },
+   {
+    "line": 3,
+    "fact": "the station is on this corner, down this street"
+   },
+   {
+    "line": 4,
+    "fact": "he needs to know left or right"
+   },
+   {
+    "line": 5,
+    "fact": "turn left; the entrance is next to a cafe"
+   },
+   {
+    "line": 6,
+    "fact": "he asks whether the ticket is bought inside"
+   },
+   {
+    "line": 7,
+    "fact": "the ticket is paid for in cash at the booth"
+   },
+   {
+    "line": 8,
+    "fact": "he thanks her and says she is very kind"
+   },
+   {
+    "line": 9,
+    "fact": "she says goodbye; it is only a three-minute walk"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Disculpe, señora. Tengo que ir al metro. ¿Está lejos?",
+   "translation": "Excuse me, ma'am. I have to get to the metro. Is it far?",
+   "grammar_tags": [
+    "es.a1.tener_que",
+    "es.a1.estar_location",
+    "es.a1.questions"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "No, está cerca. Hay que caminar dos cuadras.",
+   "translation": "No, it's close. You have to walk two blocks.",
+   "grammar_tags": [
+    "es.a1.tener_que",
+    "es.a1.negation",
+    "es.a1.estar_location"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Tengo un mapa aquí. ¿Dónde está la estación?",
+   "translation": "I have a map here. Where is the station?",
+   "grammar_tags": [
+    "es.a1.tener",
+    "es.a1.questions",
+    "es.a1.estar_location"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Aquí está, en esta esquina. Tiene que seguir esta calle.",
+   "translation": "Here it is, on this corner. You have to go along this street.",
+   "grammar_tags": [
+    "es.a1.tener_que",
+    "es.a1.demonstratives",
+    "es.a1.estar_location"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿Y a la izquierda o a la derecha?",
+   "translation": "And to the left or to the right?",
+   "grammar_tags": [
+    "es.a1.questions"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "A la izquierda. La entrada está junto a un café.",
+   "translation": "To the left. The entrance is next to a cafe.",
+   "grammar_tags": [
+    "es.a1.estar_location",
+    "es.a1.gender_articles"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "¿Hay que comprar el boleto adentro?",
+   "translation": "Do you have to buy the ticket inside?",
+   "grammar_tags": [
+    "es.a1.tener_que",
+    "es.a1.questions"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Sí, en la caja. Hay que pagar en efectivo.",
+   "translation": "Yes, at the booth. You have to pay in cash.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Muchas gracias, señora. Usted es muy amable.",
+   "translation": "Thank you very much, ma'am. You're very kind.",
+   "grammar_tags": [
+    "es.a1.ser_identity",
+    "es.a1.usted"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Adiós. Hay que caminar solo tres minutos.",
+   "translation": "Goodbye. It's only a three-minute walk.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  }
+ ]
+}

@@ -157,11 +157,16 @@ def test_spanish_scripts_dump_without_pinyin(script):
 
 def test_spanish_prompts_and_cache_keys_are_unchanged():
     """The Spanish prompts are pinned byte for byte: a change regenerates every cached
-    Spanish lesson, so it should only ever be on purpose (last: lesson acceptance,
+    Spanish lesson, so it should only ever be on purpose (last: dialog calibration,
+    t_1ea5dfa2: DIALOG_CALIBRATION_RULE / DIALOG_CALIBRATION_REVIEW on grammar fit,
+    purpose, asking rather than announcing, references, turn shape and procedures;
+    scene-library notes enter the key only for a spec that matches a scene, and
+    es-0002 doesn't).
+    Before that: lesson acceptance,
     t_17419f41: the grammar note's examples written with their own punctuation and
     accents, response drills keep the dialog's facts and one register, drills on one
     point share out the material, gustar cues said in the answer, and STYLE_MINOR in
-    the reviewer).
+    the reviewer.
     Before that: the spoken grammar note, every language: GRAMMAR_SPOKEN in the
     generator's prompt and GRAMMAR_SPOKEN_REVIEW in the reviewer's; and dialog
     coherence, every language: the hidden scene plan with each speaker's reason and the
@@ -172,13 +177,13 @@ def test_spanish_prompts_and_cache_keys_are_unchanged():
         return hashlib.sha256(text.encode()).hexdigest()
 
     assert sha(generate.system_prompt("es")) == (
-        "a61f9e3532b94b95141e6d233310d8540a42c15328a0ad4702001e83a4c8ca70"
+        "38ee5c04da0f93fae7a2cd3c65a8dd319b9c1f488dba6f4ca56bde6f63d17a9f"
     )
     assert sha(generate.review_system("es")) == (
-        "f68307e69a4f71132eeec819be8bec407aedd6503a6cf9c8eab909b13d5c10bf"
+        "24b026e1bf6dff8d43f59eb0d18638474531cfbf183851b1ea0d03486dea4fea"
     )
     spec = LessonSpec.from_file(ROOT / "examples/specs/es-0002.yaml")
-    assert generate._spec_hash(spec, LLMConfig()) == "226a7af5f6a940e46f2b"
+    assert generate._spec_hash(spec, LLMConfig()) == "af5504137c21424daeca"
 
 
 def test_chinese_prompt_and_tool_schema():

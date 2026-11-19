@@ -1,0 +1,151 @@
+{
+ "scene": 8,
+ "model": "claude-opus-5-5",
+ "attempts": 1,
+ "title": "Getting Ready for the Client",
+ "topic": "Asking a coworker for help before a client meeting",
+ "setting": "In an office, Laura asks her coworker Diego to help her get ready for a meeting with clients at three this afternoon.",
+ "grammar_points": [
+  "es.a1.tener_que"
+ ],
+ "speakers": [
+  {
+   "id": "A",
+   "name": "Laura",
+   "voice_role": "female_1"
+  },
+  {
+   "id": "B",
+   "name": "Diego",
+   "voice_role": "male_1"
+  }
+ ],
+ "scene_plan": {
+  "speakers": [
+   {
+    "speaker": "A",
+    "reason": "She has a client meeting this afternoon and a lot to prepare.",
+    "goal": "Get Diego to take over some of the preparation tasks.",
+    "knows": [
+     "the meeting is at three",
+     "four clients are coming",
+     "the documents aren't printed yet",
+     "the presentation still needs checking"
+    ]
+   },
+   {
+    "speaker": "B",
+    "reason": "He is her coworker at the next desk.",
+    "goal": "Find out what she needs and help her.",
+    "knows": [
+     "nothing about the meeting yet"
+    ]
+   }
+  ],
+  "flow": [
+   "ask for help and say why",
+   "coworker asks the time",
+   "list of tasks",
+   "coworker takes a task and asks how many clients",
+   "extra chairs needed",
+   "coworker offers more help, asks about the presentation",
+   "she will check it herself",
+   "coworker sets a deadline before the meeting",
+   "thanks"
+  ],
+  "facts": [
+   {
+    "line": 0,
+    "fact": "Laura has a meeting with clients this afternoon and needs help"
+   },
+   {
+    "line": 2,
+    "fact": "the meeting is at three; documents must be printed and the room set up"
+   },
+   {
+    "line": 3,
+    "fact": "Diego will print the documents"
+   },
+   {
+    "line": 4,
+    "fact": "four clients are coming; two more chairs are needed"
+   },
+   {
+    "line": 5,
+    "fact": "Diego will bring the chairs too"
+   },
+   {
+    "line": 6,
+    "fact": "Laura will check the presentation on her computer"
+   },
+   {
+    "line": 7,
+    "fact": "everything should be ready by two thirty"
+   }
+  ]
+ },
+ "dialog": [
+  {
+   "speaker": "A",
+   "text": "Diego, ¿me puedes ayudar? Tengo una reunión con clientes esta tarde.",
+   "translation": "Diego, can you help me? I have a meeting with clients this afternoon.",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "B",
+   "text": "Claro. ¿A qué hora es la reunión?",
+   "translation": "Sure. What time is the meeting?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "A las tres. Tengo que imprimir los documentos y preparar la sala.",
+   "translation": "At three. I have to print the documents and get the room ready.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Yo los imprimo. ¿Cuántos clientes van a estar?",
+   "translation": "I'll print them. How many clients are going to be there?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Cuatro. Hay que traer otras dos sillas.",
+   "translation": "Four. We need to bring two more chairs.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Yo las traigo también. ¿Y la presentación?",
+   "translation": "I'll bring them too. And the presentation?",
+   "grammar_tags": []
+  },
+  {
+   "speaker": "A",
+   "text": "Tengo que revisar la presentación en mi computadora.",
+   "translation": "I have to check the presentation on my computer.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "B",
+   "text": "Bueno, pero hay que tener todo listo a las dos y media.",
+   "translation": "Okay, but everything has to be ready by two thirty.",
+   "grammar_tags": [
+    "es.a1.tener_que"
+   ]
+  },
+  {
+   "speaker": "A",
+   "text": "Sí. Muchas gracias, Diego. Eres muy amable.",
+   "translation": "Yes. Thank you very much, Diego. You're very kind.",
+   "grammar_tags": []
+  }
+ ]
+}

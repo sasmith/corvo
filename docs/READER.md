@@ -310,6 +310,38 @@ on long pages, and slower calls (it thinks 10k tokens a call).
 
 The daily cap (40 calls) is now about ten long pages.
 
+### r12: rules for Haiku's error patterns (2026-12-01, branch `reader-r12`, not deployed)
+
+r12 adds three prompt rules to r11 (but after a negation is sino / sino que; adjectives and
+junto/solo/mismo/todo agree with their noun outside the span, or the target is skipped; skip
+a target whose lexicon word is a near miss in sense, e.g. food as a foodstuff vs comida)
+and two local checks: a span with pero for a "but" after a negation in the same sentence
+is dropped, and o → u also inside a span. Same pages, Opus judge and prompt as above; the
+long page (Axolotl d3, 16 ¶ a call) judged the same way. Wrong / spans:
+
+| | held-out d2, d4 | fresh d2, d4 | Axolotl d3 | spans / ¶ (sets; Axolotl) | $ / long page | s / call (16 ¶) |
+|---|---|---|---|---|---|---|
+| Sonnet r11 (deployed) | 0/36, 2/95 | 0/51, 0/95 | 4/93 | 1.19; 1.60 | 0.174 | 15–37 |
+| Sonnet r12 | 0/42, 1/94 | 0/41, 0/90 | 0/76 | 1.15; 1.31 | 0.194 | 19–42 |
+| Haiku r11 | 0/41, 0/66 | 1/43, 3/65 | 4/69 | 0.93; 1.19 | 0.022 | 32–65 |
+| Haiku r12 | 0/39, 2/61 | 1/35, 2/56 | 1/58 | 0.82; 1.00 | 0.023 | 28–63 |
+
+- **Haiku r12: 6/249 wrong (2.4 %)** vs Sonnet r12's 1/343 (0.3 %). The targeted patterns
+  are gone (no pero/sino, agreement or comida errors), but others take their place: spans
+  that drop part of the English ("a few animals live" → "animales viven", "clouds can no
+  longer" → "ya no pueden"), an article after an English adjective ("Fresh las
+  tortillas"), "guitar market" → "mercado". Its rate stays at 2–3 % across runs with the
+  errors moving between kinds, so it isn't switched (the agreed bar was ≤ 1 % and ≤
+  Sonnet's).
+- **Sonnet r12:** 1/343 wrong vs r11's 6/370 (Axolotl r11: "o otras", "comidas" for
+  foods, "agua oxigenada" = hydrogen peroxide, "recibir" for a body accepting a
+  transplant); 7 % fewer spans (−3.6 % on the sets, −18 % on Axolotl), $0.02 more on the
+  long page. Haiku r11's Axolotl errors were its known patterns again (pero after "do
+  not heal… but", junto for two residues) plus "números" and "cine" for movies; Haiku
+  r12's one was "arreglar" for repairing a limb.
+
+Spend for this eval: $0.93 API; judge on Max.
+
 ## What deploying changes
 
 - New code in the web Lambda (same image): `/reader/*` routes, `reader.py`; no new AWS

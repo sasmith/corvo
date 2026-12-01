@@ -486,6 +486,18 @@ def review_view(
                     continue  # a variant's line: listening card only (formulas.py)
                 if from_all or lesson in listened or f"{note.guid}/{ord_}" in states:
                     add(lesson, note, ord_)
+    # Words added from Corvo Reader (reader.py): after the lessons', always offered. A
+    # word a lesson already teaches is the same note (same GUID) and stays the lesson's.
+    from .reader import reader_deck
+
+    extra, extra_media = reader_deck(cfg, store)
+    if extra:
+        from .cards import media_base
+
+        deck.media["reader"] = media_base(cfg.feed) or extra_media or ""
+        for note in extra:
+            for ord_ in (0, 1):
+                add("reader", note, ord_)
     sched = scheduler_for(cfg, store)
     settings: dict[str, Any] = {
         "fsrs": sched.main.settings.to_json(),

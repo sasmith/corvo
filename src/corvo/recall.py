@@ -98,6 +98,9 @@ def load_recall(cfg: Any, store: Any = None, now_ms: int | None = None) -> dict[
     entries = remote_entries(cfg, store)
     versions = {e["id"]: version(e) for e in entries}
     deck = load_deck(cfg, store, published_ids(entries), versions)
+    from .reader import reader_notes
+
+    deck.notes += [("reader", n) for n in reader_notes(cfg, store)]  # Corvo Reader's cards
     return item_recall(
         deck.items(),
         replay(log, scheduler_for(cfg, store)),

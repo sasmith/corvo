@@ -38,6 +38,7 @@ LLM_PRICES: dict[str, tuple[float, float, float, float]] = {
     "claude-opus-5": (5.0, 25.0, 6.25, 0.50),
     "claude-opus-4-8": (5.0, 25.0, 6.25, 0.50),
     "claude-sonnet-5-5": (2.0, 10.0, 2.5, 0.10),
+    "claude-haiku-4-5": (1.0, 5.0, 1.25, 0.10),  # Corvo Reader (reader.py)
 }
 # A model missing from the table is priced as the dearest one, so a cap errs early.
 UNKNOWN_LLM = max(LLM_PRICES.values())
@@ -58,8 +59,9 @@ UNKNOWN_TTS = max(TTS_PRICES.values())
 
 
 def entry_usd(e: dict[str, Any]) -> float:
-    """One cost-log entry's price."""
-    if e.get("kind") == "llm":
+    """One cost-log entry's price. Corvo Reader's entries (kind "reader", reader.py) are
+    priced as a model call when they name a model, else as voice characters."""
+    if e.get("kind") == "llm" or (e.get("kind") == "reader" and e.get("model")):
         p_in, p_out, p_write, p_read = LLM_PRICES.get(str(e.get("model")), UNKNOWN_LLM)
         tokens = (
             (e.get("input_tokens") or 0) * p_in
@@ -68,7 +70,7 @@ def entry_usd(e: dict[str, Any]) -> float:
             + (e.get("cache_read_input_tokens") or 0) * p_read
         )
         return tokens / 1e6
-    if e.get("kind") == "tts":
+    if e.get("kind") == "tts" or (e.get("kind") == "reader" and e.get("provider")):
         return (
             (e.get("characters") or 0) * TTS_PRICES.get(str(e.get("provider")), UNKNOWN_TTS) / 1e6
         )
@@ -92,8 +94,9 @@ def parse_log(data: bytes | None) -> list[dict[str, Any]]:
 
 
 def course_spend(entries: Iterable[dict[str, Any]], month: str) -> dict[str, float]:
-    """{"llm": usd, "tts": usd} of the entries logged in `month` (YYYY-MM, UTC)."""
-    out = {"llm": 0.0, "tts": 0.0}
+    """{"llm": usd, "tts": usd, "reader": usd} of the entries logged in `month` (YYYY-MM,
+    UTC). "reader" is Corvo Reader's model and audio use (reader.py)."""
+    out = {"llm": 0.0, "tts": 0.0, "reader": 0.0}
     for e in entries:
         if str(e.get("at", "")).startswith(month) and e.get("kind") in out:
             out[e["kind"]] += entry_usd(e)
@@ -102,6 +105,22 @@ def course_spend(entries: Iterable[dict[str, Any]], month: str) -> dict[str, flo
 
 def cost_log_key(course: str) -> str:
     return f"courses/{course}/cost.jsonl"
+
+
+def reader_log_key(course: str) -> str:
+    """Corvo Reader's cost log (reader.py): its own object, since the worker rewrites
+    cost.jsonl at the end of each run."""
+    return f"courses/{course}/reader/cost.jsonl"
+
+
+def stored_course_spend(
+    store: Storage, course: str, month: str, lessons_log: bytes | None = None
+) -> dict[str, float]:
+    """A course's spend from storage: its cost log (or `lessons_log`, a working copy)
+    plus the reader's."""
+    data = store.get(cost_log_key(course)) if lessons_log is None else lessons_log
+    entries = parse_log(data) + parse_log(store.get(reader_log_key(course)))
+    return course_spend(entries, month)
 
 
 @dataclass
@@ -144,7 +163,7 @@ def read_spend(
     month = month or month_of()
     spend = Spend(month, owners=dict(owners), intakes=dict(intakes or {}))
     for name in sorted(set(courses) | set(owners)):
-        spend.courses[name] = course_spend(parse_log(store.get(cost_log_key(name))), month)
+        spend.courses[name] = stored_course_spend(store, name, month)
     return spend
 
 

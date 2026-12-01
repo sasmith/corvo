@@ -11,6 +11,7 @@ flashcards, and lessons can be published as a private podcast feed.
 - [Design](docs/DESIGN.md)
 - [Implementation plan](docs/PLAN.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Corvo Reader](docs/READER.md): the Chrome extension (Spanish woven into English pages)
 
 ## Setup
 

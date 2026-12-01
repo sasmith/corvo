@@ -547,6 +547,22 @@ class SpendConfig(BaseModel):
     total_monthly_usd: float = Field(50.0, description="Cap for all courses per month (USD).")
 
 
+class ReaderConfig(BaseModel):
+    """Corvo Reader, the Chrome extension's API (reader.py, docs/READER.md). Its model
+    spend goes in the course's spend under kind "reader" and counts against the same caps."""
+
+    enabled: bool = Field(True, description="Serve /reader/* (off: every call is a 404).")
+    model: str = Field("claude-sonnet-5-5", description="Model for translate and look-up.")
+    daily_calls: int = Field(
+        40, description="Model calls a course may make a day (translate + look-up)."
+    )
+    daily_audio: int = Field(300, description="Hover audio clips synthesized a day (cache misses).")
+    max_paragraphs: int = Field(8, description="Paragraphs in one translate request.")
+    max_chars: int = Field(1500, description="Longest paragraph sent to the model.")
+    max_new_per_call: int = Field(1, description="Spans with a word not in the lexicon, per call.")
+    token_days: int = Field(30, description="How long a reader token lasts.")
+
+
 class AccountsConfig(BaseModel):
     """Sign-in limits and the admin account (signin.py)."""
 
@@ -610,6 +626,7 @@ class Config(BaseModel):
     schedule: ScheduleConfig = Field(default_factory=ScheduleConfig)
     review: ReviewConfig = Field(default_factory=ReviewConfig)
     spend: SpendConfig = Field(default_factory=SpendConfig)
+    reader: ReaderConfig = Field(default_factory=ReaderConfig)
     accounts: AccountsConfig = Field(default_factory=AccountsConfig)
 
     def storage_key(self, *parts: str) -> str:

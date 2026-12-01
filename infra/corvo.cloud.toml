@@ -99,6 +99,15 @@ queue_words_per_lesson = 3
 account_monthly_usd = 10.0
 total_monthly_usd = 50.0
 
+# Corvo Reader, the Chrome extension's API (src/corvo/reader.py, docs/READER.md). Its
+# model and Polly use counts in the [spend] caps with the lessons (kind "reader").
+# Sonnet: measured 6-10% of spans with an error vs 18-38% on Haiku (docs/READER.md).
+[reader]
+enabled = true
+model = "claude-sonnet-5-5"
+daily_calls = 40          # translate + look-up model calls per course per UTC day (~$1 at most)
+daily_audio = 300         # hover audio clips synthesized per day (cache misses)
+
 # Email sign-in (src/corvo/signin.py). SES's sandbox allows 200 emails a day.
 [accounts]
 admin_email = "admin@example.com"

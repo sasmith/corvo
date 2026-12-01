@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Corvo Reader",
+  "version": "0.1.0",
+  "description": "Reads English pages with some of your Spanish woven in, at the edge of what you know (heycorvo.com).",
+  "incognito": "not_allowed",
+  "permissions": ["storage"],
+  "host_permissions": ["https://heycorvo.com/*", "http://localhost/*", "http://127.0.0.1/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup.html", "default_title": "Corvo Reader" },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "exclude_matches": ["https://heycorvo.com/*"],
+      "js": ["logic.js", "content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://heycorvo.com/reader/connect*", "http://localhost/reader/connect*", "http://127.0.0.1/reader/connect*"],
+      "js": ["connect.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

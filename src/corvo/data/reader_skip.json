@@ -1,0 +1,35 @@
+{
+  "_note": "Corvo Reader's privacy skip list (docs/READER.md). The extension never sends text from these pages, and the server refuses a translate/look-up whose host matches. extension/privacy.json is a copy of this file (tests/test_reader.py keeps them equal).",
+  "schemes": ["chrome:", "chrome-extension:", "chrome-untrusted:", "devtools:", "edge:", "about:", "file:", "view-source:", "data:", "blob:", "javascript:"],
+  "domains": [
+    "heycorvo.com",
+    "mail.google.com", "accounts.google.com", "pay.google.com", "payments.google.com", "wallet.google.com",
+    "outlook.live.com", "outlook.office.com", "outlook.office365.com", "login.live.com", "login.microsoftonline.com",
+    "mail.yahoo.com", "login.yahoo.com", "mail.aol.com", "mail.proton.me", "account.proton.me", "app.fastmail.com",
+    "www.icloud.com", "icloud.com", "appleid.apple.com", "app.hey.com", "mail.zoho.com", "superhuman.com", "mail.superhuman.com",
+    "paypal.com", "venmo.com", "cash.app", "stripe.com", "squareup.com", "wise.com", "revolut.com", "klarna.com", "affirm.com", "zelle.com",
+    "chase.com", "bankofamerica.com", "wellsfargo.com", "citi.com", "citibank.com", "capitalone.com", "usbank.com", "pnc.com",
+    "tdbank.com", "ally.com", "sofi.com", "discover.com", "americanexpress.com", "schwab.com", "fidelity.com", "vanguard.com",
+    "etrade.com", "robinhood.com", "coinbase.com", "kraken.com", "mercury.com", "brex.com", "ramp.com", "hsbc.com", "barclays.co.uk",
+    "1password.com", "bitwarden.com", "lastpass.com", "dashlane.com",
+    "irs.gov", "ssa.gov", "turbotax.intuit.com", "mint.intuit.com", "creditkarma.com",
+    "mychart.org"
+  ],
+  "host_words": ["bank", "banking", "creditunion", "mychart", "patientportal"],
+  "host_prefixes": ["mail.", "webmail.", "login.", "signin.", "auth.", "accounts.", "secure.", "checkout.", "billing.", "pay.", "payments.", "wallet."],
+  "field_selectors": [
+    "input[type=password]",
+    "input[autocomplete^=cc-]",
+    "input[autocomplete=one-time-code]",
+    "input[name*=cardnumber i]",
+    "input[name*=card_number i]",
+    "input[name*=ccnum i]",
+    "input[name*=cvv i]",
+    "input[name*=cvc i]",
+    "input[id*=cardnumber i]",
+    "input[id*=card-number i]",
+    "input[id*=cvv i]",
+    "iframe[src*='js.stripe.com']",
+    "iframe[src*='braintreegateway.com']"
+  ]
+}

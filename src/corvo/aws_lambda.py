@@ -300,7 +300,7 @@ class SpendGuard:
     def refresh(self, cfg: Config) -> Any:
         """Re-read the course's own cost log and check again. Mid-run, the working copy
         (cfg.cost_log) holds what the run has spent so far; storage gets it at the end."""
-        from .spend import cost_log_key, course_spend, parse_log
+        from .spend import cost_log_key, stored_course_spend
 
         assert cfg.course
         local = Path(cfg.cost_log).expanduser() if cfg.cost_log else None
@@ -308,7 +308,9 @@ class SpendGuard:
             data: bytes | None = local.read_bytes()
         else:
             data = self.store.get(cost_log_key(cfg.course))
-        self.spend.courses[cfg.course] = course_spend(parse_log(data), self.spend.month)
+        self.spend.courses[cfg.course] = stored_course_spend(
+            self.store, cfg.course, self.spend.month, data or b""
+        )
         return self.check(cfg.course)
 
 
@@ -1506,6 +1508,186 @@ def _off_site(
     return _reply(403, {"error": f"use {public or 'the site'}"})
 
 
+# -- Corvo Reader, the Chrome extension (reader.py, docs/READER.md) ---------------------------
+
+_reader: Any = None
+
+
+def reader_backend(llm: Any) -> Any:
+    """The LLM for the reader: the API backend (tests swap in a scripted one)."""
+    from .llm import make_backend
+
+    return make_backend(llm)
+
+
+def _reader_settings() -> Any:
+    from .config import ReaderConfig
+
+    return ReaderConfig.model_validate(shared().get("reader", {}))
+
+
+def _reader_verdict(cfg: Any) -> Any:
+    """The course's spend verdict, read at most once a minute per container."""
+    guard = _memoized("reader-spend", spend_guard)
+    return guard.check(cfg.course) if guard is not None and cfg.course else None
+
+
+def _polly_mp3(text: str, voice: str, lang: str) -> bytes:
+    import boto3
+
+    from .config import TTSConfig
+
+    tts = TTSConfig.model_validate(shared().get("tts", {}))
+    polly = boto3.client("polly", region_name=tts.polly_region)
+    try:
+        r = polly.synthesize_speech(
+            Text=text, VoiceId=voice, OutputFormat="mp3", Engine=tts.polly_engine
+        )
+    except Exception:  # a voice without the generative engine
+        r = polly.synthesize_speech(Text=text, VoiceId=voice, OutputFormat="mp3", Engine="neural")
+    return r["AudioStream"].read()
+
+
+def _put_card_media(cfg: Any, name: str, data: bytes) -> str | None:
+    """A reader card's clip next to the lessons' clips (<feed>/media/), so the review page
+    plays it the same way. Returns the media base URL."""
+    import boto3
+
+    from .cards import MEDIA_DIR, media_base
+
+    bucket = cfg.feed.bucket or env("FEED_BUCKET")
+    if not bucket or not cfg.feed.prefix:
+        return None
+    boto3.client("s3", region_name=cfg.feed.region or env("REGION")).put_object(
+        Bucket=bucket,
+        Key=f"{cfg.feed.prefix.strip('/')}/{MEDIA_DIR}/{name}",
+        Body=data,
+        ContentType="audio/mpeg",
+    )
+    return media_base(cfg.feed)
+
+
+def reader_service() -> Any:
+    """The reader service for this deployment (one per container: it keeps the lexicons)."""
+    global _reader
+    if _reader is None:
+        from .cloud import _store
+        from .config import LLMConfig
+        from .reader import ReaderService
+
+        llm = LLMConfig.model_validate(shared().get("llm", {}))
+        _reader = ReaderService(
+            settings=_reader_settings(),
+            course_cfg=course_cfg,
+            store_of=_store,
+            backend=lambda: reader_backend(llm),
+            spend_ok=_reader_verdict,
+            synth=_polly_mp3,
+            put_media=_put_card_media,
+        )
+    return _reader
+
+
+def _reader_user(given: str) -> dict[str, Any] | None:
+    """The account behind a reader token (cr1.), or None."""
+    from .reader import read_token, token_user
+
+    claims = read_token(env("SESSION_KEY") or "", given)
+    accounts = accounts_table()
+    if claims is None or accounts is None:
+        return None
+    email = claims["e"]
+    user = _memoized(f"reader-user:{email}", lambda: accounts.user(email))
+    if not token_user(claims, user):
+        return None
+    from .accounts import HIDDEN
+
+    return {
+        "email": email,
+        "courses": list(user.get("courses", [])),
+        "hidden": user.get(HIDDEN, []),
+    }
+
+
+def _reader_api(
+    method: str, path: str, event: dict[str, Any], headers: dict[str, str], given: str
+) -> dict[str, Any]:
+    """/reader/*: the Chrome extension's API (reader.py has the list). Everything but the
+    connect page and /reader/token takes a reader token (Authorization: Bearer cr1...)."""
+    from urllib.parse import parse_qs
+
+    from .reader import CONNECT_JS, CONNECT_PAGE, ReaderError, make_token
+
+    settings = _reader_settings()
+    if not settings.enabled:
+        return _reply(404, {"error": "not found"})
+    action = path.removeprefix("/reader").strip("/")
+    if action == "connect" and method == "GET":
+        return _reply(200, CONNECT_PAGE, "text/html; charset=utf-8", "no-cache")
+    if action == "connect.js" and method == "GET":
+        return _reply(200, CONNECT_JS, "text/javascript; charset=utf-8", "no-cache")
+    if action == "token":
+        if method != "POST":
+            return _reply(405, {"error": "method not allowed"})
+        who = _who(event, headers, given)
+        if who["user"] is None:
+            return _reply(401, {"error": "sign in first"})
+        if who.get("via") != "cookie" or not _same_origin(headers):
+            return _reply(403, {"error": "connect from the Corvo site"})
+        key = env("SESSION_KEY") or ""
+        if not key:
+            return _reply(503, {"error": "sign-in isn't set up here"})
+        user = who["user"]
+        log.info("reader: token issued to %s", user["email"])
+        return _reply(
+            200,
+            {
+                "token": make_token(key, user["email"], settings.token_days),
+                "email": user["email"],
+                "courses": user["courses"],
+                "days": settings.token_days,
+            },
+        )
+    user = _reader_user(given)
+    if user is None:
+        return _reply(401, {"error": "connect the extension again (heycorvo.com/reader/connect)"})
+    svc = reader_service()
+    query = parse_qs(event.get("rawQueryString") or "")
+    try:
+        if method == "GET":
+            if action == "courses":
+                return _reply(200, {"email": user["email"], "courses": user["courses"]})
+            if action == "lexicon":
+                cfg, store = svc.course(user, (query.get("course") or [""])[0])
+                return _api_get(headers, svc.lexicon(cfg, store))
+            if action == "audio":
+                data = svc.audio(
+                    user, (query.get("course") or [""])[0], (query.get("text") or [""])[0]
+                )
+                return _reply(200, data, "audio/mpeg", "private, max-age=86400")
+            return _reply(404, {"error": "not found"})
+        if method != "POST":
+            return _reply(405, {"error": "method not allowed"})
+        try:
+            body = _json_body(event)
+            if not isinstance(body, dict):
+                raise ValueError
+        except ValueError:
+            return _reply(400, {"error": "expected a JSON object"})
+        handlers = {
+            "translate": svc.translate,
+            "lookup": svc.lookup,
+            "events": svc.events,
+            "card": svc.add_card,
+            "known": svc.known,
+        }
+        if action not in handlers:
+            return _reply(404, {"error": "not found"})
+        return _reply(200, handlers[action](user, body))
+    except ReaderError as e:
+        return _reply(e.status, e.body)
+
+
 def _can_edit(user: dict[str, Any] | None, name: str) -> bool:
     """Course settings: the course's owner, or the admin (accounts' admin flag or
     [accounts] admin_email). Courses with no recorded owner are the admin's."""
@@ -1870,6 +2052,8 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         return _page(headers)  # admin.js asks /admin/api/feedback, which checks the admin
     if path.startswith("/admin/api/"):
         return _admin_api(method, path, event, headers, given)
+    if path == "/reader" or path.startswith("/reader/"):
+        return _reader_api(method, path, event, headers, given)
     if path.rstrip("/") in ("/me", "/courses"):
         who = _who(event, headers, given)
         user = who["user"]

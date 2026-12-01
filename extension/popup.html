@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Corvo Reader</title>
+<style>
+  body { width: 300px; margin: 0; padding: 12px 14px; font: 14px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #1d1d1b; }
+  h1 { font-size: 16px; margin: 0 0 8px; }
+  label { display: block; margin: 8px 0; }
+  .row { display: flex; align-items: center; justify-content: space-between; }
+  .muted { color: #6b675e; font-size: 12px; }
+  #status { margin: 8px 0; padding: 6px 8px; background: #f5f2ea; border-radius: 6px; font-size: 12px; min-height: 1em; }
+  button { font: inherit; padding: 4px 10px; border-radius: 6px; border: 1px solid #aaa; background: #fff; cursor: pointer; }
+  input[type=range] { width: 100%; }
+  details { margin-top: 10px; }
+  #api { width: 100%; box-sizing: border-box; }
+</style>
+</head>
+<body>
+  <h1>Corvo Reader</h1>
+  <div class="row">
+    <span>Weave Spanish into pages</span>
+    <input type="checkbox" id="enabled">
+  </div>
+  <label>Density: <b id="dval"></b>
+    <input type="range" id="density" min="1" max="5" step="1">
+    <span class="muted">1 a word here and there · 5 about half</span>
+  </label>
+  <div id="status"></div>
+  <div id="account"></div>
+  <div style="margin-top:8px">
+    <button id="connect">Connect</button>
+    <button id="disconnect">Disconnect</button>
+  </div>
+  <p class="muted">Never reads incognito tabs, browser pages, mail, banking or payment sites, or pages with password or card fields (docs/READER.md).</p>
+  <details>
+    <summary class="muted">Server</summary>
+    <input id="api" type="url">
+    <button id="saveApi">Use this server</button>
+  </details>
+  <script src="popup.js"></script>
+</body>
+</html>

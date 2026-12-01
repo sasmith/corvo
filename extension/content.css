@@ -1,0 +1,101 @@
+/* Corvo Reader: woven spans and the hover card. Kept small and specific so page styles
+ * rarely reach in and ours never reach out. */
+corvo-w.corvo-w {
+  display: inline;
+  font: inherit;
+  color: inherit;
+  background: rgba(42, 111, 78, 0.07);
+  border-bottom: 1px dotted rgba(42, 111, 78, 0.55);
+  border-radius: 2px;
+  cursor: help;
+}
+corvo-w.corvo-learning {
+  background: rgba(36, 99, 235, 0.08);
+  border-bottom: 1.5px dotted rgba(36, 99, 235, 0.8);
+}
+corvo-w.corvo-new {
+  background: rgba(217, 119, 6, 0.1);
+  border-bottom: 1.5px dashed rgba(217, 119, 6, 0.9);
+}
+.corvo-tip {
+  position: absolute;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  max-width: 340px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fffdf8;
+  color: #1d1d1b;
+  border: 1px solid #d8d2c4;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+  font: 14px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  text-align: left;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.corvo-tip[hidden] {
+  display: none;
+}
+.corvo-tip button {
+  font: 12px/1.2 inherit;
+  padding: 3px 7px;
+  margin: 0 4px 0 0;
+  border: 1px solid #bdb6a6;
+  border-radius: 5px;
+  background: #fff;
+  color: #1d1d1b;
+  cursor: pointer;
+}
+.corvo-tip button:hover {
+  background: #f1ede3;
+}
+.corvo-tip-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.corvo-tip-tl {
+  font-size: 17px;
+  font-weight: 600;
+}
+.corvo-tip-say {
+  border: none !important;
+  background: none !important;
+  font-size: 16px !important;
+}
+.corvo-tip-en {
+  color: #5c5a54;
+  font-style: italic;
+  margin: 2px 0 6px;
+}
+.corvo-tip-item {
+  border-top: 1px solid #eee7d8;
+  padding-top: 6px;
+  margin-top: 6px;
+}
+.corvo-tip-gloss {
+  margin-right: 6px;
+}
+.corvo-tip-acts {
+  margin-top: 5px;
+}
+.corvo-badge {
+  display: inline-block;
+  font-size: 11px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: #e6efe9;
+  color: #2a6f4e;
+}
+.corvo-badge-learning {
+  background: #e3ebfd;
+  color: #2463eb;
+}
+.corvo-badge-new {
+  background: #fdf0dc;
+  color: #a85c05;
+}
+.corvo-badge-cognate {
+  background: #eee;
+  color: #555;
+}

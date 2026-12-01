@@ -332,6 +332,73 @@
     return out;
   }
 
+  // -- "Translate this page": a per-tab override of the global switch ----------------------
+  // The service worker keeps one entry per tab, {on, doc, url}, or none. `doc` names the
+  // content-script instance (a new one runs on every load), so an override lasts until the
+  // tab reloads or navigates away; an in-page route change to another path ends it too.
+
+  function pageUrlKey(url) {
+    return String(url || '').split('#')[0];
+  }
+
+  /** Whether a page weaves: the tab's override if there is one, else the global switch. */
+  function pageActive(enabled, entry) {
+    return entry ? !!entry.on : !!enabled;
+  }
+
+  /** The tab's next override entry after `ev`:
+   *  - {type: 'toggle', enabled, doc, url, skip}: the button, shortcut or menu item. Flips
+   *    what the page does now; refused (entry unchanged) on a skipped page or with no
+   *    content script (`doc` empty). An override that equals the global switch is dropped.
+   *  - {type: 'hello', doc}: a content script started; a different document ends the entry.
+   *  - {type: 'url', url}: the tab's URL changed; another page (not just #hash) ends it.
+   *  - {type: 'global'} / {type: 'removed'}: the global switch moved / the tab closed. */
+  function pageNext(entry, ev) {
+    entry = entry || null;
+    switch (ev.type) {
+      case 'toggle': {
+        if (ev.skip || !ev.doc) return entry;
+        const on = !pageActive(ev.enabled, entry);
+        return on === !!ev.enabled ? null : { on, doc: ev.doc, url: ev.url || '' };
+      }
+      case 'hello':
+        return entry && entry.doc !== ev.doc ? null : entry;
+      case 'url':
+        return entry && pageUrlKey(ev.url) !== pageUrlKey(entry.url) ? null : entry;
+      case 'global':
+      case 'removed':
+        return null;
+      default:
+        return entry;
+    }
+  }
+
+  /** What the popup's "Translate this page" button shows. `page`: the tab's content-script
+   *  report ({skip}) or null when none runs there (browser pages, the Corvo site, pages
+   *  opened before the extension loaded). */
+  function pageButton(o) {
+    const out = { show: true, label: '', disabled: false, note: '' };
+    if (o.enabled) {
+      // The global switch is on: the button only shows to undo "off for this page"
+      // (the shortcut or menu item turned it off).
+      out.label = 'Turn back on for this page';
+      out.show = !!o.override && !o.override.on;
+      return out;
+    }
+    out.label = o.active ? 'Stop translating this page' : 'Translate this page';
+    if (!o.connected) {
+      out.disabled = true;
+      out.note = 'Connect first.';
+    } else if (!o.page) {
+      out.disabled = true;
+      out.note = 'Corvo can’t read this page (a browser or Corvo page, or opened before the extension loaded: reload it).';
+    } else if (o.page.skip) {
+      out.disabled = true;
+      out.note = 'Not reading this page: ' + o.page.skip + '.';
+    }
+    return out;
+  }
+
   /** "$0.012" under ten cents, "$0.15" above, "$0" for nothing. */
   function costText(usd) {
     if (!usd) return '$0';
@@ -358,6 +425,10 @@
     worthReading,
     mustHold,
     takeBatch,
+    pageUrlKey,
+    pageActive,
+    pageNext,
+    pageButton,
     costText,
   };
 });

@@ -24,24 +24,25 @@
   const st = await send({ type: 'state' });
   if (!st.ok) return;
   const state = st.out;
-  if (!state.enabled) return void status('Off.');
-  if (!state.connected) return void status('Not connected: use “Connect” in this popup.');
   const skip = state.privacy;
   const sensitive = () => !!document.querySelector(L.fieldSelector(skip));
   const incognito = !!(chrome.extension && chrome.extension.inIncognitoContext);
   const reason = L.pageSkipReason(location.href, { incognito, fields: sensitive() }, skip);
+  // This document's id: the service worker ties a "Translate this page" to it, so the
+  // activation ends when the tab reloads or navigates (a new content script, a new id).
+  const doc = Math.random().toString(36).slice(2, 10);
+  let urlKey = L.pageUrlKey(location.href);
+  const hi = await send({ type: 'hello', doc, url: location.href, skip: reason || '' });
   if (reason) return void status('Not reading this page (' + reason + ').', '–', '#888');
-
-  const lx = await send({ type: 'lexicon' });
-  if (!lx.ok) return void status('Couldn’t load your words: ' + lx.error, '!', '#b00');
-  const lexicon = lx.out;
-  const sample = (document.body.innerText || '').slice(0, 4000);
-  const mode = L.pageMode(document.documentElement.lang, sample, lexicon.lang);
-  if (!mode) return void status('Not an English or ' + lexicon.language + ' page.', '', '#888');
+  const OFF_TEXT = 'Off. “Translate this page” here, Alt+Shift+R, or right-click → Corvo.';
 
   const host = location.hostname;
-  const session = Math.random().toString(36).slice(2, 10);
-  const log = new L.EventLog({ host, mode, session, density: state.density });
+  const session = doc;
+  let lexicon = null;
+  let mode = null;
+  let log = null;
+  let run = null; // the current weave() / lookup(): {stop()}
+  let explicit = false; // this run came from "Translate this page"
   const EXCLUDE =
     'nav, header, footer, aside, form, button, select, textarea, input, code, pre, kbd, ' +
     'samp, script, style, noscript, svg, math, [contenteditable=""], [contenteditable="true"], ' +
@@ -50,7 +51,6 @@
     // paragraphs, little to read, so they'd only cost
     'cite, .references, .reflist, .refbegin, .mw-references-wrap, .citation, .navbox, ' +
     '.metadata, .toc, .hatnote';
-  let stopped = false;
 
   // -- the hover card -----------------------------------------------------------------------
 
@@ -152,6 +152,7 @@
   const SHOWN_OPEN_MS = 60000; // a shown span reports after a minute even if the page stays open
   let accrue = () => {}; // weave(): adds the time spans currently on screen have been there
   async function flush(all) {
+    if (!log) return;
     accrue();
     const events = log.take(all, SHOWN_MIN_MS, Date.now(), SHOWN_OPEN_MS);
     if (events.length) await send({ type: 'events', events });
@@ -162,8 +163,67 @@
   });
   window.addEventListener('pagehide', () => flush(true));
 
-  if (mode === 'weave') weave();
-  else lookup();
+  // -- on / off: the global switch, or "Translate this page" for this document ---------------
+
+  const BLUE = '#2457a6'; // the badge colour while on for this page only
+
+  async function start(isExplicit) {
+    if (run) return;
+    explicit = isExplicit;
+    if (!state.connected) return void status('Not connected: use “Connect” in this popup.');
+    if (!lexicon) {
+      const lx = await send({ type: 'lexicon' });
+      if (!lx.ok) return void status('Couldn’t load your words: ' + lx.error, '!', '#b00');
+      if (run) return; // started meanwhile
+      lexicon = lx.out;
+      const sample = (document.body.innerText || '').slice(0, 4000);
+      mode = L.pageMode(document.documentElement.lang, sample, lexicon.lang);
+      if (mode) log = new L.EventLog({ host, mode, session, density: state.density });
+    }
+    if (!mode) return void status('Not an English or ' + lexicon.language + ' page.', '', '#888');
+    run = mode === 'weave' ? weave(explicit) : lookup();
+  }
+
+  function stop(text, badge, color) {
+    if (run) {
+      flush(true);
+      run.stop();
+      run = null;
+    }
+    explicit = false;
+    status(text, badge, color);
+  }
+
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg.type === 'settings') {
+      if ('density' in msg.values) {
+        state.density = msg.values.density;
+        if (run) status('Density changed: reload the page to see it.');
+      }
+      if ('enabled' in msg.values) {
+        // the global switch also ends any "this page" override (service worker)
+        state.enabled = msg.values.enabled;
+        if (state.enabled) start(false);
+        else stop(OFF_TEXT);
+      }
+    } else if (msg.type === 'page' && msg.doc === doc) {
+      if (msg.on) start(true);
+      else stop(state.enabled ? 'Off for this page.' : OFF_TEXT, state.enabled ? 'off' : '', '#888');
+    }
+  });
+
+  // An in-page route change (pushState) to another path is navigating away: it ends a
+  // "Translate this page" (the service worker drops the override).
+  setInterval(async () => {
+    const k = L.pageUrlKey(location.href);
+    if (k === urlKey) return;
+    urlKey = k;
+    const r = await send({ type: 'url', doc, url: location.href });
+    if (r.ok && !r.out.active && run && explicit) stop(OFF_TEXT);
+  }, 1000);
+
+  if (hi.ok && hi.out.active) start(!state.enabled);
+  else status(state.enabled ? 'Off for this page.' : OFF_TEXT);
 
   // -- English pages: weave spans in ---------------------------------------------------------
 
@@ -177,7 +237,11 @@
     return out;
   }
 
-  function weave() {
+  /** Weave spans into an English page. `explicit`: the reader asked for this page
+   *  ("Translate this page"), so the paragraphs on screen right now go in as soon as their
+   *  spans arrive; everything else follows v2's rule (never under the reader's eyes). */
+  function weave(explicit) {
+    let stopped = false;
     const spans = new Map(); // corvo-w element -> span
     const visibleSince = new Map();
     const queue = []; // paragraphs waiting for a request, in document order
@@ -191,8 +255,9 @@
     let failed = '';
     // Counts for checking the "never under the reader's eyes" rule (tests read them from
     // the page's dataset): woven in off screen / held until off screen / on screen within
-    // the load budget / on screen later (should stay 0).
-    const swaps = { offscreen: 0, held: 0, atLoad: 0, onScreen: 0 };
+    // the load budget / on screen later (should stay 0) / on the first screen of an
+    // explicit "Translate this page" (allowed: the reader asked for it).
+    const swaps = { offscreen: 0, held: 0, atLoad: 0, onScreen: 0, asked: 0 };
     const LOAD_BUDGET_MS = 1000; // the first screen may still change this soon after load
     const BATCH = 16; // paragraphs per request (the server's [reader] max_paragraphs)
     // The first request is smaller, so the screens right below the first come back soon
@@ -208,13 +273,19 @@
       return L.worthReading(p.textContent || '', links);
     });
     const order = new Map(paras.map((p, i) => [p, i]));
+    const onScreenNow = (p) => {
+      const r = p.getBoundingClientRect();
+      return r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
+    };
+    // the screen the reader was looking at when they asked: woven first, and visibly
+    const firstScreen = new Set(explicit ? paras.filter(onScreenNow) : []);
 
     const report = () =>
       send({
         type: 'status',
-        text: failed || `${woven} spans in ${shown} paragraphs`,
-        badge: woven ? String(woven) : '',
-        color: '#2a6f4e',
+        text: failed || `${woven} spans in ${shown} paragraphs` + (explicit ? ' (on for this page)' : ''),
+        badge: explicit ? 'on' : woven ? String(woven) : '',
+        color: explicit ? BLUE : '#2a6f4e',
         cost: spent,
         calls,
       });
@@ -226,9 +297,9 @@
         for (const e of entries) {
           if (!e.isIntersecting) continue;
           ahead.unobserve(e.target);
-          queue.push({ p: e.target, idx: order.get(e.target), text: '' });
+          queue.push({ p: e.target, idx: order.get(e.target), text: '', first: firstScreen.has(e.target) });
         }
-        queue.sort((a, b) => a.idx - b.idx);
+        queue.sort((a, b) => b.first - a.first || a.idx - b.idx);
         clearTimeout(timer);
         timer = setTimeout(pump, 150);
       },
@@ -315,6 +386,10 @@
     function place(item, res) {
       if (!res || !res.spans || !res.spans.length || stopped) return;
       const since = performance.now() - started;
+      if (item.first) {
+        swaps.asked += 1; // the screen the reader asked to translate: may change now
+        return void apply(item, res);
+      }
       if (L.mustHold(item.p.getBoundingClientRect(), window.innerHeight, since, LOAD_BUDGET_MS)) {
         held.set(item.p, [item, res]);
         swaps.held += 1;
@@ -376,24 +451,25 @@
       hideTipSoon();
     });
 
-    chrome.runtime.onMessage.addListener((msg) => {
-      if (msg.type !== 'settings') return;
-      if (msg.values.enabled === false) {
+    return {
+      stop() {
         stopped = true;
+        clearTimeout(timer);
+        for (const o of [ahead, away, watch]) o.disconnect();
+        accrue = () => {};
         for (const [w, s] of spans) if (w.parentNode) w.replaceWith(document.createTextNode(s.orig));
         spans.clear();
+        held.clear();
         tip.hidden = true;
-        status('Off.');
-      } else if ('density' in msg.values) {
-        status('Density changed: reload the page to see it.');
-      }
-    });
+      },
+    };
   }
 
   // -- pages in the course's language: hover look-up -----------------------------------------
 
   function lookup() {
-    status('Look-up mode: hover a word.', 'ⓘ', '#2a6f4e');
+    status(explicit ? 'Look-up mode: hover a word (on for this page).' : 'Look-up mode: hover a word.', explicit ? 'on' : 'ⓘ', explicit ? BLUE : '#2a6f4e');
+    let stopped = false;
     const cache = new Map();
     let last = '';
     let timer = 0;
@@ -461,5 +537,12 @@
       tipFor = null;
       return true;
     }
+    return {
+      stop() {
+        stopped = true;
+        clearTimeout(timer);
+        tip.hidden = true;
+      },
+    };
   }
 })();

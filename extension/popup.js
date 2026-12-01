@@ -1,6 +1,11 @@
 const send = (msg) => new Promise((res) => chrome.runtime.sendMessage(msg, (r) => res(r || {})));
 const $ = (id) => document.getElementById(id);
 const LEVELS = { 1: 'very light', 2: 'light', 3: 'medium', 4: 'heavy', 5: 'very heavy' };
+let shortcut = 'Alt+Shift+R';
+chrome.commands.getAll((cmds) => {
+  const c = (cmds || []).find((x) => x.name === 'toggle-page');
+  shortcut = c && c.shortcut ? c.shortcut : 'none set (chrome://extensions/shortcuts)';
+});
 
 async function load() {
   const r = await send({ type: 'state' });
@@ -14,7 +19,27 @@ async function load() {
     ? 'Signed in as ' + s.email + (s.course ? ' · ' + s.course : '')
     : 'Not connected.';
   $('disconnect').hidden = !s.connected;
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const forced = Number(new URLSearchParams(location.search).get('tab')); // tests: popup.html?tab=<id>
+  const [tab] = forced ? [{ id: forced }] : await chrome.tabs.query({ active: true, currentWindow: true });
+  const ps = tab ? await send({ type: 'pageState', tabId: tab.id }) : {};
+  const p = (ps.ok && ps.out) || { page: null, override: null, active: s.enabled };
+  const b = CorvoLogic.pageButton({
+    enabled: s.enabled,
+    connected: s.connected,
+    page: p.page,
+    override: p.override,
+    active: p.active,
+  });
+  $('pagebox').hidden = !b.show;
+  $('page').textContent = b.label;
+  $('page').disabled = b.disabled;
+  $('pagenote').textContent = b.note || (b.show && !b.disabled ? 'Shortcut: ' + shortcut + ' · or right-click → Corvo' : '');
+  $('page').onclick = async () => {
+    $('page').disabled = true;
+    const r = await send({ type: 'togglePage', tabId: tab.id });
+    if (r.ok && r.out.done) return void setTimeout(load, 300);
+    $('pagenote').textContent = (r.ok ? r.out.error : r.error) || 'Failed.';
+  };
   if (tab) {
     const st = await send({ type: 'popupStatus', tabId: tab.id });
     const out = (st.ok && st.out) || {};

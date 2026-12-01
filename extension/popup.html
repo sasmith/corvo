@@ -14,12 +14,20 @@
   input[type=range] { width: 100%; }
   details { margin-top: 10px; }
   #api { width: 100%; box-sizing: border-box; }
+  #pagebox { margin: 4px 0 10px; }
+  button.big { width: 100%; padding: 9px 10px; font-weight: 600; background: #2457a6; color: #fff; border-color: #2457a6; }
+  button.big:disabled { background: #ddd; color: #777; border-color: #ccc; cursor: default; }
+  #pagenote { margin-top: 4px; }
 </style>
 </head>
 <body>
   <h1>Corvo Reader</h1>
+  <div id="pagebox">
+    <button id="page" class="big"></button>
+    <div id="pagenote" class="muted"></div>
+  </div>
   <div class="row">
-    <span>Weave Spanish into pages</span>
+    <span>Weave Spanish into every page</span>
     <input type="checkbox" id="enabled">
   </div>
   <label>Density: <b id="dval"></b>

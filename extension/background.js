@@ -3,7 +3,10 @@
 importScripts('logic.js');
 
 const DEFAULTS = {
-  enabled: true,
+  // Off for new installs: pages are woven only after "Translate this page" (popup button,
+  // Alt+Shift+R, or the right-click menu). Installs from before 0.3.0 keep weaving
+  // everywhere (onInstalled below), until the switch is turned off.
+  enabled: false,
   density: 2,
   api: 'https://heycorvo.com',
   token: '',
@@ -90,6 +93,29 @@ function setBadge(tabId, text, color) {
 async function handle(msg, sender) {
   const tabId = sender.tab && sender.tab.id;
   switch (msg.type) {
+    case 'hello': {
+      // a content script started in this tab: a new document ends the old one's override
+      await pageInfoSet(tabId, { doc: msg.doc, url: msg.url, skip: msg.skip || '' });
+      const next = await pageUpdate(tabId, { type: 'hello', doc: msg.doc });
+      return { active: L.pageActive((await settings()).enabled, next) };
+    }
+    case 'url': {
+      const info = await pageInfo(tabId);
+      if (info && info.doc === msg.doc) await pageInfoSet(tabId, Object.assign(info, { url: msg.url }));
+      const next = await pageUpdate(tabId, { type: 'url', url: msg.url });
+      return { active: L.pageActive((await settings()).enabled, next) };
+    }
+    case 'pageState': {
+      const s = await settings();
+      const entry = await pageEntry(msg.tabId);
+      return {
+        page: await pageInfo(msg.tabId),
+        override: entry,
+        active: L.pageActive(s.enabled, entry),
+      };
+    }
+    case 'togglePage':
+      return await togglePage(msg.tabId);
     case 'connect': {
       const origin = sender.url ? new URL(sender.url).origin : '';
       const host = origin.replace(/:\d+$/, '');
@@ -128,6 +154,7 @@ async function handle(msg, sender) {
       if ('api' in patch) Object.assign(patch, { token: '', email: '', courses: [], course: '' });
       await chrome.storage.local.set(patch);
       lexicon = null;
+      if ('enabled' in patch) await pageClearAll(); // the global switch ends every override
       const tabs = await chrome.tabs.query({});
       for (const t of tabs) chrome.tabs.sendMessage(t.id, { type: 'settings', values: patch }).catch(() => {});
       return { ok: true };
@@ -201,5 +228,91 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   pageStatus.delete(tabId);
-  chrome.storage.session.remove('tab' + tabId).catch(() => {});
+  chrome.storage.session.remove(['tab' + tabId, 'page' + tabId, 'info' + tabId]).catch(() => {});
+});
+
+// -- "Translate this page": per-tab overrides of the global switch ---------------------------
+// Kept in storage.session (the worker stops between events): 'page<tab>' is the override
+// entry (CorvoLogic.pageNext), 'info<tab>' the content script's {doc, url, skip}.
+
+const L = self.CorvoLogic;
+
+async function sessionGet(key) {
+  const got = await chrome.storage.session.get(key).catch(() => ({}));
+  return got[key] || null;
+}
+
+const pageEntry = (tabId) => (tabId == null ? null : sessionGet('page' + tabId));
+const pageInfo = (tabId) => (tabId == null ? null : sessionGet('info' + tabId));
+
+async function pageInfoSet(tabId, info) {
+  if (tabId != null) await chrome.storage.session.set({ ['info' + tabId]: info });
+}
+
+async function pageUpdate(tabId, ev) {
+  if (tabId == null) return null;
+  const before = await pageEntry(tabId);
+  const next = L.pageNext(before, ev);
+  if (next) await chrome.storage.session.set({ ['page' + tabId]: next });
+  else if (before) await chrome.storage.session.remove('page' + tabId);
+  return next;
+}
+
+async function pageClearAll() {
+  const all = await chrome.storage.session.get(null).catch(() => ({}));
+  const keys = Object.keys(all).filter((k) => /^page\d+$/.test(k));
+  if (keys.length) await chrome.storage.session.remove(keys);
+}
+
+/** The popup button, Alt+Shift+R and the context-menu item: flip this tab's page. */
+async function togglePage(tabId) {
+  const s = await settings();
+  const info = await pageInfo(tabId);
+  if (!info) {
+    return { done: false, error: 'Corvo can’t read this page (reload it if it was open before the extension loaded).' };
+  }
+  if (info.skip) {
+    setBadge(tabId, '–', '#888');
+    return { done: false, error: 'Not reading this page: ' + info.skip + '.' };
+  }
+  if (!s.token) return { done: false, error: 'Not connected: use “Connect” in the popup.' };
+  const before = await pageEntry(tabId);
+  const next = await pageUpdate(tabId, { type: 'toggle', enabled: s.enabled, doc: info.doc, url: info.url, skip: info.skip });
+  const on = L.pageActive(s.enabled, next);
+  const reached = await chrome.tabs.sendMessage(tabId, { type: 'page', doc: info.doc, on }).then(
+    () => true,
+    () => false
+  );
+  if (!reached) {
+    // the content script is gone (the page is unloading or was opened before a reload)
+    if (before) await chrome.storage.session.set({ ['page' + tabId]: before }).catch(() => {});
+    else await chrome.storage.session.remove('page' + tabId).catch(() => {});
+    return { done: false, error: 'Reload the page, then try again.' };
+  }
+  return { done: true, active: on };
+}
+
+chrome.commands.onCommand.addListener((command, tab) => {
+  if (command === 'toggle-page' && tab) togglePage(tab.id);
+});
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === 'corvo-page' && tab) togglePage(tab.id);
+});
+
+chrome.runtime.onInstalled.addListener(async (details) => {
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({
+      id: 'corvo-page',
+      title: 'Corvo: translate this page',
+      contexts: ['page', 'selection', 'link'],
+      documentUrlPatterns: ['http://*/*', 'https://*/*'],
+    });
+  });
+  if (details.reason === 'update') {
+    // An install from before the switch defaulted to off keeps what it had (on), unless
+    // it was turned off already.
+    const s = await chrome.storage.local.get('enabled');
+    if (!('enabled' in s)) await chrome.storage.local.set({ enabled: true });
+  }
 });

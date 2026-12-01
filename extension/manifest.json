@@ -1,13 +1,19 @@
 {
   "manifest_version": 3,
   "name": "Corvo Reader",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Reads English pages with some of your Spanish woven in, at the edge of what you know (heycorvo.com).",
   "incognito": "not_allowed",
-  "permissions": ["storage"],
+  "permissions": ["storage", "contextMenus"],
   "host_permissions": ["https://heycorvo.com/*", "http://localhost/*", "http://127.0.0.1/*"],
   "background": { "service_worker": "background.js" },
   "action": { "default_popup": "popup.html", "default_title": "Corvo Reader" },
+  "commands": {
+    "toggle-page": {
+      "suggested_key": { "default": "Alt+Shift+R" },
+      "description": "Translate this page (again to stop)"
+    }
+  },
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],

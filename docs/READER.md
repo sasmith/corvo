@@ -21,10 +21,36 @@ language. MVP for one learner (Alex, `alex-es`), loaded unpacked; no Web Store.
 4. Click the icon → **Connect**. That opens `heycorvo.com/reader/connect`; with the usual
    Corvo session cookie, **Connect the extension** hands the extension a reader token
    (30 days). Not signed in: sign in at heycorvo.com first, then reopen the page.
-5. Read any English page. The badge shows how many spans were woven in; the popup shows
-   the page's status, what the page has cost so far ("This page: $0.012 (2 calls)";
-   cached paragraphs are free), the on/off switch and the density slider (1–5, applies
-   on reload).
+5. Open an English page and press **Translate this page** in the popup (or **Alt+Shift+R**,
+   or right-click → **Corvo: translate this page**). New installs start with the global
+   switch **off**, so nothing is read until you ask (below). The popup shows the page's
+   status, what the page has cost so far ("This page: $0.012 (2 calls)"; cached
+   paragraphs are free), the global switch and the density slider (1–5, applies on
+   reload).
+
+**This page only vs every page.** The popup's **Weave Spanish into every page** switch is
+the global one (default off since 0.3.0; installs from before 0.3.0 kept it on when they
+updated, until it's switched off). With it off:
+
+- **Translate this page** (popup button, Alt+Shift+R — change it at
+  `chrome://extensions/shortcuts` — or the right-click menu item) weaves **the current tab's
+  page only**, until it reloads or navigates away (an in-page route change to another path
+  counts; a `#fragment` doesn't). Pressing it again (or the shortcut) stops and puts the
+  English back. The badge shows **on** (blue) while a page is on.
+- The paragraphs on screen when you ask are translated first and woven in **as soon as
+  they come back** (visible changes there are fine: you asked). Everything else follows
+  the usual rule: translated ahead, woven in only off screen.
+- On a page the privacy list skips, the button is greyed out with the reason
+  ("Not reading this page: skip list: paypal.com."), and the shortcut and menu item do
+  nothing (badge "–"). On browser pages, the Corvo site, or a tab opened before the
+  extension was (re)loaded, it is greyed out too: reload the tab.
+
+With the global switch on, every English page is woven as before; the shortcut or menu
+item then turns weaving **off** for the current page (and back on).
+
+The state lives in the service worker's `chrome.storage.session` (one entry per tab, tied
+to the content script's document id); the state machine is `CorvoLogic.pageNext` /
+`pageButton` in `logic.js`, tested in `tests/reader_ext.test.js`.
 
 Updating: `git pull`, then the reload arrow on the extension's card in
 `chrome://extensions`.
@@ -45,7 +71,8 @@ view is usually woven in already. **Text never changes on screen**: a result for
 paragraph that is (even partly) visible waits until it has left the screen and goes in
 then; only in the first second after load may the first screen still change (a revisit
 answered from the cache). On a first visit the first screen therefore stays English
-while it's read and is woven when scrolled past. The server picks **targets** in each
+while it's read and is woven when scrolled past (after an explicit "Translate this page",
+the screen in view is woven as soon as it comes back instead). The server picks **targets** in each
 paragraph: English words that a word in the learner's
 lexicon translates (matched through the lexicon's English glosses, with regular
 inflections: house/houses, live/lived/living). About 40 % learning words (due ones
@@ -151,11 +178,13 @@ What is sent and kept: the text of the paragraphs within reach (a screen above t
 below the viewport) and the page's **host** (not the URL); the model gets only the
 sentences of them that hold a target. The server keeps each translated paragraph in `reader/cache/` (that is page
 text in S3, under the course) and events with the host and the span, never the URL.
-The extension's only permission is `storage`; host access is heycorvo.com (and
+The extension's permissions are `storage` and `contextMenus` (the right-click item); host
+access is heycorvo.com (and
 localhost for the dev server). The token lives in `chrome.storage.local`; content
 scripts never see it.
 
-Turn it off: the popup's switch (spans already woven in are put back). Turn the server
+Turn it off: the popup's switch (spans already woven in are put back), or for one page
+the "Stop translating this page" button / Alt+Shift+R. Turn the server
 side off: `[reader] enabled = false` in `infra/corvo.cloud.toml` and deploy.
 
 ## Auth and limits
@@ -310,7 +339,7 @@ on long pages, and slower calls (it thinks 10k tokens a call).
 
 The daily cap (40 calls) is now about ten long pages.
 
-### r12: rules for Haiku's error patterns (2026-12-01, branch `reader-r12`, not deployed)
+### r12: rules for Haiku's error patterns (2026-12-01; deployed on Sonnet 5.5)
 
 r12 adds three prompt rules to r11 (but after a negation is sino / sino que; adjectives and
 junto/solo/mismo/todo agree with their noun outside the span, or the target is skipped; skip
@@ -341,6 +370,9 @@ long page (Axolotl d3, 16 ¶ a call) judged the same way. Wrong / spans:
   r12's one was "arreglar" for repairing a limb.
 
 Spend for this eval: $0.93 API; judge on Max.
+
+**Decision (Alex, 2026-12-01): r12 is deployed on Sonnet 5.5** — fewer wrong spans are worth
+the coverage loss and $0.02 a page. Haiku stays off.
 
 ## What deploying changes
 

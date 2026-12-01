@@ -163,6 +163,57 @@ test('requests take the queue in order, up to a size', () => {
   assert.equal(L.costText(0.153), '$0.15');
 });
 
+test('"Translate this page": on for one document until reload or navigation', () => {
+  const T = (entry, extra) =>
+    L.pageNext(entry, Object.assign({ type: 'toggle', enabled: false, doc: 'd1', url: 'https://x.org/a#top', skip: '' }, extra));
+  // global off: the toggle turns this page on, and again off (no entry left)
+  const on = T(null);
+  assert.deepEqual(on, { on: true, doc: 'd1', url: 'https://x.org/a#top' });
+  assert.equal(L.pageActive(false, on), true);
+  assert.equal(L.pageActive(false, null), false);
+  assert.equal(T(on), null);
+  // the same document saying hello again keeps it; a reload (new document) ends it
+  assert.equal(L.pageNext(on, { type: 'hello', doc: 'd1' }), on);
+  assert.equal(L.pageNext(on, { type: 'hello', doc: 'd2' }), null);
+  // a #hash change keeps it; another path (pushState) ends it
+  assert.equal(L.pageNext(on, { type: 'url', url: 'https://x.org/a#history' }), on);
+  assert.equal(L.pageNext(on, { type: 'url', url: 'https://x.org/a' }), on);
+  assert.equal(L.pageNext(on, { type: 'url', url: 'https://x.org/b' }), null);
+  // the global switch or closing the tab ends it
+  assert.equal(L.pageNext(on, { type: 'global' }), null);
+  assert.equal(L.pageNext(on, { type: 'removed' }), null);
+  // nothing to end: nothing happens
+  assert.equal(L.pageNext(null, { type: 'hello', doc: 'd2' }), null);
+  assert.equal(L.pageNext(null, { type: 'url', url: 'https://x.org/b' }), null);
+  // global on: the toggle turns this page off, and back
+  const off = T(null, { enabled: true });
+  assert.deepEqual(off, { on: false, doc: 'd1', url: 'https://x.org/a#top' });
+  assert.equal(L.pageActive(true, off), false);
+  assert.equal(L.pageActive(true, null), true);
+  assert.equal(T(off, { enabled: true }), null);
+  // refused on a skipped page or without a content script
+  assert.equal(T(null, { skip: 'skip list: chase.com' }), null);
+  assert.equal(T(on, { skip: 'sensitive form field on the page' }), on);
+  assert.equal(T(null, { doc: '' }), null);
+});
+
+test('the popup button: shown when the switch is off, disabled with a reason', () => {
+  const B = (o) => L.pageButton(Object.assign({ enabled: false, connected: true, page: { skip: '' }, override: null, active: false }, o));
+  assert.deepEqual(B({}), { show: true, label: 'Translate this page', disabled: false, note: '' });
+  assert.equal(B({ active: true, override: { on: true } }).label, 'Stop translating this page');
+  const skipped = B({ page: { skip: 'skip list: paypal.com' } });
+  assert.equal(skipped.disabled, true);
+  assert.match(skipped.note, /paypal\.com/);
+  assert.equal(B({ page: null }).disabled, true); // chrome:// pages, the Corvo site
+  assert.match(B({ page: null }).note, /can’t read/);
+  assert.equal(B({ connected: false }).disabled, true);
+  // global on: hidden, unless this page was turned off (then it turns it back on)
+  assert.equal(B({ enabled: true, active: true }).show, false);
+  const back = B({ enabled: true, override: { on: false } });
+  assert.equal(back.show, true);
+  assert.equal(back.label, 'Turn back on for this page');
+});
+
 test('hostBlocked for the parity check', () => {
   // tests/test_reader.py compares these with reader.host_blocked
   const hosts = (process.env.CORVO_HOSTS || '').split(',').filter(Boolean);

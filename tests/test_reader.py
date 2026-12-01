@@ -621,7 +621,7 @@ def test_manifest_never_runs_in_incognito_or_on_corvo_itself():
     page = m["content_scripts"][0]
     assert page["matches"] == ["http://*/*", "https://*/*"]
     assert "https://heycorvo.com/*" in page["exclude_matches"]
-    assert set(m["permissions"]) == {"storage"}  # no tabs, history, cookies
+    assert set(m["permissions"]) == {"storage", "contextMenus"}  # no tabs, history, cookies
 
 
 # -- the API routes ------------------------------------------------------------------------------

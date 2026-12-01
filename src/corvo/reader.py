@@ -55,7 +55,7 @@ from typing import Any
 
 log = logging.getLogger("corvo")
 
-PROMPT_VERSION = "r11"
+PROMPT_VERSION = "r12"
 DAY_S = 86_400
 DAY_MS = DAY_S * 1000
 
@@ -556,14 +556,19 @@ subject and time need, {lang} word order inside the span. Never word by word. Th
 around it must still read naturally with the span in {lang}. `tl` says everything `en` \
 says, no more and no less: when part of the English has no lexicon word, end the span before \
 it ("coffee is traded" -> just "coffee" -> "el café"). A verb agrees with its subject \
-even when the subject stays English ("the structures can" -> "pueden"). An adjective, \
+even when the subject stays English ("the structures can" -> "pueden"). So does an \
+adjective, and an adverb-like adjective (junto, solo, mismo, todo), with its noun outside \
+the span ("the doors are very wide" -> "muy anchas", "the two sisters live \
+together" -> "juntas"); if you can't tell what it agrees with, skip the target. An adjective, \
 determiner or pronoun target ("other", "big", "my") goes in a span with its noun; if that \
 noun can't be in the span (rule 3), skip the target, since its gender would be a guess. \
 Articles follow {lang}, not English: a generic plural subject takes one ("Volcanoes can" -> \
 "Los volcanes pueden"), a bare noun in a list doesn't ("flour, water and salt" -> "agua"), \
 and none goes inside an English noun phrase ("the guitar market", "large eruptions": \
 "mercado", not "el mercado"). A purpose "to" + verb is para + infinitive ("a meal to start \
-the day" -> "para empezar").
+the day" -> "para empezar"). A "but" ("but instead", "but rather") that replaces a \
+negated idea (not, never, seldom, rarely, no) is sino, or sino que before a verb ("not \
+red but blue" -> "sino azul"); pero only when the first idea still holds.
 3. Every word of `tl` must be the target, a function word or a word from the request's \
 lexicon list, or at most one transparent cognate a beginner reads at sight (hotel, \
 importante, chocolate). If the natural span would need another word, shrink the span to the \
@@ -575,7 +580,10 @@ in a past or future English sentence is skipped.
 "the early 1900s", "fair" as just vs. a county fair), a noun used to modify another noun \
 ("coffee production"), a word talked about as a word ("the word coffee"), and a target \
 inside a construction the grammar taught can't carry ("asked that she leave", "want him to \
-go").
+go"). Also skip it when the lexicon word's sense differs from the English one here, \
+even slightly: "food" as a foodstuff isn't comida (a meal: "rice is a basic food" -> \
+alimento or skip), "early" meaning first or oldest isn't temprano ("the early days" -> \
+"los primeros días" or skip). A missing span is better than a near miss.
 6. {new_rule} Never more than one.
 
 Function words (known): {function}
@@ -941,6 +949,22 @@ def euphony(tl: str, after: str) -> str:
     return tl
 
 
+_NEGATION = re.compile(r"\b(?:not|no|never|seldom|rarely|hardly|neither|nor|without)\b|n't\b", re.I)
+
+
+def negated_but(text: str, at: int, en: str, tl: str) -> bool:
+    """A span that renders "but" as pero after a negation in the same sentence ("seldom
+    run straight, but instead…", "not only … but also"): Spanish wants sino there, so
+    the span is dropped (a missing span beats a wrong one; a pero that was right after
+    a negation is lost too, which is rare)."""
+    m = re.search(r"\bbut\b", en, re.I)
+    if not m or not re.search(r"\bpero\b", tl, re.I):
+        return False
+    but = at + m.start()
+    start = max((a for a, _ in sentences(text) if a <= but), default=0)
+    return bool(_NEGATION.search(text[start:but]))
+
+
 def find_spans(
     text: str, spans: list[dict[str, Any]], ranges: list[tuple[int, int]] | None = None
 ) -> list[dict[str, Any]]:
@@ -957,6 +981,8 @@ def find_spans(
         if at < 0:
             continue
         en = text[at : at + len(en)]
+        if negated_but(text, at, en, tl):
+            continue
         tl = euphony(match_case(en, tl), text[at + len(en) :])
         out.append({**s, "en": en, "tl": tl, "start": at, "end": at + len(en)})
         cursor = at + len(en)

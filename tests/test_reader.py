@@ -221,6 +221,9 @@ def test_spans_must_be_in_the_text_in_order_and_whole_words():
     spans = find_spans(figs, [{"en": "or", "tl": "o", "items": []},
                               {"en": "or", "tl": "o", "items": []}])  # fmt: skip
     assert [s["tl"] for s in spans] == ["u", "o"]
+    assert reader.euphony("o otras condiciones", "") == "u otras condiciones"
+    assert reader.euphony("O hoteles o casas", "") == "U hoteles o casas"
+    assert reader.euphony("el oso", "") == "el oso"
 
 
 def test_but_after_a_negation_is_never_pero():

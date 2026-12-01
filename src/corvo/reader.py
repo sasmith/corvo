@@ -942,7 +942,9 @@ def _find(text: str, en: str, cursor: int, ranges: list[tuple[int, int]] | None)
 def euphony(tl: str, after: str) -> str:
     """Spanish o -> u before an o sound, also when the next word stays English ("figs u
     olives"): the span's last word against the text that follows it. (y -> e before an
-    i sound is left alone: English i is often /ai/, as in "idea".)"""
+    i sound is left alone: English i is often /ai/, as in "idea".) Inside the span too
+    ("o otras" -> "u otras")."""
+    tl = re.sub(r"\b([oO]) (?=[hH]?[oOóÓ])", lambda m: ("u" if m[1] == "o" else "U") + " ", tl)
     last, nxt = tl.rsplit(" ", 1)[-1], after.lstrip().lower()
     if last in ("o", "O") and re.match(r"h?o(?!nce\b|nes?\b)", nxt):
         return tl[: -len(last)] + ("u" if last == "o" else "U")

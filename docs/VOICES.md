@@ -7,13 +7,16 @@ narrator is the first available entry of `tts.narrators` (`polly:Ruth`).
 
 ## Turning a service off (and on again)
 
+Available, and **off** in the deployed config (`disabled_providers = []`): every provider
+is on. To turn one off:
+
 ```toml
 # infra/corvo.cloud.toml (every deployed course), or a course's course.toml [tts]
 [tts]
 disabled_providers = ["azure"]
 ```
 
-A provider listed there is off on purpose, not "down":
+then `infra/deploy.sh corvo`. A provider listed there is off on purpose, not "down":
 
 - Casting and the narrator list leave its voices out from the start (the lesson is
   planned without it, not recast mid-run; `meta.json` has no `recast` entry for it).
@@ -31,22 +34,31 @@ A provider listed there is off on purpose, not "down":
   voice in the zh voice pool with Azure disabled (config ...); no lesson made, nothing
   spent"), shown as the course's error in `cloud status`.
 
-**To turn it back on**: delete `"azure"` from `disabled_providers` in
-`infra/corvo.cloud.toml` (an empty list is fine), then `infra/deploy.sh corvo`. The next
-run checks the key again (and alerts once a day if it's still rejected). A course whose
-`course.toml` sets its own `disabled_providers` keeps that setting.
+**To turn it back on**: delete it from `disabled_providers` in `infra/corvo.cloud.toml`
+(an empty list is fine), then `infra/deploy.sh corvo`. The next run checks the key again
+(and alerts once a day if it's still rejected). A course whose `course.toml` sets its own
+`disabled_providers` keeps that setting.
 
-## Since 2026-11-30: Azure is off
+A provider whose key is rejected (Azure's free account since about 2026-11-18) is
+"down" instead: lessons fall back to the rest of the pool, `cloud status` shows
+`Azure: down`, and one alert goes out a day. The coverage table below applies then too.
 
-Azure's free account ran out and its key has been rejected (401) since about 2026-11-18;
-Alex is deciding about upgrading. Until then the deployed config has
-`disabled_providers = ["azure"]`, so lessons use Polly and ElevenLabs only.
+## One voice for two speakers
 
-What each enabled language has without Azure (dialog voices per gender; narrator
-`polly:Ruth` for all):
+When a lesson has two speakers of a gender the pool has only one voice for (ja male
+without Azure: George), the second speaker reuses that voice pitch-shifted (male x0.92,
+female x1.08; ffmpeg, same length) instead of failing at render after the text was paid
+for. `meta.json` lists it under `voice_pitch`; 👍/👎 on it count for the plain voice.
+
+## What each language has without Azure (checked 2026-11-30)
+
+Dialog voices per gender from Polly + ElevenLabs only (deployed packs: es and zh
+bundled, fr/it/ja from storage); narrator `polly:Ruth` for all.
 
 | Language | Female | Male | Usable? |
 |---|---|---|---|
-| es | Polly Mia, Lupe; ElevenLabs Sarah, Matilda | Polly Andres, Pedro; ElevenLabs Roger, Charlie, Will, Eric | yes (Azure Dalia, Renata, Paloma, Jorge, Liberto, Alonso off) |
-| ja (beta) | ElevenLabs Alice, Jessica | ElevenLabs George | partly: one male voice, so a dialog with two men (male_1 + male_2) can't be cast; and all three are English-native voices that passed the ja gates (ja.json notes: "if Alex hears an accent, drop them"), now the only ja voices |
-| zh | none | none | **no**: every zh voice was Azure (Xiaoxiao, Xiaochen, Xiaohan, Xiaomeng, Xiaorui; Yunxi, Yunjian, Yunyang); Polly Zhiyu was left out on purpose (README § Chinese). zh lessons stop, before any spend, until Azure is back or zh gets Polly/ElevenLabs voices |
+| es | Polly Mia, Lupe; ElevenLabs Sarah, Matilda | Polly Andres, Pedro; ElevenLabs Roger, Charlie, Will, Eric | yes |
+| fr | ElevenLabs Sarah, Matilda | ElevenLabs Roger, Eric | yes (2 + 2) |
+| it (beta) | ElevenLabs (2) | none | **no male voice**: runs fail before any spend; no course uses it today |
+| ja | ElevenLabs Alice, Jessica | ElevenLabs George | yes; two-man dialogs reuse George pitch-shifted. All three are English-native voices that passed the ja gates (ja.json: "if Alex hears an accent, drop them") |
+| zh | none | none | **no**: every zh voice is Azure; Polly Zhiyu was left out on purpose (README § Chinese). zh lessons stop, before any spend, until Azure is back or zh gets Polly/ElevenLabs voices |

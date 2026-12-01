@@ -3,13 +3,15 @@
 Single-provider mode uses that provider's voice map. Pool mode picks each dialog
 speaker from `tts.pool` plus `tts.extra_voices`, limited to providers you have
 credentials for: the same lesson always gets the same cast, different lessons get
-different voices, and two speakers in a lesson never share a voice. The narrator is
-the first available entry of `tts.narrators`.
+different voices, and two speakers in a lesson never share a voice (unless the pool has
+only one voice of their gender: the second speaker then reuses it pitch-shifted). The
+narrator is the first available entry of `tts.narrators`.
 """
 
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
 import random
 import shutil
@@ -23,6 +25,9 @@ from .schema import LessonScript
 from .tts import TTSError, VoiceRef
 
 POOL = "pool"
+log = logging.getLogger("corvo")
+# Pitch for a second speaker who has to reuse the only pool voice of their gender.
+REUSE_PITCH = {"female": 1.08, "male": 0.92}
 
 
 @cache
@@ -135,6 +140,17 @@ def cast_for(
             if v.provider in usable and v.lang == script.lang and v.gender == gender
             and v not in taken
         ]  # fmt: skip
+        if not options and (same := [v for v in taken if v.gender == gender]):
+            # Two speakers of a gender the pool has only one voice for (ja male without
+            # Azure): the second reuses it, pitch-shifted, rather than fail at render
+            # after the text was paid for.
+            log.warning("%s: one %s %s voice for two speakers; %s reuses %s:%s, "
+                        "pitch x%.2f", script.id, gender, script.lang, role,
+                        same[0].provider, same[0].voice, REUSE_PITCH[gender])  # fmt: skip
+            cast[role] = VoiceRef(
+                provider=same[0].provider, voice=same[0].voice, pitch=REUSE_PITCH[gender]
+            )
+            continue
         if excluded:
             # The course's excluded voices (feedback, settings) are left out, unless that
             # would leave the role with no voice at all.

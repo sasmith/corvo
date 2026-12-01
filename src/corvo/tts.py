@@ -633,9 +633,23 @@ class VoiceRef(BaseModel):
 
     provider: str
     voice: str
+    # A voice reused for a second speaker of the same gender (the pool has only one,
+    # voices.cast_for) is pitch-shifted by this factor so the two speakers sound apart.
+    # Not in str(): reactions and weights belong to the underlying voice.
+    pitch: float = 1.0
 
     def __str__(self) -> str:
         return f"{self.provider}:{self.voice}"
+
+
+def pitch_shift(src: Path, out: Path, factor: float) -> None:
+    """`src` with its pitch times `factor`, same length (resample + atempo back)."""
+    subprocess.run(
+        [ffmpeg_exe(), "-y", "-loglevel", "error", "-i", str(src), "-af",
+         f"asetrate={SAMPLE_RATE * factor:.0f},aresample={SAMPLE_RATE},atempo={1 / factor:.5f}",
+         "-ar", str(SAMPLE_RATE), "-ac", "1", "-c:a", "pcm_s16le", str(out)],
+        check=True,
+    )  # fmt: skip
 
 
 class ClipCache:
@@ -664,6 +678,7 @@ class ClipCache:
         self.hits = 0
         self.characters: dict[str, int] = {}  # sent to each provider, for the cost log
         self._homograph_failed = False  # Azure failed once: the rest use the cast voices
+        self._plain: dict[str, VoiceRef] = {}  # unshifted twins of pitch-shifted roles
 
     def _bill(self, provider: TTSProvider, text: str, lang: str = "") -> None:
         billed = getattr(provider, "billed_chars", None)
@@ -688,6 +703,8 @@ class ClipCache:
                 upload(self.remote, path, self._remote_key(path))
 
     def voice_ref(self, role: str) -> VoiceRef:
+        if role in self._plain:
+            return self._plain[role]
         try:
             return self.cast[role]
         except KeyError:
@@ -769,6 +786,19 @@ class ClipCache:
                 tmp.replace(fast)
                 self._store(fast)
             return fast
+        ref = self.voice_ref(role)
+        if ref.pitch != 1.0:
+            # A reused voice (cast_for): synthesize as the plain voice, then shift it.
+            plain = f"{role}~plain"  # kept out of self.cast, which render writes to meta
+            self._plain[plain] = VoiceRef(provider=ref.provider, voice=ref.voice)
+            base = self.clip(plain, lang, text, rate, terms, term_lang, context=context)
+            shifted = base.with_name(f"{base.stem}-p{ref.pitch:.2f}.wav")
+            if not self._fetch(shifted):
+                tmp = shifted.with_suffix(".tmp.wav")
+                pitch_shift(base, tmp, ref.pitch)
+                tmp.replace(shifted)
+                self._store(shifted)
+            return shifted
         if not terms and not context.slice_of:
             routed = self._homograph_clip(role, lang, text, rate)
             if routed is not None:

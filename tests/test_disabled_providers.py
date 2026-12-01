@@ -12,7 +12,7 @@ from corvo.config import Config, TTSConfig, shared_settings
 from corvo.course_settings import pool_voices
 from corvo.reactions import weights_view
 from corvo.tts import TTSError
-from corvo.voices import DISABLED, cast_for, pool_gaps, pool_providers
+from corvo.voices import DISABLED, REUSE_PITCH, cast_for, pool_gaps, pool_providers
 from tests.test_tts_auth_fallback import (  # noqa: F401 (fixtures)
     AZURE_AND_ESPEAK,
     AZURE_NARRATOR,
@@ -28,14 +28,19 @@ EVERY = {"azure", "polly", "elevenlabs"}  # every key present
 
 
 def _cloud(lang: str) -> Config:
-    """The deployed settings (infra/corvo.cloud.toml) for a course in `lang`."""
-    return Config.model_validate({**shared_settings(CLOUD), "lang": lang})
+    """The deployed settings (infra/corvo.cloud.toml) for a course in `lang`, with Azure
+    turned off (as `disabled_providers = ["azure"]` there would)."""
+    shared = shared_settings(CLOUD)
+    tts = {**shared.get("tts", {}), "disabled_providers": ["azure"]}
+    return Config.model_validate({**shared, "tts": tts, "lang": lang})
 
 
-def test_the_deployed_config_turns_azure_off():
-    tts = _cloud("es").tts
-    assert tts.disabled_providers == ["azure"] and tts.disabled("azure")
-    assert not tts.disabled("polly") and not tts.disabled("elevenlabs")
+def test_the_deployed_config_keeps_every_provider_on():
+    """Available but off: Alex is fixing the Azure account instead (2026-11-30)."""
+    shared = shared_settings(CLOUD)
+    tts = Config.model_validate({**shared, "lang": "es"}).tts
+    assert tts.disabled_providers == []
+    assert not any(tts.disabled(p) for p in ("azure", "polly", "elevenlabs"))
 
 
 def test_disabled_is_a_skip_reason_and_names_are_normalized(monkeypatch):
@@ -68,17 +73,81 @@ def test_the_narrator_skips_a_disabled_first_choice(script):
     assert str(cast_for(script, tts, available=EVERY)["narrator"]) == "polly:Ruth"
 
 
-def test_ja_has_one_male_voice_without_azure(script):
-    """ja keeps both genders, but only one man (ElevenLabs George): a dialog with two men
-    can't be cast. Reported (docs/VOICES.md), not papered over by reusing a voice."""
-    tts = _cloud("ja").tts
-    roles = ["male_1", "male_2"]
+def _two_men(script, lang: str):
     speakers = [
-        s.model_copy(update={"voice_role": r}) for s, r in zip(script.speakers, roles, strict=True)
+        s.model_copy(update={"voice_role": r})
+        for s, r in zip(script.speakers, ["male_1", "male_2"], strict=True)
     ]
-    two_men = script.model_copy(update={"lang": "ja", "speakers": speakers})
-    with pytest.raises(TTSError, match="No available male ja voice"):
-        cast_for(two_men, tts, available=EVERY)
+    return script.model_copy(update={"lang": lang, "speakers": speakers})
+
+
+def test_ja_two_men_reuse_the_one_male_voice_pitch_shifted(script):
+    """ja keeps both genders without Azure, but only one man (ElevenLabs George): a
+    dialog with two men casts him twice, the second pitch-shifted, instead of failing
+    at render after the text was paid for."""
+    tts = _cloud("ja").tts
+    for n in range(10):
+        s = _two_men(script, "ja").model_copy(update={"id": f"ja-{n:04d}"})
+        cast = cast_for(s, tts, available=EVERY)
+        assert cast["male_1"].voice == cast["male_2"].voice == "JBFqnCBsd6RMkjVDRZzb"
+        assert cast["male_1"].pitch == 1.0 and cast["male_2"].pitch == REUSE_PITCH["male"]
+        assert str(cast["male_2"]) == "elevenlabs:JBFqnCBsd6RMkjVDRZzb"  # reactions: plain
+
+
+def test_two_voices_are_still_two_voices(script):
+    """With a second voice of the gender in the pool nobody is reused."""
+    cast = cast_for(_two_men(script, "es"), _cloud("es").tts, available=EVERY)
+    assert cast["male_1"].voice != cast["male_2"].voice
+    assert {cast["male_1"].pitch, cast["male_2"].pitch} == {1.0}
+
+
+def test_a_reused_voice_renders_pitch_shifted(
+    aws,  # noqa: F811
+    tmp_path,
+    script,
+    monkeypatch,
+):
+    """End to end: a scheduled run whose dialog has two men and a pool with one male
+    voice makes the lesson; meta.json records the shift; the clips differ but last
+    the same."""
+    import json
+    import shutil
+    import wave
+
+    from corvo.generate import GenerationReport, Generator
+    from corvo.tts import ClipCache, VoiceRef
+
+    if not shutil.which("espeak-ng"):
+        pytest.skip("needs espeak-ng")
+    two_men = _two_men(script, "es")
+
+    def generate(self, spec, *, use_cache=True, review=True):
+        return two_men.model_copy(update={"id": spec.id}), GenerationReport(
+            attempts=1, accepted=True, usage=[]
+        )
+
+    monkeypatch.setattr(Generator, "__init__", lambda self, cfg, backend=None, exemplars=None: None)
+    monkeypatch.setattr(Generator, "generate", generate)
+    tts = _tts(tmp_path, AZURE_AND_ESPEAK)
+    tts.disabled_providers = ["azure"]  # one male voice left: espeak es-419
+    result = cloud.run_course(_cfg(tmp_path, tts), s3_client=aws, force=True,
+                              notify=lambda s, m: None)  # fmt: skip
+    assert result.status == cloud.OK
+    meta = json.loads(_store(aws).get(f"courses/alex-es/out/{result.lesson}/meta.json"))
+    assert meta["voices"]["male_1"] == meta["voices"]["male_2"] == "espeak:es-419"
+    assert meta["voice_pitch"] == {"male_2": REUSE_PITCH["male"]}
+
+    male = VoiceRef(provider="espeak", voice="es-419")
+    cache = ClipCache(tts, {"male_1": male, "male_2": male.model_copy(update={"pitch": 0.92})})
+    plain, shifted = cache.clip("male_1", "es", "Hola"), cache.clip("male_2", "es", "Hola")
+    assert plain.read_bytes() != shifted.read_bytes()
+
+    def seconds(p):
+        with wave.open(str(p)) as w:
+            return w.getnframes() / w.getframerate()
+
+    assert abs(seconds(plain) - seconds(shifted)) < 0.05
+    assert set(cache.cast) == {"male_1", "male_2"}  # the plain twin stays out of meta
 
 
 def test_zh_has_no_voices_without_azure():

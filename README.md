@@ -447,8 +447,10 @@ gender, the run fails before any LLM call.
 narrator list from the start, the English-homograph clips use the speakers' own voices,
 the start-of-run key check skips it (no calls, no alerts), `cloud status` shows "Azure:
 disabled (config)" and the ⚙︎ settings page shows its voices greyed out as "turned off".
-Azure has been off this way since 2026-11-30; see [docs/VOICES.md](docs/VOICES.md) for
-which languages that leaves without voices and how to turn it back on.
+The deployed config keeps it empty (every provider on; a rejected key is handled as
+"down", below); see [docs/VOICES.md](docs/VOICES.md) for how to turn one off and on, and
+which languages Azure's absence leaves without voices. A dialog with two speakers of a
+gender the pool has only one voice for reuses it for the second, pitch-shifted.
 
 An accepted lesson whose render or publishing fails is kept under
 `courses/<course>/pending/<id>/` (spec, script, report, and the plan hash). The next run

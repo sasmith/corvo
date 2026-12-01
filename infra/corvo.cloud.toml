@@ -22,11 +22,13 @@ polly_engine = "generative"
 polly_region = "us-east-1"     # generative voices; the Lambda's role may call any region
 azure_region = "westus2"
 narrators = ["polly:Ruth", "azure:en-US-AndrewMultilingualNeural"]
-# Azure is off on purpose since 2026-11-30 (its free account ran out; the key 401s):
-# lessons cast from Polly + ElevenLabs only, no Azure key checks or alerts, and the
-# settings page shows Azure voices as turned off. To turn it back on, delete "azure"
-# here and run infra/deploy.sh corvo (docs/VOICES.md). A course.toml [tts] may set its own.
-disabled_providers = ["azure"]
+# disabled_providers turns a voice service off on purpose: casting, narrators and the
+# intake plan without it, no key checks or alerts, the settings page greys its voices
+# out. Empty: every provider is on (Alex is fixing the Azure account rather than turning
+# it off, 2026-11-30; until then the down-provider fallback covers it). To turn one off,
+# e.g. ["azure"], and run infra/deploy.sh corvo (docs/VOICES.md). A course.toml [tts]
+# may set its own.
+disabled_providers = []
 
 # ElevenLabs: Eleven v4 turbo (half the credits of multilingual_v2). v4 has no speed
 # setting, so Corvo time-stretches its clips; a "[Mexican accent]" tag

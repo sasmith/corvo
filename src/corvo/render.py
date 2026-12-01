@@ -214,6 +214,12 @@ def render_lesson(
         "learner_pause_s": round(timeline.learner_pause_s(), 1),
         "chapters": [c.model_dump() for c in timeline.chapters],
         "voices": {role: str(ref) for role, ref in cast.items()},
+        # A second speaker reusing the only voice of their gender, pitch-shifted.
+        **(
+            {"voice_pitch": {r: ref.pitch for r, ref in cast.items() if ref.pitch != 1.0}}
+            if any(ref.pitch != 1.0 for ref in cast.values())
+            else {}
+        ),
         "syllables_per_s": rates,
         "final_listen_syllables_per_s": final_rates,
         "tempo_method": cfg.lesson.tempo_method,

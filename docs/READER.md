@@ -285,6 +285,8 @@ Scrolled through with the extension (Axolotl, density 3, a screen every 6 s, dev
 the API, `corvo-w` insertions watched from the page): **before** 27 calls, $0.25, 106
 spans, **49 spans in 26 paragraphs changed on screen**; **now** 4 calls, $0.21, 89 spans,
 **none on screen** (4 first-screen paragraphs were woven after they had scrolled away).
+Live after the deploy (heycorvo.com, alex-es, same page and pace): 5 calls, $0.195, 87
+spans, none on screen.
 
 Quality, 10 pages × 6 paragraphs at densities 2 / 4, Opus 5.5 judge, API (`reader_eval.py
 --api`); wrong spans / spans, and $ per call:

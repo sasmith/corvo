@@ -41,8 +41,14 @@ API_KEYS = {
 }
 
 
+DISABLED = "disabled (config)"  # tts.disabled_providers
+
+
 def unavailable_reason(name: str, cfg: TTSConfig) -> str | None:
-    """Why a provider can't be used here (credentials, binaries, model files), or None."""
+    """Why a provider can't be used here (turned off in config, credentials, binaries,
+    model files), or None."""
+    if cfg.disabled(name):
+        return DISABLED
     if name == "espeak":
         found = shutil.which("espeak-ng") or shutil.which("espeak")
         return None if found else "espeak-ng not installed"
@@ -106,6 +112,7 @@ def cast_for(
         return {role: VoiceRef(provider=name, voice=voices[role]) for role in _roles(script)}
 
     usable = available if available is not None else pool_providers(cfg)[0]
+    usable = {p for p in usable if not cfg.disabled(p)}  # whatever the caller passed
     excluded = set(cfg.exclude_voices)
     narrators = [n for n in cfg.narrators if n.split(":")[0] in usable]
     # An excluded narrator is skipped unless it's the only one left.

@@ -433,6 +433,19 @@ def _probe_voices(cfg: Config, store: Storage, emit: Any) -> dict[str, str]:
 
     log = logging.getLogger("corvo")
     usable = pool_providers(cfg.tts)[0]
+    off = set(cfg.tts.disabled_providers)
+    if off and (lost := pool_gaps(cfg.tts, cfg.lang, usable)):
+        # Turned off on purpose (tts.disabled_providers): say so before any spend rather
+        # than fail at casting after the LLM has been paid for.
+        named = {v.provider for v in cfg.tts.pool_voices()} | {
+            n.split(":")[0] for n in cfg.tts.narrators
+        }
+        if lost - pool_gaps(cfg.tts, cfg.lang, usable | (off & named)):
+            raise TTSError(
+                f"No {', '.join(sorted(lost))} in the {cfg.lang} voice pool with "
+                f"{', '.join(display(p) for p in sorted(off & named))} disabled (config, "
+                "tts.disabled_providers); no lesson made, nothing spent"
+            )
     try:
         found = probe(cfg.tts, usable)
     except Exception:  # probe never raises; belt and braces

@@ -225,6 +225,24 @@ class TTSConfig(BaseModel):
         default_factory=lambda: list(DEFAULT_NARRATORS),
         description="'provider:voice' narrator preferences for pool mode; first available wins.",
     )
+    disabled_providers: list[str] = Field(
+        default_factory=list,
+        description="Providers turned off on purpose, e.g. ['azure']: pool casting, narrators, "
+        "the English-homograph clips and the intake leave their voices out from the start, "
+        "the start-of-run key check skips them (no calls, no alerts), `cloud status` says "
+        "'disabled (config)' and the settings page shows their voices as turned off. "
+        "Removing the entry (and deploying) turns the provider back on.",
+    )
+
+    @field_validator("disabled_providers")
+    @classmethod
+    def _lower_providers(cls, v: list[str]) -> list[str]:
+        return [p.strip().lower() for p in v if p.strip()]
+
+    def disabled(self, provider: str) -> bool:
+        """Whether `provider` is turned off by `disabled_providers`."""
+        return provider in self.disabled_providers
+
     polly_engine: str = "generative"
     polly_region: str = "us-east-1"
     cache_dir: Path = Path(".cache/tts")
@@ -268,8 +286,8 @@ class TTSConfig(BaseModel):
         from .langs import get_language
 
         lng = get_language(lang)
-        if not lng.english_homographs:
-            return {}
+        if not lng.english_homographs or self.disabled("azure"):
+            return {}  # Azure turned off: the speaker's own voice says the clip
         own = self.short_homograph_voice
         return dict(lng.short_homograph_voice if own is None else own)
 

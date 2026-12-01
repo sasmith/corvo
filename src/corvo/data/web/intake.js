@@ -852,12 +852,15 @@ const Intake = (() => {
       const weightText = (w) => !w || w.weight === 1 ? "· even"
         : "· cast ×" + (Math.round(w.weight * 100) / 100);
       for (const voice of v.voice_pool) {
-        const lab = el("label", "toggle-row");
+        const lab = el("label", "toggle-row" + (voice.off ? " off" : ""));
         const cb = el("input");
-        cb.type = "checkbox"; cb.checked = !excluded.has(voice.ref);
+        cb.type = "checkbox"; cb.checked = !voice.off && !excluded.has(voice.ref);
+        // A voice whose provider is turned off (tts.disabled_providers) isn't cast; its
+        // box can't be changed and keeps whatever this course had saved for it.
+        cb.disabled = !!voice.off;
         cb.onchange = () => { if (cb.checked) excluded.delete(voice.ref); else excluded.add(voice.ref); };
-        const w = weightOf(voice.ref);
-        const label = el("span", null, voice.name + " · " + voice.gender);
+        const w = voice.off ? null : weightOf(voice.ref);
+        const label = el("span", null, voice.name + " · " + voice.gender + (voice.off ? " · turned off" : ""));
         if (w) {
           const tag = el("span", "weight", " " + weightText(w));
           tag.title = w.up + " 👍, " + w.down + " 👎";

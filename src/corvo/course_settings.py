@@ -320,7 +320,9 @@ def _order(lang: str):
 
 
 def pool_voices(cfg: Config) -> list[dict[str, Any]]:
-    """The course language's pool voices ({ref, name, gender, excluded}), for the page."""
+    """The course language's pool voices ({ref, name, gender, excluded, off}), for the
+    page. `off`: its provider is turned off (tts.disabled_providers): shown greyed out,
+    never cast, its casting weight ignored."""
     if cfg.tts.provider != "pool":
         return []
     out = []
@@ -334,6 +336,7 @@ def pool_voices(cfg: Config) -> list[dict[str, Any]]:
                 "name": voice_name(ref),
                 "gender": v.gender,
                 "excluded": ref in cfg.tts.exclude_voices,
+                "off": cfg.tts.disabled(v.provider),
             }
         )
     return out

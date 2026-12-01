@@ -293,9 +293,11 @@ def weights_view(
         {
             "ref": v["ref"],
             "name": v["name"],
-            "weight": weights.get(v["ref"], 1.0),
+            # A turned-off provider's voice is never cast, so its weight doesn't apply.
+            "weight": 1.0 if v.get("off") else weights.get(v["ref"], 1.0),
             "up": counts.get(v["ref"], Counter())[UP],
             "down": counts.get(v["ref"], Counter())[DOWN],
+            "off": bool(v.get("off")),
         }
         for v in pool
     ]

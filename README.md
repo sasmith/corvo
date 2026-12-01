@@ -440,6 +440,16 @@ day per provider. A passing check brings it back (with a "working again" note). 
 down provider leaves the course's language without a narrator or a voice of either
 gender, the run fails before any LLM call.
 
+#### Turning a voice service off
+
+`[tts] disabled_providers = ["azure"]` (in `infra/corvo.cloud.toml`, or a course's
+`course.toml`) turns a provider off on purpose: its voices are left out of casting and the
+narrator list from the start, the English-homograph clips use the speakers' own voices,
+the start-of-run key check skips it (no calls, no alerts), `cloud status` shows "Azure:
+disabled (config)" and the ⚙︎ settings page shows its voices greyed out as "turned off".
+Azure has been off this way since 2026-11-30; see [docs/VOICES.md](docs/VOICES.md) for
+which languages that leaves without voices and how to turn it back on.
+
 An accepted lesson whose render or publishing fails is kept under
 `courses/<course>/pending/<id>/` (spec, script, report, and the plan hash). The next run
 for the same plan re-renders it without calling the LLM (no `llm` lines in the cost log);

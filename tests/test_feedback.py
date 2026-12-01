@@ -416,6 +416,22 @@ def test_auto_applies_per_course_a_day_are_capped(fbapp):
 # -- voices --------------------------------------------------------------------------------
 
 
+def test_settings_page_shows_a_disabled_providers_voices_turned_off(fbapp):
+    """[tts] disabled_providers (here a course's own): its voices are listed as off
+    (greyed out, "turned off" on the page) and their casting weights as off too."""
+    from corvo import aws_lambda
+
+    f = fbapp
+    key = f"courses/{f['course']}/course.toml"
+    f["store"].put(key, f["store"].get(key)
+                   + b'\n[tts]\nprovider = "pool"\ndisabled_providers = ["azure"]\n')  # fmt: skip
+    aws_lambda._memo.clear()
+    view = f["req"]("GET", f"/courses/{f['course']}/settings", bearer=f["pat"])[1]
+    by = {v["ref"]: v["off"] for v in view["voice_pool"]}
+    assert by["azure:es-MX-DaliaNeural"] is True and by["polly:Mia"] is False
+    assert {w["ref"]: w["off"] for w in view["voice_weights"]}["azure:es-MX-DaliaNeural"]
+
+
 def test_a_course_voice_is_left_out_and_casting_skips_it(fbapp):
     from corvo import aws_lambda
 

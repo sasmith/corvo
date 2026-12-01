@@ -185,12 +185,19 @@ def note_run(
     return alerts
 
 
-def describe(health: dict[str, Any], providers: list[str]) -> list[str]:
-    """Lines for `corvo cloud status`: each provider's health and the last alert."""
+def describe(
+    health: dict[str, Any], providers: list[str], disabled: set[str] | frozenset[str] = frozenset()
+) -> list[str]:
+    """Lines for `corvo cloud status`: each provider's health and the last alert.
+    `disabled`: providers turned off in config (tts.disabled_providers): shown as such,
+    whatever was recorded for them before."""
     entries = health.get("providers", {})
     lines = ["Voice providers:" if providers else "Voice providers: nothing recorded yet"]
     for name in providers:
         e = entries.get(name, {})
+        if name in disabled:
+            lines.append(f"  {display(name)}: disabled (config)")
+            continue
         if e.get("state") == DOWN:
             text = (
                 f"down since {e.get('since')}: {e.get('reason', '')} (last failure "
@@ -359,7 +366,8 @@ def probe(cfg: Any, providers: set[str]) -> Probe:
         "polly": lambda: _probe_polly(cfg.polly_region),
     }
     result = Probe({}, set(), {})
-    for name in sorted(providers & set(checks)):
+    off = set(getattr(cfg, "disabled_providers", []))  # turned off: never called
+    for name in sorted((providers & set(checks)) - off):
         try:
             reason = checks[name]()
         except Exception as e:

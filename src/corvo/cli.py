@@ -1073,6 +1073,22 @@ def _cloud_cfg(config: Path | None) -> Config:
     return cfg
 
 
+def _deployed_tts(cfg: Config):
+    """The course's [tts] as deployed: infra/corvo.cloud.toml (what the Lambdas run with)
+    under the course's own course.toml, when run from the repo; else the local one. So
+    `cloud status` reports tts.disabled_providers as set for the cloud."""
+    from .cli_accounts import CLOUD_SETTINGS
+    from .config import course_config, shared_settings
+
+    if not CLOUD_SETTINGS.exists() or not cfg.course:
+        return cfg.tts
+    try:
+        cloud = {**shared_settings(CLOUD_SETTINGS), "courses_dir": str(cfg.courses_dir)}
+        return course_config(cloud, cfg.course).tts
+    except Exception:  # an unreadable file: the local settings beat no status
+        return cfg.tts
+
+
 @cloud_app.command("status")
 def cloud_status(config: ConfigOpt = None) -> None:
     """The course's last scheduled run, unheard lessons, and whether one is due."""
@@ -1127,10 +1143,11 @@ def cloud_status(config: ConfigOpt = None) -> None:
     health = read_health(store)
     # Credits are per account, so this is what the cloud saw for every course.
     named = set(health.get("providers", {}))
-    if cfg.tts.provider == POOL:
-        named |= {v.provider for v in cfg.tts.pool_voices()}
-        named |= {n.split(":")[0] for n in cfg.tts.narrators}
-    for line in describe(health, sorted(named)):
+    tts = _deployed_tts(cfg)  # the voices the Lambdas run with, not the local corvo.toml's
+    if tts.provider == POOL:
+        named |= {v.provider for v in tts.pool_voices()}
+        named |= {n.split(":")[0] for n in tts.narrators}
+    for line in describe(health, sorted(named), set(tts.disabled_providers)):
         typer.echo(line)
     try:
         typer.echo(f"Feed: {cfg.feed.public_url()}/feed.xml")

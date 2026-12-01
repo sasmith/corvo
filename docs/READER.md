@@ -13,7 +13,7 @@ language. MVP for one learner (Alex, `alex-es`), loaded unpacked; no Web Store.
 
 ## Install (Load unpacked)
 
-1. `git clone` / pull the repo (branch `corvo-reader` until it's merged).
+1. `git clone` / pull the repo (`main`).
 2. Chrome → `chrome://extensions` → turn on **Developer mode** (top right) →
    **Load unpacked** → pick the repo's `extension/` folder.
 3. Pin "Corvo Reader" (puzzle icon → pin). Leave "Allow in Incognito" off (the manifest
@@ -250,5 +250,5 @@ Ten articles a day at density 2 is roughly $10 a month of the account's $25. The
 - `review_view` and recall also read `reader/cards.json` (absent: no change).
 - spend.py counts `reader/cost.jsonl` (absent: $0); spend output gains "reader $x".
 - `[reader]` settings in `infra/corvo.cloud.toml`.
-- Needs a working Anthropic key in `corvo/api-keys` for translate and look-up (the
-  current one is rejected; lexicon, events, cards and audio work without it).
+- Needs a working Anthropic key in `corvo/api-keys` for translate and look-up
+  (lexicon, events, cards and audio work without it). Replaced 2026-11-30.

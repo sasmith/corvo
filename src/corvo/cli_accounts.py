@@ -453,7 +453,7 @@ def spend_lines(cfg, store, acc, month: str | None = None, course: str | None = 
         return [
             f"Spend {spend.month}: ${spend.course(course):.2f} this course "
             f"(LLM ${k.get('llm', 0):.2f}, voices ${k.get('tts', 0):.2f}, "
-            f"reader ${k.get('reader', 0):.2f}); "
+            f"reader ${k.get('reader', 0):.2f}, extras ${k.get('extra', 0):.2f}); "
             f"{owner or 'no owner'} ${spend.account(owner):.2f} of ${cap_of(owner):.2f}; "
             f"all courses ${spend.total:.2f} of ${caps.total_monthly_usd:.2f}"
             + ("" if v.ok else f"  CAPPED: {v.reason}")
@@ -465,7 +465,8 @@ def spend_lines(cfg, store, acc, month: str | None = None, course: str | None = 
             continue
         lines.append(
             f"  {name:12} ${spend.course(name):7.2f}  (LLM ${k['llm']:.2f}, voices "
-            f"${k['tts']:.2f}, reader ${k.get('reader', 0):.2f})  owner {owners.get(name, '-')}"
+            f"${k['tts']:.2f}, reader ${k.get('reader', 0):.2f}, "
+            f"extras ${k.get('extra', 0):.2f})  owner {owners.get(name, '-')}"
         )
     lines.append("Accounts:")
     if spend.intakes:

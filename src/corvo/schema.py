@@ -380,6 +380,18 @@ class PlannedDrill(BaseModel):
     )
 
 
+ExtraFormat = Literal["story", "dialog"]
+
+
+class ExtraInfo(BaseModel):
+    """What makes a script an extra (extras.py): drill-free listening after lesson `of`.
+    A story is told in the target language by a narrator speaker, with one character's
+    words; a dialog is a longer conversation, both with no build-up and no drills."""
+
+    format: ExtraFormat
+    of: str = Field(description="The regular lesson it follows, e.g. 'es-0028'.")
+
+
 def _language_defaults(data: object, keys: tuple[str, ...]) -> object:
     """Fill in the language's defaults (e.g. zh-CN for zh) for fields not given."""
     if isinstance(data, dict) and isinstance(data.get("lang"), str):
@@ -452,6 +464,11 @@ class LessonScript(BaseModel):
         default_factory=list,
         description="Target-language words that appear inside English fields (places, dishes) "
         "and should be pronounced natively. Speaker names are included automatically.",
+    )
+    extra: ExtraInfo | None = Field(
+        default=None,
+        exclude_if=lambda v: v is None,
+        description="Set by the pipeline for extra listening (extras.py); never generated.",
     )
 
     @model_validator(mode="after")

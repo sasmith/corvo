@@ -76,9 +76,32 @@ CREATE TABLE IF NOT EXISTS grammar_srs (
     reps        INTEGER NOT NULL DEFAULT 0,
     lapses      INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS extras (
+    id          TEXT PRIMARY KEY,
+    lang        TEXT NOT NULL,
+    of_id       TEXT NOT NULL,
+    format      TEXT NOT NULL,
+    title       TEXT NOT NULL,
+    recorded_at TEXT NOT NULL,
+    script_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS extra_exposures (
+    item_id     TEXT NOT NULL,
+    extra_id    TEXT NOT NULL,
+    role        TEXT NOT NULL,
+    PRIMARY KEY (item_id, extra_id, role)
+);
 """
 # grammar_srs: taught grammar points as spaced-repetition items (recycle.py), scheduled
 # in lessons. Assumed (placement) points have no row: they're never recycled.
+#
+# extras / extra_exposures: extra listening (extras.py). What an extra used ("used": a
+# known word, phrase or grammar point heard again; "new": a word it glossed) is logged
+# here, apart from `exposures`, and changes no schedule: as in a lesson, hearing a known
+# item again in new material never advances its stage (only being prompted for it in a
+# lesson's review does), and an extra's glossed word isn't taught (no build-up, drills or
+# flashcard), so it doesn't become a known word. Nothing depends on an optional extra
+# being heard.
 
 
 class Item(BaseModel):
@@ -470,6 +493,79 @@ class LearnerState:
                 (script.title, script.model_dump_json(), script.id),
             )
             return seq
+
+    # -- extra listening (extras.py) ------------------------------------------------
+
+    def record_extra(self, script: LessonScript) -> dict[str, int]:
+        """Record a published extra and log what it used (see the extra_exposures note
+        above): known words and lesson lines heard again, grammar points it used, and
+        the words it glossed. Changes no schedule. Returns counts per role."""
+        assert script.extra is not None
+        lang = script.lang
+        lng = get_language(lang)
+        text = " ".join(d.text for d in script.dialog)
+        folded = fold_accents(lng.strip_punct(text).lower())
+        rows: list[tuple[str, str, str]] = []
+        with self._db() as db:
+            if db.execute("SELECT 1 FROM extras WHERE id = ?", (script.id,)).fetchone():
+                raise ValueError(f"extra {script.id} is already recorded")
+            db.execute(
+                "INSERT INTO extras VALUES (?,?,?,?,?,?,?)",
+                (
+                    script.id, lang, script.extra.of, script.extra.format, script.title,
+                    datetime.now(UTC).isoformat(timespec="seconds"), script.model_dump_json(),
+                ),
+            )  # fmt: skip
+            new = {fold_accents(w.lemma.lower()) for w in script.new_words}
+            for r in db.execute(
+                "SELECT id, kind, answer FROM items WHERE lang = ? AND kind IN ('word', 'phrase')",
+                (lang,),
+            ).fetchall():
+                if r["kind"] == "word":
+                    if fold_accents(r["answer"].lower()) in new:
+                        continue
+                    hit = lng.has_word([r["answer"]], text)
+                else:
+                    phrase = fold_accents(lng.strip_punct(r["answer"]).lower())
+                    hit = len(phrase) > 3 and phrase in folded
+                if hit:
+                    rows.append((r["id"], script.id, "used"))
+            tags = {g for line in script.dialog for g in line.grammar_tags}
+            rows += [(item_id(lang, "grammar", g), script.id, "used") for g in sorted(tags)]
+            rows += [(item_id(lang, "word", w.lemma), script.id, "new") for w in script.new_words]
+            db.executemany("INSERT OR IGNORE INTO extra_exposures VALUES (?,?,?)", rows)
+        out: dict[str, int] = {}
+        for _, _, role in rows:
+            out[role] = out.get(role, 0) + 1
+        return out
+
+    def extras(self, lang: str) -> list[dict[str, Any]]:
+        """Recorded extras, oldest first: id, of, format, title, script (LessonScript)."""
+        with self._db() as db:
+            rows = db.execute(
+                "SELECT id, of_id, format, title, recorded_at, script_json FROM extras "
+                "WHERE lang = ? ORDER BY recorded_at, id",
+                (lang,),
+            ).fetchall()
+        return [
+            {
+                "id": r["id"], "of": r["of_id"], "format": r["format"], "title": r["title"],
+                "recorded_at": r["recorded_at"],
+                "script": LessonScript.model_validate_json(r["script_json"]),
+            }
+            for r in rows
+        ]  # fmt: skip
+
+    def extra_exposures(self, extra: str) -> list[tuple[str, str]]:
+        """(item id, role) of what one extra used."""
+        with self._db() as db:
+            return [
+                (r[0], r[1])
+                for r in db.execute(
+                    "SELECT item_id, role FROM extra_exposures WHERE extra_id = ? ORDER BY 1",
+                    (extra,),
+                )
+            ]
 
     def assume_grammar(self, lang: str, point_ids: list[str]) -> int:
         """Mark syllabus points as already known (placement). They're never scheduled."""

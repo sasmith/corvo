@@ -119,7 +119,8 @@ def render_lesson(
     provider -> reason; they're left out of the cast from the start."""
     lesson_dir = (out_dir or cfg.out_dir) / script.id
     lesson_dir.mkdir(parents=True, exist_ok=True)
-
+    if script.extra is not None:
+        anki = False  # extra listening (extras.py): no flashcards
     store = make_storage(cfg.storage)
     # In pool mode a provider that's out of credits or rejects its key
     # (ProviderUnavailable) is dropped and the lesson recast from the rest; clips already
@@ -175,7 +176,10 @@ def render_lesson(
         lesson_dir=lesson_dir,
         timeline=timeline,
         lang=script.lang,
-        speech_rates={role: (str(cast[role]), r, final_rates[role]) for role, r in rates.items()},
+        speech_rates={
+            role: (str(cast[role]), r, final_rates.get(role, r))  # an extra has no final listen
+            for role, r in rates.items()
+        },
         unavailable=dropped,
         down=auth,
         synthesized_by={p for p, n in cache.characters.items() if n},
@@ -228,6 +232,8 @@ def render_lesson(
     }
     if version and version > 1:
         meta["version"] = version
+    if script.extra is not None:
+        meta["extra"] = script.extra.model_dump()
     if dropped and first_cast is not None:
         # Recast because a provider was out of credits: what was dropped, and the cast
         # the lesson would have had.
@@ -239,7 +245,7 @@ def render_lesson(
         }
     write("meta.json", json.dumps(meta, indent=2, ensure_ascii=False))
     result.tts_characters = billed
-    log_tts(cfg, script.id, result.tts_characters)
+    log_tts(cfg, script.id, result.tts_characters, kind="tts" if script.extra is None else "extra")
 
     out = out_dir or cfg.out_dir
     if store:

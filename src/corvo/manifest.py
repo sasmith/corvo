@@ -9,6 +9,7 @@ the first time the manifest is read.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -23,7 +24,28 @@ ENTRY_KEYS = (
     "chapters",
     "rendered_at",
     "version",
+    "extra",
 )
+# A lesson id ("es-0028") or an extra's ("es-0028-x1": extra listening after es-0028,
+# extras.py). Extras never count toward pacing and have no flashcards.
+LESSON_ID = re.compile(r"^[a-z]{2,3}-\d{4}(?:-x\d{1,2})?$")
+_EXTRA_ID = re.compile(r"^([a-z]{2,3}-\d{4})-x(\d{1,2})$")
+
+
+def is_extra(e: dict[str, Any] | str) -> bool:
+    """Whether a manifest entry (or a lesson id) is an extra."""
+    lid = e if isinstance(e, str) else str(e.get("id", ""))
+    return bool(_EXTRA_ID.match(lid)) or (not isinstance(e, str) and bool(e.get("extra")))
+
+
+def extra_id(of: str, n: int) -> str:
+    return f"{of}-x{n}"
+
+
+def extra_parts(lid: str) -> tuple[str, int] | None:
+    """("es-0028", 1) for "es-0028-x1"; None for a regular lesson id."""
+    m = _EXTRA_ID.match(lid)
+    return (m.group(1), int(m.group(2))) if m else None
 
 
 def version(e: dict[str, Any]) -> int:

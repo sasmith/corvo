@@ -29,6 +29,7 @@ const settingsPage = !!course && parts[2] === "settings";  // a course's setting
 const adminPage = parts[0] === "admin" && parts[1] === "feedback";  // Alex's inbox (admin.js)
 let isAdmin = false;  // from GET /me: may open the feedback inbox
 let canEdit = false;  // may change this course's settings (from GET .../lessons)
+let extrasState = null;  // the "Make an extra" button's state (GET .../lessons "extras")
 const welcome = new URLSearchParams(location.search).has("welcome");  // just made (intake.js)
 const tokenKey = "comenius-token:" + course;
 const bearerKey = "corvo-bearer";       // a session's bearer token (the home-screen app)
@@ -245,6 +246,7 @@ function show(view) {
   $("subscribe").hidden = view !== "list" || !course || !$("feed-url").value;
   $("refresh").hidden = view !== "list" || !course;
   $("settings-link").hidden = view !== "list" || !course || !canEdit;
+  $("extra-box").hidden = view !== "list" || !course || !extrasState;
   $("feedback-course").hidden = view !== "list" || !course;
   const known = !!(store.get(signedInKey) || store.get(bearerKey));
   $("signout").hidden = !known || view === "email" || view === "code";
@@ -509,6 +511,7 @@ function renderLessons(data) {
   $("settings-link").hidden = !canEdit;
   renderSubscribe(data.feed);
   renderNotes(data.feedback_notes || []);
+  renderExtras(canEdit ? data.extras : null);
   if (welcome && data.feed) $("subscribe").open = true;  // a course just made: subscribe first
   const list = $("list");
   list.replaceChildren();
@@ -521,9 +524,10 @@ function renderLessons(data) {
     return;
   }
   // Next up: the earliest lesson not yet marked Listened (the list is newest first).
+  // Extras (extras.py) are on the side: never "next up".
   const nextUp = () => {
     let next = null;
-    for (const x of data.lessons) if (!x.heard) next = x;
+    for (const x of data.lessons) if (!x.heard && !x.extra) next = x;
     return next;
   };
   const marks = new Map();  // lesson id → its <li>
@@ -540,7 +544,7 @@ function renderLessons(data) {
   };
   for (const l of data.lessons) {
     const li = document.createElement("li");
-    li.className = "lesson" + (l.heard ? " heard" : "");
+    li.className = "lesson" + (l.heard ? " heard" : "") + (l.extra ? " extra" : "");
     li.innerHTML =
       '<div class="top"><div class="info"><div class="next-tag" hidden>Next up</div>' +
       '<div class="title"></div><div class="meta"></div></div>' +
@@ -885,7 +889,8 @@ function replaceStatus(rep) {
 
 function resetReplace(lesson) {
   replaceArmed = false;
-  $("fb-replace").hidden = !(lesson && canEdit);
+  // An extra (extras.py) isn't a lesson to make again.
+  $("fb-replace").hidden = !(lesson && canEdit && !lesson.extra);
   $("fb-replace-hint").textContent = REPLACE_HINT;
   $("fb-replace-go").hidden = false;
   $("fb-replace-go").disabled = false;
@@ -912,6 +917,54 @@ $("fb-replace-go").onclick = async () => {
   } catch (e) {
     resetReplace(l);
     $("fb-replace-hint").textContent = e.status === 0
+      ? "You're offline; try again when you're back online." : "Couldn't do that: " + e.message;
+  }
+};
+
+// -- extra listening (extras.py; POST /courses/<c>/extra) ----------------------------------
+// A drill-free story or conversation from words the learner knows, on the side of the
+// lessons (they never count toward pacing). The owner's button, a few a day.
+
+let extraArmed = false, extraPoll = null;  // extrasState: at the top (show() reads it)
+
+function usd(x) { return "$" + (Math.round((x || 0) * 100) / 100).toFixed(2); }
+
+function renderExtras(x) {
+  extrasState = x || null;
+  $("extra-box").hidden = !x;
+  clearTimeout(extraPoll);
+  if (!x) return;
+  extraArmed = false;
+  const go = $("extra-go"), hint = $("extra-hint");
+  const last = x.last || {};
+  const busy = last.status === "queued" || last.status === "working";
+  go.disabled = busy || x.left_today <= 0;
+  go.textContent = "Make an extra (about " + usd(x.estimate_usd) + ")";
+  hint.textContent = busy ? "Making an extra. It'll be in the list in a few minutes."
+    : x.left_today <= 0 ? "That's " + x.daily + " extras today; more tomorrow."
+    : last.status === "failed" ? "The last extra didn't come out right, so nothing was published. Try again?"
+    : "A short story or conversation from words you know, no drills. It doesn't hold up " +
+      "your lessons. " + x.left_today + " left today.";
+  if (busy) extraPoll = setTimeout(start, 30000);
+}
+
+$("extra-go").onclick = async () => {
+  const x = extrasState;
+  if (!x) return;
+  const go = $("extra-go");
+  if (!extraArmed) {  // a second tap: it costs money
+    extraArmed = true;
+    go.textContent = "Yes, make one (about " + usd(x.estimate_usd) + ")";
+    return;
+  }
+  go.disabled = true;
+  try {
+    const r = await call("/courses/" + course + "/extra", { method: "POST", body: "{}" });
+    store.del(viewKey);  // the saved list is out of date
+    renderExtras(r.extras);
+  } catch (e) {
+    if (e.body && e.body.extras) renderExtras(e.body.extras); else renderExtras(x);
+    $("extra-hint").textContent = e.status === 0
       ? "You're offline; try again when you're back online." : "Couldn't do that: " + e.message;
   }
 };

@@ -12,6 +12,8 @@ it lives in storage, never in git:
 
 With `[schedule] pacing = "heard"`, the dispatcher counts a published lesson as
 unheard until it's marked Listened (cloud.due), and marking one Listened queues a run.
+Extras (extras.py, "es-0028-x1") have Listened marks of their own in the same file, but
+never count as unheard lessons and marking one queues nothing.
 """
 
 from __future__ import annotations
@@ -23,7 +25,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from .config import Config
-from .manifest import file_stem, version
+from .manifest import file_stem, is_extra, version
 from .storage import Storage
 
 LISTENED = "listened.json"
@@ -125,14 +127,24 @@ def lessons_view(
             "pdf": f"{base}/{stem}.pdf" if base and "lesson.pdf" in files else None,
             "heard": lid in listened,
         }
+        if is_extra(e):
+            # Extra listening (extras.py): marked as one; never paces the lessons.
+            row["title"] = f"Extra: {row['title']}"
+            row["extra"] = True
         if version(e) > 1:
             row["version"] = version(e)
         out.append(row)
     return out
 
 
-def published_ids(entries: list[dict[str, Any]]) -> list[str]:
-    return [e["id"] for e in entries if "lesson.mp3" in e.get("files", {})]
+def published_ids(entries: list[dict[str, Any]], *, extras: bool = False) -> list[str]:
+    """Published lessons' ids; extras (extras.py) only with `extras`: pacing, flashcards
+    and their stats are about the lessons."""
+    return [
+        e["id"]
+        for e in entries
+        if "lesson.mp3" in e.get("files", {}) and (extras or not is_extra(e))
+    ]
 
 
 # -- the course index: what the page's episode list needs, in one object ---------------

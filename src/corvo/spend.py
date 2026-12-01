@@ -61,9 +61,11 @@ UNKNOWN_TTS = max(TTS_PRICES.values())
 
 
 def entry_usd(e: dict[str, Any]) -> float:
-    """One cost-log entry's price. Corvo Reader's entries (kind "reader", reader.py) are
-    priced as a model call when they name a model, else as voice characters."""
-    if e.get("kind") == "llm" or (e.get("kind") == "reader" and e.get("model")):
+    """One cost-log entry's price. Corvo Reader's entries (kind "reader", reader.py) and
+    extra listening's (kind "extra", extras.py) are priced as a model call when they name
+    a model, else as voice characters."""
+    side = e.get("kind") in ("reader", "extra")
+    if e.get("kind") == "llm" or (side and e.get("model")):
         p_in, p_out, p_write, p_read = LLM_PRICES.get(str(e.get("model")), UNKNOWN_LLM)
         tokens = (
             (e.get("input_tokens") or 0) * p_in
@@ -72,7 +74,7 @@ def entry_usd(e: dict[str, Any]) -> float:
             + (e.get("cache_read_input_tokens") or 0) * p_read
         )
         return tokens / 1e6
-    if e.get("kind") == "tts" or (e.get("kind") == "reader" and e.get("provider")):
+    if e.get("kind") == "tts" or (side and e.get("provider")):
         return (
             (e.get("characters") or 0) * TTS_PRICES.get(str(e.get("provider")), UNKNOWN_TTS) / 1e6
         )
@@ -96,9 +98,10 @@ def parse_log(data: bytes | None) -> list[dict[str, Any]]:
 
 
 def course_spend(entries: Iterable[dict[str, Any]], month: str) -> dict[str, float]:
-    """{"llm": usd, "tts": usd, "reader": usd} of the entries logged in `month` (YYYY-MM,
-    UTC). "reader" is Corvo Reader's model and audio use (reader.py)."""
-    out = {"llm": 0.0, "tts": 0.0, "reader": 0.0}
+    """{"llm": usd, "tts": usd, "reader": usd, "extra": usd} of the entries logged in
+    `month` (YYYY-MM, UTC). "reader" is Corvo Reader's model and audio use (reader.py),
+    "extra" extra listening's (extras.py)."""
+    out = {"llm": 0.0, "tts": 0.0, "reader": 0.0, "extra": 0.0}
     for e in entries:
         if str(e.get("at", "")).startswith(month) and e.get("kind") in out:
             out[e["kind"]] += entry_usd(e)

@@ -536,6 +536,8 @@ def build_timeline(
     duration_of: DurationFn = estimate_duration,
 ) -> Timeline:
     cfg = cfg or LessonConfig()
+    if script.extra is not None:
+        return build_extra_timeline(script, cfg, duration_of)
     b = _Builder(script=script, cfg=cfg, duration_of=duration_of)
     voices = _practice_voices(script)
     lang = script.lang
@@ -797,6 +799,55 @@ def build_timeline(
         b.clock += cfg.sting_gap_s
         b.sting(sting_outro(cfg.sting))
 
+    return Timeline(
+        lesson_id=script.id,
+        segments=b.segments,
+        chapters=b.chapters,
+        duration_s=round(b.clock, 3),
+        stings=b.stings,
+    )
+
+
+def build_extra_timeline(
+    script: LessonScript,
+    cfg: LessonConfig | None = None,
+    duration_of: DurationFn = estimate_duration,
+) -> Timeline:
+    """Extra listening (extras.py): the intro, each new word once (its English from the
+    narrator, then the word in a native voice), then the story or dialog straight through
+    at the voices' own speed. No build-up, no pauses to speak, no drills."""
+    cfg = cfg or LessonConfig()
+    assert script.extra is not None
+    b = _Builder(script=script, cfg=cfg, duration_of=duration_of)
+    voices = _practice_voices(script)
+    lang = script.lang
+
+    b.chapter("Introduction")
+    if cfg.intro_sting:
+        b.sting(sting_intro(cfg.sting), gap_after=cfg.sting_gap_s)
+    b.narrate(f"Extra listening. {script.title}.")
+    b.narrate(script.setting)
+    if script.new_words:
+        b.clock += cfg.section_gap_s / 2
+        b.chapter("New words")
+        b.narrate("A few new words first." if len(script.new_words) > 1 else "One new word first.")
+        for w_i, word in enumerate(script.new_words):
+            b.narrate(f"The word for '{word.gloss}' is", pause_after=cfg.gap_s)
+            b.say(
+                "grammar_example", voices[w_i % len(voices)], lang, word.form or word.lemma,
+                pause_after=cfg.step_gap_s,
+            )  # fmt: skip
+    b.clock += cfg.section_gap_s / 2
+
+    b.chapter("Listen")
+    for i, line in enumerate(script.dialog):
+        voice = script.speaker(line.speaker).voice_role
+        b.say(
+            "dialog", voice, lang, line.text, pause_after=cfg.line_gap_s, context=b.line_context(i)
+        )
+    if cfg.outro_sting:
+        b.clock += cfg.sting_gap_s
+        b.sting(sting_outro(cfg.sting))
     return Timeline(
         lesson_id=script.id,
         segments=b.segments,

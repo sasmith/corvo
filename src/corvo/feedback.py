@@ -74,7 +74,7 @@ MODES = ("start", "hold")
 NOTE_MAX = 2000
 
 _ID = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{6}$")
-_LESSON = re.compile(r"^[a-z]{2,3}-\d{4}$")
+_LESSON = re.compile(r"^[a-z]{2,3}-\d{4}(?:-x\d{1,2})?$")  # a lesson or an extra (extras.py)
 
 
 class FeedbackError(Exception):

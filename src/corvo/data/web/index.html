@@ -345,6 +345,10 @@
   .fb-replace .hint { margin: 0 0 8px; }
   .fb-replace button { width: 100%; background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
   #list .meta .replace-tag { color: var(--accent); font-weight: 600; }
+  .extra-box { margin: 12px 0 0; }
+  .extra-box button { width: 100%; background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
+  .extra-box .hint { margin: 6px 2px 0; }
+  #list > li.extra .title { font-weight: 500; }
   #list .meta .resume { color: var(--accent); }
   .row-actions .icon.play { color: var(--accent); }
   .row-actions .icon.play.on { background: var(--soft); }
@@ -505,6 +509,10 @@
     link. It's private: anyone with it can listen.</p>
 </details>
 </section>
+<div id="extra-box" class="extra-box" hidden>
+  <button id="extra-go" type="button">Make an extra</button>
+  <p id="extra-hint" class="hint"></p>
+</div>
 <ul id="list"></ul>
 <section id="intake" hidden></section>
 <section id="admin" hidden></section>

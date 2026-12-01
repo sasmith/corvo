@@ -217,7 +217,8 @@ def due(cfg: Config, store: Storage | None = None, now: datetime | None = None) 
         return Due(cfg.course, 0, f"paused: {status.get('lesson')} needs review")
     if held_today(status, now):
         return Due(cfg.course, 0, hold_summary(status, now))
-    entries = remote_entries(cfg, store)
+    # Extras (extras.py) are listening on the side: they never hold up a lesson.
+    entries = [e for e in remote_entries(cfg, store) if not manifest.is_extra(e)]
     if cfg.schedule.pacing == "heard":
         from .listened import published_ids, read_listened
 

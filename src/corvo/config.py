@@ -493,6 +493,38 @@ class ScheduleConfig(BaseModel):
     buffer: int = Field(2, description="Generate only when fewer unheard lessons are waiting.")
 
 
+class ExtrasConfig(BaseModel):
+    """Extra listening (extras.py): drill-free stories and dialogs from words the learner
+    knows, alongside the lessons. They never count toward pacing (`schedule.buffer`)."""
+
+    per_lesson: Literal[0, 1, 2] = Field(
+        0, description="Extras made after each new lesson: 0 (off), 1 or 2."
+    )
+    daily_on_demand: int = Field(
+        3, ge=0, description="'Make an extra' presses a course may use a UTC day."
+    )
+    new_words: int = Field(3, ge=0, le=5, description="New words an extra may gloss, at most.")
+    estimate_usd: float = Field(
+        0.7,
+        description="What the button says an extra costs until the course has made some "
+        "(then their average). Measured 2026-12-01 on alex-es (docs/EXTRAS.md).",
+    )
+    providers: list[str] = Field(
+        default_factory=list,
+        description="Voice services extras may cast from (e.g. ['polly'] to keep them "
+        "cheap); empty: the course's whole pool, with its casting weights.",
+    )
+    model: str | None = Field(
+        None, description="Model for the extras' text and review; unset: [llm] model."
+    )
+    max_attempts: int = Field(
+        4,
+        ge=1,
+        description="Tries for one extra: the text, then fixes of only what the checks and "
+        "the reviewer flag (cheap: just the changed lines).",
+    )
+
+
 class ReviewConfig(BaseModel):
     """Flashcard review on the lesson page (cards.py, srs.py, reviews.py)."""
 
@@ -639,6 +671,7 @@ class Config(BaseModel):
     storage: StorageConfig = Field(default_factory=StorageConfig)
     schedule: ScheduleConfig = Field(default_factory=ScheduleConfig)
     review: ReviewConfig = Field(default_factory=ReviewConfig)
+    extras: ExtrasConfig = Field(default_factory=ExtrasConfig)
     spend: SpendConfig = Field(default_factory=SpendConfig)
     reader: ReaderConfig = Field(default_factory=ReaderConfig)
     accounts: AccountsConfig = Field(default_factory=AccountsConfig)

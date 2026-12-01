@@ -914,6 +914,28 @@ const Intake = (() => {
       gc.append(lab);
       form.append(gc);
     }
+    const extras = { ...(s.extras || { per_lesson: 0 }) };
+    if (s.extras) {
+      // Extra listening (extras.py): drill-free stories and conversations, on the side.
+      const xc = el("div", "card");
+      const cost = v.extras_estimate_usd ? " Each costs about $" +
+        (Math.round(v.extras_estimate_usd * 100) / 100).toFixed(2) + "." : "";
+      xc.append(el("h2", null, "Extra listening"), el("p", "hint",
+        "Short stories and conversations made from words you know, with no drills, after " +
+        "each new lesson. They don't hold up your lessons." + cost));
+      const lab = el("label", "select-row");
+      const sel = el("select");
+      sel.name = "extras_per_lesson";
+      for (const [val, text] of [[0, "Off"], [1, "1 per lesson"], [2, "2 per lesson"]]) {
+        const o = el("option", null, text);
+        o.value = String(val); o.selected = val === extras.per_lesson;
+        sel.append(o);
+      }
+      sel.onchange = () => { extras.per_lesson = Number(sel.value); };
+      lab.append(el("span", null, "Extra listening"), sel);
+      xc.append(lab);
+      form.append(xc);
+    }
     if (s.lesson.romaji !== undefined) {
       // Japanese: the romaji in the PDF (furigana always shows).
       const rc = el("div", "card");
@@ -955,6 +977,7 @@ const Intake = (() => {
         if (JSON.stringify(ex) !== JSON.stringify([...((s.voices || {}).exclude || [])].sort())) {
           body.voices = { exclude: ex };
         }
+        if (s.extras && extras.per_lesson !== s.extras.per_lesson) body.extras = { ...extras };
         const topics = prop.queue.map((q) => q.situation);
         if (JSON.stringify(topics) !== JSON.stringify(s.topics)) body.topics = topics;
         if (plan.start() !== s.start) body.start = plan.start();
@@ -965,6 +988,7 @@ const Intake = (() => {
           if (body.start) s.start = body.start;
           if (body.speech) s.speech = { ...body.speech };
           if (body.voices) s.voices = { exclude: [...body.voices.exclude] };
+          if (body.extras) s.extras = { ...body.extras };
           go.textContent = "Saved ✓";
           note(r.note);
           setTimeout(() => { go.textContent = "Save"; go.disabled = false; }, 2500);

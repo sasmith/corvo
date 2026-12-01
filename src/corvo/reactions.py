@@ -36,6 +36,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from .manifest import LESSON_ID as _LESSON  # a lesson's or an extra's (extras.py)
+from .manifest import is_extra
+
 log = logging.getLogger("corvo")
 
 UP, DOWN = "up", "down"
@@ -66,7 +69,7 @@ MIN_WEIGHT, MAX_WEIGHT = 2.0**-BOUND, 2.0**BOUND
 MAX_EXEMPLARS = 3
 EXEMPLAR_TOKENS = 2400  # all exemplars together, estimated (estimate_tokens)
 
-_LESSON = re.compile(r"^[a-z]{2,3}-\d{4}$")
+
 _VOICE = re.compile(r"^voice:[a-z]{2,16}:[A-Za-z0-9_.-]{1,64}$")
 
 
@@ -224,6 +227,8 @@ def exemplars(
     for lesson in liked_lessons(reactions, skip):
         if len(out.lessons) >= limit:
             break
+        if is_extra(lesson):
+            continue  # extra listening (extras.py): no lesson to imitate
         mine = [r for r in live(reactions) if r["lesson"] == lesson and r["value"] == UP]
         liked_version = max(int(r.get("version") or 1) for r in mine)
         if versions is not None and versions.get(lesson, 1) != liked_version:

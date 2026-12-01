@@ -413,6 +413,9 @@ def work(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         if body.get("replace"):
             results[name] = _replace(cfg, str(body["replace"]), guard)
             continue
+        if body.get("extra"):
+            results[name] = _extra(cfg, body, guard)
+            continue
         try:
             result = run_course(
                 cfg,
@@ -459,7 +462,70 @@ def work(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
             "lesson": result.lesson,
             "message": result.message,
         }
+        if result.status == "ok" and result.lesson and cfg.extras.per_lesson:
+            results[name]["extras_queued"] = queue_extras(
+                name, result.lesson, cfg.extras.per_lesson
+            )
     return results
+
+
+def queue_extras(name: str, lesson: str, count: int) -> int:
+    """After a new lesson: queue its `[extras] per_lesson` extras (extras.py), each its
+    own run after this one (same message group). Never fails the lesson's run."""
+    import boto3
+
+    queued = 0
+    for slot in range(1, count + 1):
+        try:
+            boto3.client("sqs").send_message(
+                QueueUrl=_required("QUEUE_URL"),
+                MessageBody=json.dumps(
+                    {"course": name, "extra": "per_lesson", "of": lesson, "slot": slot}
+                ),
+                MessageGroupId=name,
+                MessageDeduplicationId=f"{name}-extra-{lesson}-{slot}"[:128],
+            )
+            queued += 1
+        except Exception:
+            log.exception("%s: queueing extra %d after %s failed", name, slot, lesson)
+    return queued
+
+
+def _extra(cfg: Config, body: dict[str, Any], guard: Any) -> dict[str, Any]:
+    """A queued extra (extras.py). Never re-raised and never touches the course's
+    status: an extra failing must not hold up or retry-spend on the lessons; Alex hears
+    of a failure, and the page's button shows it."""
+    from .extras import run_extra, write_last
+
+    name = cfg.course or ""
+    slot = body.get("slot")
+    try:
+        result = run_extra(
+            cfg,
+            trigger=str(body.get("extra")),
+            of=body.get("of"),
+            slot=int(slot) if slot else None,
+            guard=guard,
+            notify=alert,
+            settings_store=_shared_store(),
+        )
+    except Exception as e:
+        log.exception("%s: extra failed", name)
+        try:
+            from .cloud import _store
+
+            write_last(cfg, _store(cfg), "failed", message=f"{type(e).__name__}: {e}"[:500])
+        finally:
+            alert(f"Corvo: {name} extra failed", f"{type(e).__name__}: {e}")
+        return {"status": "failed", "lesson": None, "message": str(e)[:500]}
+    log.info("%s: extra %s %s", name, result.status, result.message)
+    if result.status == "failed":
+        alert(
+            f"Corvo: {name} extra {result.extra} failed its checks",
+            f"{result.message}. Nothing else is affected (lessons go on as usual).\n\n"
+            + "\n".join(f"- {i}" for i in result.issues[:10]),
+        )
+    return {"status": result.status, "lesson": result.extra, "message": result.message}
 
 
 def _replace(cfg: Config, lesson: str, guard: Any) -> dict[str, Any]:
@@ -1755,7 +1821,7 @@ def _settings_api(
 
 # Course actions that read who's asking even with the course's private link, and the
 # ones that need a signed-in account that has the course in its list.
-USER_ACTIONS = ("settings", "hide", "delete", "replace", "reactions", "weights")
+USER_ACTIONS = ("settings", "hide", "delete", "replace", "reactions", "weights", "extra")
 SIGNED_IN_ACTIONS = ("hide", "delete", "reactions")
 
 
@@ -1815,7 +1881,9 @@ def _reactions_api(
         query = parse_qs(event.get("rawQueryString") or "")
         lesson = (query.get("lesson") or [""])[0].strip()
         if lesson:
-            if not re.fullmatch(r"[a-z]{2,3}-\d{4}", lesson):
+            from .manifest import LESSON_ID
+
+            if not LESSON_ID.match(lesson):
                 return _reply(400, {"error": "lesson: an id like es-0012"})
             seen: dict[str, dict[str, str]] = {}
             for role, ref in _lesson_voices(cfg, store, lesson).items():
@@ -1851,6 +1919,35 @@ def _weights_api(name: str, cfg: Any, user: dict[str, Any] | None) -> dict[str, 
     reaction_service().reset_weights(name)
     log.info("%s: voice weights reset by %s", name, (user or {}).get("email", "?"))
     return _reply(200, {"voice_weights": _voice_weights(cfg, _shared_store())})
+
+
+def _extra_api(name: str, cfg: Any, store: Any, user: dict[str, Any] | None) -> dict[str, Any]:
+    """POST /courses/<course>/extra: queue one extra (extras.py) now; the course's owner
+    or the admin, at most `[extras] daily_on_demand` a UTC day. Returns the button's
+    new state ("extras")."""
+    from .extras import ExtraRefused, button_view, request, write_last
+
+    if not _can_edit(user, name):
+        return _reply(403, {"error": "only the course's owner can ask for extras"})
+    from .cloud import CAPPED, read_status
+
+    if read_status(cfg, store).get("status") == CAPPED:  # the worker checks again
+        return _reply(402, {"error": "New lessons are paused for the rest of the month."})
+    try:
+        req = request(cfg, store, (user or {}).get("email", "?"))
+    except ExtraRefused as e:
+        return _reply(e.status, {"error": str(e), "extras": button_view(cfg, store)})
+    import boto3
+
+    boto3.client("sqs").send_message(
+        QueueUrl=_required("QUEUE_URL"),
+        MessageBody=json.dumps({"course": name, "extra": "on_demand"}),
+        MessageGroupId=name,  # after (never during) the course's other runs
+        MessageDeduplicationId=f"{name}-extra-{req['at']}"[:128],
+    )
+    write_last(cfg, store, "queued", by=req["by"])
+    log.info("%s: extra asked for by %s", name, req["by"])
+    return _reply(202, {"queued": True, "extras": button_view(cfg, store)})
 
 
 def _replace_api(
@@ -2159,6 +2256,13 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         if status.get("status") == CAPPED:
             body["notice"] = CAPPED_NOTE
         body["can_edit"] = _can_edit(user, name) if user else False
+        if body["can_edit"]:
+            from .extras import button_view
+
+            try:  # the "Make an extra" button (extras.py)
+                body["extras"] = button_view(cfg, store)
+            except Exception:
+                log.exception("%s: reading the extras' state failed", name)
         body["feedback_notes"] = _feedback_notes(name)
         from .replace import page_view
 
@@ -2167,6 +2271,8 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         return _api_get(headers, body)
     if method == "POST" and action == "replace":
         return _replace_api(name, cfg, store, event, user)
+    if method == "POST" and action == "extra":
+        return _extra_api(name, cfg, store, user)
     if method == "POST" and action == "heard":
         try:
             body = _json_body(event)
@@ -2179,7 +2285,15 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
             return _reply(404, {"error": f"no published lesson {lesson}"})
         set_heard(cfg, store, [lesson], heard)  # rewrites the index too
         queued = False
-        if heard and cfg.schedule.enabled and cfg.schedule.pacing == "heard":
+        from .manifest import is_extra
+
+        # An extra (extras.py) never paces the lessons: its mark queues nothing.
+        if (
+            heard
+            and cfg.schedule.enabled
+            and cfg.schedule.pacing == "heard"
+            and not is_extra(lesson)
+        ):
             queue_run(name, f"heard-{lesson}")
             queued = True
         log.info("%s: %s heard=%s (queued run: %s)", name, lesson, heard, queued)
@@ -2204,7 +2318,7 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         from .listened import read_index
         from .reviews import review_view
 
-        lessons = read_index(cfg, store)["lessons"]
+        lessons = [x for x in read_index(cfg, store)["lessons"] if not x.get("extra")]
         published = sorted(x["id"] for x in lessons)  # in lesson order
         heard = {x["id"] for x in lessons if x["heard"]}
         versions = {x["id"]: x["version"] for x in lessons if x.get("version")}

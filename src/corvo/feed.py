@@ -50,6 +50,7 @@ def feed_xml(
     left at an old URL (FeedConfig.mirrors)."""
     link = site_link(base)
     items: list[str] = []
+    lessons = 0  # regular lessons so far: their episode numbers
     for meta in entries:
         lid = meta["id"]
         stem = manifest.file_stem(meta)  # a replaced lesson's files and GUID are new
@@ -66,9 +67,17 @@ def feed_xml(
         if chapters:
             desc += f"<ul>{chapters}</ul>"
         pub = datetime.fromisoformat(meta.get("rendered_at", datetime.now(UTC).isoformat()))
+        if manifest.is_extra(meta):
+            # Extra listening (extras.py): a bonus episode, outside the lessons' numbering.
+            title = f"Extra: {escape(meta['title'])}"
+            numbering = "      <itunes:episodeType>bonus</itunes:episodeType>\n"
+        else:
+            lessons += 1
+            title = f"{escape(lid)}: {escape(meta['title'])}"
+            numbering = f"      <itunes:episode>{lessons}</itunes:episode>\n"
         items.append(
             "    <item>\n"
-            f"      <title>{escape(lid)}: {escape(meta['title'])}</title>\n"
+            f"      <title>{title}</title>\n"
             f"      <link>{escape(link)}</link>\n"
             f'      <guid isPermaLink="false">{escape(cfg.guid_prefix)}-{escape(stem)}</guid>\n'
             f"      <pubDate>{format_datetime(pub)}</pubDate>\n"
@@ -76,7 +85,7 @@ def feed_xml(
             f'      <enclosure url="{base}/{stem}.mp3" length="{files["lesson.mp3"]}" '
             'type="audio/mpeg"/>\n'
             f"      <itunes:duration>{_hms(meta['duration_s'])}</itunes:duration>\n"
-            f"      <itunes:episode>{len(items) + 1}</itunes:episode>\n"
+            f"{numbering}"
             "    </item>"
         )
     now = format_datetime(datetime.now(UTC))

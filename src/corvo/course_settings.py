@@ -48,7 +48,7 @@ log = logging.getLogger("corvo")
 
 OVERLAY_FILE = "settings.json"
 PENDING_FILE = "settings-pending.json"
-SECTIONS = ("lesson", "schedule", "review", "tts")
+SECTIONS = ("lesson", "schedule", "review", "tts", "extras")
 MAX_TOPICS = 8
 NOTE = "Saved. The changes apply from your next lesson; lessons already made stay as they are."
 
@@ -124,6 +124,14 @@ class CourseReviewSettings(ReviewSettings):
     )
 
 
+class ExtrasSettings(BaseModel):
+    """Extra listening (extras.py): how many extras each new lesson brings."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    per_lesson: Literal[0, 1, 2] = Field(description="0 (off), 1 or 2 per lesson.")
+
+
 class CourseSettings(BaseModel):
     """What the settings page sends (and shows)."""
 
@@ -134,6 +142,7 @@ class CourseSettings(BaseModel):
     review: CourseReviewSettings
     speech: SpeechSettings | None = Field(None, description="Speech speed; None: unchanged.")
     voices: VoiceSettings | None = Field(None, description="Excluded voices; None: unchanged.")
+    extras: ExtrasSettings | None = Field(None, description="Extra listening; None: unchanged.")
     start: str | None = Field(None, description="Syllabus id lessons go on from.")
     topics: list[str] | None = Field(None, description="Situations wanted, first first.")
 
@@ -166,6 +175,8 @@ def toml_values(s: CourseSettings | dict[str, Any]) -> dict[str, dict[str, Any]]
         out.setdefault("lesson", {}).update(data["speech"])
     if data.get("voices") is not None:
         out["tts"] = {"exclude_voices": list(data["voices"]["exclude"])}
+    if data.get("extras") is not None:
+        out["extras"] = {"per_lesson": int(data["extras"]["per_lesson"])}
     return out
 
 
@@ -272,9 +283,12 @@ def view(
                 "max_tempo": cfg.lesson.max_tempo,
             },
             "voices": {"exclude": list(cfg.tts.exclude_voices)},
+            # Extra listening (extras.py): per lesson; the page shows the cost estimate.
+            "extras": {"per_lesson": cfg.extras.per_lesson},
             "start": start,
             "topics": topics,
         },
+        "extras_estimate_usd": _extras_estimate(cfg, state_store),
         "voice_pool": pool_voices(cfg),
         "voice_weights": _voice_weights(cfg, shared),
         "scheduling": _scheduling(cfg, state_store),
@@ -284,6 +298,12 @@ def view(
         "pending": bool(pending),
         "syllabus": syllabus_steps(cfg.lang),
     }
+
+
+def _extras_estimate(cfg: Config, store: Storage | None) -> float:
+    from .extras import estimate_usd
+
+    return estimate_usd(cfg, store)
 
 
 def _voice_weights(cfg: Config, shared: Storage | None) -> list[dict[str, Any]]:

@@ -438,11 +438,13 @@ def lesson_tool_schema(lang: str = "es", planned: bool = False) -> dict[str, Any
     schema = _strip_discriminators(LessonScript.model_json_schema())
     # The pipeline fills these in from the spec.
     for key in (
-        "id", "review", "topic", "noun_items", "review_points", "lapsed_points", "formulas"
+        "id", "review", "topic", "noun_items", "review_points", "lapsed_points", "formulas",
+        "extra",
     ):  # fmt: skip
         schema["properties"].pop(key, None)
         if key in schema.get("required", []):
             schema["required"].remove(key)
+    schema["$defs"].pop("ExtraInfo", None)  # only used by `extra`
     schema["$defs"].pop("ReviewItem", None)  # only used by `review`
     schema["$defs"].pop("NounItem", None)  # only used by `noun_items`
     schema["$defs"].pop("FormulaUse", None)  # only used by `formulas`

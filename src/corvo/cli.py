@@ -1113,7 +1113,8 @@ def cloud_status(config: ConfigOpt = None) -> None:
         typer.echo(f"  attempts: {', '.join(f'{where}/{a}/' for a in status['attempts'])}")
     for issue in status.get("issues", []):
         typer.echo(f"  - {issue}")
-    typer.echo(f"Published: {len(entries)}" + (f" (last: {entries[-1]['id']})" if entries else ""))
+    lessons = [e for e in entries if not e.get("extra") and "-x" not in e["id"]]
+    typer.echo(f"Published: {len(lessons)}" + (f" (last: {lessons[-1]['id']})" if lessons else ""))
     if cfg.schedule.pacing == "heard":
         from .listened import read_listened
 
@@ -1121,6 +1122,7 @@ def cloud_status(config: ConfigOpt = None) -> None:
     typer.echo(f"Due now: {d.lessons} ({d.reason})")
     if status.get("status") == "capped" and status.get("reason"):
         typer.echo(f"  paused: {status['reason']}")
+    _echo_extras(cfg, store, entries)
     _echo_spend(cfg, store)
     _echo_review_stats(cfg, store, entries)
     from .health import describe, read_health
@@ -1153,6 +1155,31 @@ def cloud_status(config: ConfigOpt = None) -> None:
         typer.echo(f"Feed: {cfg.feed.public_url()}/feed.xml")
     except ConfigError:
         pass
+
+
+def _echo_extras(cfg: Config, store, entries: list) -> None:
+    """Extra listening (extras.py): the setting, how many, today's presses left, the
+    last run, and what they cost."""
+    from . import manifest
+    from .extras import cost_per_extra, left_today, read_last
+    from .listened import read_listened
+    from .spend import cost_log_key, parse_log
+
+    extras = [e["id"] for e in entries if manifest.is_extra(e)]
+    last = read_last(cfg, store)
+    if not extras and not last and not cfg.extras.per_lesson:
+        return
+    heard = set(read_listened(cfg, store))
+    costs = cost_per_extra(parse_log(store.get(cost_log_key(cfg.course or ""))))
+    avg = f", ${sum(costs.values()) / len(costs):.2f} each on average" if costs else ""
+    typer.echo(
+        f"Extras: {cfg.extras.per_lesson} per lesson; {len(extras)} published "
+        f"({sum(1 for x in extras if x in heard)} marked Listened){avg}; "
+        f"{left_today(cfg, store)}/{cfg.extras.daily_on_demand} presses left today"
+    )
+    if last:
+        bits = [last.get("status", "?"), last.get("extra") or "", last.get("message") or ""]
+        typer.echo(f"  last: {' '.join(b for b in bits if b)} at {last.get('at', '?')}")
 
 
 def _echo_spend(cfg: Config, store) -> None:
@@ -1406,6 +1433,30 @@ def cloud_run(
         raise typer.Exit(1)
 
 
+@cloud_app.command("extra")
+def cloud_extra(
+    fmt: Annotated[
+        str | None, typer.Option("--format", help="story or dialog (default: alternate).")
+    ] = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Make one extra (extras.py) here, as the AWS worker would for a "Make an extra"
+    press (uses your [llm] backend; spends like one; no daily limit)."""
+    from .extras import FORMATS, run_extra
+
+    if fmt is not None and fmt not in FORMATS:
+        typer.echo(f"--format: one of {', '.join(FORMATS)}")
+        raise typer.Exit(2)
+    cfg = _cloud_cfg(config)
+    _warn_skipped_voices(cfg, None)
+    result = run_extra(cfg, fmt=fmt)  # type: ignore[arg-type]
+    typer.echo(f"{result.status}: {result.message} (${result.cost_usd:.2f})")
+    for issue in result.issues:
+        typer.echo(f"  - {issue}")
+    if result.status == "failed":
+        raise typer.Exit(1)
+
+
 @cloud_app.command("clear")
 def cloud_clear(config: ConfigOpt = None) -> None:
     """Resume a course paused (or held) because a lesson needed review (the next run
@@ -1509,7 +1560,7 @@ def cloud_heard(
     cfg = _cloud_cfg(config)
     store = make_storage(cfg.storage)
     assert store is not None
-    published = published_ids(remote_entries(cfg, store))
+    published = published_ids(remote_entries(cfg, store), extras=True)
     chosen = list(lessons or [])
     if through:
         if through not in published:

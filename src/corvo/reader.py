@@ -55,7 +55,7 @@ from typing import Any
 
 log = logging.getLogger("corvo")
 
-PROMPT_VERSION = "r10"
+PROMPT_VERSION = "r11"
 DAY_S = 86_400
 DAY_MS = DAY_S * 1000
 
@@ -497,47 +497,14 @@ def build_lexicon(cfg: Any, store: Any, now_ms: int | None = None) -> dict[str, 
 
 # -- the model calls -----------------------------------------------------------------------
 
+# The answer is one line per span (`i|en|tl|words`, parse_spans): about a third of the
+# tokens of a JSON object per span with an object per word, and output is most of a
+# call's price. Glosses, parts of speech and buckets of lexicon words come from the
+# lexicon here, not from the model.
 SPAN_SCHEMA: dict[str, Any] = {
     "type": "object",
-    "properties": {
-        "paragraphs": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "i": {"type": "integer"},
-                    "spans": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "en": {"type": "string"},
-                                "tl": {"type": "string"},
-                                "items": {
-                                    "type": "array",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "lemma": {"type": "string"},
-                                            "form": {"type": "string"},
-                                            "pos": {"type": "string"},
-                                            "gender": {"type": "string"},
-                                            "gloss": {"type": "string"},
-                                            "cognate": {"type": "boolean"},
-                                        },
-                                        "required": ["lemma", "form", "pos", "gloss"],
-                                    },
-                                },
-                            },
-                            "required": ["en", "tl", "items"],
-                        },
-                    },
-                },
-                "required": ["i", "spans"],
-            },
-        }
-    },
-    "required": ["paragraphs"],
+    "properties": {"spans": {"type": "string"}},
+    "required": ["spans"],
 }
 
 LOOKUP_SCHEMA: dict[str, Any] = {
@@ -553,22 +520,12 @@ LOOKUP_SCHEMA: dict[str, Any] = {
 }
 
 
-def _lex_lines(lex: dict[str, Any]) -> tuple[str, str]:
-    known, learning = [], []
-    for e in lex["items"]:
-        text = f"{e['lemma']} ({e['gloss']})" if e.get("gloss") else e["lemma"]
-        if e["bucket"] == KNOWN:
-            known.append(text)
-        else:
-            learning.append(("*" if e.get("due") else "") + text)
-    return "; ".join(known) or "(none yet)", "; ".join(learning) or "(none)"
-
-
 def translate_system(lex: dict[str, Any], density: int, new_max: int) -> str:
-    """The translate prompt. Everything learner-specific is here (cached with the API)
-    and the paragraphs go in the user turn."""
+    """The translate prompt: rules, function words and grammar taught. It holds nothing
+    that changes from request to request or with a review (the lexicon words go in the
+    user turn, lexicon_slice), so the API's prompt cache keeps serving it while the
+    learner's buckets move."""
     lang, dialect = lex.get("language") or lex["lang"], lex.get("dialect") or lex["lang"]
-    known, learning = _lex_lines(lex)
     grammar = "; ".join(g["title"] for g in lex.get("grammar", [])) or "(none yet)"
     function = ", ".join(lex.get("function_words", [])) or "(none)"
     new_rule = (
@@ -579,19 +536,20 @@ def translate_system(lex: dict[str, Any], density: int, new_max: int) -> str:
         else "Use no content word that isn't in the lexicon."
     )
     return f"""You help an English speaker who is learning {lang} ({dialect}) read English web \
-pages. In each English paragraph, a few English words have been picked because the learner \
-knows (or is learning) the {lang} word for them: the paragraph's `targets`. For each target \
-you write one span: a short piece of the paragraph around that word, rewritten in {lang}. \
-Everything else stays English.
+pages. Each numbered excerpt in the request is from one English paragraph: the sentences \
+that matter, with "…" where others were left out. A few English words in it have been picked \
+because the learner knows (or is learning) the {lang} word for them: the excerpt's targets, \
+written `english=lemma`. For each target you write one span: a short piece of the excerpt \
+around that word, rewritten in {lang}. Everything else stays English.
 
 Rules
-1. `en` is copied exactly, character for character, from the paragraph (same case and \
+1. `en` is copied exactly, character for character, from the excerpt (same case and \
 punctuation) and contains the target's English word in that sentence. Make it the smallest \
 natural unit around it: the noun with its article and an adjective or possessive ("the old \
 house" -> "la casa vieja", "my brother" -> "mi hermano"), the verb with its subject pronoun or \
 object when {lang} needs them. At most {MAX_SPAN_WORDS[density]} English words. Never part of \
-a word, never across a name, number or quotation. Spans of a paragraph are in text order and \
-never overlap; skip a target that would overlap an earlier span.
+a word, never across a name, number, quotation or "…". Spans of an excerpt are in text order \
+and never overlap; skip a target that would overlap an earlier span.
 2. `tl` is correct, natural {lang} ({dialect}) for that span in this sentence: gender and \
 number agreement, articles and contractions (de + el = del), the verb form the sentence's \
 subject and time need, {lang} word order inside the span. Never word by word. The English \
@@ -600,11 +558,16 @@ says, no more and no less: when part of the English has no lexicon word, end the
 it ("coffee is traded" -> just "coffee" -> "el café"). A verb agrees with its subject \
 even when the subject stays English ("the structures can" -> "pueden"). An adjective, \
 determiner or pronoun target ("other", "big", "my") goes in a span with its noun; if that \
-noun can't be in the span (rule 3), skip the target, since its gender would be a guess.
-3. Every word of `tl` must be the target, a function word or a lexicon word (below), or at \
-most one transparent cognate a beginner reads at sight (hotel, importante, chocolate; mark it \
-`cognate`). If the natural span would need another word, shrink the span to the target with \
-its article, or skip the target.
+noun can't be in the span (rule 3), skip the target, since its gender would be a guess. \
+Articles follow {lang}, not English: a generic plural subject takes one ("Volcanoes can" -> \
+"Los volcanes pueden"), a bare noun in a list doesn't ("flour, water and salt" -> "agua"), \
+and none goes inside an English noun phrase ("the guitar market", "large eruptions": \
+"mercado", not "el mercado"). A purpose "to" + verb is para + infinitive ("a meal to start \
+the day" -> "para empezar").
+3. Every word of `tl` must be the target, a function word or a word from the request's \
+lexicon list, or at most one transparent cognate a beginner reads at sight (hotel, \
+importante, chocolate). If the natural span would need another word, shrink the span to the \
+target with its article, or skip the target.
 4. Verb forms: only grammar taught so far (below). With only the present taught, a target verb \
 in a past or future English sentence is skipped.
 5. Skip a target whose English word means something else here than the target's gloss \
@@ -613,20 +576,98 @@ in a past or future English sentence is skipped.
 ("coffee production"), a word talked about as a word ("the word coffee"), and a target \
 inside a construction the grammar taught can't carry ("asked that she leave", "want him to \
 go").
-6. {new_rule} Mark it by putting it in `items` like any other word; never more than one.
-7. `items` lists every word of `tl` except function words: `lemma` as a dictionary has it \
-(infinitive, masculine singular adjective; the lexicon's spelling), `form` as used in the \
-span, `pos` (NOUN, VERB, ADJ, ADV, EXPR), `gender` m or f for nouns (else empty), a short \
-English `gloss`, and `cognate` true for a transparent cognate that isn't in the lexicon.
+6. {new_rule} Never more than one.
 
-Learner's lexicon
-KNOWN: {known}
-LEARNING (* = due for review): {learning}
-FUNCTION WORDS (known): {function}
-GRAMMAR TAUGHT: {grammar}
+Function words (known): {function}
+Grammar taught: {grammar}
 
-Answer with every paragraph you were given, by its index `i`, with its spans (an empty list \
-when no target works)."""
+Answer
+`spans` has one line per span and nothing else:
+excerpt number|en|tl|words
+`words` lists every word of `tl` except function words, separated by "; ": the form as in \
+the span, then "=lemma" when the dictionary form differs (infinitive, masculine singular \
+adjective; the lexicon's spelling), then ":m" or ":f" after a noun. A word that isn't in the \
+lexicon list ends with its English gloss: "+gloss" for the new word of rule 6, "~gloss" for a \
+cognate. For example:
+3|the old houses|las casas viejas|casas=casa:f; viejas=viejo
+3|my brother lives|mi hermano vive|hermano:m; vive=vivir
+5|a big hotel|un hotel grande|hotel:m~hotel; grande
+Leave out targets that don't work; `spans` is empty when none does."""
+
+
+def lexicon_slice(texts: list[str], lex: dict[str, Any]) -> list[dict[str, Any]]:
+    """The lexicon words a span in these texts could use: every entry one of whose
+    English glosses (with regular inflections) is in them. A span rewrites English words
+    into the lexicon words for them, so these are the words it can be made of; sending
+    them instead of the whole lexicon keeps the request small and the cached system
+    prompt the same from one review to the next."""
+    index = _index(lex)
+    seen: dict[str, dict[str, Any]] = {}
+    for text in texts:
+        low = [m.group(0).lower() for m in re.finditer(r"[A-Za-z]+(?:'[a-z]+)?", text)]
+        for n in (1, 2, 3):
+            for i in range(len(low) - n + 1):
+                for e, _ in index.get(tuple(low[i : i + n]), []):
+                    seen.setdefault(e["lemma"], e)
+    return sorted(seen.values(), key=lambda e: norm(e["lemma"]))
+
+
+def translate_user(excerpts: list[tuple[str, list[dict[str, Any]]]], lex: dict[str, Any]) -> str:
+    """The user turn: the lexicon slice, then each excerpt with its targets."""
+    words = lexicon_slice([t for t, _ in excerpts], lex)
+    lines = [
+        "Lexicon list (the learner's words that fit here): "
+        + (
+            "; ".join(
+                f"{e['lemma']} ({e['gloss']})" if e.get("gloss") else e["lemma"] for e in words
+            )
+            or "(none)"
+        ),  # fmt: skip
+        "",
+    ]
+    for n, (text, targets) in enumerate(excerpts):
+        lines.append(f"[{n}] {text}")
+        lines.append("targets: " + "; ".join(f"{t['english']}={t['lemma']}" for t in targets))
+    return "\n".join(lines)
+
+
+def parse_spans(raw: Any) -> dict[int, list[dict[str, Any]]]:
+    """`i|en|tl|words` lines -> {i: [{"en", "tl", "items"}]}; lines that don't parse are
+    dropped. A word is `form[=lemma][:m|:f][+gloss|~gloss]` (translate_system)."""
+    out: dict[int, list[dict[str, Any]]] = {}
+    for line in str(raw or "").splitlines():
+        parts = [p.strip() for p in line.strip().strip("`").split("|")]
+        if len(parts) < 3 or not parts[0].strip("[]").isdigit():
+            continue
+        items = []
+        for w in (parts[3] if len(parts) > 3 else "").split(";"):
+            w = w.strip()
+            if not w:
+                continue
+            gloss, cognate = "", False
+            cut = min((k for k in (w.find("+"), w.find("~")) if k >= 0), default=-1)
+            if cut >= 0:
+                gloss, cognate = w[cut + 1 :].strip(), w[cut] == "~"
+                w = w[:cut].strip()
+            gender = ""
+            if len(w) > 2 and w[-2] == ":" and w[-1].lower() in "mf":
+                gender, w = w[-1].lower(), w[:-2].strip()
+            form, _, lemma = (x.strip() for x in w.partition("="))
+            if not form:
+                continue
+            items.append(
+                {
+                    "lemma": lemma or form,
+                    "form": form,
+                    "gender": gender,
+                    "gloss": gloss,
+                    **({"cognate": True} if cognate else {}),
+                }  # fmt: skip
+            )
+        out.setdefault(int(parts[0].strip("[]")), []).append(
+            {"en": parts[1], "tl": parts[2], "items": items}
+        )
+    return out
 
 
 def lookup_system(lex: dict[str, Any]) -> str:
@@ -679,6 +720,19 @@ def cost_usd(entries: list[dict[str, Any]]) -> float:
     from .spend import entry_usd
 
     return sum(entry_usd({"kind": "reader", **e}) for e in entries)
+
+
+def model_options(settings: Any) -> dict[str, Any]:
+    """API request fields for the reader's calls: `[reader] thinking` and `effort`, when
+    set. Sonnet 5.5's own default (adaptive thinking at high effort) is most of a translate
+    call's output tokens, but turning it down ("between_tools", or effort low/medium) made
+    a third of the spans wrong (docs/READER.md), so both are empty by default."""
+    out: dict[str, Any] = {}
+    if getattr(settings, "thinking", ""):
+        out["thinking"] = {"type": settings.thinking}
+    if getattr(settings, "effort", ""):
+        out["output_config"] = {"effort": settings.effort}
+    return out
 
 
 SPANS_PER_WORD = {1: 1 / 40, 2: 1 / 20, 3: 1 / 12, 4: 1 / 7, 5: 1 / 4.5}
@@ -745,14 +799,19 @@ LEARNING_SHARE = 0.4  # of a paragraph's targets, when it has both kinds
 GLUE_FROM_DENSITY = 3
 
 
+def _index(lex: dict[str, Any]) -> dict[tuple[str, ...], list[tuple[dict[str, Any], bool]]]:
+    index = _hint_memo.get(lex["version"])
+    if index is None:
+        index = _hint_memo[lex["version"]] = _hint_index(lex)
+    return index
+
+
 def candidates(text: str, lex: dict[str, Any], glue: bool = False) -> list[dict[str, Any]]:
     """English words in the paragraph that a lexicon word translates (by its gloss), first
     occurrence per lemma: [{"english", "at", "lemma", "gloss", "bucket", "due", "glue"}].
     A capitalized word inside a sentence is taken for a name and skipped; glue words
     (my, but, very) only with `glue`."""
-    index = _hint_memo.get(lex["version"])
-    if index is None:
-        index = _hint_memo[lex["version"]] = _hint_index(lex)
+    index = _index(lex)
     toks = [(m.group(0), m.start()) for m in re.finditer(r"[A-Za-z]+(?:'[a-z]+)?", text)]
     low = [t.lower() for t, _ in toks]
     found: dict[str, dict[str, Any]] = {}
@@ -801,10 +860,44 @@ def pick_targets(text: str, lex: dict[str, Any], wanted: int, density: int = 2) 
     n_learning = min(len(learning), wanted - n_known)
     chosen = learning[:n_learning] + known[:n_known]
     return [
-        {k: c[k] for k in ("english", "lemma", "gloss", "bucket")}
+        {k: c[k] for k in ("english", "at", "lemma", "gloss", "bucket")}
         | ({"due": True} if c["due"] else {})
         for c in sorted(chosen, key=lambda c: c["at"])
     ]
+
+
+# A sentence ends at . ! ? (and any closing quote or bracket) before a space and a capital
+# or digit. Abbreviations ("St. Louis") split early, which only shortens an excerpt.
+_SENTENCE_END = re.compile(r"[.!?][\"”’')\]]*\s+(?=[\"“‘(\[]?[A-Z0-9])")
+
+
+def sentences(text: str) -> list[tuple[int, int]]:
+    """[start, end) of each sentence in the paragraph."""
+    out, start = [], 0
+    for m in _SENTENCE_END.finditer(text):
+        end = m.start() + len(m.group(0).rstrip())
+        out.append((start, end))
+        start = m.end()
+    if start < len(text):
+        out.append((start, len(text)))
+    return out
+
+
+def excerpt(text: str, targets: list[dict[str, Any]]) -> tuple[str, list[tuple[int, int]]]:
+    """The sentences of the paragraph that hold a target, joined with " … " where others
+    were left out, and their [start, end) in the paragraph. The model only sees these:
+    the rest of a paragraph is most of a request's input and a span never leaves its
+    sentence."""
+    keep = [r for r in sentences(text) if any(r[0] <= t["at"] < r[1] for t in targets)]
+    if not keep:
+        return text, [(0, len(text))]
+    parts: list[str] = []
+    for n, (a, b) in enumerate(keep):
+        if n:
+            gap = text[keep[n - 1][1] : a]
+            parts.append(gap if not gap.strip() else " … ")
+        parts.append(text[a:b])
+    return "".join(parts), keep
 
 
 def spans_wanted(text: str, density: int) -> int:
@@ -821,28 +914,50 @@ def match_case(en: str, tl: str) -> str:
     return tl[:lead] + first + tl[lead + 1 :]
 
 
-def find_spans(text: str, spans: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _find(text: str, en: str, cursor: int, ranges: list[tuple[int, int]] | None) -> int:
+    """Where `en` is in `text` from `cursor` on, as whole words inside one of `ranges`
+    (the sentences the model saw; None: anywhere); exact case first, then any case (the
+    model sometimes lower-cases a sentence start). -1 if nowhere."""
+    for hay, needle in ((text, en), (text.lower(), en.lower())):
+        at = hay.find(needle, cursor)
+        while at >= 0:
+            end = at + len(en)
+            before = text[at - 1] if at > 0 else " "
+            after = text[end] if end < len(text) else " "
+            inside = ranges is None or any(a <= at and end <= b for a, b in ranges)
+            if inside and not before.isalnum() and not after.isalnum():
+                return at
+            at = hay.find(needle, at + 1)
+    return -1
+
+
+def euphony(tl: str, after: str) -> str:
+    """Spanish o -> u before an o sound, also when the next word stays English ("figs u
+    olives"): the span's last word against the text that follows it. (y -> e before an
+    i sound is left alone: English i is often /ai/, as in "idea".)"""
+    last, nxt = tl.rsplit(" ", 1)[-1], after.lstrip().lower()
+    if last in ("o", "O") and re.match(r"h?o(?!nce\b|nes?\b)", nxt):
+        return tl[: -len(last)] + ("u" if last == "o" else "U")
+    return tl
+
+
+def find_spans(
+    text: str, spans: list[dict[str, Any]], ranges: list[tuple[int, int]] | None = None
+) -> list[dict[str, Any]]:
     """Spans whose `en` is in `text` in order and not overlapping, with offsets
-    (`start`, `end`); the rest are dropped. A span may also match case-insensitively at
-    the start of a sentence (the model sometimes lower-cases)."""
+    (`start`, `end`); the rest are dropped. With `ranges`, only inside those
+    [start, end) (the excerpt the model saw)."""
     out, cursor = [], 0
     for s in spans:
         en = (s.get("en") or "").strip()
         tl = (s.get("tl") or "").strip()
         if not en or not tl or en == tl:
             continue
-        at = text.find(en, cursor)
+        at = _find(text, en, cursor, ranges)
         if at < 0:
-            low = text.lower().find(en.lower(), cursor)
-            if low < 0:
-                continue
-            at, en = low, text[low : low + len(en)]
-        # whole words only
-        before = text[at - 1] if at > 0 else " "
-        after = text[at + len(en)] if at + len(en) < len(text) else " "
-        if before.isalnum() or after.isalnum():
             continue
-        tl = match_case(en, tl)
+        en = text[at : at + len(en)]
+        tl = euphony(match_case(en, tl), text[at + len(en) :])
         out.append({**s, "en": en, "tl": tl, "start": at, "end": at + len(en)})
         cursor = at + len(en)
     return out
@@ -896,13 +1011,15 @@ def classify(
             else:
                 bucket, iid, new_here = NEW, f"new:{lemma}", True
             gender = (it.get("gender") or "").strip().lower()[:1]
+            gender = gender if gender in ("m", "f") else ""
+            pos = (it.get("pos") or (e or {}).get("pos") or ("NOUN" if gender else "")).strip()
             items.append(
                 {
-                    "lemma": it.get("lemma", "").strip(),
+                    "lemma": (e or {}).get("lemma") or it.get("lemma", "").strip(),
                     "form": (it.get("form") or "").strip(),
-                    "pos": (it.get("pos") or "").strip().upper(),
-                    "gender": gender if gender in ("m", "f") else "",
-                    "gloss": (it.get("gloss") or (e or {}).get("gloss") or "").strip(),
+                    "pos": pos.upper(),
+                    "gender": gender,
+                    "gloss": ((e or {}).get("gloss") or it.get("gloss") or "").strip(),
                     "bucket": bucket,
                     "id": iid,
                     **({"due": True} if e and e.get("due") else {}),
@@ -973,6 +1090,15 @@ class ReaderService:
         self._lex[cfg.course] = (time.monotonic(), lex)
         return lex
 
+    def tuned(self, backend: Any) -> Any:
+        """The backend with the reader's thinking and effort settings (API request fields;
+        ClaudeCodeBackend takes the effort). Backends without `extra` are left alone."""
+        if hasattr(backend, "extra"):
+            backend.extra = model_options(self.settings)
+        if hasattr(backend, "structured"):
+            backend.structured = self.settings.json_output
+        return backend
+
     def _guard(self, cfg: Any, host: Any) -> None:
         why = host_blocked(host if isinstance(host, str) else "")
         if why:
@@ -1034,16 +1160,9 @@ class ReaderService:
         cost = 0.0
         if misses:
             day, u = self._take_call(cfg, store, len(misses))
-            backend = self.backend()
-            user_turn = json.dumps(
-                {
-                    "paragraphs": [
-                        {"i": n, "text": texts[i], "targets": targets[i]}
-                        for n, i in enumerate(misses)
-                    ]
-                },
-                ensure_ascii=False,
-            )
+            backend = self.tuned(self.backend())
+            parts = {i: excerpt(texts[i], targets[i]) for i in misses}
+            user_turn = translate_user([(parts[i][0], targets[i]) for i in misses], lex)
             started = time.monotonic()
             try:
                 result = backend.call(
@@ -1052,7 +1171,7 @@ class ReaderService:
                     name="weave",
                     schema=SPAN_SCHEMA,
                     turns=[("user", user_turn)],
-                    max_tokens=4000,
+                    max_tokens=16000,  # thinking counts; only what is used is billed
                 )
             finally:
                 usage = [dict(c, purpose="translate") for c in getattr(backend, "usage", [])]
@@ -1065,14 +1184,10 @@ class ReaderService:
                 time.monotonic() - started,
                 cost,
             )
-            got = {
-                int(p.get("i", -1)): p.get("spans") or []
-                for p in (result.get("paragraphs") or [])
-                if isinstance(p, dict)
-            }
+            got = parse_spans(result.get("spans"))
             new_left = self.settings.max_new_per_call
             for n, i in enumerate(misses):
-                spans = find_spans(texts[i], got.get(n, []))
+                spans = find_spans(texts[i], got.get(n, []), parts[i][1])
                 spans, used = classify(spans, lex, new_left, density)
                 new_left -= used
                 entry = {"hash": _sha(texts[i])[:16], "spans": spans}
@@ -1119,7 +1234,7 @@ class ReaderService:
         hit = read_json(store, key, None)
         if hit is None:
             self._take_call(cfg, store)
-            backend = self.backend()
+            backend = self.tuned(self.backend())
             try:
                 got = backend.call(
                     model=self.settings.model,

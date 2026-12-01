@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Corvo Reader",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Reads English pages with some of your Spanish woven in, at the edge of what you know (heycorvo.com).",
   "incognito": "not_allowed",
   "permissions": ["storage"],

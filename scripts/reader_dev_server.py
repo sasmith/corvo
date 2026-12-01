@@ -67,6 +67,15 @@ def main() -> None:
     ap.add_argument("--lang", default="es")
     ap.add_argument("--email", default="admin@example.com")
     ap.add_argument("--model", default="claude-haiku-4-5")
+    ap.add_argument(
+        "--api",
+        action="store_true",
+        help="the Anthropic API instead of Claude Code (ANTHROPIC_API_KEY; spends), with "
+        "[reader]'s thinking/effort/json_output defaults: the deployed latency and cost",
+    )
+    ap.add_argument(
+        "--delay", type=float, default=0.0, help="seconds added to every translate (latency tests)"
+    )
     a = ap.parse_args()
     store = LocalStorage(a.seed)
     cfg = Config.model_validate(
@@ -79,14 +88,31 @@ def main() -> None:
         (media / name).write_bytes(data)
         return f"http://localhost:{a.port}/media/"
 
+    def backend():
+        if a.api:
+            from corvo.llm import APIBackend
+
+            return APIBackend()
+        return MeasuredCLI()
+
     svc = ReaderService(
         settings=ReaderConfig(model=a.model),
         course_cfg=lambda name: cfg,
         store_of=lambda c: store,
-        backend=MeasuredCLI,
+        backend=backend,
         synth=say_mp3,
         put_media=put_media,
     )
+    if a.delay:
+        translate = svc.translate
+
+        def slow(user, body):
+            import time
+
+            time.sleep(a.delay)
+            return translate(user, body)
+
+        svc.translate = slow  # type: ignore[method-assign]
     user = {"email": a.email, "courses": [a.course]}
 
     class Handler(BaseHTTPRequestHandler):

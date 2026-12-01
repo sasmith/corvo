@@ -34,7 +34,7 @@ from pathlib import Path
 from typing import Any
 
 from corvo.config import Config, ReaderConfig
-from corvo.reader import ReaderService, translate_system
+from corvo.reader import ReaderService, cost_usd, translate_system
 from corvo.spend import LLM_PRICES
 from corvo.storage import LocalStorage
 
@@ -248,6 +248,15 @@ def main() -> None:
     ap.add_argument("--npr-skip", type=int, default=0, help="skip the first N NPR stories")
     ap.add_argument("--pages", default="")
     ap.add_argument("--no-judge", action="store_true")
+    ap.add_argument(
+        "--api",
+        action="store_true",
+        help="call the Anthropic API (ANTHROPIC_API_KEY; spends) with the reader's thinking "
+        "and effort settings, for exact tokens and cost; default: Claude Code, no spend",
+    )
+    ap.add_argument("--thinking", default=None, help="[reader] thinking for --api")
+    ap.add_argument("--effort", default=None, help="[reader] effort")
+    ap.add_argument("--tool", action="store_true", help="[reader] json_output = false")
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     pages = [p for p in a.pages.split(",") if p] or PAGES[:]
@@ -270,9 +279,22 @@ def main() -> None:
             continue
         for model in a.models.split(","):
             for density in [int(d) for d in a.densities.split(",")]:
-                cli = MeasuredCLI()
+                cli: Any = MeasuredCLI()
+                if a.api:
+                    from corvo.llm import APIBackend
+
+                    cli = APIBackend()
+                tuning: dict[str, Any] = {
+                    k: v
+                    for k, v in (("thinking", a.thinking), ("effort", a.effort))
+                    if v is not None
+                }
+                if a.tool:
+                    tuning["json_output"] = False
                 svc = ReaderService(
-                    settings=ReaderConfig(model=model, daily_calls=10_000, max_paragraphs=12),
+                    settings=ReaderConfig(
+                        model=model, daily_calls=10_000, max_paragraphs=16, **tuning
+                    ),
                     course_cfg=lambda name: cfg,
                     store_of=lambda c: store,
                     backend=lambda c=cli: c,
@@ -312,8 +334,14 @@ def main() -> None:
                     "judged": len(verdicts),
                     "errors": len(bad),
                     "usage": u,
-                    "cold_usd": round(price(u, False), 5),
-                    "warm_usd": round(price(u, True), 5),
+                    **(
+                        {"usd": round(cost_usd(cli.usage), 5)}
+                        if a.api
+                        else {
+                            "cold_usd": round(price(u, False), 5),
+                            "warm_usd": round(price(u, True), 5),
+                        }
+                    ),
                 }
                 rows.append(row)
                 slug = re.sub(r"[^a-z0-9]+", "-", url.lower())[-40:]

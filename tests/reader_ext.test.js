@@ -134,6 +134,35 @@ test('batches and which paragraphs are worth reading', () => {
   assert.equal(L.worthReading(long, long.length), false); // all links: a menu
 });
 
+test('a result for a paragraph on screen waits until it has left the screen', () => {
+  const vh = 800;
+  const on = { top: 100, bottom: 300, height: 200 };
+  const partly = { top: 700, bottom: 900, height: 200 };
+  const below = { top: 900, bottom: 1100, height: 200 };
+  const above = { top: -400, bottom: -10, height: 390 };
+  const hidden = { top: 0, bottom: 0, height: 0 };
+  assert.equal(L.mustHold(on, vh, 5000, 1000), true);
+  assert.equal(L.mustHold(partly, vh, 5000, 1000), true); // any part on screen counts
+  assert.equal(L.mustHold(below, vh, 5000, 1000), false);
+  assert.equal(L.mustHold(above, vh, 5000, 1000), false);
+  assert.equal(L.mustHold(hidden, vh, 5000, 1000), false);
+  assert.equal(L.mustHold(on, vh, 600, 1000), false); // within the load budget
+});
+
+test('requests take the queue in order, up to a size', () => {
+  const q = [3, 3, 3, 9, 1].map((n, i) => ({ idx: i, text: 'x'.repeat(n * 100) }));
+  assert.deepEqual(L.takeBatch(q, 16, 1000).map((x) => x.idx), [0, 1, 2]);
+  assert.deepEqual(L.takeBatch(q, 16, 1000).map((x) => x.idx), [3, 4]);
+  assert.equal(q.length, 0);
+  const big = [{ text: 'x'.repeat(5000) }];
+  assert.equal(L.takeBatch(big, 16, 1000).length, 1); // one too-long paragraph still goes
+  const many = Array.from({ length: 20 }, () => ({ text: 'x' }));
+  assert.equal(L.takeBatch(many, 16, 1000).length, 16);
+  assert.equal(L.costText(0), '$0');
+  assert.equal(L.costText(0.0123), '$0.012');
+  assert.equal(L.costText(0.153), '$0.15');
+});
+
 test('hostBlocked for the parity check', () => {
   // tests/test_reader.py compares these with reader.host_blocked
   const hosts = (process.env.CORVO_HOSTS || '').split(',').filter(Boolean);

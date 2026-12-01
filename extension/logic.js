@@ -306,6 +306,38 @@
     return !(linkChars && linkChars / Math.max(1, text.length) > 0.5);
   }
 
+  // -- when a translation may replace text ---------------------------------------------------
+
+  /** Whether a paragraph's spans must wait before going in: some of it is on screen
+   *  (`rect` against a viewport `viewportH` tall) and the page has been open longer than
+   *  `budgetMs`. Text never changes under the reader's eyes; a held paragraph is woven in
+   *  once it has left the screen (content.js). */
+  function mustHold(rect, viewportH, sinceLoadMs, budgetMs) {
+    const onScreen = rect.height > 0 && rect.bottom > 0 && rect.top < viewportH;
+    return onScreen && sinceLoadMs > budgetMs;
+  }
+
+  /** The next request: the first queued paragraphs (the queue is in document order, the
+   *  nearest to the reader first), at most `max` of them and `chars` characters. Removes
+   *  them from `queue`. */
+  function takeBatch(queue, max, chars) {
+    const out = [];
+    let size = 0;
+    while (queue.length && out.length < max) {
+      const len = queue[0].text.length;
+      if (out.length && size + len > chars) break;
+      out.push(queue.shift());
+      size += len;
+    }
+    return out;
+  }
+
+  /** "$0.012" under ten cents, "$0.15" above, "$0" for nothing. */
+  function costText(usd) {
+    if (!usd) return '$0';
+    return '$' + (usd < 0.1 ? usd.toFixed(3) : usd.toFixed(2));
+  }
+
   return {
     hostBlocked,
     pageSkipReason,
@@ -324,5 +356,8 @@
     isFunctionWord,
     batches,
     worthReading,
+    mustHold,
+    takeBatch,
+    costText,
   };
 });

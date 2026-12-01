@@ -16,7 +16,7 @@ const LEXICON_MS = 10 * 60 * 1000;
 
 let skipList = null;
 let lexicon = null; // {course, at, data}
-const pageStatus = new Map(); // tab id -> status text for the popup
+const pageStatus = new Map(); // tab id -> {text, cost, calls} for the popup
 
 async function settings() {
   const s = await chrome.storage.local.get(Object.keys(DEFAULTS));
@@ -118,7 +118,7 @@ async function handle(msg, sender) {
         courses: s.courses,
         api: s.api,
         privacy: await privacy(),
-        status: tabId != null ? pageStatus.get(tabId) || '' : '',
+        status: tabId != null ? (pageStatus.get(tabId) || {}).text || '' : '',
       };
     }
     case 'set': {
@@ -135,12 +135,19 @@ async function handle(msg, sender) {
     case 'disconnect':
       await chrome.storage.local.set({ token: '', email: '', courses: [], course: '' });
       return { ok: true };
-    case 'status':
-      pageStatus.set(tabId, msg.text);
+    case 'status': {
+      const st = { text: msg.text, cost: msg.cost, calls: msg.calls };
+      pageStatus.set(tabId, st);
+      // The worker may be stopped between messages; the popup reads it back from here.
+      if (tabId != null) chrome.storage.session.set({ ['tab' + tabId]: st }).catch(() => {});
       setBadge(tabId, msg.badge || '', msg.color);
       return { ok: true };
-    case 'popupStatus':
-      return { status: pageStatus.get(msg.tabId) || '' };
+    }
+    case 'popupStatus': {
+      const key = 'tab' + msg.tabId;
+      const kept = await chrome.storage.session.get(key).catch(() => ({}));
+      return pageStatus.get(msg.tabId) || kept[key] || { text: '' };
+    }
     case 'lexicon':
       return await getLexicon(!!msg.fresh);
     case 'translate':
@@ -192,4 +199,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   return true; // async reply
 });
 
-chrome.tabs.onRemoved.addListener((tabId) => pageStatus.delete(tabId));
+chrome.tabs.onRemoved.addListener((tabId) => {
+  pageStatus.delete(tabId);
+  chrome.storage.session.remove('tab' + tabId).catch(() => {});
+});

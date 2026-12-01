@@ -57,6 +57,11 @@ class APIBackend:
             client = anthropic.Anthropic()
         self.client = client
         self.usage: list[dict[str, Any]] = []
+        # Extra request fields, e.g. {"thinking": {"type": "between_tools"},
+        # "output_config": {"effort": "low"}} (the reader sets them, reader.model_options).
+        self.extra: dict[str, Any] = {}
+        # Answer through `output_config.format` (JSON text) instead of a tool (_structured).
+        self.structured = False
 
     def call(
         self,
@@ -83,6 +88,9 @@ class APIBackend:
                 messages.append({"role": "user", "content": [result]})
             else:
                 messages.append({"role": "user", "content": content})
+        if self.structured and all(role == "user" for role, _ in turns):
+            blocks = [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}]
+            return self._structured(model, blocks, schema, messages, max_tokens, name)
         # Current models reject forced tool use (tool_choice "tool"/"any" is a 400), so the
         # tool is offered with tool_choice "auto" and the prompt says to answer through it.
         # If the model replies in text anyway, ask once more.
@@ -103,6 +111,7 @@ class APIBackend:
                 tools=tools,
                 tool_choice={"type": "auto"},
                 messages=messages,
+                **({"extra_body": self.extra} if self.extra else {}),
             )
             self.usage.append(_usage(model, getattr(response, "usage", None)))
             for block in response.content:
@@ -119,6 +128,40 @@ class APIBackend:
                 ]
         raise LLMError(f"Model did not call {name}")
 
+    def _structured(
+        self,
+        model: str,
+        system_blocks: list[dict[str, Any]],
+        schema: dict[str, Any],
+        messages: list[dict[str, Any]],
+        max_tokens: int,
+        name: str,
+    ) -> dict[str, Any]:
+        """The answer as JSON text constrained to the schema (`output_config.format`): no
+        tool, so nothing is written before it (with a tool, Sonnet 5.5 at
+        `between_tools` writes its plan as text first, half a call's output tokens)."""
+        extra = dict(self.extra)
+        fmt = {"type": "json_schema", "schema": {**schema, "additionalProperties": False}}
+        extra["output_config"] = {**(extra.get("output_config") or {}), "format": fmt}
+        response = self.client.messages.create(
+            model=model,
+            max_tokens=max_tokens,
+            system=system_blocks,
+            messages=messages,
+            extra_body=extra,
+        )
+        self.usage.append(_usage(model, getattr(response, "usage", None)))
+        text = "".join(
+            getattr(b, "text", "") for b in response.content if getattr(b, "type", "") == "text"
+        )
+        try:
+            out = json.loads(text)
+        except ValueError as e:
+            raise LLMError(f"{name}: not JSON ({e}): {text[:200]}") from e
+        if not isinstance(out, dict):
+            raise LLMError(f"{name}: not an object: {text[:200]}")
+        return out
+
 
 class ClaudeCodeBackend:
     """`claude -p --json-schema`, using Claude Code's own sign-in."""
@@ -131,6 +174,7 @@ class ClaudeCodeBackend:
             )
         self.binary = found
         self.usage: list[dict[str, Any]] = []
+        self.extra: dict[str, Any] = {}  # as APIBackend's; only the effort applies here
 
     def call(
         self,
@@ -148,6 +192,7 @@ class ClaudeCodeBackend:
                 parts.append(f"Your previous answer:\n{json.dumps(content, ensure_ascii=False)}")
             else:
                 parts.append(content)
+        effort = (self.extra.get("output_config") or {}).get("effort")
         with tempfile.TemporaryDirectory() as tmp:
             system_file = Path(tmp) / "system.txt"
             system_file.write_text(system, encoding="utf-8")
@@ -163,6 +208,7 @@ class ClaudeCodeBackend:
                     "--strict-mcp-config",
                     "--safe-mode",
                     "--no-session-persistence",
+                    *(["--effort", effort] if effort else []),
                 ],
                 input="\n\n".join(parts),
                 capture_output=True,

@@ -39,6 +39,8 @@ LLM_PRICES: dict[str, tuple[float, float, float, float]] = {
     "claude-opus-4-8": (5.0, 25.0, 6.25, 0.50),
     "claude-sonnet-5-5": (2.0, 10.0, 2.5, 0.10),
     "claude-haiku-4-5": (1.0, 5.0, 1.25, 0.10),  # Corvo Reader (reader.py)
+    # Prompts up to 100k tokens (over: 5x); checked 2026-11-30.
+    "claude-haiku-5-5": (0.10, 0.50, 0.125, 0.01),
 }
 # A model missing from the table is priced as the dearest one, so a cap errs early.
 UNKNOWN_LLM = max(LLM_PRICES.values())

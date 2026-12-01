@@ -45,7 +45,11 @@
   const EXCLUDE =
     'nav, header, footer, aside, form, button, select, textarea, input, code, pre, kbd, ' +
     'samp, script, style, noscript, svg, math, [contenteditable=""], [contenteditable="true"], ' +
-    '[aria-hidden="true"], .corvo-tip';
+    '[aria-hidden="true"], .corvo-tip, ' +
+    // reference lists, citations and navigation boxes (Wikipedia and the like): many
+    // paragraphs, little to read, so they'd only cost
+    'cite, .references, .reflist, .refbegin, .mw-references-wrap, .citation, .navbox, ' +
+    '.metadata, .toc, .hatnote';
   let stopped = false;
 
   // -- the hover card -----------------------------------------------------------------------
@@ -176,12 +180,26 @@
   function weave() {
     const spans = new Map(); // corvo-w element -> span
     const visibleSince = new Map();
-    let pending = [];
+    const queue = []; // paragraphs waiting for a request, in document order
+    const held = new Map(); // paragraph -> [item, result]: on screen when its result came
+    let busy = false;
     let timer = 0;
     let shown = 0;
     let woven = 0;
     let spent = 0;
+    let calls = 0;
     let failed = '';
+    // Counts for checking the "never under the reader's eyes" rule (tests read them from
+    // the page's dataset): woven in off screen / held until off screen / on screen within
+    // the load budget / on screen later (should stay 0).
+    const swaps = { offscreen: 0, held: 0, atLoad: 0, onScreen: 0 };
+    const LOAD_BUDGET_MS = 1000; // the first screen may still change this soon after load
+    const BATCH = 16; // paragraphs per request (the server's [reader] max_paragraphs)
+    // The first request is smaller, so the screens right below the first come back soon
+    // (a 16-paragraph request takes 15-40 s with Sonnet's thinking).
+    const FIRST_BATCH = 6;
+    let sent = 0;
+    const started = performance.now();
 
     const paras = [...document.querySelectorAll('p, li, blockquote, dd, figcaption')].filter((p) => {
       if (p.closest(EXCLUDE)) return false;
@@ -189,28 +207,47 @@
       const links = [...p.querySelectorAll('a')].reduce((n, a) => n + (a.textContent || '').length, 0);
       return L.worthReading(p.textContent || '', links);
     });
+    const order = new Map(paras.map((p, i) => [p, i]));
 
     const report = () =>
-      status(
-        failed ||
-          `${woven} spans in ${shown} paragraphs` + (spent ? ` · $${spent.toFixed(4)}` : ' · cached'),
-        woven ? String(woven) : '',
-        '#2a6f4e'
-      );
+      send({
+        type: 'status',
+        text: failed || `${woven} spans in ${shown} paragraphs`,
+        badge: woven ? String(woven) : '',
+        color: '#2a6f4e',
+        cost: spent,
+        calls,
+      });
 
-    const seen = new IntersectionObserver(
+    // Translate ahead: everything from a screen above to three screens below the
+    // viewport, so what scrolls into view is usually woven in already.
+    const ahead = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
           if (!e.isIntersecting) continue;
-          seen.unobserve(e.target);
-          pending.push(e.target);
+          ahead.unobserve(e.target);
+          queue.push({ p: e.target, idx: order.get(e.target), text: '' });
         }
+        queue.sort((a, b) => a.idx - b.idx);
         clearTimeout(timer);
-        timer = setTimeout(sendPending, 250);
+        timer = setTimeout(pump, 150);
       },
-      { rootMargin: '400px 0px' }
+      { rootMargin: '100% 0px 300% 0px' }
     );
-    paras.forEach((p) => seen.observe(p));
+    paras.forEach((p) => ahead.observe(p));
+    report(); // this page starts at $0 in the popup
+
+    // A held paragraph goes in when it has left the screen.
+    const away = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting || !held.has(e.target)) continue;
+        const [item, res] = held.get(e.target);
+        held.delete(e.target);
+        away.unobserve(e.target);
+        apply(item, res);
+        report();
+      }
+    });
 
     const watch = new IntersectionObserver(
       (entries) => {
@@ -239,34 +276,60 @@
       }
     };
 
-    async function sendPending() {
-      if (stopped || !pending.length) return;
-      if (sensitive()) {
-        stopped = true;
-        failed = 'Stopped: a sensitive form field appeared.';
-        return void report();
-      }
-      const items = pending.map((p) => {
-        const nodes = textNodes(p);
-        const flat = L.flatten(nodes.map((n) => n.data));
-        return { p, nodes, flat, text: flat.text.slice(0, 1500) };
-      });
-      pending = [];
-      for (const batch of L.batches(items, 6, 6000)) {
-        const r = await send({ type: 'translate', host, paragraphs: batch.map((b) => b.text) });
-        if (!r.ok) {
-          failed = r.status === 402 || r.status === 429 ? r.error : 'Translate failed: ' + r.error;
-          if (r.status === 402 || r.status === 429 || r.status === 403) stopped = true;
-          return void report();
+    // One request at a time; paragraphs that come into range meanwhile wait and go
+    // together in the next one (fewer, fuller calls).
+    async function pump() {
+      if (busy || stopped || !queue.length) return;
+      busy = true;
+      try {
+        while (queue.length && !stopped) {
+          if (sensitive()) {
+            stopped = true;
+            failed = 'Stopped: a sensitive form field appeared.';
+            return void report();
+          }
+          for (const q of queue) {
+            if (q.text) continue;
+            q.nodes = textNodes(q.p);
+            q.flat = L.flatten(q.nodes.map((n) => n.data));
+            q.text = q.flat.text.slice(0, 1500);
+          }
+          const batch = L.takeBatch(queue, sent ? BATCH : FIRST_BATCH, 12000);
+          sent += 1;
+          const r = await send({ type: 'translate', host, paragraphs: batch.map((b) => b.text) });
+          if (!r.ok) {
+            failed = r.status === 402 || r.status === 429 ? r.error : 'Translate failed: ' + r.error;
+            if (r.status === 402 || r.status === 429 || r.status === 403) stopped = true;
+            return void report();
+          }
+          spent += r.out.cost_usd || 0;
+          if (r.out.cost_usd) calls += 1;
+          r.out.paragraphs.forEach((res, k) => place(batch[k], res));
+          report();
         }
-        spent += r.out.cost_usd || 0;
-        r.out.paragraphs.forEach((res, k) => apply(batch[k], res));
-        report();
+      } finally {
+        busy = false;
       }
     }
 
-    function apply(item, res) {
+    function place(item, res) {
       if (!res || !res.spans || !res.spans.length || stopped) return;
+      const since = performance.now() - started;
+      if (L.mustHold(item.p.getBoundingClientRect(), window.innerHeight, since, LOAD_BUDGET_MS)) {
+        held.set(item.p, [item, res]);
+        swaps.held += 1;
+        away.observe(item.p);
+        return;
+      }
+      const r = item.p.getBoundingClientRect();
+      const onScreen = r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
+      if (onScreen) swaps[since <= LOAD_BUDGET_MS ? 'atLoad' : 'onScreen'] += 1;
+      else swaps.offscreen += 1;
+      apply(item, res);
+    }
+
+    function apply(item, res) {
+      if (stopped) return;
       const now = textNodes(item.p);
       if (now.length !== item.nodes.length || now.some((n, i) => n !== item.nodes[i])) return;
       const planned = L.plan(item.flat, res.spans);
@@ -288,6 +351,7 @@
         watch.observe(w);
         woven += 1;
       }
+      document.documentElement.dataset.corvoSwaps = JSON.stringify(swaps);
     }
 
     let hoverAt = 0;

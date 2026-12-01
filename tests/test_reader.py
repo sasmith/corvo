@@ -216,6 +216,11 @@ def test_spans_must_be_in_the_text_in_order_and_whole_words():
     ]
     assert reader.match_case("Dogs", "los perros") == "Los perros"
     assert reader.match_case("where", "¿Dónde") == "¿dónde"
+    # o -> u before an o sound, even an English one
+    figs = "figs or olives, figs or one fig"
+    spans = find_spans(figs, [{"en": "or", "tl": "o", "items": []},
+                              {"en": "or", "tl": "o", "items": []}])  # fmt: skip
+    assert [s["tl"] for s in spans] == ["u", "o"]
 
 
 def _span(en, tl, *items, start=0):
@@ -259,6 +264,87 @@ def test_at_most_new_max_spans_bring_a_new_word():
     assert classify([n1], LEX, 0, density=3)[0] == []
 
 
+def test_the_model_sees_only_the_sentences_with_targets():
+    text = ("The city is old. My brother lives there. It rains a lot in spring. "
+            "Dogs sleep in a big house. The end.")  # fmt: skip
+    targets = pick_targets(text, LEX, 5, density=2)
+    ex, ranges = reader.excerpt(text, targets)
+    assert ex == "My brother lives there. … Dogs sleep in a big house."
+    assert [text[a:b] for a, b in ranges] == ["My brother lives there.",
+                                              "Dogs sleep in a big house."]  # fmt: skip
+    # a span is placed inside the sentences the model saw, never in another one
+    twice = "A big house stood here. … The village had a big house too."
+    spans = find_spans(twice, [{"en": "a big house", "tl": "una casa grande", "items": []}],
+                       [(26, len(twice))])  # fmt: skip
+    assert spans[0]["start"] == twice.index("a big house too")
+    # no target sentence found (shouldn't happen): the whole paragraph
+    assert reader.excerpt("No targets here.", [{"at": 99}]) == ("No targets here.", [(0, 16)])
+    # the lexicon slice: the words whose glosses are in the text
+    words = [e["lemma"] for e in reader.lexicon_slice([ex], LEX)]
+    assert words == ["casa", "grande", "hermano", "mi", "perro", "vivir"]
+
+
+def test_compact_answer_lines():
+    got = reader.parse_spans(
+        "0|the old houses|las casas viejas|casas=casa:f; viejas=viejo\n"
+        "chatter that isn't a line\n"
+        "2|a hotel|un hotel|hotel:m~hotel\n"
+        "2|the motto|el lema|lema:m+motto\n"
+        "3|lives|vive|vive=vivir\n"
+    )
+    assert sorted(got) == [0, 2, 3]
+    assert got[0][0]["items"] == [
+        {"lemma": "casa", "form": "casas", "gender": "f", "gloss": ""},
+        {"lemma": "viejo", "form": "viejas", "gender": "", "gloss": ""},
+    ]
+    assert got[2][0]["items"][0] == {"lemma": "hotel", "form": "hotel", "gender": "m",
+                                     "gloss": "hotel", "cognate": True}  # fmt: skip
+    assert got[2][1]["items"][0]["gloss"] == "motto" and "cognate" not in got[2][1]["items"][0]
+    # a parsed line goes through the same checks as before
+    span = find_spans("He lives here.", got[3])
+    kept, _ = classify(span, LEX, 1, density=2)
+    assert kept[0]["items"][0]["lemma"] == "vivir" and kept[0]["items"][0]["gloss"] == "to live"
+
+
+def test_reader_calls_answer_in_json_with_the_configured_thinking():
+    from corvo.llm import APIBackend
+
+    class Client:
+        def __init__(self):
+            self.messages = self
+            self.kw = {}
+
+        def create(self, **kw):
+            self.kw = kw
+
+            class Block:
+                type, text = "text", '{"spans": "0|a dog|un perro|perro:m"}'
+
+            class R:
+                content = [Block()]
+                usage = {"input_tokens": 10, "output_tokens": 5}
+
+            return R()
+
+    client = Client()
+    backend = APIBackend(client)
+    cfg = ReaderConfig(thinking="between_tools", effort="high")
+    svc = ReaderService(settings=cfg, course_cfg=lambda n: None, store_of=lambda c: None,
+                        backend=lambda: backend)  # fmt: skip
+    svc.tuned(backend)
+    out = backend.call(model="m", system="S", name="weave", schema=reader.SPAN_SCHEMA,
+                       turns=[("user", "u")], max_tokens=50)  # fmt: skip
+    assert out == {"spans": "0|a dog|un perro|perro:m"}
+    assert "tools" not in client.kw
+    extra = client.kw["extra_body"]
+    assert extra["thinking"] == {"type": "between_tools"}
+    assert extra["output_config"]["effort"] == "high"
+    assert extra["output_config"]["format"]["type"] == "json_schema"
+    assert client.kw["system"][0]["cache_control"] == {"type": "ephemeral"}
+    # by default the model's own thinking and effort (lower ones cost quality)
+    assert reader.model_options(ReaderConfig()) == {}
+
+
 # -- the service ---------------------------------------------------------------------------------
 
 
@@ -278,14 +364,9 @@ class Scripted:
 
 USER = {"email": "alex@example.com", "courses": ["alex-es"]}
 PARA = "My brother lives in a big house near the train station with his old dog."
-REPLY = {"paragraphs": [{"i": 0, "spans": [
-    {"en": "My brother", "tl": "Mi hermano",
-     "items": [{"lemma": "hermano", "form": "hermano", "pos": "NOUN", "gender": "m",
-                "gloss": "brother"}]},
-    {"en": "a big house", "tl": "una casa grande",
-     "items": [{"lemma": "casa", "form": "casa", "pos": "NOUN", "gender": "f", "gloss": "house"},
-               {"lemma": "grande", "form": "grande", "pos": "ADJ", "gloss": "big"}]},
-]}]}  # fmt: skip
+REPLY = {
+    "spans": "0|My brother|Mi hermano|hermano:m\n0|a big house|una casa grande|casa:f; grande\n"
+}
 
 
 def _svc(cfg, store, backend, **kw):
@@ -314,11 +395,21 @@ def test_translate_caches_per_paragraph_and_logs_reader_spend(course):
     assert [s["tl"] for s in p["spans"]] == ["Mi hermano", "una casa grande"]
     assert p["spans"][0]["bucket"] == LEARNING and p["spans"][1]["bucket"] == KNOWN
     assert p["spans"][1]["start"] == PARA.index("a big house") and not p["cached"]
+    # glosses and parts of speech come from the lexicon, gender from the answer
+    casa = p["spans"][1]["items"][0]
+    assert (casa["lemma"], casa["gloss"], casa["pos"], casa["gender"]) == (
+        "casa",
+        "house",
+        "NOUN",
+        "f",
+    )
     assert out["paragraphs"][1] == {"hash": reader._sha("Short.")[:16], "spans": [], "cached": True}
-    user_turn = json.loads(backend.calls[0]["user"])
-    targets = user_turn["paragraphs"][0]["targets"]
-    assert len(targets) == 2 and targets[0]["lemma"] == "hermano" and targets[0]["due"]
-    assert "LEARNING (* = due for review): " in backend.calls[0]["system"]
+    user_turn = backend.calls[0]["user"]
+    assert "[0] My brother lives in a big house" in user_turn
+    assert "targets: brother=hermano; big=grande" in user_turn
+    # only the lexicon words that fit this text, not the whole lexicon
+    assert "hermano (brother)" in user_turn and "calle (street)" not in user_turn
+    assert "perro (dog)" not in backend.calls[0]["system"]  # the cached prompt: no lexicon
     assert out["model"] == "claude-sonnet-5-5"  # the default
     assert out["cost_usd"] == pytest.approx((3000 * 2.0 + 500 * 10.0) / 1e6)
     # the same paragraph again: from the cache, no model call
@@ -354,7 +445,7 @@ def test_daily_cap_spend_cap_skip_list_and_access(course):
         svc.translate({"email": "x@example.com", "courses": ["other"]}, body)
     assert e.value.status == 403
     with pytest.raises(ReaderError) as e:
-        svc.translate(USER, {**body, "paragraphs": [PARA] * 9})
+        svc.translate(USER, {**body, "paragraphs": [PARA] * 17})
     assert e.value.status == 400
 
     class Capped:

@@ -17,7 +17,13 @@ async function load() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (tab) {
     const st = await send({ type: 'popupStatus', tabId: tab.id });
-    $('status').textContent = (st.ok && st.out.status) || 'Nothing on this page yet.';
+    const out = (st.ok && st.out) || {};
+    $('status').textContent = out.text || 'Nothing on this page yet.';
+    $('cost').textContent =
+      out.cost != null
+        ? 'This page: ' + CorvoLogic.costText(out.cost) +
+          (out.calls ? ' (' + out.calls + (out.calls === 1 ? ' call)' : ' calls)') : '')
+        : '';
   }
 }
 

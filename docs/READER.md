@@ -22,7 +22,9 @@ language. MVP for one learner (Alex, `alex-es`), loaded unpacked; no Web Store.
    Corvo session cookie, **Connect the extension** hands the extension a reader token
    (30 days). Not signed in: sign in at heycorvo.com first, then reopen the page.
 5. Read any English page. The badge shows how many spans were woven in; the popup shows
-   the page's status, the on/off switch and the density slider (1–5, applies on reload).
+   the page's status, what the page has cost so far ("This page: $0.012 (2 calls)";
+   cached paragraphs are free), the on/off switch and the density slider (1–5, applies
+   on reload).
 
 Updating: `git pull`, then the reload arrow on the extension's card in
 `chrome://extensions`.
@@ -36,15 +38,28 @@ with Claude Code as the model (no API spend) and macOS `say` for audio; in the p
 
 **English pages (weave).** Paragraphs (`p`, `li`, `blockquote`, `dd`, `figcaption` with
 12+ words, not mostly links, not inside nav/header/footer/aside/form/code/editable
-areas) are sent when they come within 400 px of the screen, in batches of up to 6. The
-server picks **targets** in each paragraph: English words that a word in the learner's
+areas, reference lists, citations or navigation boxes) are translated **ahead of the
+reader**: everything from a screen above to three screens below the viewport, one
+request at a time (the first of up to 6 paragraphs, then up to 16), so what scrolls into
+view is usually woven in already. **Text never changes on screen**: a result for a
+paragraph that is (even partly) visible waits until it has left the screen and goes in
+then; only in the first second after load may the first screen still change (a revisit
+answered from the cache). On a first visit the first screen therefore stays English
+while it's read and is woven when scrolled past. The server picks **targets** in each
+paragraph: English words that a word in the learner's
 lexicon translates (matched through the lexicon's English glosses, with regular
 inflections: house/houses, live/lived/living). About 40 % learning words (due ones
 first), the rest known words; from density 3 up also "glue" words (my, but, very, of).
 The number of targets per paragraph is the density: 1 per 40 / 20 / 12 / 7 / 4.5 words.
-The model then rewrites a short span around each target in context (the noun with its
+Paragraphs without a target never reach the model. The model sees only the sentences
+that hold a target (joined with "…"), the targets, and the lexicon words whose glosses
+occur there; it rewrites a short span around each target in context (the noun with its
 article and adjective, the verb with its subject), with agreement and verb forms right
-for the sentence, and lists every word it used.
+for the sentence, and answers one line per span: `excerpt|en|tl|words`, where `words`
+gives each word's lemma when it differs from the form, a noun's gender, and a gloss only
+for a word outside the lexicon (`casas=casa:f; viejas=viejo`). Glosses, parts of speech
+and buckets of lexicon words come from the lexicon. Spanish `o` becomes `u` before an o
+sound, also before an English word ("figs u olives").
 
 Every span is checked before it's shown: it must be in the paragraph verbatim, whole
 words, no digits, at most 3/4/5/7/10 English words by density; every target-language
@@ -132,8 +147,9 @@ The extension never sends text from:
 - the server refuses `translate` and `lookup` for a skip-listed host too (403), and
   drops reading events that name one.
 
-What is sent and kept: the text of the visible paragraphs and the page's **host** (not
-the URL). The server keeps each translated paragraph in `reader/cache/` (that is page
+What is sent and kept: the text of the paragraphs within reach (a screen above to three
+below the viewport) and the page's **host** (not the URL); the model gets only the
+sentences of them that hold a target. The server keeps each translated paragraph in `reader/cache/` (that is page
 text in S3, under the course) and events with the host and the span, never the URL.
 The extension's only permission is `storage`; host access is heycorvo.com (and
 localhost for the dev server). The token lives in `chrome.storage.local`; content
@@ -152,7 +168,7 @@ side off: `[reader] enabled = false` in `infra/corvo.cloud.toml` and deploy.
   `reader_revoked_before` (epoch seconds, on the user item) later than the token's issue
   time refuses it.
 - Caps per course per UTC day (`[reader]` in corvo.toml): 40 model calls (translate +
-  look-up), 300 audio clips, 8 paragraphs per request, 1,500 characters per paragraph.
+  look-up), 300 audio clips, 16 paragraphs per request, 1,500 characters per paragraph.
   Cached answers don't count.
 - Spend: model and Polly use is logged to `courses/<c>/reader/cost.jsonl` with kind
   `reader` and counts in the account's and the deployment's monthly caps with the
@@ -234,13 +250,63 @@ didn't list); **the default is Sonnet 5.5**. Coverage is the lexicon's limit, no
 model's: with ~230 A1 words, an encyclopedia paragraph has one or two words he knows.
 Simple English pages and everyday topics get several per paragraph.
 
-Cost is at API list prices: input tokens measured as the CLI's total minus a baseline
-call, plus the schema; "warm" reads the system prompt (lexicon and rules, ~3.3k tokens
-on Sonnet) from the prompt cache, as calls within 5 minutes do. A page takes one call per
-6 paragraphs as you scroll (the first screen is one call); revisits are free (cache). On
-Sonnet that is about $0.012–0.03 a screen: an article read to the end (2–4 calls) $0.03–0.10.
-Ten articles a day at density 2 is roughly $10 a month of the account's $25. The daily cap
-(40 calls) stops a day at about $1.
+Those figures came through Claude Code (no API spend) and are superseded by the API
+measurements below.
+
+### Cost per page (v2, 2026-12-01)
+
+**Where Alex's first long page went** (Wikipedia, density 3, 46 paragraphs, 25 calls,
+$0.21 at list prices, `reader/cost.jsonl`): output tokens $0.152 (72 %), uncached input
+$0.027 (13 %), cache writes $0.021 (10 %), cache reads $0.010 (5 %). The prompt cache
+worked (a 4,180-token system prompt of rules + lexicon read at a tenth of the price). The
+output was mostly **thinking**: Sonnet 5.5 thinks before answering by default (adaptive
+thinking, high effort), about two thirds of a call's output tokens; the visible answer
+(verbose JSON with an object per word) was the rest. Calls were small (2–4 paragraphs:
+one per scroll step).
+
+**What changed:** the answer is one line per span (`excerpt|en|tl|words`) as
+schema-constrained JSON text (`output_config.format`; no tool, nothing written before
+it); glosses, parts of speech and buckets come from the lexicon; the model sees only the
+sentences that hold a target; the lexicon goes in the user turn as a slice (the words
+whose glosses occur in the request), so the cached system prompt (rules, function words,
+grammar: ~1.9k tokens) no longer changes with every review; up to 16 paragraphs a call,
+one call at a time; reference lists, citations and navigation boxes are skipped.
+
+Whole page, Wikipedia Axolotl at density 3 (58 paragraphs, 54 with a target), API, list
+prices (`scripts/reader_page_cost.py`):
+
+| | calls | input (uncached) | output | $ | spans / ¶ | s / call |
+|---|---|---|---|---|---|---|
+| before (r10, 6 ¶ a call) | 10 | 18.4k | 20.0k | 0.251 | 1.50 | – |
+| now: Sonnet 5.5 (r11, 16 ¶ a call) | 4 | 8.2k | 15.2k | 0.174 | 1.60 | 15–37 |
+| Haiku 5.5 (r11, 16 ¶ a call), not deployed | 4 | 8.2k | 43–46k | 0.022–0.024 | 1.19–1.35 | 32–65 |
+
+Scrolled through with the extension (Axolotl, density 3, a screen every 6 s, dev server on
+the API, `corvo-w` insertions watched from the page): **before** 27 calls, $0.25, 106
+spans, **49 spans in 26 paragraphs changed on screen**; **now** 4 calls, $0.21, 89 spans,
+**none on screen** (4 first-screen paragraphs were woven after they had scrolled away).
+
+Quality, 10 pages × 6 paragraphs at densities 2 / 4, Opus 5.5 judge, API (`reader_eval.py
+--api`); wrong spans / spans, and $ per call:
+
+| | held-out pages (the earlier eval) | 10 fresh pages | $ per call d2 / d4 |
+|---|---|---|---|
+| before: Sonnet 5.5, r10 | 0/32, 2/75 | 0/44, 1/66 | 0.015–0.019 / 0.022–0.026 |
+| now: Sonnet 5.5, r11 | 0/36, 2/95 | 0/51, 0/95 | 0.011–0.014 / 0.018–0.021 |
+| Haiku 5.5, r11 (medium effort) | 0/41, 0/66 | 1/43, 3/65 | 0.0015–0.0020 / 0.0024–0.0025 |
+| Haiku 5.5, r11, low effort | 0/35, 2/60 | – | 0.0010 / 0.0016 |
+
+Fresh pages: Wikipedia Chocolate, Honey bee, River, Horse, Pizza; Simple Apple, Rain; 3
+NPR stories. **Sonnet's thinking can't be turned down:** with the r11 prompt (before its
+last rules), `thinking: between_tools` made 41 % of spans wrong, effort low 33 %, effort
+medium 28–33 % (mostly spans whose Spanish drops part of the English: "market share" →
+"mercado"); asking it to "think briefly" saved under 10 %. So on Sonnet a long page costs
+about $0.17 (−30 %), and the remaining cost is thinking. The ≤ $0.03 target needs Haiku
+5.5 (`[reader] model = "claude-haiku-5-5"`, about 8× cheaper per page), which waits for
+Alex's decision: slightly more wrong spans (4/215 vs 2/277), fewer spans per paragraph
+on long pages, and slower calls (it thinks 10k tokens a call).
+
+The daily cap (40 calls) is now about ten long pages.
 
 ## What deploying changes
 

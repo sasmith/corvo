@@ -553,11 +553,25 @@ class ReaderConfig(BaseModel):
 
     enabled: bool = Field(True, description="Serve /reader/* (off: every call is a 404).")
     model: str = Field("claude-sonnet-5-5", description="Model for translate and look-up.")
+    thinking: str = Field(
+        "",
+        description="API `thinking.type` for reader calls (adaptive, between_tools); empty: "
+        "the model's default. Sonnet 5.5 needs its default thinking: between_tools or a lower "
+        "effort made 28-41% of spans wrong (docs/READER.md).",
+    )
+    effort: str = Field(
+        "", description="API `output_config.effort` (low/medium/high); empty: default."
+    )
+    json_output: bool = Field(
+        True,
+        description="Answer as schema-constrained JSON text (output_config.format) instead of "
+        "a tool call: nothing is written before the answer.",
+    )
     daily_calls: int = Field(
         40, description="Model calls a course may make a day (translate + look-up)."
     )
     daily_audio: int = Field(300, description="Hover audio clips synthesized a day (cache misses).")
-    max_paragraphs: int = Field(8, description="Paragraphs in one translate request.")
+    max_paragraphs: int = Field(16, description="Paragraphs in one translate request.")
     max_chars: int = Field(1500, description="Longest paragraph sent to the model.")
     max_new_per_call: int = Field(1, description="Spans with a word not in the lexicon, per call.")
     token_days: int = Field(30, description="How long a reader token lasts.")

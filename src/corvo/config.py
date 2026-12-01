@@ -505,9 +505,10 @@ class ExtrasConfig(BaseModel):
     )
     new_words: int = Field(3, ge=0, le=5, description="New words an extra may gloss, at most.")
     estimate_usd: float = Field(
-        0.7,
+        0.35,
         description="What the button says an extra costs until the course has made some "
-        "(then their average). Measured 2026-12-01 on alex-es (docs/EXTRAS.md).",
+        "(then their average). Measured 2026-12-01 on alex-es: text ~$0.33, ElevenLabs "
+        "within the prepaid quota $0 (docs/EXTRAS.md; ~$0.70 past the quota).",
     )
     providers: list[str] = Field(
         default_factory=list,

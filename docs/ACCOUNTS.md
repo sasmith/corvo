@@ -218,8 +218,8 @@ corvo --course alex-es cloud status   # includes a spend line
 
 - Spend is priced from each course's `cost.jsonl` with the tables in `spend.py`:
   - Anthropic per model per MTok (input, output, cache write, cache read)
-  - Polly generative $30, Azure neural $16, and ElevenLabs $300 per million characters
-    (ElevenLabs is the Creator plan's overage rate, so it errs high)
+  - Polly generative $30 and Azure neural $16 per million characters
+  - ElevenLabs: see below; overage at $300 per million (the Creator plan's rate)
   - an unknown model or voice is priced as the dearest
 - Months are in UTC.
 - Caps (`[spend]` in `infra/corvo.cloud.toml`; deploy to change them):
@@ -238,6 +238,33 @@ corvo --course alex-es cloud status   # includes a spend line
 - When the month turns or the cap is raised, the next dispatch clears `capped`.
 
 Tests: `tests/test_spend.py`.
+
+### ElevenLabs: prepaid quota is $0 marginal
+
+The ElevenLabs subscription is prepaid: its monthly character quota costs the same used
+or not. So characters **within the quota cost $0** in spend and the caps; only
+characters **beyond it** are priced, at the overage rate.
+
+- After every render that used ElevenLabs, `cost.log_tts` reads
+  `GET /v1/user/subscription` (`character_count`, `character_limit`,
+  `next_character_count_reset_unix`; needs the key's `user_read` permission) and adds to
+  the entry: `quota_used`, `quota_limit`, `quota_reset`, and `overage_characters` =
+  min(characters, quota_used − quota_limit), at least 0. The count already includes the
+  render's characters, so a render that crosses the limit is priced only for its part
+  past it.
+- `spend.entry_usd` prices `overage_characters` for an ElevenLabs entry. `characters`
+  stays in every entry, so usage is still visible (`corvo cost`, the cost log), and
+  `cloud status` shows the quota left and its reset date.
+- If the quota can't be read (no `user_read`, a network error), the field is left out
+  and the entry is priced in full, erring high. Entries logged before this change are
+  priced in full too.
+- The quota is per ElevenLabs account, shared by every course (and any use outside
+  Corvo); the reading counts all of it. Two renders at the same moment can split the
+  crossing slightly wrong, which doesn't matter at this scale.
+- Estimates made before any work (an intake, a language pack) still price ElevenLabs
+  in full.
+
+Tests: `tests/test_spend.py` (quota pricing).
 
 ### Provider-side limits (Alex, in each console)
 

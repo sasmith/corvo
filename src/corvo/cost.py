@@ -42,10 +42,43 @@ def log_llm(cfg: Config, lesson: str, usage: list[dict[str, Any]], kind: str = "
 
 
 def log_tts(cfg: Config, lesson: str, characters: dict[str, int], kind: str = "tts") -> None:
-    """Characters actually sent to each provider (cache hits cost nothing)."""
+    """Characters actually sent to each provider (cache hits cost nothing).
+
+    ElevenLabs is a prepaid subscription: its entry also records the quota read just
+    after synthesizing and `overage_characters`, the part of these characters past the
+    quota. Spend prices only those (spend.entry_usd, docs/ACCOUNTS.md). When the quota
+    can't be read, the field is left out and every character is priced (errs high)."""
     for provider, chars in sorted(characters.items()):
-        if chars:
-            log(cfg, kind, lesson=lesson, provider=provider, characters=chars)
+        if not chars:
+            continue
+        extra: dict[str, Any] = {}
+        if provider == "elevenlabs" and cfg.cost_log is not None:
+            extra = elevenlabs_overage(chars)
+        log(cfg, kind, lesson=lesson, provider=provider, characters=chars, **extra)
+
+
+def _read_elevenlabs_quota() -> dict[str, Any] | None:
+    from . import health
+
+    return health.elevenlabs_quota()
+
+
+def elevenlabs_overage(chars: int, quota: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Cost-log fields for `chars` ElevenLabs characters just billed, from the
+    subscription's quota (read now unless given): the count already includes them, so
+    the part past the limit is min(chars, count - limit), at least 0."""
+    quota = _read_elevenlabs_quota() if quota is None else quota
+    if not quota:
+        return {}
+    used, limit = quota["character_count"], quota["character_limit"]
+    out = {
+        "quota_used": used,
+        "quota_limit": limit,
+        "overage_characters": max(0, min(chars, used - limit)),
+    }
+    if quota.get("reset"):
+        out["quota_reset"] = quota["reset"]
+    return out
 
 
 def read(path: Path) -> list[dict[str, Any]]:

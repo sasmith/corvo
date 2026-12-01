@@ -142,6 +142,15 @@ def _no_azure_key(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_elevenlabs_quota(monkeypatch):
+    """cost.log_tts reads the ElevenLabs quota after synthesizing; tests with a fake key
+    must not call the real endpoint. Tests of the quota pricing set their own."""
+    from corvo import cost
+
+    monkeypatch.setattr(cost, "_read_elevenlabs_quota", lambda: None)
+
+
+@pytest.fixture(autouse=True)
 def _fresh_lambda_memo():
     """The API Lambda remembers tokens and users for a minute; tests start afresh."""
     from corvo import aws_lambda

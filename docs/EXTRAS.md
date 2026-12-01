@@ -144,13 +144,17 @@ Where the money goes:
   about twice as much. It also usually brought new problems, and the reviewer, which
   re-read everything each time, failed 2 of the first 4 samples after 4 attempts. A
   follow-up review now checks only the flagged problems and the changed lines.
-- **Voices.** ElevenLabs is priced at the Creator plan's overage rate ($0.30 per 1,000
-  credits). Within the plan's monthly credits the real marginal cost is lower, but
-  the credits are shared with the lessons. Polly generative is $0.03 per 1,000
-  characters.
+- **Voices.** ElevenLabs characters within the subscription's monthly quota are priced
+  at $0 (prepaid; docs/ACCOUNTS.md, "ElevenLabs: prepaid quota is $0 marginal"), and
+  only characters past it at the overage rate ($0.30 per 1,000 credits). An extra
+  uses about 1,100–1,650 ElevenLabs credits, so within the quota an extra costs about
+  **$0.33–0.36** (text plus a cent of Polly); past it, about $0.70. Polly generative is
+  $0.03 per 1,000 characters. The table above prices ElevenLabs in full, as measured
+  before the quota rule.
 
-The defaults (the course's model and pool) cost about $0.70 per extra, well over the
-card's $0.10–0.25 target. Sonnet text with Polly voices comes in at about $0.22, but
-the text is plainer: the narrator says "Rosa dice: …" every other line. Which lever,
-if any, to set for alex-es is Alex's call. `estimate_usd` is 0.7, the default setup
-measured here.
+The defaults (the course's model and pool) cost about $0.70 per extra priced in full,
+well over the card's $0.10–0.25 target, and about $0.35 with ElevenLabs inside its
+prepaid quota. Sonnet text with Polly voices comes in at about $0.22, but the text is
+plainer: the narrator says "Rosa dice: …" every other line. Alex chose the defaults for
+alex-es (2026-11-30), at 1 per lesson. `estimate_usd` is 0.35, the default setup with
+ElevenLabs inside the quota.

@@ -47,9 +47,12 @@ UNKNOWN_LLM = max(LLM_PRICES.values())
 
 # USD per million characters billed (cache hits cost nothing, cost.log_tts).
 # Polly: generative (what the cloud config uses), us-east-1. Azure: neural voices.
-# ElevenLabs: a subscription's credits; priced at the Creator plan's overage rate
-# ($0.30 per 1,000), so it errs high. Its count is credits, not characters sent:
-# turbo models bill half, and an accent tag counts (ElevenLabsProvider.billed_chars).
+# ElevenLabs: a subscription's credits. Characters within the monthly quota are
+# prepaid, so they cost $0 here; an entry's `overage_characters` (cost.log_tts) are
+# priced at the Creator plan's overage rate ($0.30 per 1,000). An entry without that
+# field (quota unreadable, or logged before it existed) is priced in full, erring
+# high. Its count is credits, not characters sent: turbo models bill half, and an
+# accent tag counts (ElevenLabsProvider.billed_chars). docs/ACCOUNTS.md.
 TTS_PRICES: dict[str, float] = {
     "polly": 30.0,
     "azure": 16.0,
@@ -75,9 +78,11 @@ def entry_usd(e: dict[str, Any]) -> float:
         )
         return tokens / 1e6
     if e.get("kind") == "tts" or (side and e.get("provider")):
-        return (
-            (e.get("characters") or 0) * TTS_PRICES.get(str(e.get("provider")), UNKNOWN_TTS) / 1e6
-        )
+        chars = e.get("characters") or 0
+        if e.get("provider") == "elevenlabs" and "overage_characters" in e:
+            # Prepaid quota: only characters past it cost anything (cost.log_tts).
+            chars = e["overage_characters"] or 0
+        return chars * TTS_PRICES.get(str(e.get("provider")), UNKNOWN_TTS) / 1e6
     return 0.0
 
 

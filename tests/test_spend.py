@@ -162,3 +162,90 @@ def test_the_learner_sees_a_calm_note(lambda_env):  # noqa: F811
     body = json.loads(aws_lambda.api(event)["body"])
     assert body["notice"] == cloud.CAPPED_NOTE
     assert "cap" not in body["notice"] and "$" not in body["notice"]
+
+
+# -- ElevenLabs: characters within the prepaid quota cost $0 (docs/ACCOUNTS.md) ------
+
+
+def test_elevenlabs_overage_fields():
+    from corvo.cost import elevenlabs_overage
+
+    within = elevenlabs_overage(1000, {"character_count": 5000, "character_limit": 100_000})
+    assert within == {"quota_used": 5000, "quota_limit": 100_000, "overage_characters": 0}
+    # This render took the count from 99,600 to 100,400: only 400 are past the quota.
+    crossing = elevenlabs_overage(
+        800,
+        {
+            "character_count": 100_400,
+            "character_limit": 100_000,
+            "reset": "2027-01-01T00:00:00+00:00",
+        },
+    )
+    assert crossing["overage_characters"] == 400
+    assert crossing["quota_reset"] == "2027-01-01T00:00:00+00:00"
+    past = elevenlabs_overage(800, {"character_count": 150_000, "character_limit": 100_000})
+    assert past["overage_characters"] == 800
+    assert elevenlabs_overage(800, {}) == {}  # unreadable: no field, priced in full
+
+
+def test_elevenlabs_priced_by_overage_only():
+    base = {"kind": "tts", "provider": "elevenlabs", "characters": 1000}
+    assert spend.entry_usd(base) == pytest.approx(0.30)  # quota unknown: in full
+    assert spend.entry_usd({**base, "overage_characters": 0}) == 0.0
+    assert spend.entry_usd({**base, "overage_characters": 400}) == pytest.approx(0.12)
+    # Extras' entries (kind "extra") follow the same rule; other providers don't.
+    assert spend.entry_usd({**base, "kind": "extra", "overage_characters": 0}) == 0.0
+    polly = {"kind": "tts", "provider": "polly", "characters": 1000, "overage_characters": 0}
+    assert spend.entry_usd(polly) == pytest.approx(0.03)
+
+
+def test_log_tts_records_quota_and_caps_ignore_prepaid(tmp_path, monkeypatch):
+    from corvo import cost
+    from corvo.config import Config
+
+    cfg = Config(course="c1", cost_log=tmp_path / "cost.jsonl")
+    monkeypatch.setattr(
+        cost,
+        "_read_elevenlabs_quota",
+        lambda: {"character_count": 2000, "character_limit": 100_000, "reset": "R"},
+    )
+    cost.log_tts(cfg, "es-0001", {"elevenlabs": 2000, "polly": 1000})
+    entries = cost.read(tmp_path / "cost.jsonl")
+    el = next(e for e in entries if e["provider"] == "elevenlabs")
+    assert el["characters"] == 2000  # usage stays visible
+    assert (el["quota_used"], el["quota_limit"], el["quota_reset"]) == (2000, 100_000, "R")
+    assert el["overage_characters"] == 0
+    assert "quota_used" not in next(e for e in entries if e["provider"] == "polly")
+    month = entries[0]["at"][:7]
+    assert spend.course_spend(entries, month)["tts"] == pytest.approx(0.03)  # Polly only
+
+
+def test_elevenlabs_quota_reads_subscription(monkeypatch):
+    from corvo import health
+
+    class R:
+        status_code = 200
+
+        def json(self):
+            return {
+                "character_count": 10,
+                "character_limit": 100,
+                "next_character_count_reset_unix": 1798761600,
+            }
+
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "xi-test")
+    monkeypatch.setattr(health, "_get", lambda url, key: R())
+    q = health.elevenlabs_quota()
+    assert q == {
+        "character_count": 10,
+        "character_limit": 100,
+        "reset": "2027-01-01T00:00:00+00:00",
+    }
+
+    def boom(url, key):
+        raise OSError("offline")
+
+    monkeypatch.setattr(health, "_get", boom)
+    assert health.elevenlabs_quota() is None
+    monkeypatch.delenv("ELEVENLABS_API_KEY")
+    assert health.elevenlabs_quota() is None

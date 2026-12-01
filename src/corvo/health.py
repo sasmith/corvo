@@ -219,6 +219,7 @@ def describe(
                 lines.append(
                     f"    {left:,} of {sub['character_limit']:,} characters left "
                     f"({sub.get('left_fraction', 0):.0%}) at {sub.get('checked_at')}"
+                    + (f", resets {sub['reset']}" if sub.get("reset") else "")
                     + (" (stale)" if "error" in sub else "")
                 )
             if "error" in sub:
@@ -234,6 +235,34 @@ def _get(url: str, key: str) -> Any:
     import httpx
 
     return httpx.get(url, headers={"xi-api-key": key}, timeout=20)
+
+
+def elevenlabs_quota() -> dict[str, Any] | None:
+    """The ElevenLabs subscription's quota now: {"character_count", "character_limit",
+    "reset"} (reset: when the count goes back to 0, ISO UTC, if reported), or None when
+    there's no key or the check fails (never raises). Spend uses it to price only the
+    characters beyond the prepaid quota (cost.log_tts, docs/ACCOUNTS.md)."""
+    from .tts import ELEVENLABS_API
+
+    key = os.environ.get("ELEVENLABS_API_KEY")
+    if not key:
+        return None
+    try:
+        r = _get(f"{ELEVENLABS_API}/v1/user/subscription", key)
+        if r.status_code != 200:
+            log.warning("ElevenLabs quota check: %s", r.status_code)
+            return None
+        data = r.json()
+        out: dict[str, Any] = {
+            "character_count": int(data["character_count"]),
+            "character_limit": int(data["character_limit"]),
+        }
+        if reset := data.get("next_character_count_reset_unix"):
+            out["reset"] = datetime.fromtimestamp(int(reset), UTC).isoformat(timespec="seconds")
+        return out
+    except Exception as e:
+        log.warning("ElevenLabs quota check failed: %s", e)
+        return None
 
 
 def check_elevenlabs(store: Storage, threshold: float, now: str | None = None) -> list[Alert]:
@@ -264,6 +293,8 @@ def check_elevenlabs(store: Storage, threshold: float, now: str | None = None) -
                 "left_fraction": round(fraction, 4),
                 "low_alerted_at": sub.get("low_alerted_at") if low else None,
             }
+            if reset := data.get("next_character_count_reset_unix"):
+                sub["reset"] = datetime.fromtimestamp(int(reset), UTC).isoformat(timespec="seconds")
             if low and not sub["low_alerted_at"]:
                 sub["low_alerted_at"] = at
                 alert = Alert(

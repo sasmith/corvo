@@ -61,6 +61,34 @@ class DrillHint(BaseModel):
         return data
 
 
+class PointForm(BaseModel):
+    """One form of a point's list (forms.py): `name` as the generator is told it, and
+    the spellings that count as using it (default: the name). In YAML a bare string
+    (`hago`), or a mapping of the name to its spellings (`{querer: [quiero, quieres,
+    quiere, quieren]}`, `{este: [este, esta, estos, estas]}`)."""
+
+    name: str
+    matches: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _short_forms(cls, data: object) -> object:
+        if isinstance(data, str):
+            return {"name": data}
+        if isinstance(data, dict) and "name" not in data and len(data) == 1:
+            ((name, body),) = data.items()
+            if isinstance(body, str):
+                body = [body]
+            return {"name": name, "matches": list(body or [])}
+        return data
+
+    @model_validator(mode="after")
+    def _default_matches(self) -> PointForm:
+        if not self.matches:
+            self.matches = [self.name]
+        return self
+
+
 class GrammarPoint(BaseModel):
     id: str
     level: Level
@@ -81,6 +109,14 @@ class GrammarPoint(BaseModel):
     )
     drills: list[DrillHint] = Field(
         default_factory=list, description="Drill types that fit the point, best first."
+    )
+    forms: list[PointForm] = Field(
+        default_factory=list,
+        description="The point's list of forms (irregular yo forms, stem-change verbs, "
+        "demonstratives, possessives, measure words, counters...), when it has one: the "
+        "planner spreads them over the drill items on the point, distinct forms first and "
+        "the least practised first, and a local check holds the lesson to that (forms.py). "
+        "Not for a person paradigm of one verb (a person-number drill covers that).",
     )
     perspective_sensitive: bool = Field(
         False,

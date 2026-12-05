@@ -299,6 +299,11 @@ class LanguagePack(_Model):
     function_words: list[str] = Field(
         default_factory=list, description="Assumed known from lesson one."
     )
+    irregular_forms: dict[str, list[str]] = Field(
+        default_factory=dict,
+        description="Dictionary form -> forms not made by the regular endings (ir: voy, "
+        "vas, va), so the known-vocabulary check counts them as the known word.",
+    )
     noun_drill: NounDrill
     noun_cue: NounCue | None = None
     gender_cue_pool: list[str] = Field(

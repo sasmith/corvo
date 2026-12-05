@@ -44,6 +44,48 @@ def fold_accents(text: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", text) if unicodedata.category(c) != "Mn")
 
 
+# Plural and gender endings: (token ending, dictionary-form ending).
+_NOMINAL_ENDINGS = (
+    ("s", ""), ("es", ""), ("a", "o"), ("as", "o"), ("os", "o"), ("a", "e"), ("as", "e"),
+    ("os", "e"),
+)  # fmt: skip
+# The last stem vowel's changes in a stem-changing verb (quer -> quier, pod -> pued).
+_STEM_CHANGES = {"e": ("ie", "i"), "o": ("ue",), "u": ("ue",)}
+
+
+def _verb_stems(lemma: str) -> set[str]:
+    """A known -ar/-er/-ir verb's stems: as written and with its last vowel changed."""
+    if lemma.endswith("se"):  # llamarse
+        lemma = lemma[:-2]
+    if len(lemma) < 4 or lemma[-2:] not in ("ar", "er", "ir") or " " in lemma:
+        return set()
+    stem = lemma[:-2]
+    stems = {stem}
+    for i in range(len(stem) - 1, -1, -1):
+        if stem[i] in "aeiou":
+            for new in _STEM_CHANGES.get(stem[i], ()):
+                stems.add(stem[:i] + new + stem[i + 1 :])
+            break
+    return {s for s in stems if len(s) >= 3}
+
+
+def regular_form_of(token: str, known: set[str]) -> bool:
+    """Whether a token (accent-folded, lowercase) is, by spelling, a regular form of a
+    known word: a plural or the other gender (tomates, buena, estas), or a verb form on
+    its stem or its changed stem (caminan, quiere, duermo). Spaced Romance-style
+    spelling; a guess good enough for a warning."""
+    for cut, add in _NOMINAL_ENDINGS:
+        base = token[: -len(cut)] + add
+        # Short bases are function words that only look like a stem (dos is not de + s).
+        if token.endswith(cut) and len(base) >= 3 and base in known:
+            return True
+    for lemma in known:
+        for stem in _verb_stems(lemma):
+            if token.startswith(stem) and len(token) - len(stem) <= 5:
+                return True
+    return False
+
+
 @dataclass(frozen=True)
 class NounDrill:
     """The substitution drill where each cue is a bare noun and the learner supplies
@@ -107,6 +149,14 @@ class Language:
         self.buildup_min_fragment = b.min_fragment_words
         # Function words assumed known from lesson one (known-vocabulary check).
         self.function_words = frozenset(pack.function_words)
+        # Irregular form (accents folded) -> its dictionary forms (known-vocabulary check).
+        self.irregular_lemmas: dict[str, frozenset[str]] = {}
+        for lemma, forms in pack.irregular_forms.items():
+            for f in forms:
+                key = fold_accents(f.lower())
+                self.irregular_lemmas[key] = self.irregular_lemmas.get(key, frozenset()) | {
+                    fold_accents(lemma.lower())
+                }
         # Nouns with a surprising gender ("el mapa"), rotated through gender drills.
         self.gender_cue_pool = tuple(pack.gender_cue_pool) or tuple(
             i.form for i in pack.drills.noun_pool if pack.noun_drill.mode == "gender"
@@ -363,8 +413,23 @@ class Language:
         return any(w in text for w in self.negation_words)
 
     def unknown_words(self, tokens: set[str], known: set[str]) -> list[str]:
-        """Dialog tokens not covered by the known words (known-vocabulary check)."""
-        return sorted(tokens - known)
+        """Dialog tokens not covered by the known words (known-vocabulary check). Both
+        come accent-folded and lowercase. With spaced words a token is also known when
+        it is a word of a known phrase ("buenos" in "buenos días"), an irregular form of
+        a known word (the pack's `irregular_forms`: voy for ir), or a regular form of
+        one by spelling (`regular_form_of`: tomates, buena, estas, quiere, traigo)."""
+        unknown = tokens - known
+        if self.pack.hooks.tokenizer != "spaces" or not unknown:
+            return sorted(unknown)
+        words = set(known) | {w for k in known for w in k.split() if w}
+        out = []
+        for t in unknown:
+            if t in words or self.irregular_lemmas.get(t, frozenset()) & words:
+                continue
+            if regular_form_of(t, words):
+                continue
+            out.append(t)
+        return sorted(out)
 
     def vocabulary_note(self, band: str) -> str:
         """What vocabulary to assume beyond the known-words list, from a syllabus band."""

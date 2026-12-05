@@ -378,6 +378,12 @@ class PlannedDrill(BaseModel):
         description="A short review drill on an earlier point (`point`), with today's words "
         "(recycle.py).",
     )
+    forms: list[list[str]] = Field(
+        default_factory=list,
+        exclude_if=lambda v: not v,
+        description="The point's forms for this drill's items, in order (forms.py): one list "
+        "per group (a response drill's kinds, in order), else one list.",
+    )
 
 
 ExtraFormat = Literal["story", "dialog"]
@@ -548,6 +554,11 @@ class LessonSpec(BaseModel):
         description="Review points due because their flashcards are being forgotten.",
     )
     review_groups: int = Field(0, description="Translation groups of kind review.")
+    translation_forms: list[list[str]] = Field(
+        default_factory=list,
+        description="Forms of today's point for the pattern translation groups' prompts, one "
+        "list per group, in order (forms.py).",
+    )
     taught_points: list[str] = Field(
         default_factory=list,
         description="Syllabus points taught before this lesson (planned specs): drills, "

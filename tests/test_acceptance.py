@@ -394,9 +394,14 @@ def test_translation_answers_keep_to_the_known_words_too():
 def test_irregular_yo_drills_split_the_verbs_and_the_note_is_right():
     """es-0030, both chains: the response, transformation and translation drills all drilled
     hago/pongo/traigo/vengo in yo, and the note called decir and venir regular outside
-    yo. The syllabus now splits the verbs between the drills and says which stem-change."""
+    yo. The syllabus now lists the verbs as the point's forms, which the planner deals
+    out to the drills (forms.py, replacing a fixed split in the hints that still left a
+    response drill of five items on four verbs), and says which stem-change."""
     point = ES.get("es.a1.irregular_yo")
     assert "dices, dice; vienes, viene" in point.description
+    assert [f.name for f in point.forms] == [
+        "hago", "pongo", "salgo", "traigo", "conozco", "sé", "digo", "vengo"
+    ]  # fmt: skip
     text = str(point.drills)
-    assert "hago, pongo, salgo and traigo only" in text
-    assert "digo, vengo, conozco and sé only" in text
+    assert "only" not in text  # no fixed split left to contradict the form plan
+    assert "dice -> digo" in text

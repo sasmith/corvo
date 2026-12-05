@@ -211,7 +211,7 @@ def _plan_fsi_drills(spec, state, cfg, syllabus, known, recall) -> LessonSpec:
         noun_point=lng.noun_point if lng.noun_point in syllabus else "",
     )
     earlier = drilled + grouped
-    return spec.model_copy(
+    planned = spec.model_copy(
         update={
             "drill_plan": plan,
             "noun_items": nouns,
@@ -228,6 +228,10 @@ def _plan_fsi_drills(spec, state, cfg, syllabus, known, recall) -> LessonSpec:
             ],
         }
     )
+    # Points with a list of forms get them dealt to their drill items (forms.py).
+    from .forms import plan_forms
+
+    return plan_forms(planned, state.sentences(lang))
 
 
 def pick_recycle_points(

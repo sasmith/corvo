@@ -640,6 +640,29 @@ class LearnerState:
             for r in rows
         ]
 
+    def sentences(self, lang: str) -> list[str]:
+        """Every target-language sentence of the recorded lessons: dialog lines and drill
+        answers (forms.plan_forms: which of a point's forms were practised)."""
+        from .schema import ResponseDrill, SubstitutionDrill, TransformationDrill, TranslationDrill
+
+        with self._db() as db:
+            rows = db.execute(
+                "SELECT script_json FROM lessons WHERE lang = ? ORDER BY lang_seq", (lang,)
+            ).fetchall()
+        out: list[str] = []
+        for r in rows:
+            try:
+                script = LessonScript.model_validate_json(r["script_json"])
+            except ValueError:
+                continue
+            out += [line.text for line in script.dialog]
+            for d in script.drills:
+                if isinstance(d, SubstitutionDrill | ResponseDrill | TransformationDrill):
+                    out += [it.answer for it in d.items]
+                elif isinstance(d, TranslationDrill):
+                    out += [it.answers[0] for it in d.items if it.answers]
+        return out
+
     # -- queue ---------------------------------------------------------------------
 
     def queue_add(self, lang: str, kind: QueueKind, text: str, lessons: int = 1) -> int:

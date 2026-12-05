@@ -19,12 +19,20 @@ from pydantic import ValidationError
 
 from . import formulas, scenes
 from .config import LLMConfig
+from .forms import FORM_ERRORS, check_forms
 from .langs import get_language
 from .llm import Backend, Turn, make_backend
 from .reactions import EXEMPLAR_INTRO, REVIEW_INTRO
 from .schema import LessonScript, LessonSpec
 from .syllabus import load_syllabus
 from .validate import Issue, adopt_foreign_terms, dedupe_translations, validate_script
+
+# Errors the local checks find and the generator fixes with a targeted fix attempt,
+# which doesn't use up a review round (forms.py; a repeat kept as a group's only
+# prompt on a form, validate.dedupe_translations), and how many such attempts a
+# lesson gets on top of `max_attempts`.
+LOCAL_FIX_CODES = frozenset(FORM_ERRORS) | {"translation_repeat_sole_form"}
+LOCAL_FIXES = 2
 
 LESSON_TOOL = "submit_lesson"
 REVIEW_TOOL = "submit_review"
@@ -657,6 +665,52 @@ def _noun_items_text(spec: LessonSpec, d) -> str:
     return text
 
 
+def _forms_text(d) -> str:
+    """A drill's planned forms (forms.py): which form each item uses."""
+    if not d.forms:
+        return ""
+
+    def seq(names: list[str]) -> str:
+        return ", ".join(f"{k}. {n}" for k, n in enumerate(names, 1))
+
+    if d.type == "response" and len(d.forms) > 1:
+        kinds = d.kinds or ["information", "yes_no"]
+        per = "; ".join(f"{k} group: {seq(f)}" for k, f in zip(kinds, d.forms, strict=False))
+    else:
+        per = seq(d.forms[0])
+    return (
+        f" Forms of {d.point}, one per item in this order, each practised by the item's "
+        f"answer (with fewer items, stop early): {per}."
+    )
+
+
+def _translation_forms_text(spec: LessonSpec) -> str:
+    if not spec.translation_forms:
+        return ""
+    parts = [f"group {k}: {', '.join(f)}" for k, f in enumerate(spec.translation_forms, 1) if f]
+    return (
+        ". The pattern groups on today's point use these forms, one per prompt in this "
+        "order (with fewer prompts, stop early), and a group's pattern names only forms "
+        "its prompts use: " + "; ".join(parts)
+    )
+
+
+def _forms_rule(spec: LessonSpec) -> str:
+    """With forms planned: the drills carry the list, so the dialog doesn't have to
+    (alex-es es-0030: "Pongo solo un chile en la salsa." built to use pongo, where a
+    shopper asks for one chile)."""
+    if not (spec.translation_forms or any(d.forms for d in spec.drill_plan)):
+        return ""
+    return (
+        "Form plan: each drill below gives the forms its items practise, so every form "
+        "of the point gets practised once before any comes back. Write each item around "
+        "its form, as something people would really say. The dialog "
+        "doesn't need the forms: use one only where the speaker would say it anyway, "
+        "and never build a line to show one (a shopper asks for what she wants, rather "
+        "than describing what she does with it)."
+    )
+
+
 def _plan_prompt(spec: LessonSpec) -> str:
     """The drills of an FSI plan, one numbered line each, then the translation groups."""
     lng = get_language(spec.lang)
@@ -714,6 +768,10 @@ def _plan_prompt(spec: LessonSpec) -> str:
             )
         if d.note:
             line += f" Focus: {d.note}"
+        if forms := _forms_text(d):
+            if not line.rstrip().endswith((".", "!", "?")):
+                line = line.rstrip() + "."
+            line += forms
         if d.noun_items and spec.noun_items:
             line += _noun_items_text(spec, d)
         lines.append(line)
@@ -734,6 +792,7 @@ def _plan_prompt(spec: LessonSpec) -> str:
             ". Their answers, like the response drills', use only this lesson's dialog and "
             "new words and the known words listed above"
         )
+    groups += _translation_forms_text(spec)
     taught = _taught_line(spec)
     perspective = _perspective_line(spec, syllabus)
     quick = ""
@@ -748,6 +807,7 @@ def _plan_prompt(spec: LessonSpec) -> str:
     return (
         (taught + "\n\n" if taught else "")
         + (perspective + "\n\n" if perspective else "")
+        + (_forms_rule(spec) + "\n\n" if _forms_rule(spec) else "")
         + "Drills: write exactly these, in this order:\n"
         + "\n".join(f"{n}. {line}" for n, line in enumerate(lines, 1))
         + f"\n{groups}."
@@ -773,6 +833,8 @@ _LATER_SPEC_FIELDS: dict[str, Any] = {
     # grammar recycling (recycle.py)
     "lapsed_points": [],
     "recycle_items": [4, 5],
+    # form coverage (forms.py)
+    "translation_forms": [],
 }
 
 
@@ -901,8 +963,15 @@ class Generator:
         request = spec_prompt(spec) + (f"\n\n{exemplars}" if exemplars else "")
         turns: list[Turn] = [("user", request)]
         best: LessonScript | None = None
+        # Attempts failing only the local form checks are fixed without using up a
+        # review round (LOCAL_FIX_CODES), up to LOCAL_FIXES of them.
+        local_fixes = 0
+        rounds = 0
+        attempt = 0
 
-        for attempt in range(1, self.cfg.max_attempts + 1):
+        while rounds < self.cfg.max_attempts:
+            attempt += 1
+            rounds += 1
             report.attempts = attempt
             raw = self.backend.call(
                 model=self.cfg.model,
@@ -933,6 +1002,7 @@ class Generator:
 
             problems: list[str] = []
             warnings: list[str] = []
+            local = False
             script: LessonScript | None = None
             try:
                 script = LessonScript.model_validate(data)
@@ -949,14 +1019,23 @@ class Generator:
                 # Repeats of other drills are dropped before anything is checked (FSI
                 # plans, whose rules forbid them).
                 deduped: list[Issue] = []
+                formed: list[Issue] = []
                 if spec.planned:
                     script, deduped = dedupe_translations(script, spec)
+                    # A form repeated in a drill, or missing from its group (forms.py).
+                    script, formed = check_forms(script, spec)
                 # Lesson words inside English text are voiced natively, not errors.
                 script, adopted = adopt_foreign_terms(script)
                 best = script
-                checks = deduped + adopted + validate_script(script, spec)
+                checks = deduped + formed + adopted + validate_script(script, spec)
                 problems += [str(i) for i in checks if i.severity == "error"]
                 warnings = [str(i) for i in checks if i.severity == "warning"]
+                errors = [i for i in checks if i.severity == "error"]
+                local = bool(errors) and len(errors) == len(problems)
+                local = local and all(i.code in LOCAL_FIX_CODES for i in errors)
+                if local and local_fixes < LOCAL_FIXES:
+                    local_fixes += 1
+                    rounds -= 1  # a targeted fix, not a review round
                 if not problems and review:
                     report.review_minor = []
                     for f in self.review(script, spec):
@@ -974,14 +1053,13 @@ class Generator:
                 report.accepted = True
                 break
 
-            turns += [
-                ("assistant", raw),
-                (
-                    "user",
-                    "Please fix these problems and submit the full corrected lesson again:\n- "
-                    + "\n- ".join(problems),
-                ),
-            ]
+            ask = "Please fix these problems and submit the full corrected lesson again:\n- "
+            if local:
+                ask = (
+                    "Please fix these items, keeping the rest of the lesson as it is, and "
+                    "submit the full corrected lesson again:\n- "
+                )
+            turns += [("assistant", raw), ("user", ask + "\n- ".join(problems))]
 
         report.usage = list(getattr(self.backend, "usage", [])[calls_before:])
         if best is None:

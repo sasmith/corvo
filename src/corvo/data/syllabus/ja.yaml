@@ -359,6 +359,7 @@ points:
   title: Counters 本, 枚, 匹 and their sound changes
   category: noun_class
   drills: [{noun: {note: "Drill the sound changes: いっぽん/さんぼん/ろっぽん, いっぴき/さんびき"}}, {replacement: {note: "Changing the noun changes the counter (ビール 本, 切手 枚, 犬 匹)"}}, {response: {kinds: [information]}}]
+  forms: [本, 枚, 匹]
   description: 本 (long, thin things), 枚 (flat things), 匹 (small animals), with the sound changes after 一, 三, 六, 八,
     十 (いっぽん, にほん, さんぼん, ろっぽん; いちまい, さんまい; いっぴき, さんびき, ろっぴき) and 何本 なんぼん, 何枚, 何匹 なんびき to ask.
   examples:

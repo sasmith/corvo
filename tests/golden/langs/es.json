@@ -1091,6 +1091,7 @@
    6,
    10
   ],
+  "translation_forms": [],
   "translation_items_per_pattern": [
    4,
    6
@@ -1257,6 +1258,7 @@
    6,
    10
   ],
+  "translation_forms": [],
   "translation_items_per_pattern": [
    4,
    6
@@ -15916,6 +15918,7 @@
    6,
    10
   ],
+  "translation_forms": [],
   "translation_items_per_pattern": [
    4,
    6
@@ -15957,6 +15960,7 @@
      "Perdón.",
      "Con permiso."
     ],
+    "forms": [],
     "id": "es.a1.greetings",
     "level": "A1",
     "perspective_sensitive": false,
@@ -15999,6 +16003,7 @@
      "¿Usted es Don Luis?",
      "Ellos son de Monterrey."
     ],
+    "forms": [],
     "id": "es.a1.subject_pronouns",
     "level": "A1",
     "perspective_sensitive": false,
@@ -16041,6 +16046,7 @@
      "Ella es de Guadalajara.",
      "Somos ingenieros."
     ],
+    "forms": [],
     "id": "es.a1.ser_identity",
     "level": "A1",
     "perspective_sensitive": false,
@@ -16083,6 +16089,7 @@
      "un problema",
      "una llanta"
     ],
+    "forms": [],
     "id": "es.a1.gender_articles",
     "level": "A1",
     "perspective_sensitive": false,
@@ -16124,6 +16131,7 @@
      "las llantas",
      "unos relojes"
     ],
+    "forms": [],
     "id": "es.a1.plurals",
     "level": "A1",
     "perspective_sensitive": false,
@@ -16165,6 +16173,7 @@
      "dos perros pequeños",
      "los cascos rojos"
     ],
+    "forms": [],
     "id": "es.a1.adjective_agreement",
     "level": "A1",
     "perspective_sensitive": false,
@@ -16209,6 +16218,7 @@
      "Estoy cansado.",
      "El taller está cerca."
     ],
+    "forms": [],
     "id": "es.a1.estar_location",
     "level": "A1",
     "perspective_sensitive": false,
@@ -16253,6 +16263,7 @@
      "¿Hay un taller cerca?",
      "No hay llantas."
     ],
+    "forms": [],
     "id": "es.a1.hay",
     "level": "A1",
     "perspective_sensitive": false,
@@ -16297,6 +16308,7 @@
      "¿Hablas inglés?",
      "Necesitamos ayuda."
     ],
+    "forms": [],
     "id": "es.a1.present_ar",
     "level": "A1",
     "perspective_sensitive": false,
@@ -16341,6 +16353,7 @@
      "¿Dónde vives?",
      "Ellos venden bicicletas."
     ],
+    "forms": [],
     "id": "es.a1.present_er_ir",
     "level": "A1",
     "perspective_sensitive": false,
@@ -16377,6 +16390,7 @@
      "No es mi carro.",
      "No hay problema."
     ],
+    "forms": [],
     "id": "es.a1.negation",
     "level": "A1",
     "perspective_sensitive": false,
@@ -16422,6 +16436,7 @@
      "¿Cuándo llega?",
      "¿Cómo se llama?"
     ],
+    "forms": [],
     "id": "es.a1.questions",
     "level": "A1",
     "perspective_sensitive": false,
@@ -16465,6 +16480,7 @@
      "quince pesos",
      "cien pesos"
     ],
+    "forms": [],
     "id": "es.a1.numbers",
     "level": "A1",
     "perspective_sensitive": false,
@@ -16506,6 +16522,7 @@
      "¿Cuánto cuestan los cascos?",
      "Son cien pesos."
     ],
+    "forms": [],
     "id": "es.a1.cuanto_cuesta",
     "level": "A1",
     "perspective_sensitive": false,
@@ -16551,6 +16568,7 @@
      "¿Cómo está usted?",
      "¿Cómo estás?"
     ],
+    "forms": [],
     "id": "es.a1.usted",
     "level": "A1",
     "perspective_sensitive": false,
@@ -16592,6 +16610,32 @@
      "tus llaves",
      "su teléfono",
      "nuestra casa"
+    ],
+    "forms": [
+     {
+      "matches": [
+       "nuestro"
+      ],
+      "name": "nuestro"
+     },
+     {
+      "matches": [
+       "nuestra"
+      ],
+      "name": "nuestra"
+     },
+     {
+      "matches": [
+       "nuestros"
+      ],
+      "name": "nuestros"
+     },
+     {
+      "matches": [
+       "nuestras"
+      ],
+      "name": "nuestras"
+     }
     ],
     "id": "es.a1.possessives",
     "level": "A1",
@@ -16638,6 +16682,7 @@
      "Tiene cuarenta años.",
      "Tenemos prisa."
     ],
+    "forms": [],
     "id": "es.a1.tener",
     "level": "A1",
     "perspective_sensitive": false,
@@ -16681,6 +16726,7 @@
      "Vamos a la escuela.",
      "¿Adónde vas?"
     ],
+    "forms": [],
     "id": "es.a1.ir_a_place",
     "level": "A1",
     "perspective_sensitive": false,
@@ -16725,6 +16771,7 @@
      "¿Puede ayudarme?",
      "Quiero comprar un casco."
     ],
+    "forms": [],
     "id": "es.a1.necesitar_inf",
     "level": "A1",
     "perspective_sensitive": false,
@@ -16768,6 +16815,48 @@
      "Quiero un café.",
      "¿A qué hora empieza?",
      "Preferimos el carro."
+    ],
+    "forms": [
+     {
+      "matches": [
+       "quiero",
+       "quieres",
+       "quiere",
+       "queremos",
+       "quieren"
+      ],
+      "name": "querer"
+     },
+     {
+      "matches": [
+       "prefiero",
+       "prefieres",
+       "prefiere",
+       "preferimos",
+       "prefieren"
+      ],
+      "name": "preferir"
+     },
+     {
+      "matches": [
+       "empiezo",
+       "empiezas",
+       "empieza",
+       "empezamos",
+       "empiezan"
+      ],
+      "name": "empezar"
+     },
+     {
+      "matches": [
+       "cierro",
+       "cierras",
+       "cierra",
+       "cerramos",
+       "cierran"
+      ],
+      "name": "cerrar"
+     }
     ],
     "id": "es.a1.stem_e_ie",
     "level": "A1",
@@ -16813,6 +16902,45 @@
      "¿Cuánto cuesta?",
      "Vuelvo mañana."
     ],
+    "forms": [
+     {
+      "matches": [
+       "puedo",
+       "puedes",
+       "puede",
+       "podemos",
+       "pueden"
+      ],
+      "name": "poder"
+     },
+     {
+      "matches": [
+       "cuesta",
+       "cuestan"
+      ],
+      "name": "costar"
+     },
+     {
+      "matches": [
+       "duermo",
+       "duermes",
+       "duerme",
+       "dormimos",
+       "duermen"
+      ],
+      "name": "dormir"
+     },
+     {
+      "matches": [
+       "vuelvo",
+       "vuelves",
+       "vuelve",
+       "volvemos",
+       "vuelven"
+      ],
+      "name": "volver"
+     }
+    ],
     "id": "es.a1.stem_o_ue",
     "level": "A1",
     "perspective_sensitive": false,
@@ -16855,6 +16983,38 @@
      "Pido un taco.",
      "¿Me repite, por favor?",
      "¿En qué le sirvo?"
+    ],
+    "forms": [
+     {
+      "matches": [
+       "pido",
+       "pides",
+       "pide",
+       "pedimos",
+       "piden"
+      ],
+      "name": "pedir"
+     },
+     {
+      "matches": [
+       "sirvo",
+       "sirves",
+       "sirve",
+       "servimos",
+       "sirven"
+      ],
+      "name": "servir"
+     },
+     {
+      "matches": [
+       "repito",
+       "repites",
+       "repite",
+       "repetimos",
+       "repiten"
+      ],
+      "name": "repetir"
+     }
     ],
     "id": "es.a1.stem_e_i",
     "level": "A1",
@@ -16901,6 +17061,7 @@
      "Le gustan los perros.",
      "¿Te gusta correr?"
     ],
+    "forms": [],
     "id": "es.a1.gustar",
     "level": "A1",
     "perspective_sensitive": false,
@@ -16937,6 +17098,7 @@
      "Es la una.",
      "La clase es a las cinco."
     ],
+    "forms": [],
     "id": "es.a1.time",
     "level": "A1",
     "perspective_sensitive": false,
@@ -16981,6 +17143,7 @@
      "el tres de mayo",
      "Para el viernes, por favor."
     ],
+    "forms": [],
     "id": "es.a1.days_dates",
     "level": "A1",
     "perspective_sensitive": false,
@@ -17014,6 +17177,36 @@
      "este casco",
      "esa mochila",
      "estas llantas"
+    ],
+    "forms": [
+     {
+      "matches": [
+       "este",
+       "ese"
+      ],
+      "name": "este / ese"
+     },
+     {
+      "matches": [
+       "esta",
+       "esa"
+      ],
+      "name": "esta / esa"
+     },
+     {
+      "matches": [
+       "estos",
+       "esos"
+      ],
+      "name": "estos / esos"
+     },
+     {
+      "matches": [
+       "estas",
+       "esas"
+      ],
+      "name": "estas / esas"
+     }
     ],
     "id": "es.a1.demonstratives",
     "level": "A1",
@@ -17052,6 +17245,7 @@
      "Lo tengo.",
      "Las compro aquí."
     ],
+    "forms": [],
     "id": "es.a1.direct_object_pronouns",
     "level": "A1",
     "perspective_sensitive": false,
@@ -17097,6 +17291,7 @@
      "¿Vas a venir?",
      "Vamos a arreglar el carro."
     ],
+    "forms": [],
     "id": "es.a1.ir_a_inf",
     "level": "A1",
     "perspective_sensitive": false,
@@ -17137,6 +17332,7 @@
      "Tengo que trabajar.",
      "Hay que pagar en la caja."
     ],
+    "forms": [],
     "id": "es.a1.tener_que",
     "level": "A1",
     "perspective_sensitive": false,
@@ -17157,7 +17353,7 @@
        "yes_no",
        "information"
       ],
-      "note": "Questions in tú get answers in yo, on hago, pongo, salgo and traigo only: ¿Sales temprano? — Sí, salgo...",
+      "note": "Questions in tú get answers in yo: ¿Sales temprano? — Sí, salgo...",
       "to_form": "",
       "type": "response"
      },
@@ -17171,7 +17367,7 @@
      {
       "from_form": "él/ella form",
       "kinds": [],
-      "note": "On digo, vengo, conozco and sé only (the response drill has the others)",
+      "note": "digo and vengo change their stem in the él form too (dice -> digo, viene -> vengo)",
       "to_form": "yo form",
       "type": "transformation"
      }
@@ -17180,6 +17376,56 @@
      "Salgo a las siete.",
      "No sé.",
      "Traigo mi bicicleta."
+    ],
+    "forms": [
+     {
+      "matches": [
+       "hago"
+      ],
+      "name": "hago"
+     },
+     {
+      "matches": [
+       "pongo"
+      ],
+      "name": "pongo"
+     },
+     {
+      "matches": [
+       "salgo"
+      ],
+      "name": "salgo"
+     },
+     {
+      "matches": [
+       "traigo"
+      ],
+      "name": "traigo"
+     },
+     {
+      "matches": [
+       "conozco"
+      ],
+      "name": "conozco"
+     },
+     {
+      "matches": [
+       "sé"
+      ],
+      "name": "sé"
+     },
+     {
+      "matches": [
+       "digo"
+      ],
+      "name": "digo"
+     },
+     {
+      "matches": [
+       "vengo"
+      ],
+      "name": "vengo"
+     }
     ],
     "id": "es.a1.irregular_yo",
     "level": "A1",
@@ -17224,6 +17470,7 @@
      "Me levanto a las seis.",
      "¿A qué hora se va?"
     ],
+    "forms": [],
     "id": "es.a1.reflexive",
     "level": "A1",
     "perspective_sensitive": false,
@@ -17261,6 +17508,7 @@
      "Nunca como carne.",
      "Corro todos los días."
     ],
+    "forms": [],
     "id": "es.a1.frequency",
     "level": "A1",
     "perspective_sensitive": false,
@@ -17303,6 +17551,7 @@
      "El taller está al lado del banco.",
      "Está a la derecha."
     ],
+    "forms": [],
     "id": "es.a1.prepositions_place",
     "level": "A1",
     "perspective_sensitive": false,
@@ -17347,6 +17596,7 @@
      "La llanta está ponchada.",
      "Es de México y está en Madrid."
     ],
+    "forms": [],
     "id": "es.a1.ser_vs_estar",
     "level": "A1",
     "perspective_sensitive": false,
@@ -17391,6 +17641,7 @@
      "¿Qué estás haciendo?",
      "Está lloviendo."
     ],
+    "forms": [],
     "id": "es.a2.present_progressive",
     "level": "A2",
     "perspective_sensitive": false,
@@ -17435,6 +17686,7 @@
      "¿Me presta su pluma?",
      "Les digo mañana."
     ],
+    "forms": [],
     "id": "es.a2.indirect_object_pronouns",
     "level": "A2",
     "perspective_sensitive": false,
@@ -17479,6 +17731,7 @@
      "¿Comiste?",
      "Vivieron en Puebla."
     ],
+    "forms": [],
     "id": "es.a2.preterite_regular",
     "level": "A2",
     "perspective_sensitive": false,
@@ -17522,6 +17775,98 @@
      "Tuve un problema.",
      "¿Qué hiciste el sábado?"
     ],
+    "forms": [
+     {
+      "matches": [
+       "fui",
+       "fuiste",
+       "fue",
+       "fuimos",
+       "fueron"
+      ],
+      "name": "ser)"
+     },
+     {
+      "matches": [
+       "tuve",
+       "tuviste",
+       "tuvo",
+       "tuvimos",
+       "tuvieron"
+      ],
+      "name": "tuve"
+     },
+     {
+      "matches": [
+       "hice",
+       "hiciste",
+       "hizo",
+       "hicimos",
+       "hicieron"
+      ],
+      "name": "hice"
+     },
+     {
+      "matches": [
+       "estuve",
+       "estuviste",
+       "estuvo",
+       "estuvimos",
+       "estuvieron"
+      ],
+      "name": "estuve"
+     },
+     {
+      "matches": [
+       "pude",
+       "pudiste",
+       "pudo",
+       "pudimos",
+       "pudieron"
+      ],
+      "name": "pude"
+     },
+     {
+      "matches": [
+       "puse",
+       "pusiste",
+       "puso",
+       "pusimos",
+       "pusieron"
+      ],
+      "name": "puse"
+     },
+     {
+      "matches": [
+       "dije",
+       "dijiste",
+       "dijo",
+       "dijimos",
+       "dijeron"
+      ],
+      "name": "dije"
+     },
+     {
+      "matches": [
+       "vine",
+       "viniste",
+       "vino",
+       "vinimos",
+       "vinieron"
+      ],
+      "name": "vine"
+     },
+     {
+      "matches": [
+       "di",
+       "diste",
+       "dio",
+       "dimos",
+       "dieron"
+      ],
+      "name": "di"
+     }
+    ],
     "id": "es.a2.preterite_irregular",
     "level": "A2",
     "perspective_sensitive": false,
@@ -17558,6 +17903,7 @@
      "¿Me la presta?",
      "Te lo explico."
     ],
+    "forms": [],
     "id": "es.a2.double_object_pronouns",
     "level": "A2",
     "perspective_sensitive": false,
@@ -17601,6 +17947,7 @@
      "Era tarde y llovía.",
      "Vivíamos cerca."
     ],
+    "forms": [],
     "id": "es.a2.imperfect",
     "level": "A2",
     "perspective_sensitive": false,
@@ -17643,6 +17990,7 @@
      "Llovía cuando salí.",
      "Estaba en casa cuando llamaste."
     ],
+    "forms": [],
     "id": "es.a2.preterite_vs_imperfect",
     "level": "A2",
     "perspective_sensitive": false,
@@ -17686,6 +18034,7 @@
      "Este casco es más caro que ese.",
      "Es tan rápido como el otro."
     ],
+    "forms": [],
     "id": "es.a2.comparatives",
     "level": "A2",
     "perspective_sensitive": false,
@@ -17726,6 +18075,7 @@
      "Es la llanta más barata de la tienda.",
      "Está carísimo."
     ],
+    "forms": [],
     "id": "es.a2.superlatives",
     "level": "A2",
     "perspective_sensitive": false,
@@ -17769,6 +18119,7 @@
      "Gracias por la ayuda.",
      "Pasamos por el parque."
     ],
+    "forms": [],
     "id": "es.a2.por_vs_para",
     "level": "A2",
     "perspective_sensitive": false,
@@ -17810,6 +18161,7 @@
      "Siga derecho.",
      "Tome la segunda calle."
     ],
+    "forms": [],
     "id": "es.a2.commands_formal",
     "level": "A2",
     "perspective_sensitive": false,
@@ -17845,6 +18197,50 @@
      "Dime.",
      "Toma la llave."
     ],
+    "forms": [
+     {
+      "matches": [
+       "ven"
+      ],
+      "name": "ven"
+     },
+     {
+      "matches": [
+       "ten"
+      ],
+      "name": "ten"
+     },
+     {
+      "matches": [
+       "pon"
+      ],
+      "name": "pon"
+     },
+     {
+      "matches": [
+       "di"
+      ],
+      "name": "di"
+     },
+     {
+      "matches": [
+       "haz"
+      ],
+      "name": "haz"
+     },
+     {
+      "matches": [
+       "sal"
+      ],
+      "name": "sal"
+     },
+     {
+      "matches": [
+       "ve"
+      ],
+      "name": "ve"
+     }
+    ],
     "id": "es.a2.commands_tu",
     "level": "A2",
     "perspective_sensitive": false,
@@ -17879,6 +18275,7 @@
      "No toque eso, por favor.",
      "No corras."
     ],
+    "forms": [],
     "id": "es.a2.commands_negative",
     "level": "A2",
     "perspective_sensitive": false,
@@ -17924,6 +18321,7 @@
      "No hay nadie.",
      "Yo tampoco."
     ],
+    "forms": [],
     "id": "es.a2.indefinites",
     "level": "A2",
     "perspective_sensitive": false,
@@ -17967,6 +18365,7 @@
      "¿Ya has comido?",
      "Nunca he ido a Oaxaca."
     ],
+    "forms": [],
     "id": "es.a2.present_perfect",
     "level": "A2",
     "perspective_sensitive": false,
@@ -18007,6 +18406,7 @@
      "Mañana lloverá.",
      "¿Dónde estará Ana?"
     ],
+    "forms": [],
     "id": "es.a2.future",
     "level": "A2",
     "perspective_sensitive": false,
@@ -18041,6 +18441,7 @@
      "¿Podría ayudarme?",
      "Me gustaría ir."
     ],
+    "forms": [],
     "id": "es.a2.conditional_courtesy",
     "level": "A2",
     "perspective_sensitive": false,
@@ -18074,6 +18475,7 @@
      "El taller que está en la esquina.",
      "La ciudad donde vivo."
     ],
+    "forms": [],
     "id": "es.a2.relative_que",
     "level": "A2",
     "perspective_sensitive": false,
@@ -18117,6 +18519,7 @@
      "Volví a llamar.",
      "Dejé de fumar."
     ],
+    "forms": [],
     "id": "es.a2.verbal_periphrases",
     "level": "A2",
     "perspective_sensitive": false,
@@ -18153,6 +18556,7 @@
      "Está nublado.",
      "Va a llover."
     ],
+    "forms": [],
     "id": "es.a2.weather",
     "level": "A2",
     "perspective_sensitive": false,
@@ -18194,6 +18598,7 @@
      "Espero que estés bien.",
      "Le pido que espere."
     ],
+    "forms": [],
     "id": "es.b1.subjunctive_wishes",
     "level": "B1",
     "perspective_sensitive": false,
@@ -18234,6 +18639,7 @@
      "Me alegra que estés aquí.",
      "Es importante que llegues temprano."
     ],
+    "forms": [],
     "id": "es.b1.subjunctive_emotion",
     "level": "B1",
     "perspective_sensitive": false,
@@ -18276,6 +18682,7 @@
      "No creo que llueva.",
      "Creo que va a llover."
     ],
+    "forms": [],
     "id": "es.b1.subjunctive_doubt",
     "level": "B1",
     "perspective_sensitive": false,
@@ -18316,6 +18723,7 @@
      "Cuando llegues, llámame.",
      "Espera hasta que termine."
     ],
+    "forms": [],
     "id": "es.b1.subjunctive_time",
     "level": "B1",
     "perspective_sensitive": false,
@@ -18358,6 +18766,7 @@
      "Si tuviera tiempo, iría.",
      "¿Qué harías si ganaras?"
     ],
+    "forms": [],
     "id": "es.b1.si_clauses",
     "level": "B1",
     "perspective_sensitive": false,

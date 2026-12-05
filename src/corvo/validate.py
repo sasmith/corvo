@@ -411,6 +411,12 @@ def dedupe_translations(
     lng = get_language(script.lang)
     lo = spec.translation_items_per_pattern[0] if spec is not None else 1
     need = spec.translation_patterns if spec is not None else 0
+    # The point's listed forms (forms.py): an item that is its group's only one on a
+    # form stays (alex-es es-0030: the only salgo prompt was dropped as a one-word
+    # repeat, and the reviewer sent the lesson back for never practising salgo).
+    from .forms import item_forms, lesson_forms
+
+    listed = lesson_forms(spec) if spec is not None and spec.planned else []
     drill_keys = [(_key(lng, s), s) for s in _drill_sentences(script)]
     issues: list[Issue] = []
     seen: set[tuple[str, ...]] = set()
@@ -447,7 +453,13 @@ def dedupe_translations(
                     how, sentence = min(found, key=lambda f: rank[f[0]])
                     other = repr(sentence)
             left = len(keep) + len(items) - k - 1  # if this one goes
-            if how and left >= lo:
+            others = [it.answers[0] for it in keep + items[k + 1 :]]
+            sole = [
+                f
+                for f in item_forms(lng, listed, item.answers[0])
+                if not any(f in item_forms(lng, listed, o) for o in others)
+            ]
+            if how and left >= lo and not sole:
                 issues.append(
                     Issue(
                         "warning",
@@ -458,7 +470,18 @@ def dedupe_translations(
                 )
                 changed = True
                 continue
-            if how == "same":
+            if how and sole:
+                issues.append(
+                    Issue(
+                        "error",
+                        "translation_repeat_sole_form",
+                        f"translation group {d.pattern!r}: {item.prompt_en!r} -> "
+                        f"{item.answers[0]!r} repeats {other} ({how}), but it is the group's "
+                        f"only prompt on {', '.join(sole)}; rewrite it as a new {sole[0]} "
+                        "sentence no other drill has",
+                    )
+                )
+            elif how == "same":
                 issues.append(
                     Issue(
                         "error",

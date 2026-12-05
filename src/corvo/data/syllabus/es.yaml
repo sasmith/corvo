@@ -175,6 +175,7 @@ points:
     title: Possessive adjectives
     category: agreement
     drills: [{replacement: {note: "Agreement follows the thing owned, not the owner: nuestro/nuestra/nuestros"}}, {transformation: {from: "mi/mis (my)", to: "nuestro/nuestra/nuestros/nuestras (our)"}}, person_number]
+    forms: [nuestro, nuestra, nuestros, nuestras]
     perspective_sensitive: true  # ¿tu bicicleta? -> Sí, mi bicicleta: no response drill
     description: mi, tu, su, nuestro agree with the thing owned; su is ambiguous and context decides.
     examples: ["mi bicicleta", "tus llaves", "su teléfono", "nuestra casa"]
@@ -212,6 +213,7 @@ points:
     title: Stem change e → ie
     category: verb_form
     drills: [{person_number: {note: "Contrast quiero/queremos: no stem change in nosotros"}}, substitution, {response: {kinds: [choice, information]}}]
+    forms: [{querer: [quiero, quieres, quiere, queremos, quieren]}, {preferir: [prefiero, prefieres, prefiere, preferimos, prefieren]}, {empezar: [empiezo, empiezas, empieza, empezamos, empiezan]}, {cerrar: [cierro, cierras, cierra, cerramos, cierran]}]
     description: querer, preferir, empezar, cerrar change e to ie except in nosotros.
     examples: ["Quiero un café.", "¿A qué hora empieza?", "Preferimos el carro."]
     requires: [es.a1.present_er_ir]
@@ -221,6 +223,7 @@ points:
     title: Stem change o → ue
     category: verb_form
     drills: [{person_number: {note: "Contrast puedo/podemos"}}, substitution, {response: {kinds: [yes_no, information]}}]
+    forms: [{poder: [puedo, puedes, puede, podemos, pueden]}, {costar: [cuesta, cuestan]}, {dormir: [duermo, duermes, duerme, dormimos, duermen]}, {volver: [vuelvo, vuelves, vuelve, volvemos, vuelven]}]
     description: poder, costar, dormir, volver change o to ue except in nosotros.
     examples: ["¿Puedo pasar?", "¿Cuánto cuesta?", "Vuelvo mañana."]
     requires: [es.a1.stem_e_ie]
@@ -230,6 +233,7 @@ points:
     title: Stem change e → i
     category: verb_form
     drills: [{person_number: {note: "Contrast pido/pedimos"}}, substitution, {response: {kinds: [information]}}]
+    forms: [{pedir: [pido, pides, pide, pedimos, piden]}, {servir: [sirvo, sirves, sirve, servimos, sirven]}, {repetir: [repito, repites, repite, repetimos, repiten]}]
     description: pedir, servir, repetir change e to i except in nosotros.
     examples: ["Pido un taco.", "¿Me repite, por favor?", "¿En qué le sirvo?"]
     requires: [es.a1.stem_o_ue]
@@ -266,6 +270,7 @@ points:
     title: Demonstratives
     category: agreement
     drills: [replacement, {transformation: {from: "este (near the speaker)", to: "ese (near the listener)"}}]
+    forms: [{este / ese: [este, ese]}, {esta / esa: [esta, esa]}, {estos / esos: [estos, esos]}, {estas / esas: [estas, esas]}]
     perspective_sensitive: true  # ¿esta chamarra? -> Sí, esa: no response drill
     description: este/esta/estos/estas and ese/esa/esos/esas agree with the noun.
     examples: ["este casco", "esa mochila", "estas llantas"]
@@ -302,7 +307,8 @@ points:
     level: A1
     title: Irregular yo forms
     category: verb_form
-    drills: [{response: {kinds: [yes_no, information], note: "Questions in tú get answers in yo, on hago, pongo, salgo and traigo only: ¿Sales temprano? — Sí, salgo..."}}, person_number, {transformation: {from: "él/ella form", to: "yo form", note: "On digo, vengo, conozco and sé only (the response drill has the others)"}}]
+    drills: [{response: {kinds: [yes_no, information], note: "Questions in tú get answers in yo: ¿Sales temprano? — Sí, salgo..."}}, person_number, {transformation: {from: "él/ella form", to: "yo form", note: "digo and vengo change their stem in the él form too (dice -> digo, viene -> vengo)"}}]
+    forms: [hago, pongo, salgo, traigo, conozco, sé, digo, vengo]
     description: "Verbs whose yo form is irregular. hago, pongo, salgo, traigo, conozco, sé: only the yo form is irregular (haces, pone, sale). digo and vengo: their other forms change the stem too (dices, dice; vienes, viene)."
     examples: ["Salgo a las siete.", "No sé.", "Traigo mi bicicleta."]
     requires: [es.a1.present_er_ir]
@@ -376,6 +382,7 @@ points:
     title: Preterite, common irregulars
     category: verb_form
     drills: [{transformation: {from: present, to: preterite}}, person_number, {response: {kinds: [information]}}]
+    forms: [{fui (ir, ser): [fui, fuiste, fue, fuimos, fueron]}, {tuve: [tuve, tuviste, tuvo, tuvimos, tuvieron]}, {hice: [hice, hiciste, hizo, hicimos, hicieron]}, {estuve: [estuve, estuviste, estuvo, estuvimos, estuvieron]}, {pude: [pude, pudiste, pudo, pudimos, pudieron]}, {puse: [puse, pusiste, puso, pusimos, pusieron]}, {dije: [dije, dijiste, dijo, dijimos, dijeron]}, {vine: [vine, viniste, vino, vinimos, vinieron]}, {di: [di, diste, dio, dimos, dieron]}]
     description: fui, tuve, hice, estuve, pude, puse, dije, vine, di.
     examples: ["Fui al taller.", "Tuve un problema.", "¿Qué hiciste el sábado?"]
     requires: [es.a2.preterite_regular]
@@ -448,6 +455,7 @@ points:
     title: Affirmative tú commands
     category: verb_form
     drills: [{transformation: {from: "usted command", to: "tú command", note: "Include the irregular forms and attached pronouns (dime)"}}, variation]
+    forms: [ven, ten, pon, di, haz, sal, ve]
     description: Regular (habla, come) and irregular (ven, ten, pon, di, haz, sal, ve) tú commands.
     examples: ["Ven aquí.", "Dime.", "Toma la llave."]
     requires: [es.a2.commands_formal]

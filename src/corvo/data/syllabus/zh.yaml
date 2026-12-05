@@ -121,6 +121,7 @@ points:
     title: Measure words
     category: noun_class
     drills: [noun, replacement, substitution]
+    forms: [个, 本, 杯, 口, 块, 岁]
     description: >
       A number or 这/那/哪/几 needs a measure word before the noun: 个 (general), 本
       (books), 杯 (cups), 口 (family members), 块 (pieces, also money), 岁 (age).

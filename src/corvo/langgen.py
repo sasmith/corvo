@@ -273,6 +273,11 @@ Rules:
 - perspective_sensitive: true for a point whose forms depend on who is speaking and where
   (this/that, here/there, my/your, come/go, bring/take, give/receive), so a question and
   its answer use different forms; else omit.
+- forms: for a point that is a list of forms rather than one pattern (irregular verbs of
+  one kind, stem-change verbs, demonstratives, possessives, measure words, counters), the
+  forms as written in sentences; a form spelled several ways (by person, gender or
+  number) lists those spellings (querer: quiero, quieres, quiere). The planner spreads
+  them over the drill items. Omit for anything else, and for one verb's person paradigm.
 - Start with greetings, pronouns, the commonest verbs, articles and gender (if any),
   plurals, numbers, questions, negation; build to past and future tenses by A2.
 """
@@ -300,6 +305,23 @@ SYLLABUS_SCHEMA: dict[str, Any] = {
                         "type": "boolean",
                         "description": "The point's forms depend on who is speaking and "
                         "where (this/that, here/there, my/your, come/go); else omit.",
+                    },
+                    "forms": {
+                        "type": "array",
+                        "description": "The point's list of forms, when it is one (see the "
+                        "rules); else omit.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "name": {"type": "string"},
+                                "matches": {
+                                    "type": "array",
+                                    "items": {"type": "string"},
+                                    "description": "Its spellings, when not just the name.",
+                                },
+                            },
+                            "required": ["name"],
+                        },
                     },
                 },
                 "required": ["id", "level", "title", "description", "examples"],
@@ -356,6 +378,9 @@ SYLLABUS_GUIDES: dict[str, SyllabusGuide] = {
 - perspective_sensitive: true for a point whose forms depend on who is speaking and where
   (こ/そ/あ words, 行く/来る, あげる/くれる), so a question and its answer use different
   forms; else omit.
+- forms: for a point that is a list of forms rather than one pattern (counters, こ/そ/あ
+  words), the forms as written in sentences (本, 枚, 匹); a form spelled several ways
+  lists those spellings. The planner spreads them over the drill items. Else omit.
 - Polite style first: です/ます forms (present, past, negative, past negative) and the
   polite te-form requests come before any plain form; the plain (dictionary, ない, た)
   forms and casual speech start at N4, after the polite system is in place.
@@ -417,6 +442,15 @@ def syllabus_yaml(c: Classification, draft: dict[str, Any]) -> str:
             point["requires"] = [str(r) for r in p["requires"]]
         if p.get("perspective_sensitive") is True:
             point["perspective_sensitive"] = True
+        forms = []
+        for f in p.get("forms") or []:
+            name = str((f or {}).get("name", "")).strip() if isinstance(f, dict) else ""
+            if not name:
+                continue
+            spellings = [str(m).strip() for m in f.get("matches") or [] if str(m).strip()]
+            forms.append({name: spellings} if spellings and spellings != [name] else name)
+        if forms:
+            point["forms"] = forms
         points.append(point)
     body = yaml.safe_dump(
         {"language": c.code, "dialect": c.locale, "points": points},

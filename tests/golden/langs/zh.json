@@ -978,7 +978,7 @@
   ],
   "word_note": "Pinyin"
  },
- "planned_later_prompt": "Target language: zh (dialect: zh-CN). Learner level: A1 (HSK1).\n\nTopic: At a café.\n\nGrammar points to feature (tag dialog lines with these ids in grammar_tags):\n- zh.a1.greetings: Greetings and courtesy. Greet, thank, apologize and take leave; 您 as the polite \"you\". e.g. 你好！ / 您好。 / 谢谢！——不客气。 / 对不起。——没关系。 / 再见！\n\nNew words: between 6 and 10.\n\nThe learner already knows these words (use them; do not list them as new):\n一共, 付钱, 咖啡, 手机, 杯, 糖, 蛋糕, 还是\n\nDialog: 6-10 lines, at most 14 words per line.\n\nGrammar points already taught (drills, response answers above all, may use these and today's points, nothing later): zh.a1.measure_words (Measure words); zh.a1.modal_verbs (会, 能, 可以); zh.a1.haishi_or (Choice questions with 还是).\n\nDrills: write exactly these, in this order:\n1. Review of an earlier point, zh.a1.measure_words (Measure words): a pattern drill (substitution mode \"simple\"), 4-5 cues, review_of \"zh.a1.measure_words\", in sentences built from today's scene and words. The point: A number or 这/那/哪/几 needs a measure word before the noun: 个 (general), 本 (books), 杯 (cups), 口 (family members), 块 (pieces, also money), 岁 (age).\n2. Review of an earlier point, zh.a1.modal_verbs (会, 能, 可以): a pattern drill (substitution mode \"simple\"), 4-5 cues, review_of \"zh.a1.modal_verbs\", in sentences built from today's scene and words. The point: 会 for learned skills (\"can swim\"); 能 for ability or circumstances; 可以 for permission (\"may I?\"). Questions with 吗 or 可以吗. Focus: Each cue brings a different verb the point covers, or a new object from today's scene, not only another person.\n3. A replacement drill (substitution mode \"replacement\") on zh.a1.greetings, 8-12 cues. Use each of these noun review items as a cue in it, bare (the learner supplies what agrees with it): 伞 (一把伞 yì bǎ sǎn), 裙子 (一条裙子 yì tiáo qúnzi). They are review, not new words: leave them out of new_words.\n4. Response drills on zh.a1.greetings: one group per kind (information), 4-6 questions each, every answer a full sentence. Their words: only this lesson's dialog and new words and the known words listed above (any regular form of them); nothing else.\n5. A variation drill (translation kind \"variation\") on zh.a1.greetings: one model sentence from the dialog and 4-6 English variants of it.\nThen 3 translation groups of 4-6 prompts each: 2 of kind \"pattern\" on today's structures and 1 of kind \"review\", one on each of these earlier points: zh.a1.haishi_or (Choice questions with 还是). Their answers, like the response drills', use only this lesson's dialog and new words and the known words listed above.\n\ngrammar_spoken.review: a quick review of the earlier points reviewed today, one part each, in this order: zh.a1.measure_words (Measure words); zh.a1.modal_verbs (会, 能, 可以); zh.a1.haishi_or (Choice questions with 还是).\n\nSubmit the complete lesson in the required format.",
+ "planned_later_prompt": "Target language: zh (dialect: zh-CN). Learner level: A1 (HSK1).\n\nTopic: At a café.\n\nGrammar points to feature (tag dialog lines with these ids in grammar_tags):\n- zh.a1.greetings: Greetings and courtesy. Greet, thank, apologize and take leave; 您 as the polite \"you\". e.g. 你好！ / 您好。 / 谢谢！——不客气。 / 对不起。——没关系。 / 再见！\n\nNew words: between 6 and 10.\n\nThe learner already knows these words (use them; do not list them as new):\n一共, 付钱, 咖啡, 手机, 杯, 糖, 蛋糕, 还是\n\nDialog: 6-10 lines, at most 14 words per line.\n\nGrammar points already taught (drills, response answers above all, may use these and today's points, nothing later): zh.a1.measure_words (Measure words); zh.a1.modal_verbs (会, 能, 可以); zh.a1.haishi_or (Choice questions with 还是).\n\nForm plan: each drill below gives the forms its items practise, so every form of the point gets practised once before any comes back. Write each item around its form, as something people would really say. The dialog doesn't need the forms: use one only where the speaker would say it anyway, and never build a line to show one (a shopper asks for what she wants, rather than describing what she does with it).\n\nDrills: write exactly these, in this order:\n1. Review of an earlier point, zh.a1.measure_words (Measure words): a pattern drill (substitution mode \"simple\"), 4-5 cues, review_of \"zh.a1.measure_words\", in sentences built from today's scene and words. The point: A number or 这/那/哪/几 needs a measure word before the noun: 个 (general), 本 (books), 杯 (cups), 口 (family members), 块 (pieces, also money), 岁 (age).\n2. Review of an earlier point, zh.a1.modal_verbs (会, 能, 可以): a pattern drill (substitution mode \"simple\"), 4-5 cues, review_of \"zh.a1.modal_verbs\", in sentences built from today's scene and words. The point: 会 for learned skills (\"can swim\"); 能 for ability or circumstances; 可以 for permission (\"may I?\"). Questions with 吗 or 可以吗. Focus: Each cue brings a different verb the point covers, or a new object from today's scene, not only another person.\n3. A replacement drill (substitution mode \"replacement\") on zh.a1.greetings, 8-12 cues. Use each of these noun review items as a cue in it, bare (the learner supplies what agrees with it): 伞 (一把伞 yì bǎ sǎn), 裙子 (一条裙子 yì tiáo qúnzi). They are review, not new words: leave them out of new_words.\n4. Response drills on zh.a1.greetings: one group per kind (information), 4-6 questions each, every answer a full sentence. Their words: only this lesson's dialog and new words and the known words listed above (any regular form of them); nothing else.\n5. A variation drill (translation kind \"variation\") on zh.a1.greetings: one model sentence from the dialog and 4-6 English variants of it.\nThen 3 translation groups of 4-6 prompts each: 2 of kind \"pattern\" on today's structures and 1 of kind \"review\", one on each of these earlier points: zh.a1.haishi_or (Choice questions with 还是). Their answers, like the response drills', use only this lesson's dialog and new words and the known words listed above.\n\ngrammar_spoken.review: a quick review of the earlier points reviewed today, one part each, in this order: zh.a1.measure_words (Measure words); zh.a1.modal_verbs (会, 能, 可以); zh.a1.haishi_or (Choice questions with 还是).\n\nSubmit the complete lesson in the required format.",
  "planned_later_spec": {
   "dialect": "zh-CN",
   "dialog_lines": [
@@ -987,6 +987,15 @@
   ],
   "drill_plan": [
    {
+    "forms": [
+     [
+      "口",
+      "岁",
+      "个",
+      "本",
+      "块"
+     ]
+    ],
     "from_form": "",
     "kinds": [],
     "note": "",
@@ -1139,6 +1148,7 @@
    6,
    10
   ],
+  "translation_forms": [],
   "translation_items_per_pattern": [
    4,
    6
@@ -1219,6 +1229,7 @@
    6,
    10
   ],
+  "translation_forms": [],
   "translation_items_per_pattern": [
    4,
    6
@@ -20762,6 +20773,7 @@
    6,
    10
   ],
+  "translation_forms": [],
   "translation_items_per_pattern": [
    4,
    6
@@ -20803,6 +20815,7 @@
      "对不起。——没关系。",
      "再见！"
     ],
+    "forms": [],
     "id": "zh.a1.greetings",
     "level": "A1",
     "perspective_sensitive": false,
@@ -20835,6 +20848,7 @@
      "他们在家。",
      "你们好！"
     ],
+    "forms": [],
     "id": "zh.a1.pronouns",
     "level": "A1",
     "perspective_sensitive": false,
@@ -20877,6 +20891,7 @@
      "他不是中国人。",
      "这是我的手机。"
     ],
+    "forms": [],
     "id": "zh.a1.shi_sentences",
     "level": "A1",
     "perspective_sensitive": false,
@@ -20914,6 +20929,7 @@
      "你忙吗？——不忙。",
      "你喝茶吗？"
     ],
+    "forms": [],
     "id": "zh.a1.ma_questions",
     "level": "A1",
     "perspective_sensitive": false,
@@ -20958,6 +20974,7 @@
      "今天很冷。",
      "这个太贵了！"
     ],
+    "forms": [],
     "id": "zh.a1.adjective_predicates",
     "level": "A1",
     "perspective_sensitive": false,
@@ -20995,6 +21012,7 @@
      "你是哪国人？",
      "你去哪儿？"
     ],
+    "forms": [],
     "id": "zh.a1.question_words",
     "level": "A1",
     "perspective_sensitive": false,
@@ -21030,6 +21048,7 @@
      "我很好，你呢？",
      "我的手机呢？"
     ],
+    "forms": [],
     "id": "zh.a1.ne_questions",
     "level": "A1",
     "perspective_sensitive": false,
@@ -21064,6 +21083,7 @@
      "老师的电话",
      "我妈妈是医生。"
     ],
+    "forms": [],
     "id": "zh.a1.de_possession",
     "level": "A1",
     "perspective_sensitive": false,
@@ -21102,6 +21122,7 @@
      "两个人",
      "第一天"
     ],
+    "forms": [],
     "id": "zh.a1.numbers",
     "level": "A1",
     "perspective_sensitive": false,
@@ -21143,6 +21164,44 @@
      "这个",
      "那本书",
      "我家有四口人。"
+    ],
+    "forms": [
+     {
+      "matches": [
+       "个"
+      ],
+      "name": "个"
+     },
+     {
+      "matches": [
+       "本"
+      ],
+      "name": "本"
+     },
+     {
+      "matches": [
+       "杯"
+      ],
+      "name": "杯"
+     },
+     {
+      "matches": [
+       "口"
+      ],
+      "name": "口"
+     },
+     {
+      "matches": [
+       "块"
+      ],
+      "name": "块"
+     },
+     {
+      "matches": [
+       "岁"
+      ],
+      "name": "岁"
+     }
     ],
     "id": "zh.a1.measure_words",
     "level": "A1",
@@ -21188,6 +21247,7 @@
      "她没有车。",
      "你有时间吗？"
     ],
+    "forms": [],
     "id": "zh.a1.you_have",
     "level": "A1",
     "perspective_sensitive": false,
@@ -21224,6 +21284,7 @@
      "你的书在桌子上。",
      "医院在哪儿？"
     ],
+    "forms": [],
     "id": "zh.a1.zai_location",
     "level": "A1",
     "perspective_sensitive": false,
@@ -21269,6 +21330,7 @@
      "学校里有很多人。",
      "附近有银行吗？"
     ],
+    "forms": [],
     "id": "zh.a1.you_existence",
     "level": "A1",
     "perspective_sensitive": false,
@@ -21306,6 +21368,7 @@
      "你们学校有多少学生？",
      "这个多少钱？"
     ],
+    "forms": [],
     "id": "zh.a1.ji_duoshao",
     "level": "A1",
     "perspective_sensitive": false,
@@ -21342,6 +21405,7 @@
      "苹果怎么卖？",
      "一共多少钱？"
     ],
+    "forms": [],
     "id": "zh.a1.money",
     "level": "A1",
     "perspective_sensitive": false,
@@ -21378,6 +21442,7 @@
      "今天星期几？",
      "我的生日是十月五号。"
     ],
+    "forms": [],
     "id": "zh.a1.time_and_dates",
     "level": "A1",
     "perspective_sensitive": false,
@@ -21412,6 +21477,7 @@
      "他每天八点上班。",
      "周末我们在公园跑步。"
     ],
+    "forms": [],
     "id": "zh.a1.time_place_order",
     "level": "A1",
     "perspective_sensitive": false,
@@ -21450,6 +21516,7 @@
      "我昨天没去。",
      "她还没吃饭。"
     ],
+    "forms": [],
     "id": "zh.a1.bu_mei",
     "level": "A1",
     "perspective_sensitive": false,
@@ -21494,6 +21561,7 @@
      "我要一杯咖啡。",
      "我不想吃。"
     ],
+    "forms": [],
     "id": "zh.a1.xiang_yao",
     "level": "A1",
     "perspective_sensitive": false,
@@ -21531,6 +21599,7 @@
      "明天我不能来。",
      "我可以用手机付钱吗？"
     ],
+    "forms": [],
     "id": "zh.a1.modal_verbs",
     "level": "A1",
     "perspective_sensitive": false,
@@ -21567,6 +21636,7 @@
      "你今天去还是明天去？",
      "我们坐公交车或者打车。"
     ],
+    "forms": [],
     "id": "zh.a1.haishi_or",
     "level": "A1",
     "perspective_sensitive": false,
@@ -21602,6 +21672,7 @@
      "别说话。",
      "不要担心。"
     ],
+    "forms": [],
     "id": "zh.a1.qing_bie",
     "level": "A1",
     "perspective_sensitive": false,
@@ -21638,6 +21709,7 @@
      "你是王老师吧？",
      "大杯吧。"
     ],
+    "forms": [],
     "id": "zh.a1.ba_suggestion",
     "level": "A1",
     "perspective_sensitive": false,
@@ -21674,6 +21746,7 @@
      "我们都喜欢喝茶。",
      "他们也都来了。"
     ],
+    "forms": [],
     "id": "zh.a1.ye_dou",
     "level": "A1",
     "perspective_sensitive": false,
@@ -21708,6 +21781,7 @@
      "苹果和香蕉",
      "我和她都是老师。"
     ],
+    "forms": [],
     "id": "zh.a1.he_and",
     "level": "A1",
     "perspective_sensitive": false,
@@ -21752,6 +21826,7 @@
      "你吃饭了吗？",
      "我没去。"
     ],
+    "forms": [],
     "id": "zh.a1.le_completed",
     "level": "A1",
     "perspective_sensitive": false,
@@ -21787,6 +21862,7 @@
      "我去商店买水果。",
      "他去北京工作。"
     ],
+    "forms": [],
     "id": "zh.a1.qu_lai",
     "level": "A1",
     "perspective_sensitive": true,
@@ -21823,6 +21899,7 @@
      "他正在开会。",
      "你在做什么？"
     ],
+    "forms": [],
     "id": "zh.a2.zai_progressive",
     "level": "A2",
     "perspective_sensitive": false,
@@ -21860,6 +21937,7 @@
      "你吃过北京烤鸭吗？",
      "我没见过他。"
     ],
+    "forms": [],
     "id": "zh.a2.guo_experience",
     "level": "A2",
     "perspective_sensitive": false,
@@ -21895,6 +21973,7 @@
      "他不是学生了。",
      "天冷了。"
     ],
+    "forms": [],
     "id": "zh.a2.le_change",
     "level": "A2",
     "perspective_sensitive": false,
@@ -21929,6 +22008,7 @@
      "快到了。",
      "电影就要开始了。"
     ],
+    "forms": [],
     "id": "zh.a2.yao_kuai_le",
     "level": "A2",
     "perspective_sensitive": false,
@@ -21972,6 +22052,7 @@
      "他比我高一点儿。",
      "这个没有那个贵。"
     ],
+    "forms": [],
     "id": "zh.a2.comparison_bi",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22015,6 +22096,7 @@
      "你说中文说得很好。",
      "她汉字写得很漂亮。"
     ],
+    "forms": [],
     "id": "zh.a2.de_degree",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22058,6 +22140,7 @@
      "他在北京住了三年了。",
      "你学中文学了多长时间？"
     ],
+    "forms": [],
     "id": "zh.a2.duration",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22103,6 +22186,7 @@
      "我没找到我的钥匙。",
      "对不起，我写错了。"
     ],
+    "forms": [],
     "id": "zh.a2.result_complements",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22144,6 +22228,7 @@
      "他出去了。",
      "你什么时候回来？"
     ],
+    "forms": [],
     "id": "zh.a2.direction_simple",
     "level": "A2",
     "perspective_sensitive": true,
@@ -22181,6 +22266,7 @@
      "我从九点到五点上班。",
      "医院离这儿不远。"
     ],
+    "forms": [],
     "id": "zh.a2.cong_dao_li",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22216,6 +22302,7 @@
      "因为下雨，所以我们不去了。",
      "我今天很累，因为昨天睡得很晚。"
     ],
+    "forms": [],
     "id": "zh.a2.yinwei_suoyi",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22249,6 +22336,7 @@
      "虽然很贵，但是很好吃。",
      "他虽然很忙，可是每天都运动。"
     ],
+    "forms": [],
     "id": "zh.a2.suiran_danshi",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22286,6 +22374,7 @@
      "我是坐飞机来的。",
      "她是跟朋友一起去的。"
     ],
+    "forms": [],
     "id": "zh.a2.shi_de",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22320,6 +22409,7 @@
      "你试试这件衣服。",
      "我们休息休息吧。"
     ],
+    "forms": [],
     "id": "zh.a2.verb_reduplication",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22354,6 +22444,7 @@
      "他对我很好。",
      "我跟朋友一起去。"
     ],
+    "forms": [],
     "id": "zh.a2.gei_dui_gen",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22397,6 +22488,7 @@
      "我得走了。",
      "明天不用上班。"
     ],
+    "forms": [],
     "id": "zh.a2.yinggai_dei",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22433,6 +22525,7 @@
      "这家饭馆怎么样？",
      "你为什么不去？"
     ],
+    "forms": [],
     "id": "zh.a2.zenme",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22476,6 +22569,7 @@
      "穿红衣服的那个人是谁？",
      "这是你的还是他的？"
     ],
+    "forms": [],
     "id": "zh.a2.de_relative",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22511,6 +22605,7 @@
      "今天有点儿冷。",
      "我有点儿累。"
     ],
+    "forms": [],
     "id": "zh.a2.yidianr_youdianr",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22546,6 +22641,7 @@
      "我们先吃饭，然后去看电影。",
      "你先休息一下，再做吧。"
     ],
+    "forms": [],
     "id": "zh.a2.xian_zai",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22580,6 +22676,7 @@
      "她十点才起床。",
      "我马上就来。"
     ],
+    "forms": [],
     "id": "zh.a2.jiu_cai",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22613,6 +22710,7 @@
      "他一边吃饭一边看手机。",
      "我们一边走一边聊。"
     ],
+    "forms": [],
     "id": "zh.a2.yibian",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22650,6 +22748,7 @@
      "这么多菜，我吃不完。",
      "票买不到了。"
     ],
+    "forms": [],
     "id": "zh.a2.potential_complements",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22691,6 +22790,7 @@
      "请大家站起来。",
      "她跑回家去了。"
     ],
+    "forms": [],
     "id": "zh.a2.direction_compound",
     "level": "A2",
     "perspective_sensitive": true,
@@ -22732,6 +22832,7 @@
      "我把作业做完了。",
      "你把手机放在哪儿了？"
     ],
+    "forms": [],
     "id": "zh.a2.ba",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22765,6 +22866,7 @@
      "我的自行车被偷了。",
      "蛋糕被弟弟吃完了。"
     ],
+    "forms": [],
     "id": "zh.a2.bei",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22799,6 +22901,7 @@
      "他穿着一件红衣服。",
      "我们走着去吧。"
     ],
+    "forms": [],
     "id": "zh.a2.zhe_durative",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22833,6 +22936,7 @@
      "他的中文越来越好。",
      "雨越下越大。"
     ],
+    "forms": [],
     "id": "zh.a2.yue_yue",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22868,6 +22972,7 @@
      "如果明天下雨，我们就不去了。",
      "要是你累了，就休息一下。"
     ],
+    "forms": [],
     "id": "zh.a2.ruguo_jiu",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22901,6 +23006,7 @@
      "我一到家就给你打电话。",
      "他一喝咖啡就睡不着。"
     ],
+    "forms": [],
     "id": "zh.a2.yi_jiu",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22934,6 +23040,7 @@
      "除了他以外，我们都去了。",
      "除了中文，我还学日语。"
     ],
+    "forms": [],
     "id": "zh.a2.chule",
     "level": "A2",
     "perspective_sensitive": false,
@@ -22967,6 +23074,7 @@
      "这家饭馆不但便宜，而且好吃。",
      "他不但会说中文，而且说得很好。"
     ],
+    "forms": [],
     "id": "zh.a2.budan_erqie",
     "level": "A2",
     "perspective_sensitive": false,
@@ -23011,6 +23119,7 @@
      "他跟他哥哥一样高。",
      "这两个字不一样。"
     ],
+    "forms": [],
     "id": "zh.a2.gen_yiyang",
     "level": "A2",
     "perspective_sensitive": false,
@@ -23045,6 +23154,7 @@
      "请慢慢地说。",
      "她认真地看了一遍。"
     ],
+    "forms": [],
     "id": "zh.a2.de_adverbial",
     "level": "A2",
     "perspective_sensitive": false,
@@ -23082,6 +23192,7 @@
      "他还在睡觉。",
      "电影还没开始呢。"
     ],
+    "forms": [],
     "id": "zh.a2.hai_yijing",
     "level": "A2",
     "perspective_sensitive": false,
@@ -23115,6 +23226,7 @@
      "他连一个字都没写。",
      "这个问题连孩子也知道。"
     ],
+    "forms": [],
     "id": "zh.a2.lian_dou",
     "level": "A2",
     "perspective_sensitive": false,
@@ -23151,6 +23263,7 @@
      "我对中国历史很感兴趣。",
      "对我来说，这个太难了。"
     ],
+    "forms": [],
     "id": "zh.a2.dui_ganxingqu",
     "level": "A2",
     "perspective_sensitive": false,
@@ -23184,6 +23297,7 @@
      "你不是说今天不来吗？",
      "这不是你的书吗？"
     ],
+    "forms": [],
     "id": "zh.a2.bushi_ma",
     "level": "A2",
     "perspective_sensitive": false,
@@ -23217,6 +23331,7 @@
      "只要你努力，就能学好。",
      "只有多练习，才能说得流利。"
     ],
+    "forms": [],
     "id": "zh.b1.zhiyao_jiu",
     "level": "B1",
     "perspective_sensitive": false,
@@ -23250,6 +23365,7 @@
      "不管多忙，他都去跑步。",
      "无论你去不去，我都去。"
     ],
+    "forms": [],
     "id": "zh.b1.buguan_dou",
     "level": "B1",
     "perspective_sensitive": false,
@@ -23283,6 +23399,7 @@
      "即使下雨，比赛也不会取消。",
      "即使很累，她也要做完。"
     ],
+    "forms": [],
     "id": "zh.b1.jishi_ye",
     "level": "B1",
     "perspective_sensitive": false,
@@ -23316,6 +23433,7 @@
      "他不是不想来，而是太忙了。",
      "周末我不是在家看书，就是去爬山。"
     ],
+    "forms": [],
     "id": "zh.b1.bushi_ershi",
     "level": "B1",
     "perspective_sensitive": false,
@@ -23349,6 +23467,7 @@
      "这个房间又大又干净。",
      "他既会唱歌又会跳舞。"
     ],
+    "forms": [],
     "id": "zh.b1.ji_you",
     "level": "B1",
     "perspective_sensitive": false,
@@ -23383,6 +23502,7 @@
      "后来他去了上海。",
      "他没复习，结果考得不好。"
     ],
+    "forms": [],
     "id": "zh.b1.yushi_ranhou",
     "level": "B1",
     "perspective_sensitive": false,
@@ -23416,6 +23536,7 @@
      "难道你不知道吗？",
      "难道他已经走了吗？"
     ],
+    "forms": [],
     "id": "zh.b1.nandao",
     "level": "B1",
     "perspective_sensitive": false,
@@ -23450,6 +23571,7 @@
      "老板叫他去开会。",
      "这个消息使大家很高兴。"
     ],
+    "forms": [],
     "id": "zh.b1.rang_shi",
     "level": "B1",
     "perspective_sensitive": false,
@@ -23483,6 +23605,7 @@
      "我的蛋糕让弟弟吃了。",
      "衣服叫雨淋湿了。"
     ],
+    "forms": [],
     "id": "zh.b1.rang_passive",
     "level": "B1",
     "perspective_sensitive": false,
@@ -23518,6 +23641,7 @@
      "这个菜看起来很好吃。",
      "你说下去。"
     ],
+    "forms": [],
     "id": "zh.b1.qilai",
     "level": "B1",
     "perspective_sensitive": false,
@@ -23552,6 +23676,7 @@
      "根据天气预报，明天有雨。",
      "请按照说明书做。"
     ],
+    "forms": [],
     "id": "zh.b1.duiyu_guanyu",
     "level": "B1",
     "perspective_sensitive": false,
@@ -23587,6 +23712,7 @@
      "这个问题并不难。",
      "我并没有说过这句话。"
     ],
+    "forms": [],
     "id": "zh.b1.bing_negation",
     "level": "B1",
     "perspective_sensitive": false,
@@ -23620,6 +23746,7 @@
      "他竟然忘了我的生日。",
      "这么贵的东西，她居然买了。"
     ],
+    "forms": [],
     "id": "zh.b1.jingran",
     "level": "B1",
     "perspective_sensitive": false,
@@ -23653,6 +23780,7 @@
      "我以为你今天不来。",
      "我认为这个办法很好。"
     ],
+    "forms": [],
     "id": "zh.b1.yiwei_renwei",
     "level": "B1",
     "perspective_sensitive": false,
@@ -23689,6 +23817,7 @@
      "你到底去不去？",
      "这到底是怎么回事？"
     ],
+    "forms": [],
     "id": "zh.b1.daodi",
     "level": "B1",
     "perspective_sensitive": false,
@@ -23722,6 +23851,7 @@
      "我本来想去，后来没时间。",
      "原来你是他哥哥！"
     ],
+    "forms": [],
     "id": "zh.b1.benlai_yuanlai",
     "level": "B1",
     "perspective_sensitive": false,

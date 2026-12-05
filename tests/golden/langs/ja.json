@@ -1131,6 +1131,7 @@
    6,
    10
   ],
+  "translation_forms": [],
   "translation_items_per_pattern": [
    4,
    6
@@ -1211,6 +1212,7 @@
    6,
    10
   ],
+  "translation_forms": [],
   "translation_items_per_pattern": [
    4,
    6
@@ -10322,6 +10324,7 @@
    6,
    10
   ],
+  "translation_forms": [],
   "translation_items_per_pattern": [
    4,
    6
@@ -10363,6 +10366,7 @@
      "すみません。",
      "田中さん、さようなら。"
     ],
+    "forms": [],
     "id": "ja.a1.greetings",
     "level": "A1",
     "perspective_sensitive": false,
@@ -10405,6 +10409,7 @@
      "田中さんは先生です。",
      "私はアメリカ人じゃありません。"
     ],
+    "forms": [],
     "id": "ja.a1.desu",
     "level": "A1",
     "perspective_sensitive": false,
@@ -10443,6 +10448,7 @@
      "これは何ですか。",
      "あの人は誰ですか。"
     ],
+    "forms": [],
     "id": "ja.a1.ka_questions",
     "level": "A1",
     "perspective_sensitive": false,
@@ -10486,6 +10492,7 @@
      "山田さんは東京大学の学生です。",
      "その本は誰のですか。——先生のです。"
     ],
+    "forms": [],
     "id": "ja.a1.no_particle",
     "level": "A1",
     "perspective_sensitive": false,
@@ -10530,6 +10537,7 @@
      "マリアさんも日本人じゃありません。",
      "これも私のです。"
     ],
+    "forms": [],
     "id": "ja.a1.mo_also",
     "level": "A1",
     "perspective_sensitive": false,
@@ -10565,6 +10573,7 @@
      "あの人は先生です。",
      "どの傘ですか。"
     ],
+    "forms": [],
     "id": "ja.a1.kosoado_things",
     "level": "A1",
     "perspective_sensitive": true,
@@ -10603,6 +10612,7 @@
      "八千",
      "一万"
     ],
+    "forms": [],
     "id": "ja.a1.numbers",
     "level": "A1",
     "perspective_sensitive": false,
@@ -10644,6 +10654,7 @@
      "このパンをください。",
      "全部で千五百円です。"
     ],
+    "forms": [],
     "id": "ja.a1.prices",
     "level": "A1",
     "perspective_sensitive": false,
@@ -10681,6 +10692,7 @@
      "今日は月曜日です。",
      "誕生日は四月一日です。"
     ],
+    "forms": [],
     "id": "ja.a1.time_dates",
     "level": "A1",
     "perspective_sensitive": false,
@@ -10725,6 +10737,7 @@
      "肉を食べません。",
      "明日、テレビを見ますか。"
     ],
+    "forms": [],
     "id": "ja.a1.masu_present",
     "level": "A1",
     "perspective_sensitive": false,
@@ -10761,6 +10774,7 @@
      "日曜日に何をしますか。",
      "銀行は九時から三時までです。"
     ],
+    "forms": [],
     "id": "ja.a1.ni_time_kara_made",
     "level": "A1",
     "perspective_sensitive": false,
@@ -10796,6 +10810,7 @@
      "何時にうちへ帰りますか。",
      "日曜日はどこへも行きません。"
     ],
+    "forms": [],
     "id": "ja.a1.he_ni_destination",
     "level": "A1",
     "perspective_sensitive": true,
@@ -10832,6 +10847,7 @@
      "電車で会社へ行きます。",
      "日本語で話します。"
     ],
+    "forms": [],
     "id": "ja.a1.de_place_means",
     "level": "A1",
     "perspective_sensitive": false,
@@ -10868,6 +10884,7 @@
      "友達と映画を見ます。",
      "一人で東京へ来ました。"
     ],
+    "forms": [],
     "id": "ja.a1.to_with",
     "level": "A1",
     "perspective_sensitive": false,
@@ -10913,6 +10930,7 @@
      "朝ごはんを食べませんでした。",
      "先週は休みでした。"
     ],
+    "forms": [],
     "id": "ja.a1.masu_past",
     "level": "A1",
     "perspective_sensitive": false,
@@ -10956,6 +10974,7 @@
      "日本へ日本語を勉強しに来ました。",
      "昼ごはんを食べにうちへ帰ります。"
     ],
+    "forms": [],
     "id": "ja.a1.purpose_ni_iku",
     "level": "A1",
     "perspective_sensitive": false,
@@ -10992,6 +11011,7 @@
      "机の上",
      "会社の隣"
     ],
+    "forms": [],
     "id": "ja.a1.places_location_words",
     "level": "A1",
     "perspective_sensitive": true,
@@ -11037,6 +11057,7 @@
      "猫はどこにいますか。——机の下にいます。",
      "明日、時間がありますか。"
     ],
+    "forms": [],
     "id": "ja.a1.aru_iru",
     "level": "A1",
     "perspective_sensitive": false,
@@ -11081,6 +11102,7 @@
      "田中さんは来ました。",
      "あそこに犬がいます。その犬は私のです。"
     ],
+    "forms": [],
     "id": "ja.a1.wa_ga_basics",
     "level": "A1",
     "perspective_sensitive": false,
@@ -11126,6 +11148,7 @@
      "大きい家ですね。",
      "この映画はよくないです。"
     ],
+    "forms": [],
     "id": "ja.a1.i_adjectives",
     "level": "A1",
     "perspective_sensitive": false,
@@ -11169,6 +11192,7 @@
      "きれいな花ですね。",
      "ここは便利じゃありません。"
     ],
+    "forms": [],
     "id": "ja.a1.na_adjectives",
     "level": "A1",
     "perspective_sensitive": false,
@@ -11207,6 +11231,7 @@
      "ホテルはとても静かでした。",
      "テストはあまり難しくなかったです。"
     ],
+    "forms": [],
     "id": "ja.a1.adjective_past",
     "level": "A1",
     "perspective_sensitive": false,
@@ -11247,6 +11272,7 @@
      "マリアさんは料理が上手ですね。",
      "日本語が少し分かります。"
     ],
+    "forms": [],
     "id": "ja.a1.suki_jouzu",
     "level": "A1",
     "perspective_sensitive": false,
@@ -11291,6 +11317,7 @@
      "家族は四人です。",
      "学生が何人いますか。——二人います。"
     ],
+    "forms": [],
     "id": "ja.a1.counters_tsu_nin",
     "level": "A1",
     "perspective_sensitive": false,
@@ -11336,6 +11363,26 @@
      "犬が三匹います。",
      "鉛筆が一本あります。"
     ],
+    "forms": [
+     {
+      "matches": [
+       "本"
+      ],
+      "name": "本"
+     },
+     {
+      "matches": [
+       "枚"
+      ],
+      "name": "枚"
+     },
+     {
+      "matches": [
+       "匹"
+      ],
+      "name": "匹"
+     }
+    ],
     "id": "ja.a1.counters_objects",
     "level": "A1",
     "perspective_sensitive": false,
@@ -11380,6 +11427,7 @@
      "消しゴムを一個ください。",
      "コーヒーを一杯飲みました。"
     ],
+    "forms": [],
     "id": "ja.a1.counters_more",
     "level": "A1",
     "perspective_sensitive": false,
@@ -11424,6 +11472,7 @@
      "肉と魚とどちらが好きですか。——魚のほうが好きです。",
      "果物の中で何が一番好きですか。"
     ],
+    "forms": [],
     "id": "ja.a1.yori_ichiban",
     "level": "A1",
     "perspective_sensitive": false,
@@ -11470,6 +11519,7 @@
      "今日は何も食べたくないです。",
      "何がしたいですか。"
     ],
+    "forms": [],
     "id": "ja.a1.tai",
     "level": "A1",
     "perspective_sensitive": false,
@@ -11508,6 +11558,7 @@
      "今は何もほしくないです。",
      "誕生日に何がほしいですか。"
     ],
+    "forms": [],
     "id": "ja.a1.hoshii",
     "level": "A1",
     "perspective_sensitive": false,
@@ -11552,6 +11603,7 @@
      "少し休みましょうか。",
      "土曜日はちょっと…。"
     ],
+    "forms": [],
     "id": "ja.a1.mashou_masenka",
     "level": "A1",
     "perspective_sensitive": false,
@@ -11588,6 +11640,7 @@
      "どうして食べませんか。——おなかがいっぱいですから。",
      "寒いですから、窓を閉めましょう。"
     ],
+    "forms": [],
     "id": "ja.a1.kara_reason",
     "level": "A1",
     "perspective_sensitive": false,
@@ -11624,6 +11677,7 @@
      "帰る → 帰ります",
      "する → します、来る → 来ます"
     ],
+    "forms": [],
     "id": "ja.a1.verb_groups",
     "level": "A1",
     "perspective_sensitive": false,
@@ -11665,6 +11719,7 @@
      "デパートへ行って、靴を買いました。",
      "この部屋は広くて、明るいです。"
     ],
+    "forms": [],
     "id": "ja.a1.te_form",
     "level": "A1",
     "perspective_sensitive": false,
@@ -11706,6 +11761,7 @@
      "もう一度言ってください。",
      "ここに名前を書いてください。"
     ],
+    "forms": [],
     "id": "ja.a1.te_kudasai",
     "level": "A1",
     "perspective_sensitive": false,
@@ -11751,6 +11807,7 @@
      "大阪に住んでいます。",
      "田中さんの電話番号を知っていますか。——いいえ、知りません。"
     ],
+    "forms": [],
     "id": "ja.a1.te_iru",
     "level": "A1",
     "perspective_sensitive": false,
@@ -11788,6 +11845,7 @@
      "窓を開けてもいいですか。——ええ、どうぞ。",
      "ここに座ってもいいです。"
     ],
+    "forms": [],
     "id": "ja.a1.te_mo_ii",
     "level": "A1",
     "perspective_sensitive": false,
@@ -11831,6 +11889,7 @@
      "美術館で写真を撮ってはいけません。",
      "テストの時、辞書を使ってはいけません。"
     ],
+    "forms": [],
     "id": "ja.a1.te_wa_ikenai",
     "level": "A1",
     "perspective_sensitive": false,
@@ -11874,6 +11933,7 @@
      "寝る前に、本を読みます。",
      "日本語を話すことができます。"
     ],
+    "forms": [],
     "id": "ja.a2.dictionary_form",
     "level": "A2",
     "perspective_sensitive": false,
@@ -11917,6 +11977,7 @@
      "心配しないでください。",
      "私はお酒を飲まない。"
     ],
+    "forms": [],
     "id": "ja.a2.nai_form",
     "level": "A2",
     "perspective_sensitive": false,
@@ -11960,6 +12021,7 @@
      "薬を飲まなければいけません。",
      "土曜日は会社へ行かなくてもいいです。"
     ],
+    "forms": [],
     "id": "ja.a2.nakereba_naranai",
     "level": "A2",
     "perspective_sensitive": false,
@@ -11995,6 +12057,7 @@
      "映画は面白かった。",
      "駅は静かだった。"
     ],
+    "forms": [],
     "id": "ja.a2.ta_form",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12040,6 +12103,7 @@
      "これ、田中さんの？——ううん、違う。",
      "もう食べた？"
     ],
+    "forms": [],
     "id": "ja.a2.casual_speech",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12077,6 +12141,7 @@
      "納豆を食べたことがありますか。",
      "一度も海外へ行ったことがない。"
     ],
+    "forms": [],
     "id": "ja.a2.ta_koto_ga_aru",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12120,6 +12185,7 @@
      "病院へ行ったほうがいい。",
      "あまり無理しないほうがいいです。"
     ],
+    "forms": [],
     "id": "ja.a2.hou_ga_ii",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12154,6 +12220,7 @@
      "電車に傘を忘れてしまった。",
      "ケーキ、食べちゃった。"
     ],
+    "forms": [],
     "id": "ja.a2.te_shimau",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12197,6 +12264,7 @@
      "眼鏡をかけている人は誰ですか。",
      "私が生まれた町は小さいです。"
     ],
+    "forms": [],
     "id": "ja.a2.noun_modifying",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12240,6 +12308,7 @@
      "母が好きな花はバラです。",
      "私が来た時、彼はもういませんでした。"
     ],
+    "forms": [],
     "id": "ja.a2.wa_ga_clauses",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12279,6 +12348,7 @@
      "田中さんは来ないと思います。",
      "日本の電車は便利だと思います。"
     ],
+    "forms": [],
     "id": "ja.a2.to_omou",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12313,6 +12383,7 @@
      "田中さんは今日休むと言っていました。",
      "「すし」という店を知っていますか。"
     ],
+    "forms": [],
     "id": "ja.a2.quoting",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12357,6 +12428,7 @@
      "日本へ行ったとき、カメラを買いました。",
      "暇なとき、何をしますか。"
     ],
+    "forms": [],
     "id": "ja.a2.toki",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12391,6 +12463,7 @@
      "明日は休みなので、ゆっくりできます。",
      "雨が降っているので、タクシーで行きましょう。"
     ],
+    "forms": [],
     "id": "ja.a2.node",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12436,6 +12509,7 @@
      "このカードで払うことができますか。",
      "私は泳ぐことができません。"
     ],
+    "forms": [],
     "id": "ja.a2.dekiru",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12474,6 +12548,7 @@
      "明日は来られますか。",
      "日本語で電話がかけられます。"
     ],
+    "forms": [],
     "id": "ja.a2.potential",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12516,6 +12591,7 @@
      "将来、医者になりたいです。",
      "音を小さくしてください。"
     ],
+    "forms": [],
     "id": "ja.a2.naru",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12551,6 +12627,7 @@
      "父から時計をもらいました。",
      "誕生日に何をもらった？"
     ],
+    "forms": [],
     "id": "ja.a2.ageru_kureru_morau",
     "level": "A2",
     "perspective_sensitive": true,
@@ -12593,6 +12670,7 @@
      "妹に本を読んであげました。",
      "ちょっと手伝ってもらえませんか。"
     ],
+    "forms": [],
     "id": "ja.a2.te_ageru_kureru_morau",
     "level": "A2",
     "perspective_sensitive": true,
@@ -12635,6 +12713,7 @@
      "安かったら、買います。",
      "医者に行ったらどう？"
     ],
+    "forms": [],
     "id": "ja.a2.tara",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12672,6 +12751,7 @@
      "どうすればいいですか。",
      "時間があれば、行きたいです。"
     ],
+    "forms": [],
     "id": "ja.a2.ba",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12706,6 +12786,7 @@
      "右へ曲がると、駅があります。",
      "春になると、桜が咲きます。"
     ],
+    "forms": [],
     "id": "ja.a2.to_conditional",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12740,6 +12821,7 @@
      "今度の休みに京都へ行こうと思っています。",
      "そろそろ寝よう。"
     ],
+    "forms": [],
     "id": "ja.a2.volitional",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12777,6 +12859,7 @@
      "今日はお酒を飲まないつもりです。",
      "週末は何をするつもり？"
     ],
+    "forms": [],
     "id": "ja.a2.tsumori",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12819,6 +12902,7 @@
      "子供が野菜を食べるようになった。",
      "最近、テレビを見なくなりました。"
     ],
+    "forms": [],
     "id": "ja.a2.you_ni_naru",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12854,6 +12938,7 @@
      "夜遅くまで起きていないようにしています。",
      "遅れないようにしてください。"
     ],
+    "forms": [],
     "id": "ja.a2.you_ni_suru",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12889,6 +12974,7 @@
      "彼は元気そうでした。",
      "楽しそうな人"
     ],
+    "forms": [],
     "id": "ja.a2.sou_appearance",
     "level": "A2",
     "perspective_sensitive": false,
@@ -12923,6 +13009,7 @@
      "田中さんは結婚したそうです。",
      "あの店のラーメンはおいしいそうだ。"
     ],
+    "forms": [],
     "id": "ja.b1.sou_hearsay",
     "level": "B1",
     "perspective_sensitive": false,
@@ -12958,6 +13045,7 @@
      "あの店は来月閉まるらしいです。",
      "今日は春らしい天気ですね。"
     ],
+    "forms": [],
     "id": "ja.b1.rashii",
     "level": "B1",
     "perspective_sensitive": false,
@@ -12993,6 +13081,7 @@
      "彼は疲れているようですね。",
      "夢のような話"
     ],
+    "forms": [],
     "id": "ja.b1.you_da_mitai",
     "level": "B1",
     "perspective_sensitive": false,
@@ -13027,6 +13116,7 @@
      "この寺は八百年前に建てられました。",
      "彼の小説は世界中で読まれています。"
     ],
+    "forms": [],
     "id": "ja.b1.passive",
     "level": "B1",
     "perspective_sensitive": false,
@@ -13063,6 +13153,7 @@
      "帰りに雨に降られました。",
      "夜中に赤ちゃんに泣かれて、寝られなかった。"
     ],
+    "forms": [],
     "id": "ja.b1.suffering_passive",
     "level": "B1",
     "perspective_sensitive": false,
@@ -13097,6 +13188,7 @@
      "子供を公園で遊ばせました。",
      "部長は私を大阪へ出張させました。"
     ],
+    "forms": [],
     "id": "ja.b1.causative",
     "level": "B1",
     "perspective_sensitive": false,
@@ -13131,6 +13223,7 @@
      "その仕事、私にやらせてください。",
      "少し考えさせていただけませんか。"
     ],
+    "forms": [],
     "id": "ja.b1.sasete_kudasai",
     "level": "B1",
     "perspective_sensitive": false,
@@ -13165,6 +13258,7 @@
      "約束したのに、彼は来なかった。",
      "日曜日なのに、仕事に行かなければなりません。"
     ],
+    "forms": [],
     "id": "ja.b1.noni",
     "level": "B1",
     "perspective_sensitive": false,
@@ -13199,6 +13293,7 @@
      "いくら食べても太りません。",
      "高くても買いたいです。"
     ],
+    "forms": [],
     "id": "ja.b1.temo",
     "level": "B1",
     "perspective_sensitive": false,
@@ -13235,6 +13330,7 @@
      "彼は日本に十年住んでいたから、日本語が上手なはずだ。",
      "そんなはずがない。"
     ],
+    "forms": [],
     "id": "ja.b1.hazu",
     "level": "B1",
     "perspective_sensitive": false,
@@ -13270,6 +13366,7 @@
      "よく聞こえるように、大きな声で話してください。",
      "忘れないように、メモしておきます。"
     ],
+    "forms": [],
     "id": "ja.b1.tame_ni",
     "level": "B1",
     "perspective_sensitive": false,
@@ -13308,6 +13405,7 @@
      "象は鼻が長い。",
      "この店はケーキがおいしい。"
     ],
+    "forms": [],
     "id": "ja.b1.wa_ga_contrast",
     "level": "B1",
     "perspective_sensitive": false,
@@ -13353,6 +13451,7 @@
      "先生は明日いらっしゃいます。",
      "こちらにお座りください。"
     ],
+    "forms": [],
     "id": "ja.b1.honorific",
     "level": "B1",
     "perspective_sensitive": false,
@@ -13390,6 +13489,7 @@
      "荷物をお持ちします。",
      "お手洗いはあちらでございます。"
     ],
+    "forms": [],
     "id": "ja.b1.humble",
     "level": "B1",
     "perspective_sensitive": false,

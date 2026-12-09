@@ -686,7 +686,15 @@ def _forms_text(d) -> str:
 
 def _translation_forms_text(spec: LessonSpec) -> str:
     if not spec.translation_forms:
-        return ""
+        today = set(spec.grammar_points)
+        if not any(d.forms and d.point in today for d in spec.drill_plan):
+            return ""
+        return (
+            ". The drills above already practise each of today's forms in turn, so the "
+            "pattern groups take a different angle on the point than those drills and "
+            "than each other (for example the point's other forms beside the drilled ones, "
+            "or a contrast between them), rather than the drilled forms again"
+        )
     parts = [f"group {k}: {', '.join(f)}" for k, f in enumerate(spec.translation_forms, 1) if f]
     return (
         ". The pattern groups on today's point use these forms, one per prompt in this "

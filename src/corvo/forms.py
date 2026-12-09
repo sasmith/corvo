@@ -195,7 +195,14 @@ def plan_forms(spec: LessonSpec, earlier_texts: Iterable[str] = ()) -> LessonSpe
     today = next((g for g in spec.grammar_points if _has_forms(syllabus, g)), None)
     n_pattern = spec.translation_patterns - spec.review_groups
     n_groups = 0
-    if today is not None and n_pattern > 0:
+    # The pattern groups get forms only when the drills can't cover the list: when they
+    # can, groups dealt the same forms practise them a third and fourth time, which the
+    # reviewer holds as drills practising the same thing (es-0030 dry runs; the
+    # published version's groups took the other persons' forms instead).
+    covered = today is not None and sum(lo for lo, _ in sizes.get(today, [])) >= len(
+        syllabus.get(today).forms
+    )
+    if today is not None and n_pattern > 0 and not covered:
         # With several new points the groups are shared; this one gets its part.
         n_groups = max(1, -(-n_pattern // max(1, len(spec.grammar_points))))
         for _ in range(n_groups):

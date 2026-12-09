@@ -321,10 +321,17 @@ def _held_spec(cfg: Config, store: Storage, state: Any, prior: dict[str, Any]) -
     if raw is None:
         return None
     try:
-        return LessonSpec.model_validate(load_yaml(raw.decode()))
+        spec = LessonSpec.model_validate(load_yaml(raw.decode()))
     except Exception:  # an unreadable spec: plan afresh
         logging.getLogger("corvo").exception("reading the held spec failed")
         return None
+    if not spec.translation_forms and not any(d.forms for d in spec.drill_plan):
+        # Held before form plans existed (forms.py): deal its forms now, else the
+        # retry repeats the hold's cause (a form drilled twice, another never).
+        from .forms import plan_forms
+
+        spec = plan_forms(spec, state.sentences(cfg.lang))
+    return spec
 
 
 def _hold(

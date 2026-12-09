@@ -78,20 +78,35 @@ def test_plan_forms_spreads_es0030s_list_over_its_drills_and_groups():
     assert [(d.type, d.point) for d in on_point] == [("response", YO), ("transformation", YO)]
     response, transformation = on_point
     assert len(response.forms) == len(response.kinds) == 1  # information only
-    r_lo, x_lo, t_lo = spec.response_items[0], spec.transformation_items[0], 4
+    r_lo, x_lo = spec.response_items[0], spec.transformation_items[0]
     assert len(set(response.forms[0][:r_lo])) == r_lo  # no traigo twice
     assert len(set(transformation.forms[0][:x_lo])) == x_lo
-    assert len(spec.translation_forms) == 2
-    assert all(len(set(g[:t_lo])) == t_lo for g in spec.translation_forms)
+    # The drills' sure items cover the list, so the pattern groups get no forms (dealt
+    # the same forms again, the reviewer held them as practising the same thing).
+    assert spec.translation_forms == []
     # Every form is in the items the lesson is sure to have, sé, conozco, digo and vengo
     # too, and none comes a third time before each has come twice.
     sure = response.forms[0][:r_lo] + transformation.forms[0][:x_lo]
-    sure += [n for g in spec.translation_forms for n in g[:t_lo]]
     assert set(sure) == set(FORMS)
     counts = sorted(sure.count(f) for f in FORMS)
     assert counts[-1] - counts[0] <= 1
     # The review drills and the noun drill get none.
     assert not any(d.forms for d in spec.drill_plan if d.point != YO)
+
+
+def test_plan_forms_deals_to_the_groups_when_the_drills_cannot_cover_the_list():
+    t_lo = 4
+    spec = _es0030_spec()
+    only_response = [
+        d for d in spec.drill_plan if not (d.type == "transformation" and d.point == YO)
+    ]
+    spec = plan_forms(spec.model_copy(update={"drill_plan": only_response}))
+    response = next(d for d in spec.drill_plan if d.forms)
+    assert len(spec.translation_forms) == 2
+    assert all(len(set(g[:t_lo])) == t_lo for g in spec.translation_forms)
+    sure = response.forms[0][: spec.response_items[0]]
+    sure += [n for g in spec.translation_forms for n in g[:t_lo]]
+    assert set(sure) == set(FORMS)
 
 
 def test_plan_forms_prefers_what_earlier_lessons_did_not_practise():
@@ -119,8 +134,12 @@ def test_the_generator_is_told_each_items_form(monkeypatch):
     response = next(d for d in spec.drill_plan if d.type == "response")
     assert f"Forms of {YO}, one per item in this order" in text
     assert "1. " + response.forms[0][0] in text
-    assert "The pattern groups on today's point use these forms" in text
-    assert "group 2: " + ", ".join(spec.translation_forms[1]) in text
+    # The groups take another angle, rather than the drilled forms a third time.
+    assert "pattern groups take a different angle" in text
+    assert "The pattern groups on today's point use these forms" not in text
+    drills = [d for d in spec.drill_plan if not (d.type == "transformation" and d.point == YO)]
+    few = plan_forms(_es0030_spec().model_copy(update={"drill_plan": drills}))
+    assert "group 2: " + ", ".join(few.translation_forms[1]) in spec_prompt(few)
     # The dialog isn't asked to carry the list (es-0030's "Pongo solo un chile").
     assert "never build a line to show one" in text
     # A spec without forms gets none of it.
@@ -330,3 +349,28 @@ def test_known_word_warning_counts_inflected_and_accented_forms(script):
     for w in ("buenos", "dias", "tiene", "tomates", "voy", "traigo", "aguacates", "esta"):
         assert f"'{w}'" not in flagged, (w, flagged)
     assert "'cebollas'" in flagged
+
+
+# -- a held spec from before form plans ---------------------------------------------------------
+
+
+def test_a_held_spec_without_forms_gets_them_on_retry(tmp_path):
+    """es-0030's held spec was written before form plans: the retry deals them."""
+    import yaml
+
+    from corvo import cloud
+    from corvo.config import Config, StateConfig
+    from corvo.state import LearnerState
+    from corvo.storage import LocalStorage
+
+    cfg = Config(course="alex-es", state=StateConfig(path=tmp_path / "state.db"))
+    store = LocalStorage(tmp_path / "store")
+    old = _es0030_spec(id="es-0001")
+    assert not any(d.forms for d in old.drill_plan) and not old.translation_forms
+    key = "courses/alex-es/review/es-0001/attempt-1/es-0001.yaml"
+    store.put(key, yaml.safe_dump(old.model_dump(mode="json"), allow_unicode=True).encode())
+    prior = {"status": cloud.HELD, "lesson": "es-0001", "spec_key": key}
+    spec = cloud._held_spec(cfg, store, LearnerState(cfg.state.path), prior)
+    assert spec.topic == old.topic  # the same plan
+    response = next(d for d in spec.drill_plan if d.type == "response" and d.point == YO)
+    assert response.forms and len(set(response.forms[0])) == len(response.forms[0])

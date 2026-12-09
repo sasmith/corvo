@@ -45,12 +45,14 @@ from .config import Config, LLMConfig
 from .generate import (
     COHERENCE_REVIEW,
     COHERENCE_RULE,
+    REVIEW_MAX_TOKENS,
     REVIEW_SCHEMA,
     REVIEW_TOOL,
     STYLE_MINOR,
     GenerationError,
     GenerationReport,
     lesson_tool_schema,
+    review_issues,
 )
 from .langs import fold_accents, get_language
 from .llm import Backend, Turn, make_backend
@@ -544,9 +546,9 @@ class ExtraGenerator:
             name=REVIEW_TOOL,
             schema=REVIEW_SCHEMA,
             turns=[("user", prompt)],
-            max_tokens=4000,
+            max_tokens=REVIEW_MAX_TOKENS,
         )
-        return list(data["issues"])
+        return review_issues(data)
 
     def generate(
         self, spec: ExtraSpec, *, review: bool = True
@@ -1006,6 +1008,9 @@ def run_extra(
             _put_file(store, spec_path, cfg.storage_key("review", spec.id, attempt, spec_path.name))
             write_last(cfg, store, "failed", extra=spec.id, message=str(e)[:500])
             return ExtraResult(course, "failed", spec.id, str(e), [str(e)])
+        except Exception:  # still log what was spent: the caps must count it
+            log_llm(cfg, spec.id, list(getattr(generator.backend, "usage", [])), kind="extra")
+            raise
         log_llm(cfg, spec.id, report.usage, kind="extra")
         script_path = cfg.lessons_dir / f"{spec.id}.json"
         report_path = cfg.lessons_dir / f"{spec.id}.report.json"

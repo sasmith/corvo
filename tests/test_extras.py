@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from corvo import cloud, extras, manifest
+from corvo import cloud, extras, generate, manifest
 from corvo.config import ExtrasConfig, LLMConfig
 from corvo.generate import REVIEW_TOOL
 from corvo.listened import published_ids, read_index, set_heard
@@ -440,6 +440,37 @@ def test_a_failed_extra_publishes_nothing_and_holds_nothing(
     costs = [json.loads(x) for x in store.get("courses/learner-es/cost.jsonl").splitlines()]
     assert sum(c["kind"] == "extra" for c in costs) == len(llm.usage)
     assert cloud.due(cfg, store, NOW).lessons == 1  # the lessons go on as before
+
+
+def test_a_cut_off_review_fails_the_extra_cleanly_and_its_cost_counts(
+    aws,
+    tmp_path,
+    script,
+    fake_generate,  # noqa: F811
+):
+    """es-0030-x1: a review cut off at max_tokens arrives as `{}`; that was a KeyError
+    (no cost logged, a bare 'issues' as the message). Now: a failed extra that says why,
+    its calls in the spend, and reviews get room to think (REVIEW_MAX_TOKENS)."""
+
+    class CutOff(FakeLLM):
+        budgets: list[int] = []
+
+        def call(self, *, name, max_tokens, **kw):
+            out = super().call(name=name, max_tokens=max_tokens, **kw)
+            if name == REVIEW_TOOL:
+                self.budgets.append(max_tokens)
+                return {}
+            return out
+
+    store = _store(aws)
+    llm = CutOff([_story(script)])
+    result = _lesson_then_extra(aws, tmp_path, script, llm)
+    assert result.status == "failed" and "review came back without issues" in result.message
+    assert llm.budgets == [generate.REVIEW_MAX_TOKENS] and generate.REVIEW_MAX_TOKENS >= 16000
+    cfg = _cfg(tmp_path, "check", pacing="heard")
+    assert "without issues" in extras.read_last(cfg, store)["message"]
+    costs = [json.loads(x) for x in store.get("courses/learner-es/cost.jsonl").splitlines()]
+    assert sum(c["kind"] == "extra" for c in costs) == len(llm.usage) == 2
 
 
 def test_over_the_cap_no_extra_is_made(aws, tmp_path, script, fake_generate):  # noqa: F811

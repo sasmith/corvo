@@ -36,6 +36,10 @@ LOCAL_FIXES = 2
 
 LESSON_TOOL = "submit_lesson"
 REVIEW_TOOL = "submit_review"
+# A review's output budget. Thinking counts toward it, and Opus reviews of a lesson run
+# 3.7-4k tokens: at 4000 one was cut off with an empty answer (es-0030-x1). Only what is
+# used is billed.
+REVIEW_MAX_TOKENS = 16000
 
 _INTRO = (
     "You write short audio language lessons in the tradition of the FSI courses and "
@@ -403,6 +407,15 @@ REVIEW_SCHEMA: dict[str, Any] = {
 
 class GenerationError(RuntimeError):
     pass
+
+
+def review_issues(data: dict[str, Any]) -> list[dict[str, Any]]:
+    """The reviewer's answer. One without `issues` was cut off (thinking counts toward
+    max_tokens, and a truncated tool call arrives as `{}`): a failed generation, not a
+    KeyError that skips the cost log."""
+    if not isinstance(data.get("issues"), list):
+        raise GenerationError(f"the review came back without issues: {json.dumps(data)[:200]}")
+    return list(data["issues"])
 
 
 @dataclass
@@ -950,9 +963,9 @@ class Generator:
             name=REVIEW_TOOL,
             schema=REVIEW_SCHEMA,
             turns=[("user", prompt)],
-            max_tokens=4000,
+            max_tokens=REVIEW_MAX_TOKENS,
         )
-        return list(data["issues"])
+        return review_issues(data)
 
     # -- main loop ---------------------------------------------------------------
 

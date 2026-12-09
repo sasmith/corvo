@@ -236,11 +236,17 @@ class CorvoStack(Stack):
             memory_size=3008,
             ephemeral_storage_size=Size.gibibytes(4),
             timeout=WORKER_TIMEOUT,
-            environment={**env, **env_vars(SECRET_ARN=secret.secret_arn)},
+            # QUEUE_URL: after a new lesson the worker queues its per-lesson extras
+            # (aws_lambda.queue_extras) on the queue it consumes.
+            environment={
+                **env,
+                **env_vars(SECRET_ARN=secret.secret_arn, QUEUE_URL=queue.queue_url),
+            },
             log_group=self._logs("Worker"),
             description=f"{pkg}: make one lesson for one course",
         )
         worker.add_event_source(sources.SqsEventSource(queue, batch_size=1))
+        queue.grant_send_messages(worker)
         bucket.grant_read_write(worker)
         secret.grant_read(worker)
         alerts.grant_publish(worker)

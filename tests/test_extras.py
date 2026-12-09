@@ -584,6 +584,34 @@ def test_the_worker_makes_per_lesson_extras_after_each_lesson(
     assert cloud.read_status(cfg, cloud._store(cfg))["lesson"] == "es-0001"
 
 
+def test_extras_that_cant_be_queued_alert_once_and_show_failed(
+    lambda_env,
+    monkeypatch,
+    fake_generate,  # noqa: F811
+):
+    """es-0030: the worker had no CORVO_QUEUE_URL, so queueing failed with only a log
+    line. Now the lesson still publishes, Alex hears once per lesson, and extras/status.json
+    says failed (the page's button and `cloud status` read it)."""
+    aws_lambda, sqs, queue = lambda_env
+    sent = []
+    monkeypatch.setattr(aws_lambda, "alert", lambda subject, msg: sent.append((subject, msg)))
+    for prefix in ("COMENIUS_", "CORVO_"):
+        monkeypatch.delenv(prefix + "QUEUE_URL", raising=False)
+    bundled = aws_lambda.BUNDLE / "courses" / "learner-es" / "course.toml"
+    bundled.write_text(bundled.read_text() + "[extras]\nper_lesson = 2\n")
+
+    out = aws_lambda.work({"Records": [{"body": json.dumps({"course": "learner-es", "force": True})}]})
+    assert out["learner-es"]["status"] == "ok" and out["learner-es"]["extras_queued"] == 0
+    assert [s for s, _ in sent] == ["Corvo: learner-es extras after es-0001 not queued"]
+    assert "2 of 2" in sent[0][1] and "QUEUE_URL" in sent[0][1]
+    cfg = aws_lambda.course_cfg("learner-es")
+    last = extras.read_last(cfg, cloud._store(cfg))
+    assert last["status"] == "failed" and last["of"] == "es-0001"
+    assert "QUEUE_URL" in last["message"]
+    assert cloud.read_status(cfg, cloud._store(cfg))["status"] == "ok"  # the lesson is fine
+    assert "Messages" not in sqs.receive_message(QueueUrl=queue, MaxNumberOfMessages=10)
+
+
 # -- the settings round-trip ------------------------------------------------------------------
 
 

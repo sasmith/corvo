@@ -463,18 +463,20 @@ def work(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
             "message": result.message,
         }
         if result.status == "ok" and result.lesson and cfg.extras.per_lesson:
-            results[name]["extras_queued"] = queue_extras(
-                name, result.lesson, cfg.extras.per_lesson
-            )
+            results[name]["extras_queued"] = queue_extras(cfg, result.lesson, cfg.extras.per_lesson)
     return results
 
 
-def queue_extras(name: str, lesson: str, count: int) -> int:
+def queue_extras(cfg: Config, lesson: str, count: int) -> int:
     """After a new lesson: queue its `[extras] per_lesson` extras (extras.py), each its
-    own run after this one (same message group). Never fails the lesson's run."""
+    own run after this one (same message group). Never fails the lesson's run, but a
+    failure isn't silent: one alert per lesson, and extras/status.json says `failed`
+    (the course page's button and `cloud status` show it)."""
     import boto3
 
+    name = cfg.course or ""
     queued = 0
+    errors: list[str] = []
     for slot in range(1, count + 1):
         try:
             boto3.client("sqs").send_message(
@@ -486,8 +488,22 @@ def queue_extras(name: str, lesson: str, count: int) -> int:
                 MessageDeduplicationId=f"{name}-extra-{lesson}-{slot}"[:128],
             )
             queued += 1
-        except Exception:
+        except Exception as e:
             log.exception("%s: queueing extra %d after %s failed", name, slot, lesson)
+            errors.append(f"slot {slot}: {type(e).__name__}: {e}")
+    if errors:
+        msg = f"queueing {len(errors)} of {count} extras after {lesson} failed: " + "; ".join(
+            errors
+        )
+        try:
+            from .cloud import _store
+            from .extras import write_last
+
+            write_last(cfg, _store(cfg), "failed", of=lesson, message=msg[:500])
+        except Exception:
+            log.exception("%s: recording the queueing failure failed", name)
+        finally:
+            alert(f"Corvo: {name} extras after {lesson} not queued", msg)
     return queued
 
 

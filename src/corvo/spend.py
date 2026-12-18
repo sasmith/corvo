@@ -59,6 +59,9 @@ TTS_PRICES: dict[str, float] = {
     "elevenlabs": 300.0,
     "kokoro": 0.0,  # local
     "espeak": 0.0,  # local
+    # Speech to text of the learner's recordings (recordings.py): the free (F0) Speech
+    # resource's 5 hours a month; past them requests fail rather than bill.
+    "azure-stt": 0.0,
 }
 UNKNOWN_TTS = max(TTS_PRICES.values())
 
@@ -67,7 +70,7 @@ def entry_usd(e: dict[str, Any]) -> float:
     """One cost-log entry's price. Corvo Reader's entries (kind "reader", reader.py) and
     extra listening's (kind "extra", extras.py) are priced as a model call when they name
     a model, else as voice characters."""
-    side = e.get("kind") in ("reader", "extra")
+    side = e.get("kind") in ("reader", "extra", "recording")
     if e.get("kind") == "llm" or (side and e.get("model")):
         p_in, p_out, p_write, p_read = LLM_PRICES.get(str(e.get("model")), UNKNOWN_LLM)
         tokens = (
@@ -103,10 +106,11 @@ def parse_log(data: bytes | None) -> list[dict[str, Any]]:
 
 
 def course_spend(entries: Iterable[dict[str, Any]], month: str) -> dict[str, float]:
-    """{"llm": usd, "tts": usd, "reader": usd, "extra": usd} of the entries logged in
-    `month` (YYYY-MM, UTC). "reader" is Corvo Reader's model and audio use (reader.py),
-    "extra" extra listening's (extras.py)."""
-    out = {"llm": 0.0, "tts": 0.0, "reader": 0.0, "extra": 0.0}
+    """{"llm": usd, "tts": usd, "reader": usd, "extra": usd, "recording": usd} of the
+    entries logged in `month` (YYYY-MM, UTC). "reader" is Corvo Reader's model and audio
+    use (reader.py), "extra" extra listening's (extras.py), "recording" the scoring of the
+    learner's own recordings (recordings.py)."""
+    out = {"llm": 0.0, "tts": 0.0, "reader": 0.0, "extra": 0.0, "recording": 0.0}
     for e in entries:
         if str(e.get("at", "")).startswith(month) and e.get("kind") in out:
             out[e["kind"]] += entry_usd(e)

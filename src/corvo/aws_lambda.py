@@ -372,6 +372,9 @@ def work(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         body = json.loads(record["body"]) if "body" in record else record
         name = body["course"]
         cfg = course_cfg(name)
+        if body.get("recording"):  # a learner's recording of a lesson (recordings.py)
+            results[name] = _recording(cfg, dict(body["recording"]))
+            continue
         if cfg.tts.provider == "pool":
             from .voices import pool_providers
 
@@ -566,6 +569,110 @@ def _replace(cfg: Config, lesson: str, guard: Any) -> dict[str, Any]:
     if result.status == FAILED:
         alert(f"Corvo: {name} {lesson} replacement failed", result.message)
     return {"status": result.status, "lesson": lesson, "message": result.message}
+
+
+def _recording(cfg: Config, body: dict[str, Any]) -> dict[str, Any]:
+    """A learner's recording of a lesson (recordings.py): transcribe, align, score, then
+    email the course's owner the report. Never re-raised (a retry would score again);
+    the record says what went wrong, and Alex gets an alert."""
+    from .cloud import _store
+    from .courses import course_files
+    from .recordings import DONE, FAILED, process, read_record, write_record
+
+    name = cfg.course or ""
+    lesson, rid = str(body.get("lesson", "")), str(body.get("id", ""))
+    store = _store(cfg)
+    caps = spend_guard()
+
+    def guard() -> Any:
+        if caps is None:
+            from .spend import Verdict
+
+            return Verdict(True)
+        return caps.check(name)
+
+    try:
+        recall = None
+        try:
+            from .recall import load_recall
+
+            recall = load_recall(cfg, store)
+        except Exception:
+            log.exception("%s: reading flashcard recall failed", name)
+        with course_files(cfg):  # the cost log: the scoring is counted in the caps
+            out = process(
+                cfg, store, lesson, rid,
+                azure_key=os.environ.get("AZURE_SPEECH_KEY", ""),
+                region=os.environ.get("AZURE_SPEECH_REGION") or cfg.tts.azure_region,
+                guard=guard, workdir=WORK, recall=recall,
+            )  # fmt: skip
+    except Exception as e:
+        log.exception("%s: recording %s/%s failed", name, lesson, rid)
+        try:
+            rec = read_record(cfg, store, lesson, rid)
+            if rec is not None:
+                rec.update(status=FAILED, message="Processing failed; Alex has been told.",
+                           error=f"{type(e).__name__}: {e}"[:500])  # fmt: skip
+                write_record(cfg, store, rec)
+        finally:
+            alert(f"Corvo: {name} recording of {lesson} failed", f"{type(e).__name__}: {e}")
+        return {"status": FAILED, "lesson": lesson, "message": str(e)[:500]}
+    log.info("%s: recording %s/%s %s: %s", name, lesson, rid, out.status, out.message)
+    if out.status == DONE:
+        try:
+            _mail_report(cfg, out.record, recall is not None)
+        except Exception:
+            log.exception("%s: mailing the recording report failed", name)
+    elif out.status == FAILED:
+        alert(f"Corvo: {name} recording of {lesson} not processed", out.message)
+    return {"status": out.status, "lesson": lesson, "message": out.message,
+            "cost_usd": round(out.cost_usd, 4)}  # fmt: skip
+
+
+def report_mailer() -> Any:
+    """SES for recording reports, from recordings@<the site's domain>."""
+    from .signin import Mailer
+
+    sender = env("REPORT_FROM")
+    if not sender and (mail_from := env("MAIL_FROM")):
+        sender = "recordings@" + mail_from.split("@", 1)[1]
+    if not sender:
+        return None
+    site = (env("PUBLIC_URL") or "").rstrip("/")
+    return Mailer(sender, site, env("MAIL_CONFIGURATION_SET"), region=env("REGION"))
+
+
+def _mail_report(cfg: Config, rec: dict[str, Any], with_view: bool) -> None:
+    """The short report email to the course's owner (or the admin)."""
+    from .config import AccountsConfig
+    from .recordings import production_key, report_text
+    from .spend import owners_or_default
+
+    mailer = report_mailer()
+    if mailer is None:
+        return
+    name = cfg.course or ""
+    admin = AccountsConfig.model_validate(shared().get("accounts", {})).admin_email
+    accounts = accounts_table()
+    to = owners_or_default(accounts.owners() if accounts else {}, [name], admin).get(name)
+    if not to:
+        return
+    from .cloud import _store
+
+    store = _store(cfg)
+    view = None
+    if with_view:
+        raw = store.get(production_key(cfg))
+        view = (json.loads(raw).get("view") if raw else None) or None
+    title = ""
+    raw = store.get(cfg.storage_key("out", rec["lesson"], "script.json"))
+    if raw:
+        title = json.loads(raw).get("title", "")
+    link = f"{mailer.site}/c/{name}#recording={rec['lesson']}" if mailer.site else ""
+    text = report_text(rec, title=title, view=view, link=link)
+    mailer.send_plain(
+        to, f"Corvo: your recording of {rec['lesson']}" + (f" ({title})" if title else ""), text
+    )
 
 
 # -- the learner's page and its API (Lambda function URL) ---------------------------
@@ -820,6 +927,8 @@ def _who(event: dict[str, Any], headers: dict[str, str], given: str) -> dict[str
                     "can_create": bool(user.get("can_create")),
                     # the end-of-lesson "How was this one?" (reactions.py), off by default
                     "lesson_prompt": bool(user.get("lesson_prompt")),
+                    # the speaking pilot (recordings.py), off by default
+                    "recordings": bool(user.get("recordings")),
                 },
                 "via": "session" if bearer else "cookie",
             }
@@ -1770,6 +1879,50 @@ def _reader_api(
         return _reply(e.status, e.body)
 
 
+MIC_TEST = WEB / "mic-test.html"
+
+
+def _mic_test(
+    method: str, path: str, event: dict[str, Any], headers: dict[str, str], given: str
+) -> dict[str, Any]:
+    """GET /labs/mic-test: does web capture survive a locked screen? (a page on its own,
+    data/web/mic-test.html). POST /labs/mic-test/result: a signed-in account's result,
+    kept in storage (labs/mic-test/<time>.json) for Alex."""
+    if path.rstrip("/") == "/labs/mic-test":
+        if method != "GET":
+            return _reply(405, {"error": "method not allowed"})
+        html = MIC_TEST.read_text(encoding="utf-8")
+        return _validated(headers, 200, html, "text/html; charset=utf-8", "no-cache")
+    if method != "POST":
+        return _reply(405, {"error": "method not allowed"})
+    who = _who(event, headers, given)
+    user = who["user"]
+    if user is None:
+        return _reply(401, {"error": "sign in first (or use Copy)"})
+    if who.get("via") == "cookie" and not _same_origin(headers):
+        return _reply(403, {"error": "wrong origin"})
+    raw = event.get("body") or ""
+    if len(raw) > 32_000:
+        return _reply(413, {"error": "too big"})
+    try:
+        result = _json_body(event)
+        if not isinstance(result, dict):
+            raise ValueError
+    except ValueError:
+        return _reply(400, {"error": "expected a JSON object"})
+    store = _shared_store()
+    if store is None:
+        return _reply(503, {"error": "no storage here"})
+    import secrets
+
+    at = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    doc = {"at": at, "email": user["email"], "result": result}
+    store.put(f"labs/mic-test/{at}-{secrets.token_hex(2)}.json",
+              json.dumps(doc, ensure_ascii=False, indent=1).encode())  # fmt: skip
+    log.info("mic test result from %s: %s", user["email"], str(result.get("verdict"))[:200])
+    return _reply(200, {"saved": True})
+
+
 def _can_edit(user: dict[str, Any] | None, name: str) -> bool:
     """Course settings: the course's owner, or the admin (accounts' admin flag or
     [accounts] admin_email). Courses with no recorded owner are the admin's."""
@@ -1837,8 +1990,106 @@ def _settings_api(
 
 # Course actions that read who's asking even with the course's private link, and the
 # ones that need a signed-in account that has the course in its list.
-USER_ACTIONS = ("settings", "hide", "delete", "replace", "reactions", "weights", "extra")
+USER_ACTIONS = (
+    "settings", "hide", "delete", "replace", "reactions", "weights", "extra", "recordings",
+)  # fmt: skip
 SIGNED_IN_ACTIONS = ("hide", "delete", "reactions")
+
+
+def _recordings_on(user: dict[str, Any] | None, name: str) -> bool:
+    """The speaking pilot (recordings.py): the account's `recordings` flag, on a course it
+    may edit (its owner, or the admin)."""
+    return bool(user and user.get("recordings")) and _can_edit(user, name)
+
+
+def recording_presigner(cfg: Any) -> Any:
+    """Signed PUTs into the course's storage bucket (tests swap this)."""
+    from .recordings import s3_presigner
+
+    url = cfg.storage.url or ""
+    if not url.startswith("s3://"):
+        raise RuntimeError("recordings need S3 storage")
+    bucket, _, prefix = url.removeprefix("s3://").partition("/")
+    return s3_presigner(bucket, prefix, env("REGION") or cfg.storage.region)
+
+
+def _recordings_api(
+    method: str, name: str, cfg: Any, store: Any, event: dict[str, Any], user: dict[str, Any] | None
+) -> dict[str, Any]:
+    """GET  /courses/<c>/recordings[?lesson=<id>]  every recording's summary and the
+                                                 production view; with a lesson, its
+                                                 records in full (reports included)
+    POST /courses/<c>/recordings {"action": "start", "lesson", "filename", "size"}:
+                                 a record and a signed PUT for the file
+    POST /courses/<c>/recordings {"action": "uploaded", "lesson", "id"}: queue it
+    The speaking pilot (recordings.py): the owner or admin, with the account's flag."""
+    from . import recordings as rc
+
+    if not _recordings_on(user, name):
+        return _reply(403, {"error": "recordings aren't on for this account"})
+    assert user is not None
+    if method == "GET":
+        from urllib.parse import parse_qs
+
+        from .manifest import LESSON_ID
+
+        query = parse_qs(event.get("rawQueryString") or "")
+        lesson = (query.get("lesson") or [""])[0].strip()
+        if lesson:
+            if not LESSON_ID.match(lesson):
+                return _reply(400, {"error": "lesson: an id like es-0012"})
+            rows = rc.read_index(cfg, store).get(lesson, [])
+            full = []
+            for row in rows[:10]:
+                rec = rc.read_record(cfg, store, lesson, row["id"])
+                if rec:
+                    full.append(rc.page_view(rec))
+            return _reply(200, {"lesson": lesson, "recordings": full})
+        prod = rc._read_json(store, rc.production_key(cfg), {})
+        return _reply(
+            200,
+            {"recordings": rc.read_index(cfg, store), "view": prod.get("view"),
+             "items": len(prod.get("items") or {}), "updated_at": prod.get("updated_at")},
+        )  # fmt: skip
+    if method != "POST":
+        return _reply(405, {"error": "method not allowed"})
+    try:
+        body = _json_body(event)
+        action, lesson = str(body.get("action", "")), str(body.get("lesson", ""))
+    except (ValueError, AttributeError):
+        return _reply(400, {"error": "expected JSON"})
+    try:
+        if action == "start":
+            from .listened import read_index
+
+            published = {x["id"] for x in read_index(cfg, store)["lessons"]}
+            size = body.get("size")
+            out = rc.start_upload(
+                cfg, store, lesson, str(body.get("filename", "")),
+                int(size) if isinstance(size, int | float) else -1, user["email"],
+                recording_presigner(cfg), published,
+            )  # fmt: skip
+            log.info(
+                "%s: recording of %s started by %s (%s)", name, lesson, user["email"], out["id"]
+            )
+            return _reply(200, out)
+        if action == "uploaded":
+            rec = rc.finish_upload(cfg, store, lesson, str(body.get("id", "")))
+            if rec["status"] == rc.QUEUED:
+                import boto3
+
+                boto3.client("sqs").send_message(
+                    QueueUrl=_required("QUEUE_URL"),
+                    MessageBody=json.dumps({"course": name, "recording": {"lesson": lesson,
+                                                                          "id": rec["id"]}}),
+                    MessageGroupId=name,  # after (never during) the course's other runs
+                    MessageDeduplicationId=f"{name}-recording-{rec['id']}"[:128],
+                )  # fmt: skip
+                log.info("%s: recording %s/%s queued", name, lesson, rec["id"])
+            return _reply(202, {"recording": rc.summary(rec)})
+    except rc.RecordingError as e:
+        return _reply(e.status, {"error": str(e)})
+    return _reply(400, {"error": 'action: "start" or "uploaded"'})
 
 
 def _lesson_voices(cfg: Any, store: Any, lesson: str) -> dict[str, str]:
@@ -2167,6 +2418,8 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         return _admin_api(method, path, event, headers, given)
     if path == "/reader" or path.startswith("/reader/"):
         return _reader_api(method, path, event, headers, given)
+    if path.rstrip("/") == "/labs/mic-test" or path == "/labs/mic-test/result":
+        return _mic_test(method, path, event, headers, given)
     if path.rstrip("/") in ("/me", "/courses"):
         who = _who(event, headers, given)
         user = who["user"]
@@ -2254,6 +2507,8 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
 
     if action == "settings" and method in ("GET", "POST"):
         return _settings_api(method, name, cfg, event, user)
+    if action == "recordings":
+        return _recordings_api(method, name, cfg, store, event, user)
     if action == "reactions" and user is not None:
         return _reactions_api(method, name, cfg, store, event, headers, user)
     if action == "weights" and method == "POST":
@@ -2280,6 +2535,13 @@ def api(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
             except Exception:
                 log.exception("%s: reading the extras' state failed", name)
         body["feedback_notes"] = _feedback_notes(name)
+        if user is not None and body["can_edit"] and user.get("recordings"):
+            from .recordings import read_index as recordings_index
+
+            try:  # the speaking pilot's rows (recordings.py)
+                body["recordings"] = recordings_index(cfg, store)
+            except Exception:
+                log.exception("%s: reading the recordings index failed", name)
         from .replace import page_view
 
         if (shown := page_view({"current": index.get("replace")})) is not None:

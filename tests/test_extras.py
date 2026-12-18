@@ -715,7 +715,8 @@ def test_extras_are_priced_and_shown_on_their_own():
            "provider": "polly", "characters": 1_000_000}  # fmt: skip
     assert entry_usd(llm) == pytest.approx(4.0) and entry_usd(tts) == pytest.approx(30.0)
     spent = course_spend([llm, tts], "2026-12")
-    assert spent == {"llm": 0.0, "tts": 0.0, "reader": 0.0, "extra": pytest.approx(34.0)}
+    assert spent == {"llm": 0.0, "tts": 0.0, "reader": 0.0, "extra": pytest.approx(34.0),
+                     "recording": 0.0}  # fmt: skip
     t = totals([llm, tts])
     assert t["llm"]["claude-opus-5-5"]["input_tokens"] == 1_000_000
     assert t["tts"]["polly"]["characters"] == 1_000_000

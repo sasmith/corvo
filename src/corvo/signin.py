@@ -209,7 +209,12 @@ class Mailer:
         kwargs: dict[str, Any] = {
             "FromEmailAddress": f"Corvo <{self.sender}>",
             "Destination": {"ToAddresses": [to]},
-            "Content": {"Simple": {"Subject": {"Data": subject}, "Body": {"Text": {"Data": text}}}},
+            "Content": {
+                "Simple": {
+                    "Subject": {"Data": subject, "Charset": "UTF-8"},
+                    "Body": {"Text": {"Data": text, "Charset": "UTF-8"}},
+                }
+            },
         }
         if self.configuration_set:
             kwargs["ConfigurationSetName"] = self.configuration_set

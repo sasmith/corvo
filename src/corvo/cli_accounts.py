@@ -233,6 +233,8 @@ def accounts_list(table: TableOpt = None, config: ConfigOpt = None) -> None:
             bits.append(f"cap ${u['cap_usd']:.2f}")
         if u.get("lesson_prompt"):
             bits.append("lesson prompt on")
+        if u.get("recordings"):
+            bits.append("recordings on")
         n = sum(1 for s in sessions if s["email"] == u["email"])
         bits.append(f"{n} session(s)")
         if u.get("disabled"):
@@ -348,6 +350,24 @@ def accounts_lesson_prompt(
     typer.echo(f"{email}: end-of-lesson prompt {state}")
 
 
+@accounts_app.command("recordings")
+def accounts_recordings(
+    email: Annotated[str, typer.Argument(help="The account.")],
+    state: Annotated[str, typer.Argument(help="on or off.")],
+    table: TableOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Turn the speaking pilot on or off for one account: "Upload my recording" on the
+    lessons of the courses it owns (off by default; recordings.py)."""
+    if state not in ("on", "off"):
+        raise typer.BadParameter("on or off")
+    _, _, acc = _accounts(config, table)
+    if acc.user(email) is None:
+        raise typer.BadParameter(f"no account {email}")
+    acc.set_user_field(email, "recordings", True if state == "on" else None)
+    typer.echo(f"{email}: recordings {state}")
+
+
 @accounts_app.command("unsuppress")
 def accounts_unsuppress(
     email: Annotated[str, typer.Argument(help="An address that bounced or complained.")],
@@ -453,7 +473,8 @@ def spend_lines(cfg, store, acc, month: str | None = None, course: str | None = 
         return [
             f"Spend {spend.month}: ${spend.course(course):.2f} this course "
             f"(LLM ${k.get('llm', 0):.2f}, voices ${k.get('tts', 0):.2f}, "
-            f"reader ${k.get('reader', 0):.2f}, extras ${k.get('extra', 0):.2f}); "
+            f"reader ${k.get('reader', 0):.2f}, extras ${k.get('extra', 0):.2f}, "
+            f"recordings ${k.get('recording', 0):.2f}); "
             f"{owner or 'no owner'} ${spend.account(owner):.2f} of ${cap_of(owner):.2f}; "
             f"all courses ${spend.total:.2f} of ${caps.total_monthly_usd:.2f}"
             + ("" if v.ok else f"  CAPPED: {v.reason}")
@@ -466,7 +487,8 @@ def spend_lines(cfg, store, acc, month: str | None = None, course: str | None = 
         lines.append(
             f"  {name:12} ${spend.course(name):7.2f}  (LLM ${k['llm']:.2f}, voices "
             f"${k['tts']:.2f}, reader ${k.get('reader', 0):.2f}, "
-            f"extras ${k.get('extra', 0):.2f})  owner {owners.get(name, '-')}"
+            f"extras ${k.get('extra', 0):.2f}, recordings ${k.get('recording', 0):.2f})  "
+            f"owner {owners.get(name, '-')}"
         )
     lines.append("Accounts:")
     if spend.intakes:

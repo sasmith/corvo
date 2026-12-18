@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Corvo labs: lock-screen mic test</title>
+<style>
+  :root { color-scheme: light dark; --ink: #1b1d1f; --muted: #6b7075; --bg: #f6f5f1; --card: #fff;
+          --line: #e2e0da; --accent: #2f7d4f; --bad: #b3261e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #ecebe7; --muted: #a2a6a9; --bg: #141516; --card: #1e2022; --line: #33363a; }
+  }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 17px/1.45 -apple-system, system-ui, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 16px 18px calc(32px + env(safe-area-inset-bottom)); }
+  h1 { font-size: 22px; margin: 8px 0 4px; }
+  .hint { color: var(--muted); font-size: 15px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 14px 0; }
+  label { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+  select, button { font: inherit; }
+  button { min-height: 44px; padding: 8px 18px; border-radius: 999px; border: 0; background: var(--accent);
+           color: #fff; font-weight: 600; }
+  button.secondary { background: none; color: var(--accent); border: 1.5px solid var(--accent); }
+  button:disabled { opacity: .5; }
+  #state { font-size: 28px; font-variant-numeric: tabular-nums; font-weight: 700; margin: 6px 0; }
+  #meter { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; }
+  #meter div { height: 100%; width: 0; background: var(--accent); transition: width .1s; }
+  #verdict { font-size: 19px; font-weight: 700; margin: 4px 0 8px; }
+  #verdict.ok { color: var(--accent); } #verdict.bad { color: var(--bad); }
+  pre { white-space: pre-wrap; font-size: 13px; background: var(--bg); border-radius: 8px; padding: 8px; }
+  canvas { width: 100%; height: 90px; display: block; background: var(--bg); border-radius: 8px; }
+  audio { width: 100%; margin: 8px 0; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+</style>
+</head>
+<body>
+<main>
+  <p class="hint"><a href="/">Corvo</a> · labs</p>
+  <h1>Lock-screen mic test</h1>
+  <p class="hint">Does this phone keep recording from a web page after the screen locks? Start,
+    lock the phone (side button) for about 2 minutes, unlock, and come back here. The page then
+    plays back what it captured and compares it with the time that passed.</p>
+
+  <div class="card">
+    <label>Record for
+      <select id="minutes">
+        <option value="1">1 minute</option>
+        <option value="2" selected>2 minutes</option>
+        <option value="3">3 minutes</option>
+        <option value="5">5 minutes</option>
+        <option value="10">10 minutes</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="beep" checked> Play a soft beep every 10 s while recording
+      (as when a lesson plays)</label>
+    <label><input type="checkbox" id="session" checked> Ask iOS for a play-and-record audio
+      session (iOS 17+)</label>
+    <div class="row">
+      <button id="start" type="button">Start</button>
+      <button id="stop" type="button" class="secondary" disabled>Stop now</button>
+    </div>
+    <div id="state">ready</div>
+    <div id="meter"><div></div></div>
+    <p class="hint" id="live"></p>
+  </div>
+
+  <div class="card" id="result" hidden>
+    <div id="verdict"></div>
+    <audio id="playback" controls playsinline></audio>
+    <canvas id="chart" width="600" height="90" aria-label="Loudness per second of the recording"></canvas>
+    <p class="hint">Loudness per second of what was captured. Shaded: when the page was hidden
+      (screen locked or another app), placed on the recording's own clock.</p>
+    <pre id="details"></pre>
+    <div class="row">
+      <button id="send" type="button">Send this result to Corvo</button>
+      <button id="copy" type="button" class="secondary">Copy</button>
+    </div>
+    <p class="hint" id="sent"></p>
+  </div>
+</main>
+<script>
+"use strict";
+// Corvo labs: does web capture survive a locked screen? (recordings pilot, t_256f2583)
+// What it logs: wall-clock start/stop, MediaRecorder chunks (1 s slices) with arrival
+// times, page visibility, track mute/unmute/ended, AudioContext state, and timer gaps
+// (JavaScript suspended). Afterwards it decodes the capture to compare its length with
+// the elapsed time and to see whether the locked stretch holds sound or digital silence.
+const $ = (id) => document.getElementById(id);
+const log = [];             // {t: ms since start, what}
+let t0 = 0, rec = null, stream = null, ctx = null, analyser = null, chunks = [], chunkTimes = [];
+let tick = null, lastTick = 0, maxTickGap = 0, endTimer = null, beepAudio = null, hiddenAt = null;
+const hidden = [];          // [startMs, endMs] since t0
+const now = () => Date.now() - t0;
+const note = (what) => { log.push({ t: now(), what }); };
+const fmt = (ms) => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+
+function beepWav() {  // 10 s: a quiet 0.25 s 660 Hz beep, then silence (mono, 16 kHz)
+  const rate = 16000, n = rate * 10, data = new DataView(new ArrayBuffer(44 + n * 2));
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) data.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); data.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt ");
+  data.setUint32(16, 16, true); data.setUint16(20, 1, true); data.setUint16(22, 1, true);
+  data.setUint32(24, rate, true); data.setUint32(28, rate * 2, true); data.setUint16(32, 2, true);
+  data.setUint16(34, 16, true); w(36, "data"); data.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) {
+    const v = i < rate / 4 ? Math.sin(2 * Math.PI * 660 * i / rate) * 0.08 * Math.min(1, (rate / 4 - i) / 400) : 0;
+    data.setInt16(44 + i * 2, v * 32767, true);
+  }
+  return URL.createObjectURL(new Blob([data], { type: "audio/wav" }));
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!t0) return;
+  note("visibility " + document.visibilityState);
+  if (document.visibilityState === "hidden") hiddenAt = now();
+  else if (hiddenAt !== null) { hidden.push([hiddenAt, now()]); hiddenAt = null; }
+});
+for (const ev of ["pagehide", "pageshow", "freeze", "resume"]) {
+  window.addEventListener(ev, () => { if (t0) note(ev); });
+  document.addEventListener(ev, () => { if (t0) note(ev); });
+}
+
+async function start() {
+  $("start").disabled = true;
+  log.length = 0; hidden.length = 0; chunks = []; chunkTimes = []; maxTickGap = 0; hiddenAt = null;
+  $("result").hidden = true;
+  try {
+    if ($("session").checked && navigator.audioSession) navigator.audioSession.type = "play-and-record";
+  } catch (e) { /* not available */ }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+  } catch (e) {
+    $("state").textContent = "no microphone: " + e.message;
+    $("start").disabled = false;
+    return;
+  }
+  t0 = Date.now();
+  note("start; audioSession " + (navigator.audioSession ? navigator.audioSession.type : "n/a"));
+  const track = stream.getAudioTracks()[0];
+  for (const ev of ["mute", "unmute", "ended"]) track.addEventListener(ev, () => note("track " + ev));
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  ctx.onstatechange = () => note("audiocontext " + ctx.state);
+  analyser = ctx.createAnalyser();
+  analyser.fftSize = 1024;
+  ctx.createMediaStreamSource(stream).connect(analyser);
+  if ($("beep").checked) {
+    beepAudio = new Audio(beepWav());
+    beepAudio.loop = true;
+    beepAudio.setAttribute("playsinline", "");
+    beepAudio.play().catch((e) => note("beep failed: " + e.message));
+    beepAudio.addEventListener("pause", () => note("beep paused"));
+  }
+  const types = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"];
+  const type = types.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+  rec = new MediaRecorder(stream, type ? { mimeType: type } : {});
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) { chunks.push(e.data); chunkTimes.push(now()); } };
+  rec.onpause = () => note("recorder pause");
+  rec.onresume = () => note("recorder resume");
+  rec.onerror = (e) => note("recorder error " + (e.error ? e.error.name : ""));
+  rec.onstop = finish;
+  rec.start(1000);
+  note("recorder " + (rec.mimeType || type || "default"));
+  lastTick = Date.now();
+  tick = setInterval(() => {
+    const t = Date.now();
+    maxTickGap = Math.max(maxTickGap, t - lastTick);
+    lastTick = t;
+    $("state").textContent = "recording " + fmt(now());
+    const buf = new Uint8Array(analyser.fftSize);
+    analyser.getByteTimeDomainData(buf);
+    let peak = 0;
+    for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
+    $("meter").firstChild.style.width = Math.min(100, peak / 1.28) + "%";
+    $("live").textContent = chunks.length + " chunk(s) so far";
+  }, 250);
+  endTimer = setTimeout(stop, Number($("minutes").value) * 60000);
+  $("stop").disabled = false;
+}
+
+function stop() {
+  clearTimeout(endTimer);
+  if (rec && rec.state !== "inactive") { note("stop"); rec.stop(); }
+}
+
+async function finish() {
+  const elapsed = now();
+  if (hiddenAt !== null) { hidden.push([hiddenAt, elapsed]); hiddenAt = null; }
+  clearInterval(tick);
+  if (beepAudio) { beepAudio.pause(); beepAudio = null; }
+  for (const t of stream.getTracks()) t.stop();
+  $("stop").disabled = true;
+  $("start").disabled = false;
+  $("state").textContent = "done";
+  const blob = new Blob(chunks, { type: rec.mimeType || "audio/mp4" });
+  $("playback").src = URL.createObjectURL(blob);
+  let captured = NaN, perSecond = [];
+  try {
+    const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
+    captured = decoded.duration * 1000;
+    const data = decoded.getChannelData(0), rate = decoded.sampleRate;
+    for (let s = 0; s * rate < data.length; s++) {
+      let sum = 0, n = 0;
+      for (let i = s * rate; i < Math.min(data.length, (s + 1) * rate); i++) { sum += data[i] * data[i]; n++; }
+      perSecond.push(n ? 10 * Math.log10(sum / n + 1e-12) : -120);
+    }
+  } catch (e) {
+    note("decode failed: " + e.message);
+  }
+  ctx.close();
+  // The chunks' arrival: long gaps mean the recorder (or the page) was stopped.
+  let maxChunkGap = 0, gapAt = 0;
+  for (let i = 1; i < chunkTimes.length; i++) {
+    const g = chunkTimes[i] - chunkTimes[i - 1];
+    if (g > maxChunkGap) { maxChunkGap = g; gapAt = chunkTimes[i - 1]; }
+  }
+  const hiddenMs = hidden.reduce((a, [s, e]) => a + (e - s), 0);
+  // Loudness while hidden vs visible, assuming the capture runs on the wall clock.
+  const avg = (xs) => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN;
+  const inHidden = (s) => hidden.some(([a, b]) => s * 1000 >= a && s * 1000 < b);
+  const dbHidden = avg(perSecond.filter((_, s) => inHidden(s)));
+  const dbShown = avg(perSecond.filter((_, s) => !inHidden(s)));
+  const ratio = captured / elapsed;
+  let verdict, ok = false;
+  if (hiddenMs < 20000) {
+    verdict = "The screen was hardly locked (" + fmt(hiddenMs) + "). Lock it for most of the test.";
+  } else if (!(ratio >= 0.97)) {
+    verdict = "❌ Recording stopped while the screen was locked: captured " + fmt(captured) +
+      " of " + fmt(elapsed) + ".";
+  } else if (dbHidden < -85) {
+    verdict = "❌ The recorder ran, but captured silence while the screen was locked.";
+  } else {
+    ok = true;
+    verdict = "✅ It kept recording with the screen locked (" + fmt(captured) + " of " + fmt(elapsed) +
+      "). Recording inside the lesson player could work, without a native app.";
+  }
+  $("verdict").textContent = verdict;
+  $("verdict").className = ok ? "ok" : (hiddenMs < 20000 ? "" : "bad");
+  draw(perSecond);
+  const summary = {
+    verdict, ok, elapsed_s: +(elapsed / 1000).toFixed(1), captured_s: +(captured / 1000).toFixed(1),
+    hidden_s: +(hiddenMs / 1000).toFixed(1), hidden: hidden.map(([a, b]) => [+(a / 1000).toFixed(1), +(b / 1000).toFixed(1)]),
+    db_hidden: +dbHidden.toFixed(1), db_visible: +dbShown.toFixed(1),
+    chunks: chunks.length, max_chunk_gap_s: +(maxChunkGap / 1000).toFixed(1), chunk_gap_at_s: +(gapAt / 1000).toFixed(1),
+    max_timer_gap_s: +(maxTickGap / 1000).toFixed(1), mime: rec.mimeType, bytes: blob.size,
+    beep: $("beep").checked, session: $("session").checked, standalone: !!(navigator.standalone ||
+      matchMedia("(display-mode: standalone)").matches),
+    agent: navigator.userAgent, events: log.map((e) => fmt(e.t) + " " + e.what),
+  };
+  window.micTestResult = summary;
+  $("details").textContent = JSON.stringify(summary, null, 1);
+  $("sent").textContent = "";
+  $("result").hidden = false;
+}
+
+function draw(perSecond) {
+  const c = $("chart"), g = c.getContext("2d");
+  const w = c.width, h = c.height, n = Math.max(1, perSecond.length);
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = "rgba(179, 38, 30, .18)";
+  for (const [a, b] of hidden) g.fillRect(a / 1000 / n * w, 0, (b - a) / 1000 / n * w, h);
+  g.fillStyle = "#2f7d4f";
+  perSecond.forEach((db, s) => {
+    const v = Math.max(0, Math.min(1, (db + 90) / 80));
+    g.fillRect(s / n * w, h - v * h, Math.max(1, w / n - 1), v * h);
+  });
+}
+
+async function send() {
+  $("sent").textContent = "Sending…";
+  const headers = { "content-type": "application/json" };
+  try { const b = localStorage.getItem("corvo-bearer"); if (b) headers.authorization = "Bearer " + b; } catch (e) {}
+  try {
+    const res = await fetch("/labs/mic-test/result", {
+      method: "POST", headers, credentials: "same-origin", body: JSON.stringify(window.micTestResult),
+    });
+    const body = await res.json().catch(() => ({}));
+    $("sent").textContent = res.ok ? "Sent. Thanks!" : "Not sent: " + (body.error || res.status);
+  } catch (e) {
+    $("sent").textContent = "Not sent (offline?). Use Copy instead.";
+  }
+}
+
+$("start").onclick = start;
+$("stop").onclick = stop;
+$("send").onclick = send;
+$("copy").onclick = () => navigator.clipboard.writeText(JSON.stringify(window.micTestResult, null, 1))
+  .then(() => { $("sent").textContent = "Copied."; });
+</script>
+</body>
+</html>

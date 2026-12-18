@@ -160,6 +160,7 @@ class CorvoStack(Stack):
             removal_policy=RemovalPolicy.RETAIN,
             # The lesson page keeps flashcard clips (feeds/*/media/) for offline review,
             # which needs it to read them: anonymous GETs from any origin, like the feed.
+            # The speaking pilot's uploads (recordings.py) are signed PUTs from the page.
             cors=[
                 s3.CorsRule(
                     allowed_methods=[s3.HttpMethods.GET, s3.HttpMethods.HEAD],
@@ -167,7 +168,27 @@ class CorvoStack(Stack):
                     allowed_headers=["*"],
                     exposed_headers=["Content-Length", "Content-Range", "ETag"],
                     max_age=86400,
-                )
+                ),
+                s3.CorsRule(
+                    allowed_methods=[s3.HttpMethods.PUT],
+                    allowed_origins=[site.url] if site else ["*"],
+                    allowed_headers=["content-type"],
+                    exposed_headers=["ETag"],
+                    max_age=3600,
+                ),
+            ],
+            # A learner's raw recordings (recordings.py, data/recordings-raw/) go 90 days
+            # after upload; their transcripts and scores (in the course's folder) stay.
+            lifecycle_rules=[
+                s3.LifecycleRule(
+                    id="RecordingsRawAudio90Days",
+                    prefix="data/recordings-raw/",
+                    expiration=Duration.days(90),
+                ),
+                s3.LifecycleRule(
+                    id="AbortIncompleteUploads",
+                    abort_incomplete_multipart_upload_after=Duration.days(7),
+                ),
             ],
         )
         # Podcast apps fetch feed.xml and episodes anonymously. The random per-course
@@ -246,6 +267,7 @@ class CorvoStack(Stack):
             description=f"{pkg}: make one lesson for one course",
         )
         worker.add_event_source(sources.SqsEventSource(queue, batch_size=1))
+        self._worker = worker
         queue.grant_send_messages(worker)
         bucket.grant_read_write(worker)
         secret.grant_read(worker)
@@ -608,6 +630,20 @@ class CorvoStack(Stack):
         for fn in functions:
             fn.add_environment(self._env_prefix + "PUBLIC_URL", site.url)
             fn.add_environment(self._env_prefix + "MAIL_FROM", site.mail_from)
+        # Recording reports to the course's owner (aws_lambda._mail_report), from
+        # recordings@<domain>, sent by the worker that processed the recording.
+        worker = self._worker
+        worker.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["ses:SendEmail"],
+                resources=[
+                    f"{identity_arn}/*",
+                    f"arn:aws:ses:{self.region}:{self.account}:configuration-set/"
+                    f"{self.stack_name}-Mail",
+                ],
+                conditions={"StringEquals": {"ses:FromAddress": f"recordings@{site.domain}"}},
+            )
+        )
 
         # The page and its API: nothing cached at the edge. The Authorization header is
         # only forwarded on GETs when it's in the cache key, so it is (max TTL 1 s; the

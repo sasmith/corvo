@@ -95,7 +95,7 @@ def totals(entries: list[dict[str, Any]]) -> dict[str, dict[str, dict[str, float
     lessons: dict[tuple[str, str], set[str]] = defaultdict(set)
     for e in entries:
         kind = e.get("kind")
-        if kind == "extra":  # an extra's (extras.py): a model call or voice characters
+        if kind in ("extra", "recording"):  # an extra's or a recording's (recordings.py)
             kind = "llm" if e.get("model") else "tts"
         if kind == "llm":
             name, fields = e.get("model", "?"), (*USAGE_FIELDS, "cost_usd")

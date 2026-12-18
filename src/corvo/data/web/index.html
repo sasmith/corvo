@@ -421,6 +421,23 @@
   .rx-status { flex: 1; font-size: 14px; color: var(--muted); }
   #rx-send { flex: none; width: auto; padding: 8px 18px; margin: 0; }
   body.reviewing #react { display: none; }
+  /* recordings (app.js): the speaking pilot's dialog and row tags */
+  .row-actions .icon.rec-open { font-size: 17px; filter: grayscale(1); opacity: .7; }
+  button.rec-tag { border: 0; background: none; padding: 0; font: inherit; font-size: 13px;
+                   color: var(--accent); cursor: pointer; }
+  #recording { max-width: min(640px, calc(100vw - 24px)); }
+  .rec-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+  .rec-row input { flex: 1; min-width: 0; font-size: 15px; }
+  .rec-row button { width: auto; margin: 0; padding: 8px 18px; }
+  .rec-item { border-top: 1px solid var(--line); padding: 8px 0; }
+  .rec-head { font-size: 13px; color: var(--muted); }
+  .rec-msg { margin: 4px 0; font-weight: 600; }
+  .rec-item details { margin: 4px 0; font-size: 15px; }
+  .rec-item summary { cursor: pointer; }
+  .rec-item ul { margin: 4px 0; padding-left: 20px; }
+  .rec-item li { margin: 2px 0; }
+  .rec-fact { font-size: 14px; color: var(--muted); margin: 4px 0; }
+  #rec-view h3 { font-size: 16px; margin: 12px 0 4px; }
   .sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
   /* Alex's feedback inbox (admin.js) */
@@ -524,6 +541,7 @@
     <span id="pl-time" class="pl-time"></span>
     <button id="pl-up" class="icon pl-thumb" type="button" hidden aria-pressed="false" aria-label="Liked it" title="Liked it">👍</button>
     <button id="pl-down" class="icon pl-thumb" type="button" hidden aria-pressed="false" aria-label="Didn't like it" title="Didn't like it">👎</button>
+    <button id="pl-rec" class="icon pl-thumb rec-open" type="button" hidden aria-label="Upload my recording for this lesson" title="Upload my recording for this lesson">🎙</button>
     <button id="pl-close" class="icon" type="button" aria-label="Close the player" title="Close">×</button>
   </div>
   <input id="pl-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Position in the lesson">
@@ -576,6 +594,27 @@
       <p id="fb-replace-hint" class="hint"></p>
       <button type="button" id="fb-replace-go" class="secondary">Make a new version</button>
     </div>
+  </form>
+</dialog>
+<dialog id="recording">
+  <form method="dialog" class="rec-form">
+    <h2 id="rec-title">Your recording</h2>
+    <p class="hint">Speaking pilot: record yourself with <b>Voice Memos</b> while you do this
+      lesson (headphones on, start the memo first), then upload the memo here. Corvo lines
+      your answers up with the lesson's pauses and tells you which drill items you said,
+      which with errors, and which you skipped. In Voice Memos: ⋯ → Save to Files, then
+      choose it below. Log only: it doesn't change your lessons or flashcards. The audio
+      is private and deleted after 90 days; the transcript and scores are kept.</p>
+    <div class="rec-row">
+      <input id="rec-file" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac" aria-label="The recording">
+      <button type="button" id="rec-upload" disabled>Upload</button>
+    </div>
+    <p id="rec-status" class="hint" role="status" aria-live="polite"></p>
+    <div id="rec-list"></div>
+    <div id="rec-view"></div>
+    <p class="hint"><a href="/labs/mic-test">Lock-screen mic test (labs)</a>: can this phone
+      record from a web page with the screen locked?</p>
+    <div class="fb-buttons"><button type="button" id="rec-close" class="secondary">Close</button></div>
   </form>
 </dialog>
 <dialog id="retired">

@@ -29,6 +29,7 @@ const settingsPage = !!course && parts[2] === "settings";  // a course's setting
 const adminPage = parts[0] === "admin" && parts[1] === "feedback";  // Alex's inbox (admin.js)
 let isAdmin = false;  // from GET /me: may open the feedback inbox
 let canEdit = false;  // may change this course's settings (from GET .../lessons)
+let recordingsOn = false;  // the speaking pilot (recordings.py) is on (GET .../lessons "recordings")
 let extrasState = null;  // the "Make an extra" button's state (GET .../lessons "extras")
 const welcome = new URLSearchParams(location.search).has("welcome");  // just made (intake.js)
 const tokenKey = "comenius-token:" + course;
@@ -507,6 +508,7 @@ function renderLessons(data) {
   document.title = data.title;
   $("title").textContent = data.title;
   canEdit = !!data.can_edit;
+  recordingsOn = data.recordings !== undefined;  // the speaking pilot is on for this account
   $("settings-link").href = "/c/" + encodeURIComponent(course) + "/settings";
   $("settings-link").hidden = !canEdit;
   renderSubscribe(data.feed);
@@ -586,6 +588,15 @@ function renderLessons(data) {
     talk.title = "Feedback on this lesson";
     talk.onclick = () => openFeedback({ lesson: l });
     li.querySelector(".row-actions").append(talk);
+    if (recordingsOn && !l.extra) {
+      // 🎙 the speaking pilot (recordings.py): upload a Voice Memo made during the lesson
+      const mic = el("button", "icon rec-open", "🎙");
+      mic.type = "button";
+      mic.setAttribute("aria-label", "Upload my recording for " + l.title);
+      mic.title = "Upload my recording for this lesson";
+      mic.onclick = () => openRecording(l);
+      li.querySelector(".row-actions").append(mic);
+    }
     const meta = li.querySelector(".meta");
     for (const bit of [friendlyDate(l.date), minutes(l.duration_s)]) {
       if (bit) meta.append(el("span", null, bit));
@@ -602,6 +613,15 @@ function renderLessons(data) {
     const rep = data.replace && data.replace.lesson === l.id ? data.replace : null;
     const repText = replaceStatus(rep);
     if (repText) meta.append(el("span", "replace-tag", repText));
+    if (recordingsOn) {
+      const tag = recordingTag((data.recordings || {})[l.id]);
+      if (tag) {
+        const t = el("button", "rec-tag link", tag);
+        t.type = "button";
+        t.onclick = () => openRecording(l);
+        meta.append(t);
+      }
+    }
     const button = li.querySelector(".toggle");
     const showHeard = (heard) => {
       button.textContent = heard ? "✓ Listened" : "Listened?";
@@ -624,11 +644,202 @@ function renderLessons(data) {
   markNextUp();
   if (window.Player && playerReady) Player.setLessons(data.lessons);
   loadReactions();
+  $("pl-rec").hidden = !recordingsOn;
+  const wanted = new URLSearchParams(location.hash.slice(1)).get("recording");
+  if (recordingsOn && wanted && !recShownFromHash) {  // the report email's link
+    recShownFromHash = true;
+    const l = data.lessons.find((x) => x.id === wanted);
+    if (l) openRecording(l);
+  }
   // A new version being made (replace.py): look again until it's done.
   clearTimeout(replacePoll);
   const r = data.replace;
   if (r && (r.status === "queued" || r.status === "working")) replacePoll = setTimeout(start, 20000);
 }
+
+// -- recordings: the speaking pilot (recordings.py; GET/POST /courses/<c>/recordings) -----
+// The learner records themselves with Voice Memos while doing a lesson (headphones on),
+// then uploads the memo on the lesson's row (🎙) or from the player bar. The file goes
+// straight to storage with a signed PUT; the worker transcribes it, lines it up with the
+// lesson's drill pauses and scores each item. The dialog shows the status, the report,
+// and the course's "flashcards vs speaking" view. Log only: nothing else changes.
+
+let recLesson = null;       // the lesson the dialog is about
+let recPoll = null;
+let recShownFromHash = false;
+const REC_STATES = {
+  produced: "Said right", produced_with_errors: "Said with errors",
+  avoided_or_other: "Said something else", silent: "Silent", unclear_audio: "Unclear audio",
+  not_scored: "Not scored (alignment uncertain)",
+};
+
+function recordingTag(rows) {
+  const r = rows && rows[0];
+  if (!r) return "";
+  if (r.status === "done" && r.counts) {
+    const c = r.counts;
+    return "🎙 " + c.produced + "/" + (r.scored || 0) + " said right";
+  }
+  return { uploading: "🎙 uploading", queued: "🎙 waiting", working: "🎙 processing…",
+    failed: "🎙 failed" }[r.status] || "";
+}
+
+function recStatus(text) { $("rec-status").textContent = text || ""; }
+
+async function openRecording(l) {
+  if (!l) return;
+  recLesson = l;
+  $("rec-title").textContent = "Your recording: " + l.title;
+  $("rec-file").value = "";
+  $("rec-upload").disabled = true;
+  recStatus("");
+  $("rec-list").replaceChildren();
+  $("rec-view").replaceChildren();
+  $("menu").open = false;
+  const d = $("recording");
+  if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+  await loadRecordings();
+  loadProductionView();
+}
+
+function closeRecording() {
+  clearTimeout(recPoll);
+  recLesson = null;
+  const d = $("recording");
+  if (d.close) d.close(); else d.removeAttribute("open");
+}
+
+async function loadRecordings() {
+  clearTimeout(recPoll);
+  const l = recLesson;
+  if (!l) return;
+  let r;
+  try {
+    r = await call("/courses/" + course + "/recordings?lesson=" + encodeURIComponent(l.id));
+  } catch (e) {
+    recStatus(e.status === 0 ? "You're offline." : "Couldn't load recordings: " + e.message);
+    return;
+  }
+  if (recLesson !== l) return;
+  const list = $("rec-list");
+  list.replaceChildren();
+  for (const rec of r.recordings) list.append(renderRecording(rec));
+  if (r.recordings.some((x) => ["uploading", "queued", "working"].includes(x.status))) {
+    recPoll = setTimeout(loadRecordings, 10000);
+  }
+}
+
+function renderRecording(rec) {
+  const box = el("div", "rec-item");
+  const when = rec.created_at ? new Date(rec.created_at).toLocaleString() : "";
+  box.append(el("div", "rec-head", (rec.filename || "recording") + " · " + when));
+  box.append(el("p", "rec-msg", rec.message || rec.status));
+  if (rec.status !== "done" || !rec.items) return box;
+  const s = rec.summary || {}, q = rec.quality || {};
+  const rows = rec.items;
+  const group = (status, fmt) => {
+    const picked = rows.filter((x) => x.status === status);
+    if (!picked.length) return;
+    const det = document.createElement("details");
+    if (status === "produced_with_errors" || status === "avoided_or_other") det.open = true;
+    det.append(el("summary", null, REC_STATES[status] + " (" + picked.length + ")"));
+    const ul = document.createElement("ul");
+    for (const x of picked) ul.append(el("li", null, fmt(x)));
+    det.append(ul);
+    box.append(det);
+  };
+  const said = (x) => x.heard_as || x.said || "";
+  group("produced_with_errors", (x) => x.item + ". " + x.expected + " — you: " + said(x) +
+    ((x.errors || []).length ? "  (" + x.errors.map((e) => e.said + " → " + e.expected).join("; ") + ")" : ""));
+  group("avoided_or_other", (x) => x.item + ". " + x.expected + " — you: " + said(x));
+  group("silent", (x) => x.item + ". " + x.cue + " → " + x.expected);
+  group("unclear_audio", (x) => x.item + ". " + x.expected);
+  group("not_scored", (x) => x.item + ". " + x.expected);
+  group("produced", (x) => x.item + ". " + x.expected +
+    (x.latency_s != null ? "  (" + x.latency_s.toFixed(1) + " s)" : ""));
+  const facts = [];
+  const sec = Object.entries(s.by_section || {}).map(([k, v]) => k + " " + v.produced + "/" + v.items);
+  if (sec.length) facts.push("By section: " + sec.join(", "));
+  if (s.latency_median_s != null) {
+    facts.push("Answer latency: median " + s.latency_median_s.toFixed(1) + " s" +
+      (s.latency_first_half_s != null && s.latency_second_half_s != null
+        ? " (first half " + s.latency_first_half_s.toFixed(1) + " s, second half " +
+          s.latency_second_half_s.toFixed(1) + " s)" : ""));
+  }
+  const pauses = Math.max(0, (q.pieces || []).length - 1);
+  facts.push("Audio: " + Math.round((q.audio_s || 0) / 60) + " min, " + (q.words || 0) +
+    " words recognised" + (q.snr_db != null ? ", speech " + Math.round(q.snr_db) + " dB over the noise" : "") +
+    ". Alignment: " + s.scored + " of " + s.items + " items scored" +
+    (pauses ? ", " + pauses + " pause(s) found" : "") +
+    (q.speed && Math.abs(q.speed - 1) > 0.05 ? ", played at " + q.speed + "×" : "") +
+    (s.bleed ? "; the lesson's audio is in the recording (no headphones?)" : "") + ".");
+  for (const f of facts) box.append(el("p", "rec-fact", f));
+  return box;
+}
+
+async function loadProductionView() {
+  const box = $("rec-view");
+  try {
+    const r = await call("/courses/" + course + "/recordings");
+    const v = r.view;
+    box.replaceChildren();
+    if (!v) return;
+    box.append(el("h3", null, "Flashcards vs speaking"));
+    box.append(el("p", "rec-fact", v.recognised + " words you recognise on flashcards; " +
+      v.produced + " of them said right in a recording so far, " +
+      v.not_seen_in_recordings + " not yet asked for in one."));
+    if ((v.tried_not_produced || []).length) {
+      box.append(el("p", "rec-fact", "Tried, not yet right: " +
+        v.tried_not_produced.map((x) => x.word).join(", ")));
+    }
+  } catch (e) { /* the lesson's part still works */ }
+}
+
+$("rec-file").onchange = () => {
+  const f = $("rec-file").files[0];
+  $("rec-upload").disabled = !f;
+  recStatus(f ? f.name + " · " + (f.size / 1048576).toFixed(1) + " MB" : "");
+};
+
+function putFile(url, headers, file, progress) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("PUT", url);
+    for (const [k, v] of Object.entries(headers || {})) x.setRequestHeader(k, v);
+    x.upload.onprogress = (e) => { if (e.lengthComputable) progress(e.loaded / e.total); };
+    x.onload = () => (x.status >= 200 && x.status < 300 ? resolve() : reject(new Error("HTTP " + x.status)));
+    x.onerror = () => reject(new Error("network error"));
+    x.send(file);
+  });
+}
+
+$("rec-upload").onclick = async () => {
+  const f = $("rec-file").files[0], l = recLesson;
+  if (!f || !l) return;
+  $("rec-upload").disabled = true;
+  const path = "/courses/" + course + "/recordings";
+  try {
+    recStatus("Starting…");
+    const s = await call(path, { method: "POST", body: JSON.stringify(
+      { action: "start", lesson: l.id, filename: f.name, size: f.size }) });
+    await putFile(s.upload.url, s.upload.headers, f,
+      (p) => recStatus("Uploading… " + Math.round(p * 100) + "%"));
+    await call(path, { method: "POST", body: JSON.stringify({ action: "uploaded", lesson: l.id, id: s.id }) });
+    recStatus("Uploaded. Processing takes a few minutes; you'll get an email too.");
+    $("rec-file").value = "";
+    await loadRecordings();
+    start();  // the row's tag
+  } catch (e) {
+    $("rec-upload").disabled = false;
+    recStatus(e.status === 0 ? "You're offline; try again when you're back online."
+      : "Upload failed: " + e.message);
+  }
+};
+$("rec-close").onclick = closeRecording;
+$("pl-rec").onclick = () => {
+  const id = $("lesson-audio").dataset.lesson;
+  openRecording(lessonById(id));
+};
 
 // -- Listened (POST /courses/<c>/heard): the row's button, and the player at 80% -------
 

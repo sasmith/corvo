@@ -75,16 +75,18 @@ class CourseFiles:
 def app_course_files(
     store: Storage, name: str, bucket: str, region: str | None, toml: bytes | None = None
 ) -> CourseFiles:
-    """A course's files: everything under courses/<name>/ in storage, and its podcast
-    feed (its course.toml's [feed] prefix, which must be under feeds/). The course.toml
-    is the one in storage (an app-made course) unless `toml` gives it (a bundled one)."""
+    """A course's files: everything under courses/<name>/ in storage (and its raw
+    recordings under recordings-raw/<name>/, recordings.py), and its podcast feed (its
+    course.toml's [feed] prefix, which must be under feeds/). The course.toml is the one
+    in storage (an app-made course) unless `toml` gives it (a bundled one)."""
     import tomllib
 
     import boto3
 
     from .config import COURSE_FILE
+    from .recordings import RAW_PREFIX
 
-    keys = store.keys(f"courses/{name}/")
+    keys = store.keys(f"courses/{name}/") + store.keys(f"{RAW_PREFIX}/{name}/")
     if toml is None:
         toml = store.get(f"courses/{name}/{COURSE_FILE}")
     feed = tomllib.loads(toml.decode()).get("feed", {}) if toml else {}

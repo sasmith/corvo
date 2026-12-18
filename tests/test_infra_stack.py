@@ -77,7 +77,7 @@ def _actions_on(t: dict, role_ref: dict, resource: object) -> set[str]:
     return found
 
 
-@pytest.mark.parametrize("prefix", ["Worker", "Dispatcher"])
+@pytest.mark.parametrize("prefix", ["Worker", "Dispatcher", "Web"])
 def test_functions_that_queue_runs_have_the_queue_url_and_may_send(template, prefix):
     queue = _queue(template)
     _, fn = _function(template, prefix)
@@ -97,3 +97,77 @@ def test_the_worker_still_consumes_the_queue(template):
         if m["Properties"]["FunctionName"] == {"Ref": lid}
     ]
     assert mapping["EventSourceArn"] == {"Fn::GetAtt": [queue, "Arn"]}
+
+
+def _bucket(t: dict) -> tuple[str, dict]:
+    [(lid, b)] = list(_resources(t, "AWS::S3::Bucket").items())
+    return lid, b["Properties"]
+
+
+def test_raw_recordings_expire_after_90_days_and_the_page_may_put_them(template):
+    """recordings.py: raw audio under data/recordings-raw/ (the storage root is data/),
+    uploaded by the page with a signed PUT the Web function makes."""
+    from corvo.recordings import RAW_DAYS, RAW_PREFIX
+
+    lid, bucket = _bucket(template)
+    rules = {r["Id"]: r for r in bucket["LifecycleConfiguration"]["Rules"]}
+    raw = rules["RecordingsRawAudio90Days"]
+    assert raw["Status"] == "Enabled" and raw["ExpirationInDays"] == RAW_DAYS == 90
+    assert raw["Prefix"] == f"data/{RAW_PREFIX}/"
+    cors = bucket["CorsConfiguration"]["CorsRules"]
+    put = [c for c in cors if "PUT" in c["AllowedMethods"]]
+    assert put and "content-type" in put[0]["AllowedHeaders"]
+    # The signer (Web) may PutObject on the bucket's objects; the worker reads and deletes.
+    objects = {"Fn::Join": ["", [{"Fn::GetAtt": [lid, "Arn"]}, "/*"]]}
+    for prefix, needed in (
+        ("Web", {"s3:PutObject"}),
+        ("Worker", {"s3:GetObject*", "s3:PutObject"}),
+    ):
+        _, fn = _function(template, prefix)
+        acts = _actions_on(template, {"Ref": fn["Role"]["Fn::GetAtt"][0]}, objects)
+        assert needed <= acts, (prefix, acts)
+
+
+@pytest.fixture(scope="module")
+def site_template():
+    sys.path.insert(0, str(INFRA))
+    try:
+        import targets
+        from stack import CorvoStack, Site
+    finally:
+        sys.path.remove(str(INFRA))
+    target = targets.load("corvo")
+    app = cdk.App(context={"aws:cdk:disable-asset-staging": True})
+    stack = CorvoStack(
+        app,
+        target.name,
+        data_bucket=target.data_bucket,
+        secret_name=target.secret_name,
+        legacy_names=target.legacy_names,
+        alert_email="alerts@example.com",
+        site=Site(domain="heycorvo.com", zone_id="Z1", certificate_arn=target.certificate_arn),
+        env=cdk.Environment(account=target.account, region=target.region),
+    )
+    return assertions.Template.from_stack(stack).to_json()
+
+
+def test_the_worker_may_mail_recording_reports_from_recordings_at(site_template):
+    t = site_template
+    _, fn = _function(t, "Worker")
+    env = fn["Environment"]["Variables"]
+    assert env["CORVO_MAIL_FROM"] == "login@heycorvo.com"  # report_mailer derives the domain
+    assert (
+        "CORVO_MAIL_CONFIGURATION_SET" in env and env["CORVO_PUBLIC_URL"] == "https://heycorvo.com"
+    )
+    role = {"Ref": fn["Role"]["Fn::GetAtt"][0]}
+    found = []
+    for p in _resources(t, "AWS::IAM::Policy").values():
+        if role not in p["Properties"].get("Roles", []):
+            continue
+        for s in p["Properties"]["PolicyDocument"]["Statement"]:
+            if s.get("Action") == "ses:SendEmail":
+                found.append(s["Condition"]["StringEquals"]["ses:FromAddress"])
+    assert found == ["recordings@heycorvo.com"]
+    _, bucket = _bucket(t)
+    put = [c for c in bucket["CorsConfiguration"]["CorsRules"] if "PUT" in c["AllowedMethods"]]
+    assert put[0]["AllowedOrigins"] == ["https://heycorvo.com"]

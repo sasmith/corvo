@@ -147,6 +147,11 @@ class Language:
         # Lines this short get no build-up; the shortest fragment has this many words.
         self.buildup_short_line = b.short_line_words
         self.buildup_min_fragment = b.min_fragment_words
+        # Fewest words each build-up step adds, the jump to the full line included
+        # ("muy bueno · Tu café es muy bueno.", not "... · es muy bueno · ..."). Unset, it
+        # follows min_fragment_words, so Japanese (1) keeps one-bunsetsu steps and a
+        # storage copy of a pack written before the field behaves the same.
+        self.buildup_min_step = b.min_step_words or b.min_fragment_words
         # Function words assumed known from lesson one (known-vocabulary check).
         self.function_words = frozenset(pack.function_words)
         # Irregular form (accents folded) -> its dictionary forms (known-vocabulary check).

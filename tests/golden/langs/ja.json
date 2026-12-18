@@ -737,11 +737,6 @@
   ],
   "review": [
    {
-    "answer": "ありがとうございます。",
-    "prompt_en": "Thank you.",
-    "source_lesson": null
-   },
-   {
     "answer": "すみません。",
     "prompt_en": "Excuse me.",
     "source_lesson": null
@@ -18832,51 +18827,6 @@
     [
      "male_1",
      "ja",
-     "ありがとうございます。",
-     1.0,
-     [],
-     "ja-JP",
-     1.0,
-     {
-      "next": "",
-      "previous": "",
-      "slice_from": 0,
-      "slice_of": ""
-     }
-    ],
-    [
-     "narrator",
-     "en",
-     "Do you remember how to say: Thank you.",
-     1.0,
-     [],
-     "ja-JP",
-     1.0,
-     {
-      "next": "",
-      "previous": "",
-      "slice_from": 0,
-      "slice_of": ""
-     }
-    ],
-    [
-     "male_1",
-     "ja",
-     "ありがとうございます。",
-     1.0,
-     [],
-     "ja-JP",
-     1.0,
-     {
-      "next": "",
-      "previous": "",
-      "slice_from": 0,
-      "slice_of": ""
-     }
-    ],
-    [
-     "female_1",
-     "ja",
      "すみません。",
      1.0,
      [],
@@ -18892,7 +18842,7 @@
     [
      "narrator",
      "en",
-     "How would you say: Excuse me.",
+     "Do you remember how to say: Excuse me.",
      1.0,
      [],
      "ja-JP",
@@ -18905,7 +18855,7 @@
      }
     ],
     [
-     "female_1",
+     "male_1",
      "ja",
      "すみません。",
      1.0,
@@ -18952,7 +18902,7 @@
     [
      "narrator",
      "en",
-     "How do you say: The tea is four hundred yen.",
+     "How would you say: The tea is four hundred yen.",
      1.0,
      [],
      "ja-JP",
@@ -18997,7 +18947,7 @@
     [
      "narrator",
      "en",
-     "Say: Then one tea as well, please. Thank you.",
+     "How do you say: Then one tea as well, please. Thank you.",
      1.0,
      [],
      "ja-JP",
@@ -19214,11 +19164,11 @@
       "title": "Review"
      },
      {
-      "start_s": 1108.449,
+      "start_s": 1101.257,
       "title": "Listen again"
      }
     ],
-    "duration_s": 1140.589,
+    "duration_s": 1133.397,
     "lesson_id": "ja-0001",
     "segments": [
      {
@@ -24209,16 +24159,16 @@
        "slice_from": 0,
        "slice_of": ""
       },
-      "duration_s": 3.622,
+      "duration_s": 3.631,
       "kind": "review",
       "lang": "en",
-      "pause_after_s": 3.58,
+      "pause_after_s": 3.109,
       "rate": 1.0,
       "start_s": 1062.824,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
-      "text": "Do you remember how to say: Thank you.",
+      "text": "Do you remember how to say: Excuse me.",
       "voice": "narrator"
      },
      {
@@ -24229,57 +24179,17 @@
        "slice_from": 0,
        "slice_of": ""
       },
-      "duration_s": 1.72,
+      "duration_s": 1.406,
       "kind": "drill_answer",
       "lang": "ja",
       "pause_after_s": 1.5,
       "rate": 1.0,
-      "start_s": 1070.026,
-      "tempo": 1.0,
-      "term_lang": "",
-      "terms": [],
-      "text": "ありがとうございます。",
-      "voice": "male_1"
-     },
-     {
-      "chapter": "Review",
-      "context": {
-       "next": "",
-       "previous": "",
-       "slice_from": 0,
-       "slice_of": ""
-      },
-      "duration_s": 2.393,
-      "kind": "review",
-      "lang": "en",
-      "pause_after_s": 2.018,
-      "rate": 1.0,
-      "start_s": 1073.246,
-      "tempo": 1.0,
-      "term_lang": "",
-      "terms": [],
-      "text": "How would you say: Excuse me.",
-      "voice": "narrator"
-     },
-     {
-      "chapter": "Review",
-      "context": {
-       "next": "",
-       "previous": "",
-       "slice_from": 0,
-       "slice_of": ""
-      },
-      "duration_s": 0.679,
-      "kind": "drill_answer",
-      "lang": "ja",
-      "pause_after_s": 1.5,
-      "rate": 1.0,
-      "start_s": 1077.657,
+      "start_s": 1069.564,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
       "text": "すみません。",
-      "voice": "female_1"
+      "voice": "male_1"
      },
      {
       "chapter": "Review",
@@ -24294,7 +24204,7 @@
       "lang": "en",
       "pause_after_s": 0.5,
       "rate": 1.0,
-      "start_s": 1079.836,
+      "start_s": 1072.47,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -24309,16 +24219,16 @@
        "slice_from": 0,
        "slice_of": ""
       },
-      "duration_s": 4.302,
+      "duration_s": 4.249,
       "kind": "recall",
       "lang": "en",
       "pause_after_s": 2.308,
       "rate": 1.0,
-      "start_s": 1083.551,
+      "start_s": 1076.185,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
-      "text": "How do you say: The tea is four hundred yen.",
+      "text": "How would you say: The tea is four hundred yen.",
       "voice": "narrator"
      },
      {
@@ -24334,7 +24244,7 @@
       "lang": "ja",
       "pause_after_s": 1.5,
       "rate": 1.0,
-      "start_s": 1090.161,
+      "start_s": 1082.742,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -24349,16 +24259,16 @@
        "slice_from": 0,
        "slice_of": ""
       },
-      "duration_s": 4.291,
+      "duration_s": 4.518,
       "kind": "recall",
       "lang": "en",
       "pause_after_s": 5.575,
       "rate": 1.0,
-      "start_s": 1092.533,
+      "start_s": 1085.114,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
-      "text": "Say: Then one tea as well, please. Thank you.",
+      "text": "How do you say: Then one tea as well, please. Thank you.",
       "voice": "narrator"
      },
      {
@@ -24374,7 +24284,7 @@
       "lang": "ja",
       "pause_after_s": 1.5,
       "rate": 1.0,
-      "start_s": 1102.399,
+      "start_s": 1095.207,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -24394,7 +24304,7 @@
       "lang": "en",
       "pause_after_s": 1.5,
       "rate": 1.0,
-      "start_s": 1108.449,
+      "start_s": 1101.257,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -24414,7 +24324,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 1114.53,
+      "start_s": 1107.338,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -24434,7 +24344,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 1117.314,
+      "start_s": 1110.122,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -24454,7 +24364,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 1119.011,
+      "start_s": 1111.819,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -24474,7 +24384,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 1121.22,
+      "start_s": 1114.028,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -24494,7 +24404,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 1124.276,
+      "start_s": 1117.084,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -24514,7 +24424,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 1127.397,
+      "start_s": 1120.205,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -24534,7 +24444,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 1129.22,
+      "start_s": 1122.028,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -24554,7 +24464,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 1131.296,
+      "start_s": 1124.104,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -24574,7 +24484,7 @@
       "lang": "en",
       "pause_after_s": 0.0,
       "rate": 1.0,
-      "start_s": 1134.097,
+      "start_s": 1126.905,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -24591,7 +24501,7 @@
      {
       "duration_s": 2.4,
       "name": "bell-outro",
-      "start_s": 1138.189
+      "start_s": 1130.997
      }
     ]
    }
@@ -28171,51 +28081,6 @@
     [
      "male_1",
      "ja",
-     "ありがとうございます。",
-     1.0,
-     [],
-     "ja-JP",
-     1.0,
-     {
-      "next": "はい、では次の言葉です。",
-      "previous": "次の言葉です。",
-      "slice_from": 0,
-      "slice_of": ""
-     }
-    ],
-    [
-     "narrator",
-     "en",
-     "Thank you.",
-     1.0,
-     [],
-     "ja-JP",
-     1.0,
-     {
-      "next": "",
-      "previous": "",
-      "slice_from": 0,
-      "slice_of": ""
-     }
-    ],
-    [
-     "male_1",
-     "ja",
-     "ありがとうございます。",
-     1.0,
-     [],
-     "ja-JP",
-     1.0,
-     {
-      "next": "はい、では次の言葉です。",
-      "previous": "次の言葉です。",
-      "slice_from": 0,
-      "slice_of": ""
-     }
-    ],
-    [
-     "female_1",
-     "ja",
      "すみません。",
      1.0,
      [],
@@ -28244,7 +28109,7 @@
      }
     ],
     [
-     "female_1",
+     "male_1",
      "ja",
      "すみません。",
      1.0,
@@ -28433,11 +28298,11 @@
       "title": "Review"
      },
      {
-      "start_s": 704.125,
+      "start_s": 696.311,
       "title": "Listen again"
      }
     ],
-    "duration_s": 732.773,
+    "duration_s": 724.959,
     "lesson_id": "ja-0001",
     "segments": [
      {
@@ -31688,52 +31553,12 @@
        "slice_from": 0,
        "slice_of": ""
       },
-      "duration_s": 1.085,
-      "kind": "review",
-      "lang": "en",
-      "pause_after_s": 3.652,
-      "rate": 1.0,
-      "start_s": 688.596,
-      "tempo": 1.0,
-      "term_lang": "",
-      "terms": [],
-      "text": "Thank you.",
-      "voice": "narrator"
-     },
-     {
-      "chapter": "Review",
-      "context": {
-       "next": "はい、では次の言葉です。",
-       "previous": "次の言葉です。",
-       "slice_from": 0,
-       "slice_of": ""
-      },
-      "duration_s": 1.768,
-      "kind": "drill_answer",
-      "lang": "ja",
-      "pause_after_s": 1.5,
-      "rate": 1.0,
-      "start_s": 693.333,
-      "tempo": 1.0,
-      "term_lang": "",
-      "terms": [],
-      "text": "ありがとうございます。",
-      "voice": "male_1"
-     },
-     {
-      "chapter": "Review",
-      "context": {
-       "next": "",
-       "previous": "",
-       "slice_from": 0,
-       "slice_of": ""
-      },
       "duration_s": 0.897,
       "kind": "review",
       "lang": "en",
-      "pause_after_s": 2.576,
+      "pause_after_s": 2.691,
       "rate": 1.0,
-      "start_s": 696.601,
+      "start_s": 688.596,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -31748,17 +31573,17 @@
        "slice_from": 0,
        "slice_of": ""
       },
-      "duration_s": 1.051,
+      "duration_s": 1.127,
       "kind": "drill_answer",
       "lang": "ja",
       "pause_after_s": 1.5,
       "rate": 1.0,
-      "start_s": 700.074,
+      "start_s": 692.184,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
       "text": "すみません。",
-      "voice": "female_1"
+      "voice": "male_1"
      },
      {
       "chapter": "Listen again",
@@ -31773,7 +31598,7 @@
       "lang": "en",
       "pause_after_s": 1.5,
       "rate": 1.0,
-      "start_s": 704.125,
+      "start_s": 696.311,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -31793,7 +31618,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 710.206,
+      "start_s": 702.392,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -31813,7 +31638,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 712.99,
+      "start_s": 705.176,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -31833,7 +31658,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 714.687,
+      "start_s": 706.873,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -31853,7 +31678,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 716.896,
+      "start_s": 709.082,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -31873,7 +31698,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 719.952,
+      "start_s": 712.138,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -31893,7 +31718,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 723.073,
+      "start_s": 715.259,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -31913,7 +31738,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 724.896,
+      "start_s": 717.082,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -31933,7 +31758,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 726.972,
+      "start_s": 719.158,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -31950,7 +31775,7 @@
      {
       "duration_s": 2.4,
       "name": "bell-outro",
-      "start_s": 730.373
+      "start_s": 722.559
      }
     ]
    }
@@ -35530,51 +35355,6 @@
     [
      "male_1",
      "ja",
-     "ありがとうございます。",
-     1.0,
-     [],
-     "ja-JP",
-     1.0,
-     {
-      "next": "",
-      "previous": "",
-      "slice_from": 0,
-      "slice_of": ""
-     }
-    ],
-    [
-     "narrator",
-     "en",
-     "Thank you.",
-     1.0,
-     [],
-     "ja-JP",
-     1.0,
-     {
-      "next": "",
-      "previous": "",
-      "slice_from": 0,
-      "slice_of": ""
-     }
-    ],
-    [
-     "male_1",
-     "ja",
-     "ありがとうございます。",
-     1.0,
-     [],
-     "ja-JP",
-     1.0,
-     {
-      "next": "",
-      "previous": "",
-      "slice_from": 0,
-      "slice_of": ""
-     }
-    ],
-    [
-     "female_1",
-     "ja",
      "すみません。",
      1.0,
      [],
@@ -35603,7 +35383,7 @@
      }
     ],
     [
-     "female_1",
+     "male_1",
      "ja",
      "すみません。",
      1.0,
@@ -35792,11 +35572,11 @@
       "title": "Review"
      },
      {
-      "start_s": 703.418,
+      "start_s": 697.351,
       "title": "Listen again"
      }
     ],
-    "duration_s": 732.066,
+    "duration_s": 725.999,
     "lesson_id": "ja-0001",
     "segments": [
      {
@@ -39047,52 +38827,12 @@
        "slice_from": 0,
        "slice_of": ""
       },
-      "duration_s": 1.085,
-      "kind": "review",
-      "lang": "en",
-      "pause_after_s": 3.58,
-      "rate": 1.0,
-      "start_s": 688.939,
-      "tempo": 1.0,
-      "term_lang": "",
-      "terms": [],
-      "text": "Thank you.",
-      "voice": "narrator"
-     },
-     {
-      "chapter": "Review",
-      "context": {
-       "next": "",
-       "previous": "",
-       "slice_from": 0,
-       "slice_of": ""
-      },
-      "duration_s": 1.72,
-      "kind": "drill_answer",
-      "lang": "ja",
-      "pause_after_s": 1.5,
-      "rate": 1.0,
-      "start_s": 693.604,
-      "tempo": 1.0,
-      "term_lang": "",
-      "terms": [],
-      "text": "ありがとうございます。",
-      "voice": "male_1"
-     },
-     {
-      "chapter": "Review",
-      "context": {
-       "next": "",
-       "previous": "",
-       "slice_from": 0,
-       "slice_of": ""
-      },
       "duration_s": 0.897,
       "kind": "review",
       "lang": "en",
-      "pause_after_s": 2.018,
+      "pause_after_s": 3.109,
       "rate": 1.0,
-      "start_s": 696.824,
+      "start_s": 688.939,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -39107,17 +38847,17 @@
        "slice_from": 0,
        "slice_of": ""
       },
-      "duration_s": 0.679,
+      "duration_s": 1.406,
       "kind": "drill_answer",
       "lang": "ja",
       "pause_after_s": 1.5,
       "rate": 1.0,
-      "start_s": 699.739,
+      "start_s": 692.945,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
       "text": "すみません。",
-      "voice": "female_1"
+      "voice": "male_1"
      },
      {
       "chapter": "Listen again",
@@ -39132,7 +38872,7 @@
       "lang": "en",
       "pause_after_s": 1.5,
       "rate": 1.0,
-      "start_s": 703.418,
+      "start_s": 697.351,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -39152,7 +38892,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 709.499,
+      "start_s": 703.432,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -39172,7 +38912,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 712.283,
+      "start_s": 706.216,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -39192,7 +38932,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 713.98,
+      "start_s": 707.913,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -39212,7 +38952,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 716.189,
+      "start_s": 710.122,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -39232,7 +38972,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 719.245,
+      "start_s": 713.178,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -39252,7 +38992,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 722.366,
+      "start_s": 716.299,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -39272,7 +39012,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 724.189,
+      "start_s": 718.122,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -39292,7 +39032,7 @@
       "lang": "ja",
       "pause_after_s": 0.7,
       "rate": 1.0,
-      "start_s": 726.265,
+      "start_s": 720.198,
       "tempo": 1.0,
       "term_lang": "",
       "terms": [],
@@ -39309,7 +39049,7 @@
      {
       "duration_s": 2.4,
       "name": "bell-outro",
-      "start_s": 729.666
+      "start_s": 723.599
      }
     ]
    }

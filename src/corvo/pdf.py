@@ -231,7 +231,7 @@ def _data(script: LessonScript, romaji: str = "always") -> str:
         ],
         "substitution": [_with_review(s.model_dump(), s.review_of, titles) for s in subs],
         "translation": [t.model_dump() for t in trans],
-        "review": [r.model_dump() for r in script.review],
+        "review": [r.model_dump() for r in script.review_to_prompt()],  # as in the audio
     }
     recycled = list(dict.fromkeys(script.review_points))
     if recycled:

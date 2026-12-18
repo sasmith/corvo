@@ -104,6 +104,13 @@ class BuildUp(_Model):
         description="Words in the shortest fragment (unless it's a whole sentence); 1 where "
         "a word is a phrase (Japanese bunsetsu).",
     )
+    min_step_words: int | None = Field(
+        None,
+        description="Fewest words a build-up step adds, the jump to the full line included, "
+        "so a short line isn't built up one tiny word at a time. None: min_fragment_words "
+        "(2; 1 where a word is a phrase, as in Japanese, whose lines are two to four "
+        "bunsetsu).",
+    )
 
 
 class NounDrill(_Model):

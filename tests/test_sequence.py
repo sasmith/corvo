@@ -18,7 +18,7 @@ def test_buildup_grows_from_the_end():
     frags = buildup_fragments("Perdón, ¿dónde está la estación?", 3)
     assert frags == [
         "la estación",
-        "está la estación",
+        # "está la estación" would add one word, then one more for the question
         "¿dónde está la estación?",  # the question on its own, as a sentence
         "Perdón, ¿dónde está la estación?",
     ]
@@ -52,13 +52,64 @@ def test_buildup_spans_the_whole_line():
 
 def test_buildup_never_cuts_a_word_from_the_word_it_leans_on():
     # A pronoun, article, possessive, or "no" stays with what follows it.
-    assert buildup_fragments("Hola, me llamo Laura.")[0] == "me llamo Laura"
-    assert buildup_fragments("Tiene una llanta ponchada.")[0] == "una llanta ponchada"
+    # "llamo Laura" would cut off "me"; "me llamo Laura" leaves only "Hola," to add, so
+    # this four-word line isn't split at all. Same for "una llanta ponchada".
+    assert buildup_fragments("Hola, me llamo Laura.") == ["Hola, me llamo Laura."]
+    assert buildup_fragments("Tiene una llanta ponchada.") == ["Tiene una llanta ponchada."]
+    assert "me llamo Laura Gómez" in buildup_fragments("Bueno, hola, me llamo Laura Gómez.")
     for line in ["No sé dónde está mi casa nueva.", "Perdón, ¿dónde está la estación?"]:
         for frag in buildup_fragments(line)[:-1]:
             words = line.replace(",", "").replace("¿", "").replace("?", "").rstrip(".").split()
             before = words[len(words) - len(frag.split()) - 1]
             assert before.lower() not in {"no", "mi", "la"}, (line, frag)
+
+
+def _step_sizes(frags: list[str]) -> list[int]:
+    sizes = [len(f.split()) for f in frags]
+    return [b - a for a, b in zip([0, *sizes[:-1]], sizes, strict=True)]
+
+
+def test_every_buildup_step_adds_at_least_two_words():
+    lines = [
+        "Tu café es muy bueno.",
+        "Buenas tardes. ¿En qué le puedo ayudar?",
+        "Muy bien, ¿para cuándo la necesita usted?",
+        "Necesito arreglar la llanta de mi bicicleta mañana por la tarde.",
+        "Sí, hace treinta y dos grados.",
+        "Mañana llueve y hace veinte grados.",
+        "El autobús cuarenta y cinco llega en diez minutos.",
+        "No sé dónde está mi casa nueva.",
+    ]
+    for line in lines:
+        assert all(s >= 2 for s in _step_sizes(buildup_fragments(line))), line
+    assert buildup_fragments("Tu café es muy bueno.") == ["muy bueno", "Tu café es muy bueno."]
+    # Long lines keep their intermediate steps. (#31 gave this line four fragments; with
+    # the later start rules no fragment starts at "por" or "la tarde" (after a
+    # preposition) and "arreglar" is one word from the line's start, so three remain.)
+    long = buildup_fragments("Necesito arreglar la llanta de mi bicicleta mañana por la tarde.")
+    assert long == [
+        "mañana por la tarde",
+        "la llanta de mi bicicleta mañana por la tarde",
+        "Necesito arreglar la llanta de mi bicicleta mañana por la tarde.",
+    ]
+    # The one exception: the final sentence is still taught on its own, even when the
+    # sentence before it is one word.
+    assert _step_sizes(buildup_fragments("Perdón, ¿dónde está la estación?")) == [2, 2, 1]
+    assert _step_sizes(buildup_fragments("Gracias. ¿Me trae la cuenta, por favor?")) == [
+        2,
+        2,
+        2,
+        1,
+    ]
+
+
+def test_buildup_step_size_is_per_language():
+    from corvo.langs import get_language
+
+    assert get_language("es").buildup_min_step == 2
+    assert get_language("zh").buildup_min_step == 2
+    # Japanese words are bunsetsu (a word is a phrase), so a step may add one.
+    assert get_language("ja").buildup_min_step == 1
 
 
 def test_buildup_crosses_sentences_only_at_sentence_starts():
@@ -101,14 +152,13 @@ def test_buildup_regressions_from_real_lessons():
 
 
 def test_buildup_keeps_numbers_whole_and_skips_conjunctions():
-    assert buildup_fragments("Sí, hace treinta y dos grados.")[:-1] == [
-        "treinta y dos grados",
-        "hace treinta y dos grados",
-    ]
-    assert buildup_fragments("Mañana llueve y hace veinte grados.")[:-1] == [
-        "veinte grados",
-        "hace veinte grados",
-        "llueve y hace veinte grados",
+    # ("hace treinta y dos grados" and "llueve y hace veinte grados" would leave one word
+    # to add, and "hace veinte grados" only one more than "veinte grados".)
+    assert buildup_fragments("Sí, hace treinta y dos grados.")[:-1] == ["treinta y dos grados"]
+    assert buildup_fragments("Mañana llueve y hace veinte grados.")[:-1] == ["veinte grados"]
+    assert buildup_fragments("El autobús cuarenta y cinco llega en diez minutos.")[:-1] == [
+        "llega en diez minutos",
+        "cuarenta y cinco llega en diez minutos",
     ]
     # A tag question keeps its punctuation instead of turning into "hoy no".
     assert "hoy, ¿no?" in buildup_fragments("Buenos días, Martín. Hace mucho calor hoy, ¿no?")
@@ -349,6 +399,50 @@ def test_pdf_lists_gender_cues_in_the_audio_order(script):
     t = build_timeline(script)
     audio = [s.text for s in t.segments if s.kind == "drill_cue" and s.chapter == "Noun genders"]
     assert pdf_cues == audio and sorted(pdf_cues) == sorted(it.cue for it in gender.items)
+
+
+def test_review_skips_items_the_lesson_already_practices(script):
+    # The sample lesson's review list includes "Muchas gracias.", and its dialog already
+    # ends "Perfecto. Muchas gracias."
+    import json as _json
+
+    from corvo.pdf import _data
+
+    assert [r.answer for r in script.review][-1] == "Muchas gracias."
+    t = build_timeline(script)
+    review = [s.text for s in t.segments if s.chapter == "Review" and s.kind == "drill_answer"]
+    assert review == ["Buenos días.", "¿Dónde está la estación?"]
+    assert [r["answer"] for r in _json.loads(_data(script))["review"]] == review
+
+
+def test_review_skip_matches_whole_words_in_order(script):
+    from corvo.schema import ReviewItem
+
+    def kept(*answers: str) -> list[str]:
+        items = [ReviewItem(prompt_en="x", answer=a) for a in answers]
+        return [r.answer for r in script.model_copy(update={"review": items}).review_to_prompt()]
+
+    # "gracias" alone is in "Muchas gracias."; "tardes buenas" is out of order; "pesos"
+    # is a whole word of "Son cien pesos." but "peso" isn't.
+    assert kept("Gracias.", "Tardes buenas.", "peso", "pesos") == ["Tardes buenas.", "peso"]
+
+
+def test_review_skip_in_chinese_and_japanese_matches_whole_clauses():
+    # No spaces: an item is practiced only when it's a whole clause of a line (between
+    # punctuation), never a piece of one.
+    import json as _json
+
+    from corvo.schema import LessonScript, ReviewItem
+
+    root = Path(__file__).resolve().parent.parent / "fixtures" / "lessons"
+    zh = LessonScript.model_validate(_json.loads((root / "zh-0001.json").read_text()))
+    ja = LessonScript.model_validate(_json.loads((root / "ja-0001.json").read_text()))
+    assert [r.answer for r in zh.review] == ["你好。", "谢谢。"]  # "你好！请问…", "好，谢谢！"
+    assert zh.review_to_prompt() == []
+    # ありがとうございます。 closes the last dialog line
+    assert [r.answer for r in ja.review_to_prompt()] == ["すみません。"]
+    piece = [ReviewItem(prompt_en="x", answer="一杯咖啡")]  # inside "我要一杯咖啡，不要糖。"
+    assert zh.model_copy(update={"review": piece}).review_to_prompt() == piece
 
 
 # -- sonic identity ------------------------------------------------------------------

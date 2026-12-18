@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -339,6 +340,10 @@ class SpokenGrammar(BaseModel):
         }
 
 
+def _words(text: str) -> list[str]:
+    return re.findall(r"[^\W\d_]+", text.lower())
+
+
 class ReviewItem(BaseModel):
     """An item from an earlier lesson, prompted English -> target."""
 
@@ -487,6 +492,33 @@ class LessonScript(BaseModel):
 
     def speaker(self, speaker_id: str) -> Speaker:
         return next(s for s in self.speakers if s.id == speaker_id)
+
+    def review_to_prompt(self) -> list[ReviewItem]:
+        """Review items the lesson doesn't already practice.
+
+        An item whose words appear, in order, in a dialog line or a sentence the learner
+        says in a drill is practiced there, so the Review section (audio and PDF) skips
+        it. It still counts as reviewed when the lesson is recorded. Matching is on
+        surface forms: a lemma like "costar" isn't matched by "cuesta". Words are runs of
+        letters, so in Chinese and Japanese (no spaces) an item matches only as a whole
+        clause between punctuation ("谢谢。" in "好，谢谢！"), never inside one.
+        """
+        texts = [line.text for line in self.dialog]
+        for d in self.drills:
+            if isinstance(d, SubstitutionDrill):
+                texts += [d.model, *(it.answer for it in d.items)]
+            elif isinstance(d, TranslationDrill):
+                texts += [a for it in d.items for a in it.answers]
+            elif isinstance(d, ResponseDrill):
+                texts += [it.answer for it in d.items]
+            else:
+                texts += [s for it in d.items for s in (it.given, it.answer)]
+        practiced = [f" {' '.join(_words(t))} " for t in texts]
+        return [
+            r
+            for r in self.review
+            if not any(f" {' '.join(_words(r.answer))} " in t for t in practiced)
+        ]
 
     def native_terms(self) -> list[str]:
         """Words in English narration to pronounce in the target language."""

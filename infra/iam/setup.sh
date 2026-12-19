@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time setup of a target account (infra/targets.json), run by a human with that
+# One-time setup of a target account (infra/targets.local.json), run by a human with that
 # account's admin profile (old-admin with MFA, or corvo-admin through SSO). Renders the
 # IAM policies from iam/templates for the target, creates or updates them, creates the
 # <slug>-deployer role (and, when the target has no operator IAM user, a <slug>-operator

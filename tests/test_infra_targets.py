@@ -10,8 +10,9 @@ from pathlib import Path
 import pytest
 
 INFRA = Path(__file__).resolve().parent.parent / "infra"
-OLD = "111111111111"
+OLD = "111111111111"  # infra/targets.example.json's placeholders
 NEW = "123456789012"
+EXAMPLE = INFRA / "targets.example.json"  # the real targets.local.json is gitignored
 
 
 def _targets():
@@ -25,15 +26,15 @@ def _targets():
 
 @pytest.fixture()
 def targets_file(tmp_path):
-    data = json.loads((INFRA / "targets.json").read_text())
+    data = json.loads(EXAMPLE.read_text())
     data["targets"]["corvo"]["account"] = NEW
-    path = tmp_path / "targets.json"
+    path = tmp_path / "targets.local.json"
     path.write_text(json.dumps(data))
     return path
 
 
 def test_old_account_keeps_its_names():
-    t = _targets().load("comenius")
+    t = _targets().load("comenius", EXAMPLE)
     assert (t.account, t.name, t.legacy_names) == (OLD, "Comenius", True)
     assert t.data_bucket == f"comenius-data-{OLD}-us-east-2"
     assert t.secret_name == "comenius/api-keys"
@@ -46,9 +47,9 @@ def test_old_account_keeps_its_names():
 
 
 def test_a_target_needs_its_account_id(tmp_path):
-    data = json.loads((INFRA / "targets.json").read_text())
+    data = json.loads(EXAMPLE.read_text())
     data["targets"]["corvo"]["account"] = None
-    path = tmp_path / "targets.json"
+    path = tmp_path / "targets.local.json"
     path.write_text(json.dumps(data))
     with pytest.raises(SystemExit, match="account id"):
         _targets().load("corvo", path)
@@ -107,7 +108,7 @@ def test_cognito_actions_only_where_a_user_pool_is_left(key, keeps, targets_file
 def test_trust_policies(targets_file):
     tg = _targets()
     old = tg.load("comenius", targets_file).trust_policy()["Statement"][0]
-    assert old["Principal"] == {"AWS": f"arn:aws:iam::{OLD}:user/alex"}
+    assert old["Principal"] == {"AWS": f"arn:aws:iam::{OLD}:user/admin"}
     new = tg.load("corvo", targets_file).trust_policy()["Statement"][0]
     assert new["Principal"] == {"AWS": f"arn:aws:iam::{NEW}:root"}
     assert new["Condition"]["ArnLike"]["aws:PrincipalArn"].endswith("AWSReservedSSO_CorvoAdmin_*")
@@ -118,7 +119,7 @@ def test_cross_account_feed_statement(targets_file):
     (bucket, stmt), *rest = stmts.items()
     assert not rest and bucket == f"comenius-{OLD}-us-east-2-an"
     assert stmt["Principal"] == {"AWS": f"arn:aws:iam::{NEW}:root"}
-    assert stmt["Resource"].startswith(f"arn:aws:s3:::{bucket}/e45551d6-")
+    assert stmt["Resource"].startswith(f"arn:aws:s3:::{bucket}/00000000-")
     assert stmt["Action"] == ["s3:PutObject", "s3:GetObject"]
     assert stmt["Condition"]["ArnLike"]["aws:PrincipalArn"] == (
         f"arn:aws:iam::{NEW}:role/Corvo-WorkerServiceRole*"
@@ -138,12 +139,12 @@ def test_budget_stop_policy(targets_file, tmp_path):
 
 def test_the_image_bundles_exactly_the_targets_courses(tmp_path):
     """courses/ is gitignored, so the CDK app checks what an image would bundle against
-    targets.json's bundled_courses: a fresh worktree (none) or a stray folder fails the
+    the targets file's bundled_courses: a fresh worktree (none) or a stray folder fails the
     synth; corvo's local copies of app-made courses don't count (the Dockerfile drops them)."""
     mod = _targets()
-    target = mod.load("corvo")
+    target = mod.load("corvo", EXAMPLE)
     assert target.bundled_courses == ()  # every course lives in storage (alex-es moved)
-    assert mod.load("comenius").bundled_courses is None  # not checked
+    assert mod.load("comenius", EXAMPLE).bundled_courses is None  # not checked
 
     assert mod.check_bundle(target, tmp_path) == []  # a fresh worktree: nothing to bundle
     courses = tmp_path / "courses"

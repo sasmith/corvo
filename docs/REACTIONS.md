@@ -26,7 +26,7 @@ routes in `aws_lambda` (`/courses/<c>/reactions`, `/courses/<c>/weights`), the p
   it Listened at 80%, at most once a lesson per page load, and not for a lesson the
   learner already reacted to. **Only for accounts with the `lesson_prompt` flag**:
   `corvo accounts lesson-prompt <email> on|off`. Off by default; on for
-  admin@example.com only (Alex wants to be asked around 2026-12-01 whether to turn it on
+  Alex's own account only (Alex wants to be asked around 2026-12-01 whether to turn it on
   for everyone).
 
 ## Storage

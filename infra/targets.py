@@ -1,8 +1,10 @@
 """Deployment targets: the AWS account the CDK app and the scripts in infra/ act on.
 
-infra/targets.json has one entry per account. `cdk` takes `-c target=NAME`; the scripts
-take the target as their first argument; both fall back to the file's `default`. Every
-account-specific name (stack, bucket, secret, policies, roles, bootstrap qualifier)
+infra/targets.local.json (gitignored: account ids, profile names and addresses never go
+into this public repo) has one entry per account; infra/targets.example.json is its
+template, and CORVO_TARGETS_FILE points elsewhere. `cdk` takes `-c target=NAME`; the
+scripts take the target as their first argument; both fall back to the file's `default`.
+Every account-specific name (stack, bucket, secret, policies, roles, bootstrap qualifier)
 derives from the target's `account`, `region` and `name`, so nothing else in the repo
 hard-codes an account id.
 
@@ -25,7 +27,8 @@ from pathlib import Path
 from string import Template
 
 HERE = Path(__file__).resolve().parent
-TARGETS_FILE = HERE / "targets.json"
+TARGETS_FILE = HERE / "targets.local.json"  # gitignored; never commit it
+EXAMPLE_FILE = HERE / "targets.example.json"
 TEMPLATES = HERE / "iam" / "templates"
 EDGE_REGION = "us-east-1"  # CloudFront takes its certificates from this region only
 IAM_TEMPLATES = (
@@ -63,6 +66,12 @@ class Target:
     # gitignored). Set, the CDK app refuses to synth when the checkout's set differs
     # (check_bundle), so a fresh worktree or a stray folder can't change it unnoticed.
     bundled_courses: tuple[str, ...] | None = None
+    # Subscribed to the stack's failure / needs-review alerts (cdk -c alert_email=...
+    # overrides it), and infra/budget.sh's default for the budget alerts.
+    alert_email: str | None = None
+    # [accounts] admin_email for the Lambdas (owns courses with no recorded owner, gets
+    # spending-cap and feedback mail): the image's CORVO_ADMIN_EMAIL, a build argument.
+    admin_email: str | None = None
 
     # Derived names --------------------------------------------------------------------
     @property
@@ -148,6 +157,7 @@ class Target:
             "DOMAIN": self.domain_name,
             "EDGE_REGION": EDGE_REGION if self.domain_name else "",
             "CERT_STACK": self.cert_stack if self.domain_name else "",
+            "ALERT_EMAIL": self.alert_email or "",
         }
 
     # IAM documents ---------------------------------------------------------------------
@@ -311,6 +321,11 @@ class Target:
 
 def load(key: str | None = None, path: Path | None = None) -> Target:
     path = path or Path(os.environ.get("CORVO_TARGETS_FILE") or TARGETS_FILE)
+    if not path.exists():
+        raise SystemExit(
+            f"no {path}: copy {EXAMPLE_FILE.name} there and fill in the real accounts "
+            "(it is gitignored; never commit it), or set CORVO_TARGETS_FILE"
+        )
     data = json.loads(path.read_text())
     key = key or str(data["default"])
     try:
@@ -356,7 +371,7 @@ def check_bundle(target: Target, repo: Path) -> list[str]:
         "checkout that has it, not a fresh worktree)"
         for n in missing
     ] + [
-        f"courses/{n}/course.toml would be bundled but targets.json doesn't list it "
+        f"courses/{n}/course.toml would be bundled but the targets file doesn't list it "
         "(move the folder out of courses/, or add it to bundled_courses)"
         for n in extra
     ]

@@ -1,12 +1,14 @@
 """CDK app: `infra/deploy.sh TARGET` (see README, "Scheduled lessons on AWS").
 
-The target (`-c target=NAME`, else the default in infra/targets.json) sets the account,
+The target (`-c target=NAME`, else the default in infra/targets.local.json, gitignored;
+infra/targets.example.json is its template) sets the account,
 region, stack name, bucket and secret names, bootstrap qualifier, permissions boundary
 and the feeds outside the stack's bucket the worker may publish to.
 
 Context (cdk.json or -c key=value):
-  target        an entry of infra/targets.json
-  alert_email   address subscribed to failure / needs-review alerts (confirm the email)
+  target        an entry of infra/targets.local.json
+  alert_email   address subscribed to failure / needs-review alerts (confirm the email);
+                default: the target's alert_email
   operators     IAM user names allowed to use the bucket and secret and invoke
                 the Lambdas (local `corvo` with S3 storage, setting keys)
   schedule      EventBridge Scheduler expression, default daily 06:00
@@ -29,7 +31,7 @@ target = targets.load(ctx("target"))
 targets.check_bundle(target, Path(__file__).resolve().parent.parent)
 synthesizer = cdk.DefaultStackSynthesizer
 # The public site (docs/DOMAIN.md) comes in two steps: once the domain's hosted zone
-# exists, the certificate stack (us-east-1); once its certificate ARN is in targets.json,
+# exists, the certificate stack (us-east-1); once its certificate ARN is in the targets file,
 # the distribution, DNS records and mail in the main stack.
 site = None
 if target.domain_name and target.zone_id:
@@ -63,7 +65,8 @@ stack = CorvoStack(
     data_bucket=target.data_bucket,
     secret_name=target.secret_name,
     legacy_names=target.legacy_names,
-    alert_email=ctx("alert_email") or None,
+    alert_email=ctx("alert_email") or target.alert_email or None,
+    admin_email=target.admin_email or None,
     extra_feeds=list(target.extra_feeds) or None,
     operators=ctx("operators") or None,
     schedule=ctx("schedule") or "cron(0 6 * * ? *)",

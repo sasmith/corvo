@@ -4,7 +4,8 @@
 #
 #   infra/budget.sh corvo 25 [email]       # create, or change the amount
 #
-# - Alerts to the email (default admin@example.com) at 50%, 80% and 100% of actual
+# - Alerts to the email (default: the target's alert_email in infra/targets.local.json)
+#   at 50%, 80% and 100% of actual
 #   spend and at 100% of forecast spend.
 # - At 100% of actual spend, the budget action attaches the <Name>BudgetStop deny policy
 #   (lambda:InvokeFunction, polly:SynthesizeSpeech, sqs:SendMessage) to every IAM role of
@@ -16,7 +17,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 eval "$(python3 targets.py env "${1:?usage: infra/budget.sh TARGET AMOUNT_USD [EMAIL]}")"
 amount=${2:?monthly limit in USD}
-email=${3:-admin@example.com}
+email=${3:-$ALERT_EMAIL}
+[ -n "$email" ] || { echo "no EMAIL given and no alert_email for $TARGET in the targets file" >&2; exit 1; }
 export AWS_PROFILE="${CORVO_AWS_PROFILE:-$ADMIN_PROFILE}" AWS_REGION="$REGION"
 caller=$(aws sts get-caller-identity --query Account --output text)
 [ "$caller" = "$ACCOUNT" ] || { echo "AWS_PROFILE=$AWS_PROFILE is $caller, not $ACCOUNT" >&2; exit 1; }

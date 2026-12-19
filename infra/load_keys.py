@@ -4,7 +4,7 @@
 
 Reads the named keys from the .env file, merges them into the secret's JSON (keys
 already there and not named are kept), and prints only the key names afterward. The
-secret and region come from the target in infra/targets.json (--secret overrides).
+secret and region come from the target in infra/targets.local.json (--secret overrides).
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Merge API keys from .env into the secret.")
     ap.add_argument("keys", nargs="+")
     ap.add_argument("--env", type=Path, default=Path(".env"))
-    ap.add_argument("--target", help="an entry of infra/targets.json (default: its default)")
+    ap.add_argument("--target", help="an entry of infra/targets.local.json (default: its default)")
     ap.add_argument("--secret", help="default: the target's <slug>/api-keys")
     ap.add_argument("--region", help="default: the target's region")
     args = ap.parse_args()

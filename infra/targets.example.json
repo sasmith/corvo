@@ -1,5 +1,5 @@
 {
-  "_doc": "AWS accounts the CDK app and infra/iam/setup.sh deploy to; see infra/targets.py. `default` is used when no target is given.",
+  "_doc": "A template with placeholders. The real targets live in infra/targets.local.json (gitignored, never committed: account ids, profile names, addresses): copy this file there and fill it in, or point CORVO_TARGETS_FILE at another file. See infra/targets.py. `default` is used when no target is given.",
   "default": "comenius",
   "targets": {
     "comenius": {
@@ -12,11 +12,13 @@
       "extra_feeds": ["comenius-111111111111-us-east-2-an/00000000-0000-0000-0000-000000000000"],
       "admin_profile": "old-admin",
       "source_profile": "old-account",
-      "trusted_user": "alex",
-      "operator_user": "alex"
+      "trusted_user": "admin",
+      "operator_user": "admin",
+      "alert_email": "alerts@example.com",
+      "admin_email": "admin@example.com"
     },
     "corvo": {
-      "_doc": "The corvo-prod member account of the Organization run from 111111111111.",
+      "_doc": "A member account of the Organization run from the comenius account. extra_feeds: feeds outside the stack's bucket the worker may write to, as bucket/prefix (a course's [[feed.mirrors]]; the prefix is private, the course's course.toml in storage holds it).",
       "account": "123456789012",
       "region": "us-east-2",
       "name": "Corvo",
@@ -27,12 +29,14 @@
       "trusted_sso_permission_set": "CorvoAdmin",
       "operator_user": null,
       "bundled_courses": [],
+      "alert_email": "alerts@example.com",
+      "admin_email": "admin@example.com",
       "domain": {
-        "_doc": "docs/DOMAIN.md. zone_id: the hosted zone Route 53 made at registration. certificate_arn: the CorvoCert stack's CertificateArn output (us-east-1).",
+        "_doc": "docs/DOMAIN.md. zone_id: the hosted zone Route 53 made at registration. certificate_arn: the CorvoCert stack's CertificateArn output (us-east-1). dmarc_rua: where DMARC aggregate reports go.",
         "name": "heycorvo.com",
         "zone_id": "Z0000000000EXAMPLE",
         "certificate_arn": "arn:aws:acm:us-east-1:123456789012:certificate/00000000-0000-0000-0000-000000000000",
-        "dmarc_rua": "admin@example.com",
+        "dmarc_rua": "dmarc@example.com",
         "mail_test_recipients": [],
         "enforce_origin": false
       }

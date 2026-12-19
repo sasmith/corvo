@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy (or diff, synth) the stack to a target account from infra/targets.json, with the
+# Deploy (or diff, synth) the stack to a target account from infra/targets.local.json, with the
 # target's scoped deploy profile, bootstrap qualifier and toolkit stack.
 #
 #   infra/deploy.sh corvo                # cdk deploy

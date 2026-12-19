@@ -15,3 +15,7 @@ comenius.local.toml
 .env
 cdk.out/
 node_modules/
+
+# Deploy targets with the real account ids, profiles and addresses (infra/targets.py).
+# Never commit: this repo is public. The template is infra/targets.example.json.
+infra/targets.local.json

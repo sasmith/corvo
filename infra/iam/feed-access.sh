@@ -7,14 +7,15 @@
 #   infra/iam/feed-access.sh corvo            # show the merged policy, ask, then put it
 #   infra/iam/feed-access.sh corvo --remove   # take the statement out again
 #
-# BUCKET_PROFILE is the bucket owner's admin profile (default old-admin). The bucket
+# BUCKET_PROFILE is the bucket owner's admin profile (default: the admin_profile of the
+# targets file's default target, the old account). The bucket
 # must have ObjectOwnership=BucketOwnerEnforced, so objects the other account writes
 # belong to the bucket owner and its public-read statement covers them.
 set -euo pipefail
 cd "$(dirname "$0")"
 target=${1:?usage: infra/iam/feed-access.sh TARGET [--remove]}
 remove=${2:-}
-export AWS_PROFILE="${BUCKET_PROFILE:-old-admin}"
+export AWS_PROFILE="${BUCKET_PROFILE:-$(python3 ../targets.py env | sed -n 's/^ADMIN_PROFILE=//p')}"
 statements=$(python3 ../targets.py feed-statement "$target")
 
 for bucket in $(echo "$statements" | jq -r 'keys[]'); do

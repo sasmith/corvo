@@ -142,6 +142,16 @@ def _no_azure_key(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _example_deploy_target(monkeypatch):
+    """Tests never read the real, gitignored infra/targets.local.json: the infra code gets
+    the placeholders in targets.example.json, and [accounts] admin_email's default (env
+    CORVO_ADMIN_EMAIL, config.default_admin_email) is an example address."""
+    monkeypatch.setenv("CORVO_TARGETS_FILE", str(ROOT / "infra" / "targets.example.json"))
+    monkeypatch.setenv("CORVO_ADMIN_EMAIL", "admin@example.com")
+    monkeypatch.delenv("COMENIUS_ADMIN_EMAIL", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def _no_elevenlabs_quota(monkeypatch):
     """cost.log_tts reads the ElevenLabs quota after synthesizing; tests with a fake key
     must not call the real endpoint. Tests of the quota pricing set their own."""

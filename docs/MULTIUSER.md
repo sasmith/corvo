@@ -7,7 +7,7 @@ pulls 4.1, 4.2, 2, 6 and 8 forward for concrete learners).*
 
 | Course | Learner | Notes |
 |---|---|---|
-| `learner-es` | a beginner learner, Spanish beginner, iPhone | Zero setup. Lessons generated on a schedule. No Anki. |
+| `learner-es` | A beginner learner on iPhone, Spanish | Zero setup. Lessons generated on a schedule. No Anki. |
 | `alex-es` | Alex | Current personal loop; keeps Anki and reMarkable delivery. |
 | `alex-zh` | Alex | Mandarin, simplified. |
 | `friend-zh` | Friend, ~1 year of college Mandarin | Simplified. A learner on Alex's hosting, not self-hosted. |
@@ -22,7 +22,7 @@ other course: `corvo cloud unbundle-course alex-es --yes --archive
 ~/code/comenius-archive/alex-es-pre-migration` wrote `data/courses/alex-es/course.toml`
 (the bundled file with `settings.json` folded in, comments kept), set the
 `COURSE#alex-es` owner item to `source: "app"` (owner unchanged), and moved the local
-folder to the archive; `infra/targets.json` corvo `bundled_courses` is `[]`. The feed
+folder to the archive; `infra/targets.local.json` corvo `bundled_courses` is `[]`. The feed
 (prefix, GUIDs `comenius-es-NNNN`, the old mirror), the state and the schedule stay as
 they were. Settings saves now go into course.toml; `settings.json` is no longer read. As
 an app-made course its owner can now delete it from its settings page (two taps).
@@ -30,12 +30,12 @@ The archive also keeps copies of the storage prefix and both feed.xml files from
 
 **Rollback** (if alex-es misbehaves after the deploy):
 
-1. `aws s3 cp s3://corvo-data-123456789012-us-east-2/data/courses/alex-es/course.toml
+1. `aws s3 cp s3://corvo-data-<corvo-prod-id>-us-east-2/data/courses/alex-es/course.toml
    courses/alex-es/course.toml` (storage's copy, which has any settings saved since; the
    archived `local/course.toml` plus `storage/.../settings.json` is the pre-move state),
    or restore the whole archived `local/` folder as `courses/alex-es/` and then copy
    storage's course.toml over it.
-2. `infra/targets.json` corvo `bundled_courses: ["alex-es"]`.
+2. `infra/targets.local.json` corvo `bundled_courses: ["alex-es"]`.
 3. Drop the owner item's `source` (`Accounts.set_owner("alex-es", "admin@example.com")`
    rewrites it without one), so the dispatcher stops listing it as app-made and the app
    won't offer Delete.

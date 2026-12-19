@@ -110,7 +110,8 @@ daily_audio = 300         # hover audio clips synthesized per day (cache misses)
 
 # Email sign-in (src/corvo/signin.py). SES's sandbox allows 200 emails a day.
 [accounts]
-admin_email = "admin@example.com"
+# admin_email: not here (this repo is public). The image gets it from the deploy target
+# (infra/targets.local.json's admin_email, as CORVO_ADMIN_EMAIL; config.default_admin_email).
 per_email_per_hour = 5
 per_ip_per_hour = 20
 sends_per_day = 100

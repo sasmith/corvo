@@ -668,7 +668,7 @@ def cloud_retire_course(
     """Retire a bundled course (one deployed from courses/, not made in the app): its
     files in storage, its podcast feed, its owner, and it from every account's list,
     like delete-course. The image keeps bundling it until its courses/<name> folder is
-    gone and the stack is deployed again (and infra/targets.json's bundled_courses
+    gone and the stack is deployed again (and infra/targets.local.json's bundled_courses
     no longer lists it)."""
     import shutil
 
@@ -715,7 +715,7 @@ def cloud_retire_course(
     typer.echo(
         f"Retired {name}."
         + (f" Move {local} out of courses/," if local.exists() else "")
-        + " Take it out of infra/targets.json's bundled_courses and deploy, so the image"
+        + " Take it out of infra/targets.local.json's bundled_courses and deploy, so the image"
         " stops bundling it."
     )
 
@@ -735,7 +735,7 @@ def cloud_unbundle_course(
     course.toml, with the app's settings (settings.json) folded in and its comments kept,
     goes to storage, and its owner item gets source "app" (same owner). State, lessons and
     feed are untouched. The image still bundles it (and lays settings.json over it) until
-    the folder is out of courses/, infra/targets.json's bundled_courses drops it and the
+    the folder is out of courses/, infra/targets.local.json's bundled_courses drops it and the
     stack is deployed; from then on the Lambdas read storage's course.toml, which reads
     the same. Rollback: docs/MULTIUSER.md."""
     import shutil
@@ -796,7 +796,7 @@ def cloud_unbundle_course(
         typer.echo(f"Moved {local} to {archive / 'local'}.")
     typer.echo(
         (f"Move {local} out of courses/; t" if archive is None else "T")
-        + f"ake {name} out of infra/targets.json's bundled_courses and deploy. Until then"
+        + f"ake {name} out of infra/targets.local.json's bundled_courses and deploy. Until then"
         f" the image's copy (with {OVERLAY_FILE}) is used; after, {key}. corvo --course"
         f" {name} fetches it from storage."
     )

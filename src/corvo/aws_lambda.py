@@ -8,7 +8,7 @@ copied to /tmp/corvo and the run works there. Durable state is in S3
 
 Environment (set by the CDK stack). Each is read as CORVO_<name>, else
 COMENIUS_<name> (config.env): the Corvo stack sets CORVO_, the old Comenius stack
-(infra/targets.json, legacy_names) still sets COMENIUS_.
+(infra/targets.local.json, legacy_names) still sets COMENIUS_.
 
 - STORAGE_URL   s3://bucket/prefix for state, outputs, and the TTS cache
 - FEED_BUCKET   bucket the public feeds are uploaded to

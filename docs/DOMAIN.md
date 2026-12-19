@@ -11,14 +11,15 @@ mail from **login@heycorvo.com**. All of it is in the corvo-prod account.
 | DNS | A/AAAA aliases for apex and www → the distribution. www redirects to the apex (a CloudFront Function, 301) |
 | mail | SES domain identity heycorvo.com (us-east-2), Easy DKIM, MAIL FROM `mail.heycorvo.com`, configuration set `Corvo-Mail` |
 
-Settings are in `infra/targets.json` under `targets.corvo.domain`:
+Settings are in `infra/targets.local.json` (gitignored; template
+`infra/targets.example.json`) under `targets.corvo.domain`:
 
 ```json
 "domain": {
   "name": "heycorvo.com",
   "zone_id": "Z…",              // the hosted zone the registration made
   "certificate_arn": "arn:aws:acm:us-east-1:…",   // the CorvoCert stack's output
-  "dmarc_rua": "admin@example.com",
+  "dmarc_rua": "dmarc@example.com",   // where DMARC aggregate reports go
   "mail_test_recipients": [],   // only if SES is in the sandbox: addresses the stack verifies
   "enforce_origin": false       // true: the function URL redirects/refuses direct requests
 }
@@ -55,7 +56,7 @@ A course's feed is at `https://heycorvo.com/feeds/<private prefix>/feed.xml`. In
 
 ```toml
 [feed]
-bucket = "corvo-data-123456789012-us-east-2"
+bucket = "corvo-data-<corvo-prod-id>-us-east-2"
 region = "us-east-2"
 prefix = "feeds/<private prefix>"
 base_url = "https://heycorvo.com/feeds/<private prefix>"
@@ -67,9 +68,9 @@ own file URLs:
 
 ```toml
 [[feed.mirrors]]
-bucket = "comenius-111111111111-us-east-2-an"
+bucket = "comenius-<old-account-id>-us-east-2-an"
 region = "us-east-2"
-prefix = "00000000-0000-0000-0000-000000000000"
+prefix = "<private prefix>"
 moved = true     # only once the new URL serves the same items
 ```
 
@@ -81,8 +82,9 @@ subscription. Keep the mirror for about four weeks, then ask Alex before droppin
 - Easy DKIM: three CNAMEs in the zone (the stack makes them).
 - MAIL FROM `mail.heycorvo.com`: an MX to `feedback-smtp.us-east-2.amazonses.com` and SPF
   `v=spf1 include:amazonses.com ~all`. The apex has the same SPF.
-- DMARC `_dmarc`: `v=DMARC1; p=none; fo=1; rua=mailto:admin@example.com`. Report
-  senders should check that gmail.com allows reports for heycorvo.com, and it doesn't,
+- DMARC `_dmarc`: `v=DMARC1; p=none; fo=1; rua=mailto:<dmarc_rua>`. Report
+  senders should check that the rua address's domain allows reports for heycorvo.com,
+  and a free-mail domain doesn't,
   so some will skip sending them. A free DMARC report service is the fix if the reports
   start to matter.
 - The configuration set `Corvo-Mail` sends bounces, complaints, rejects and rendering
@@ -114,13 +116,13 @@ In Gmail, open the message and use **Show original**: SPF, DKIM and DMARC should
 2. **Alex: the IAM batch.** `infra/iam/setup.sh corvo` updates the policies. It adds
    `CorvoCfnExecutionSite` (CloudFront, ACM, Route 53, SES; a second policy because
    one managed policy holds at most 6 KB) and bootstraps CDK in us-east-1.
-   Route 53 access is limited to the zone in `targets.json` (any zone until it's set,
+   Route 53 access is limited to the zone in `infra/targets.local.json` (any zone until it's set,
    still only for heycorvo.com names), and SES to the domain and `mail_test_recipients`
    identities. After changing either, re-render and apply the policy (step 2 again, or
    `aws iam create-policy-version ... --set-as-default` on the rendered
    `cfn-execution-site-policy.json`).
-3. Put the zone id into `targets.json`, then `infra/deploy.sh corvo CorvoCert`. Put
-   its `CertificateArn` output into `targets.json`.
+3. Put the zone id into `infra/targets.local.json`, then `infra/deploy.sh corvo CorvoCert`. Put
+   its `CertificateArn` output into `infra/targets.local.json`.
 4. `infra/deploy.sh corvo`: the distribution, records, SES, and the page's settings.
 5. Check https://heycorvo.com, then copy the feeds and switch the courses (above).
 6. Turn on `enforce_origin` and deploy.
@@ -162,15 +164,17 @@ loads, so the reviewer can see the site:
 ```sh
 aws sesv2 put-account-details --region us-east-2 --production-access-enabled \
   --mail-type TRANSACTIONAL --website-url https://heycorvo.com --contact-language EN \
-  --additional-contact-email-addresses admin@example.com \
-  --use-case-description "$(cat docs/(not kept))"
+  --additional-contact-email-addresses <your address> \
+  --use-case-description "$(cat <use-case text file>)"
 ```
 
-The text is in [`(not kept)`]((not kept)). AWS answers by email to the
-account's address and on the case in Support Center, usually within a day.
+The use-case text (and the later appeal) was written for this account and isn't kept in
+the repo: describe the mail types, volume, opt-in, and bounce and complaint handling.
+AWS answers by email to the account's address and on the case in Support Center,
+usually within a day.
 
-**Status: GRANTED (2026-11).** Production access is on, on the same Support case
-**<support case>**. Confirmed 2026-11-12 with `aws sesv2 get-account`:
+**Status: GRANTED (2026-11).** Production access is on, on the same Support case.
+Confirmed 2026-11-12 with `aws sesv2 get-account`:
 `ProductionAccessEnabled: true`, 50,000 messages a day, 14 a second, `EnforcementStatus:
 HEALTHY`, and account-level suppression for BOUNCE and COMPLAINT. The same day the
 per-person email identities made for the sandbox (Alex's address and three invitees')
@@ -183,7 +187,7 @@ access is ever taken away. The sign-in caps (100 emails a day, 3 waiting address
 invite use) stay as abuse caps (ACCOUNTS.md); they aren't SES limits.
 
 **History (2026-10-26): denied.** The first request was submitted 17:03 PT with
-`(not kept)`, and AWS denied it the same day. Alex chose to stay in the sandbox
+that use-case text, and AWS denied it the same day. Alex chose to stay in the sandbox
 for a while. In the sandbox (200 messages a day, 1 a second, verified recipients only):
 
 - `corvo invite create --email <address>` (or the invite page) made the invitee's

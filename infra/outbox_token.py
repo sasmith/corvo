@@ -49,7 +49,7 @@ def keychain_token() -> str | None:
 def main() -> None:
     ap = argparse.ArgumentParser(description="The feedback outbox's service token.")
     ap.add_argument("action", choices=["new", "check", "revoke"])
-    ap.add_argument("--target", help="an entry of infra/targets.json (default: its default)")
+    ap.add_argument("--target", help="an entry of infra/targets.local.json (default: its default)")
     ap.add_argument("--keep-old", action="store_true", help="new: the old hash keeps working")
     args = ap.parse_args()
     target = targets.load(args.target)

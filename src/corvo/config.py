@@ -610,6 +610,24 @@ class ReaderConfig(BaseModel):
     token_days: int = Field(30, description="How long a reader token lasts.")
 
 
+LOCAL_TARGETS = Path("infra/targets.local.json")  # gitignored (infra/targets.py)
+
+
+def default_admin_email() -> str | None:
+    """[accounts] admin_email when no settings file sets it. Kept out of the public repo:
+    CORVO_ADMIN_EMAIL (the Lambda image sets it from the deploy target), else, run from a
+    checkout, the default target's admin_email in infra/targets.local.json."""
+    if value := env("ADMIN_EMAIL"):
+        return value
+    try:
+        import json
+
+        data = json.loads(LOCAL_TARGETS.read_text())
+        return data["targets"][data["default"]].get("admin_email") or None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 class AccountsConfig(BaseModel):
     """Sign-in limits and the admin account (signin.py)."""
 
@@ -625,9 +643,10 @@ class AccountsConfig(BaseModel):
         "so a link can't send AWS mail to many people. An abuse cap, used only if SES is "
         "in the sandbox.",
     )
-    admin_email: str = Field(
-        "admin@example.com",
-        description="Owns courses with no recorded owner, and gets spending-cap alerts.",
+    admin_email: str | None = Field(
+        default_factory=lambda: default_admin_email(),
+        description="Owns courses with no recorded owner, and gets spending-cap alerts. "
+        "Default: CORVO_ADMIN_EMAIL, else infra/targets.local.json's (not in the repo).",
     )
     max_courses: int = Field(
         2,

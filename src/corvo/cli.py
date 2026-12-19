@@ -1481,7 +1481,7 @@ def _web_url(store, url: str | None, region: str | None = None) -> str | None:
     return found.rstrip("/") if found else None
 
 
-STACK_NAMES = ("Corvo", "Comenius")  # infra/targets.json: the new account's, then the old's
+STACK_NAMES = ("Corvo", "Comenius")  # infra/targets.local.json: the new account's, then the old's
 
 
 def _stack_output(

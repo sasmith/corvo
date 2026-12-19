@@ -165,7 +165,7 @@ class S3Storage:
         return StorageError(
             f"{code}: {action} s3://{self.bucket}/{self._key(key)} as {who}. This course's "
             'storage needs an operator\'s credentials (README: "run these as an operator", '
-            "e.g. AWS_PROFILE=old-account)."
+            "e.g. AWS_PROFILE=<your profile>)."
         )
 
     def get(self, key: str) -> bytes | None:

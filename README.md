@@ -284,7 +284,7 @@ The image bundles `infra/corvo.cloud.toml` as `corvo.toml` and every
 `courses/*/course.toml` (less corvo's local copies of app-made courses, whose first line
 is `# corvo: fetched from ...`), so redeploy after editing a course. `courses/` is
 gitignored, so the set comes from the checkout you deploy from: the target's
-`bundled_courses` in `infra/targets.json` lists it, and the CDK app refuses to synth when
+`bundled_courses` in `infra/targets.local.json` lists it, and the CDK app refuses to synth when
 the checkout differs. For corvo the list is empty: since 2026-11-07 every course,
 alex-es included, is app-made (course.toml in storage), so any checkout (a fresh worktree
 too) deploys the same image. Turn a bundled course into an app-made one with
@@ -298,7 +298,7 @@ scheduled course's `course.toml` sets `[storage] url = "s3://corvo-data-<account
 (`--course alex-es state assume ...`, `queue add`, `cloud status`) work on the same data.
 A course can keep publishing to a feed outside the stack's bucket (an existing
 subscription): set its `[feed] bucket` and `prefix`, and list `"bucket/prefix"` in the
-target's `extra_feeds` in `infra/targets.json` so the worker may write there (a bucket in
+target's `extra_feeds` in `infra/targets.local.json` so the worker may write there (a bucket in
 another account also needs `infra/iam/feed-access.sh`). IAM users in the `operators`
 context get the bucket, the secret, and Lambda invoke, so day-to-day commands don't need
 an admin role (deploying still does).
@@ -314,7 +314,10 @@ aws lambda invoke --function-name <DispatcherName output> \
 ```
 
 The account, region, stack name and everything named after them come from
-`infra/targets.json`; [docs/AWS-ACCOUNT.md](docs/AWS-ACCOUNT.md) covers the accounts,
+`infra/targets.local.json`, which is gitignored (account ids, profile names and the alert
+and admin addresses stay out of this public repo): copy
+[`infra/targets.example.json`](infra/targets.example.json) there and fill it in, or point
+`CORVO_TARGETS_FILE` at your copy. [docs/AWS-ACCOUNT.md](docs/AWS-ACCOUNT.md) covers the accounts,
 profiles, the move to the corvo-prod member account, and the monthly budget.
 
 `corvo --course NAME cloud run [--force]` does one worker run from your machine with

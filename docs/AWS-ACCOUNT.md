@@ -1,12 +1,13 @@
 # Corvo's AWS accounts
 
 Corvo runs in **corvo-prod**, a member account of an AWS Organization whose management
-account is 111111111111, the standalone account Corvo (then Comenius) started in. Each
-account is a *target* in [`infra/targets.json`](../infra/targets.json):
+account is <old-account-id>, the standalone account Corvo (then Comenius) started in. Each
+account is a *target* in `infra/targets.local.json` (gitignored: account ids, profiles and
+addresses stay out of this public repo; template [`infra/targets.example.json`](../infra/targets.example.json)):
 
 | target     | account        | stack      | data bucket                             | secret              | names    |
 |------------|----------------|------------|-----------------------------------------|---------------------|----------|
-| `comenius` | 111111111111   | `Comenius` | `comenius-data-111111111111-us-east-2`  | `comenius/api-keys` | pre-rename, kept until teardown |
+| `comenius` | <old-account-id>   | `Comenius` | `comenius-data-<old-account-id>-us-east-2`  | `comenius/api-keys` | pre-rename, kept until teardown |
 | `corvo`    | corvo-prod     | `Corvo`    | `corvo-data-<corvo-prod id>-us-east-2`  | `corvo/api-keys`    | Corvo    |
 
 Everything account-specific derives from a target's `account`, `region` and `name`
@@ -17,7 +18,7 @@ bootstrap qualifier and toolkit stack, the IAM policies (rendered from
 email text), so its updates stay image-only; the new one uses the Corvo names.
 
 Alex's existing podcast feed stays where subscribers have it, in the old account's bucket
-`comenius-111111111111-us-east-2-an`. The corvo-prod worker writes to it across accounts
+`comenius-<old-account-id>-us-east-2-an`. The corvo-prod worker writes to it across accounts
 (`extra_feeds` in the target, a statement in that bucket's policy).
 
 ## Profiles
@@ -28,7 +29,7 @@ Alex's existing podcast feed stays where subscribers have it, in the old account
 | `corvo-deploy`   | role `corvo-deployer` (CorvoDeploy), from corvo-admin | `infra/deploy.sh corvo` |
 | `corvo-operator` | role `corvo-operator` (CorvoOperator), from corvo-admin | local `corvo --course …` on S3 storage, `load_keys.py`, `invite` / `accounts`, invoking runs |
 | `old-admin`     | old account, role `admin` with MFA                | old-account admin: the feed bucket policy, pausing the old schedule, teardown |
-| `old-account`  | old account, IAM user `alex`                      | reading the old data bucket |
+| `old-account`  | old account, an IAM user                      | reading the old data bucket |
 
 All three corvo profiles come from one SSO login (`aws sso login --profile corvo-admin`),
 so they separate what each command *may do*, not who holds credentials. The admin
@@ -41,7 +42,7 @@ data is copied, and only then does alex-es start in the new account.
 
 ### 1. Alex: Organization, account, Identity Center (console)
 
-1. Sign in to 111111111111 as an administrator. **AWS Organizations → Create an
+1. Sign in to <old-account-id> as an administrator. **AWS Organizations → Create an
    organization** (all features). Confirm the verification email AWS sends.
 2. **AWS accounts → Add an AWS account → Create an AWS account**: name `corvo-prod`,
    email an alias of your choice (e.g. `you+corvo-prod@example.com`), IAM role name
@@ -60,7 +61,7 @@ data is copied, and only then does alex-es start in the new account.
    role `CorvoAdmin`, default region `us-east-2`. Then
    `aws sso login --profile corvo-admin` and check
    `aws sts get-caller-identity --profile corvo-admin` shows the corvo-prod account.
-8. Put the account id in `infra/targets.json` (`targets.corvo.account`), or pass it on.
+8. Put the account id in `infra/targets.local.json` (`targets.corvo.account`), or pass it on.
 
 ### 2. Admin batch (corvo-admin): set up the account
 
@@ -103,17 +104,17 @@ Two hops through the laptop (157 MB), so no bucket needs a cross-account read po
 
 ```sh
 D=$TMPDIR/corvo-data
-AWS_PROFILE=old-account  aws s3 sync s3://comenius-data-111111111111-us-east-2/ "$D/"
+AWS_PROFILE=old-account  aws s3 sync s3://comenius-data-<old-account-id>-us-east-2/ "$D/"
 AWS_PROFILE=corvo-operator aws s3 sync "$D/" s3://corvo-data-<id>-us-east-2/
 # compare: object count and total size must match
-AWS_PROFILE=old-account  aws s3 ls --recursive --summarize s3://comenius-data-111111111111-us-east-2/ | tail -2
+AWS_PROFILE=old-account  aws s3 ls --recursive --summarize s3://comenius-data-<old-account-id>-us-east-2/ | tail -2
 AWS_PROFILE=corvo-operator aws s3 ls --recursive --summarize s3://corvo-data-<id>-us-east-2/ | tail -2
 ```
 
 ### 6. Point the courses at the new bucket, start alex-es there
 
 In every `courses/*/course.toml` that names the old data bucket, change
-`comenius-data-111111111111-us-east-2` to `corvo-data-<id>-us-east-2` (`[storage] url`,
+`comenius-data-<old-account-id>-us-east-2` to `corvo-data-<id>-us-east-2` (`[storage] url`,
 and learner-es's `[feed] bucket`). alex-es keeps `[feed] bucket = "comenius-…-an"`. Set
 alex-es back to `enabled = true` and `infra/deploy.sh corvo`. Local commands now need
 `AWS_PROFILE=corvo-operator`.
@@ -121,7 +122,7 @@ alex-es back to `enabled = true` and `infra/deploy.sh corvo`. Local commands now
 ### 7. Admin batch (corvo-admin): the budget
 
 ```sh
-infra/budget.sh corvo 25        # $/month; alerts to admin@example.com
+infra/budget.sh corvo 25        # $/month; alerts to the target's alert_email
 ```
 
 ### 8. Check
@@ -138,7 +139,7 @@ Only after a week of healthy runs in corvo-prod, and only when Alex asks:
 infra/deploy.sh comenius destroy     # comenius-deploy; CloudFormation deletes under ComeniusCfnExecution
 ```
 
-Keep `comenius-111111111111-us-east-2-an` (Alex's feed, with the corvo-prod statement)
+Keep `comenius-<old-account-id>-us-east-2-an` (Alex's feed, with the corvo-prod statement)
 until the feed has moved to heycorvo.com and subscribers have followed. The old data
 bucket is RETAIN, so the destroy leaves it; delete it only when Alex says
 (`aws s3 rb --force`, as old-admin). The old secret `comenius/api-keys` goes with the
@@ -148,7 +149,7 @@ stack (Secrets Manager keeps it 30 days, recoverable).
 
 `infra/budget.sh` makes a monthly COST budget `corvo-monthly` in corvo-prod:
 
-- email alerts to admin@example.com at **50%, 80% and 100% of actual** spend and at
+- email alerts to the target's `alert_email` at **50%, 80% and 100% of actual** spend and at
   **100% of forecast** spend;
 - a **budget action at 100% of actual** (automatic) that attaches the deny policy
   `CorvoBudgetStop` (`lambda:InvokeFunction`, `polly:SynthesizeSpeech`,
@@ -193,7 +194,7 @@ Lessons missed while stopped are made by the next daily run (pacing catches up).
 ## The feed's move to heycorvo.com
 
 Alex's feed stays at
-`https://comenius-111111111111-us-east-2-an.s3.us-east-2.amazonaws.com/<prefix>/feed.xml`
+`https://comenius-<old-account-id>-us-east-2-an.s3.us-east-2.amazonaws.com/<prefix>/feed.xml`
 for now. The heycorvo.com card serves feeds at `https://heycorvo.com/feeds/<prefix>/feed.xml`
 (CloudFront in front of the corvo-prod data bucket). Once the new URL serves the same
 items, it adds `<itunes:new-feed-url>https://heycorvo.com/feeds/…/feed.xml</itunes:new-feed-url>`

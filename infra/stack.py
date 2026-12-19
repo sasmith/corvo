@@ -48,7 +48,7 @@ ORIGIN_HEADER = "x-corvo-origin"  # CloudFront → Web: proves a request came th
 
 @dataclass(frozen=True)
 class Site:
-    """The public site (docs/DOMAIN.md), from infra/targets.json's `domain`."""
+    """The public site (docs/DOMAIN.md), from infra/targets.local.json's `domain`."""
 
     domain: str  # heycorvo.com
     zone_id: str  # its Route 53 hosted zone (made by the registration)
@@ -118,6 +118,7 @@ class CorvoStack(Stack):
         secret_name: str,
         legacy_names: bool = False,
         alert_email: str | None = None,
+        admin_email: str | None = None,
         extra_feeds: list[str] | None = None,
         operators: list[str] | None = None,
         schedule: str = "cron(0 6 * * ? *)",
@@ -236,12 +237,14 @@ class CorvoStack(Stack):
             enforce_ssl=True,
         )
 
-        image = dict(
+        image: dict = dict(
             directory=str(REPO),
             file="infra/Dockerfile",
             platform=ecr_assets.Platform.LINUX_ARM64,
             ignore_mode=IgnoreMode.DOCKER,  # honor .dockerignore when hashing the asset
         )
+        if admin_email:  # [accounts] admin_email, kept out of the repo (infra/targets.py)
+            image["build_args"] = {"CORVO_ADMIN_EMAIL": admin_email}
         env = env_vars(
             STORAGE_URL=f"s3://{bucket.bucket_name}/data",
             FEED_BUCKET=bucket.bucket_name,

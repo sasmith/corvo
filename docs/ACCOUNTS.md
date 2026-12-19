@@ -201,7 +201,7 @@ Safari (link) and the iPhone home-screen app (code), the pool, its trigger Lambd
 
 The operator policy no longer has any Cognito actions. The CloudFormation execution
 policy keeps its `SignInUserPool*` statements only for targets with `"user_pool": true`
-in `infra/targets.json`. That's just the old `comenius` target, whose `Comenius` stack
+in `infra/targets.local.json`. That's just the old `comenius` target, whose `Comenius` stack
 still has the pool (`us-east-2_uUvWDQc1k`) and its SignInEmail trigger; CloudFormation
 needs those actions to update or delete it. Once that stack is torn down, drop the flag,
 then the two statements from `cfn-execution-policy.json`. `CorvoCfnExecution` and
@@ -283,7 +283,7 @@ These are backstops in case the code's caps fail:
   1. At portal.azure.com, go to **Cost Management + Billing → Budgets → Add**.
   2. Set the scope to the subscription (or the Speech resource's resource group), the
      reset period to Monthly, and the amount to e.g. $10.
-  3. Add alerts at 80% and 100% of actual cost, to admin@example.com.
+  3. Add alerts at 80% and 100% of actual cost, to the admin's address.
 
   Azure budgets only alert; they don't stop spending. The cap in code is what pauses.
 - **ElevenLabs:** under **Subscription**, turn off **usage-based billing**, so running out

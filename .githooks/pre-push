@@ -1,0 +1,60 @@
+#!/bin/sh
+# Refuse pushes that would publish secrets or private details. This repo is PUBLIC
+# (github.com/sasmith/corvo). For every ref pushed, on the commits the remote doesn't have:
+#  1. gitleaks (brew install gitleaks): a missing gitleaks REFUSES the push.
+#  2. the private denylist (account ids, buckets, addresses, the feed prefix, ...), kept
+#     outside the repo because it holds the strings: $CORVO_DENYLIST, else
+#     ~/.config/corvo/denylist.txt. Same file as the history scrub's
+#     `git filter-repo --replace-text`. Scanned when present (a warning when not):
+#     patches and commit messages, authors included (.githooks/denylist_scan.py).
+# Emergency only: CORVO_ALLOW_UNSCANNED=1 git push ...   (prints a loud warning)
+# Enable once per clone: git config core.hooksPath .githooks
+set -eu
+remote="${1:-origin}"
+cd "$(git rev-parse --show-toplevel)"
+zero=0000000000000000000000000000000000000000
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  if [ "${CORVO_ALLOW_UNSCANNED:-}" = "1" ]; then
+    echo "pre-push: WARNING: CORVO_ALLOW_UNSCANNED=1 — pushing to a PUBLIC repo without gitleaks" >&2
+  else
+    echo "pre-push: refusing to push to this PUBLIC repo: gitleaks is missing (brew install gitleaks)" >&2
+    echo "  emergency only: CORVO_ALLOW_UNSCANNED=1 git push ..." >&2
+    exit 1
+  fi
+fi
+deny="${CORVO_DENYLIST:-$HOME/.config/corvo/denylist.txt}"
+if [ ! -f "$deny" ]; then
+  echo "pre-push: WARNING: no private denylist at $deny; only gitleaks runs" >&2
+  deny=""
+fi
+
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$local_sha" in "$zero"|0000000*) continue ;; esac   # a delete pushes nothing
+  if [ "$remote_sha" = "$zero" ] || ! git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+    range="$local_sha --not --remotes=$remote"   # a new ref: what no remote ref has
+  else
+    range="$remote_sha..$local_sha"
+  fi
+  n=$(git rev-list --count $range)
+  [ "$n" -gt 0 ] || continue
+  if command -v gitleaks >/dev/null 2>&1; then
+    if ! gitleaks git --no-banner --redact --log-opts="$range" >/dev/null 2>&1; then
+      echo "pre-push: gitleaks found a possible secret in $local_ref ($n commits):" >&2
+      echo "  gitleaks git -v --log-opts=\"$range\"" >&2
+      status=1
+    fi
+  fi
+  if [ -n "$deny" ]; then
+    if ! git log -p --no-color --format='commit %H%nAuthor: %an <%ae>%nCommitter: %cn <%ce>%n%n%B' $range \
+        | python3 .githooks/denylist_scan.py "$deny" >/dev/null 2>&1; then
+      echo "pre-push: $local_ref ($n commits) matches the private denylist ($deny):" >&2
+      git log -p --no-color --format='commit %H%nAuthor: %an <%ae>%nCommitter: %cn <%ce>%n%n%B' $range \
+        | python3 .githooks/denylist_scan.py "$deny" 2>&1 >/dev/null | head -12 >&2 || true
+      status=1
+    fi
+  fi
+done
+[ "$status" -eq 0 ] || echo "pre-push: push refused (this repo is public)" >&2
+exit "$status"

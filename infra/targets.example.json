@@ -1,6 +1,6 @@
 {
   "_doc": "A template with placeholders. The real targets live in infra/targets.local.json (gitignored, never committed: account ids, profile names, addresses): copy this file there and fill it in, or point CORVO_TARGETS_FILE at another file. See infra/targets.py. `default` is used when no target is given.",
-  "default": "comenius",
+  "default": "corvo",
   "targets": {
     "comenius": {
       "_doc": "The original standalone account. Keeps the pre-rename names until it is torn down. user_pool: its stack still has the old Cognito sign-in pool, so its CfnExecution policy keeps the Cognito actions.",

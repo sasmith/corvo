@@ -7,13 +7,18 @@
 # <Name>CfnExecution instead of AdministratorAccess. Then it writes the AWS CLI profiles
 # <slug>-deploy (and <slug>-operator). After this, deploys need only infra/deploy.sh.
 #
-#   infra/iam/setup.sh comenius     # as old-admin (MFA prompt)
 #   infra/iam/setup.sh corvo        # as corvo-admin: `aws sso login --profile corvo-admin` first
+#
+# The target is required, and it asks before changing anything (CORVO_YES=1 skips that).
 #
 # CORVO_AWS_PROFILE overrides the target's admin profile (an ambient AWS_PROFILE is ignored).
 set -euo pipefail
 cd "$(dirname "$0")"
-eval "$(python3 ../targets.py env "${1:-}")"
+# The target is required: with a default, a bare `setup.sh` once re-created a retired
+# target's IAM and CDK bootstrap in the wrong account.
+TARGET_ARG=${1:?usage: infra/iam/setup.sh TARGET  (e.g. corvo)}
+targets_env=$(python3 ../targets.py env "$TARGET_ARG")
+eval "$targets_env"
 export AWS_PROFILE="${CORVO_AWS_PROFILE:-$ADMIN_PROFILE}" AWS_REGION="$REGION"
 ARN=arn:aws:iam::$ACCOUNT:policy
 
@@ -21,6 +26,14 @@ caller=$(aws sts get-caller-identity --query Account --output text)
 if [ "$caller" != "$ACCOUNT" ]; then
   echo "AWS_PROFILE=$AWS_PROFILE is account $caller, not $TARGET's $ACCOUNT" >&2
   exit 1
+fi
+
+echo "About to create/update IAM policies and roles named ${NAME}* / $DEPLOYER_ROLE and"
+echo "CDK-bootstrap $TOOLKIT_STACK in account $ACCOUNT ($REGION${EDGE_REGION:+, $EDGE_REGION}),"
+echo "target '$TARGET', as profile $AWS_PROFILE."
+if [ "${CORVO_YES:-}" != 1 ]; then
+  read -r -p "Continue? [y/N] " answer
+  case "$answer" in y | Y | yes) ;; *) echo "Nothing changed." >&2; exit 1 ;; esac
 fi
 
 RENDERED=$(mktemp -d "${TMPDIR:-/tmp}/$SLUG-iam.XXXXXX")

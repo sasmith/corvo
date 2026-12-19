@@ -68,7 +68,14 @@ def test_new_account_names(targets_file):
         "corvo-operator",
         "corvo-operator",
     )
-    assert t.feed_buckets == [f"comenius-{OLD}-us-east-2-an"]
+
+
+def test_extra_feeds_are_refused_with_a_pointer(targets_file):
+    data = json.loads(targets_file.read_text())
+    data["targets"]["corvo"]["extra_feeds"] = ["some-bucket/some-prefix"]
+    targets_file.write_text(json.dumps(data))
+    with pytest.raises(SystemExit, match="extra_feeds.*retired"):
+        _targets().load("corvo", targets_file)
 
 
 @pytest.mark.parametrize("key", ["comenius", "corvo"])
@@ -82,11 +89,11 @@ def test_iam_documents_render(key, targets_file, tmp_path):
     boundary = t.iam_policy("boundary-policy")
     buckets = boundary["Statement"][0]["Resource"]
     assert f"arn:aws:s3:::{t.data_bucket}/*" in buckets
-    assert f"arn:aws:s3:::comenius-{OLD}-us-east-2-an/*" in buckets
+    assert len(buckets) == 2  # the data bucket and its objects; no feed buckets elsewhere
     if key == "corvo":
-        # Nothing but the old feed bucket refers to the old account.
+        # Nothing refers to the old account.
         for path in paths:
-            text = path.read_text().replace(f"comenius-{OLD}-us-east-2-an", "")
+            text = path.read_text()
             assert OLD not in text and "Comenius" not in text, path.name
 
 
@@ -112,18 +119,6 @@ def test_trust_policies(targets_file):
     new = tg.load("corvo", targets_file).trust_policy()["Statement"][0]
     assert new["Principal"] == {"AWS": f"arn:aws:iam::{NEW}:root"}
     assert new["Condition"]["ArnLike"]["aws:PrincipalArn"].endswith("AWSReservedSSO_CorvoAdmin_*")
-
-
-def test_cross_account_feed_statement(targets_file):
-    stmts = _targets().load("corvo", targets_file).feed_statements()
-    (bucket, stmt), *rest = stmts.items()
-    assert not rest and bucket == f"comenius-{OLD}-us-east-2-an"
-    assert stmt["Principal"] == {"AWS": f"arn:aws:iam::{NEW}:root"}
-    assert stmt["Resource"].startswith(f"arn:aws:s3:::{bucket}/00000000-")
-    assert stmt["Action"] == ["s3:PutObject", "s3:GetObject"]
-    assert stmt["Condition"]["ArnLike"]["aws:PrincipalArn"] == (
-        f"arn:aws:iam::{NEW}:role/Corvo-WorkerServiceRole*"
-    )
 
 
 def test_budget_stop_policy(targets_file, tmp_path):

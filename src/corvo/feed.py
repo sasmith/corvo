@@ -43,11 +43,8 @@ def episodes(out_dir: Path) -> list[dict[str, Any]]:
     return [e for e in manifest.load(out_dir) if "lesson.mp3" in e.get("files", {})]
 
 
-def feed_xml(
-    entries: list[dict[str, Any]], cfg: FeedConfig, base: str, new_feed_url: str | None = None
-) -> str:
-    """The RSS. `new_feed_url`: where this feed moved (itunes:new-feed-url), for a copy
-    left at an old URL (FeedConfig.mirrors)."""
+def feed_xml(entries: list[dict[str, Any]], cfg: FeedConfig, base: str) -> str:
+    """The RSS."""
     link = site_link(base)
     items: list[str] = []
     lessons = 0  # regular lessons so far: their episode numbers
@@ -89,11 +86,6 @@ def feed_xml(
             "    </item>"
         )
     now = format_datetime(datetime.now(UTC))
-    moved = (
-        f"    <itunes:new-feed-url>{escape(new_feed_url)}</itunes:new-feed-url>\n"
-        if new_feed_url
-        else ""
-    )
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">\n'
@@ -103,7 +95,6 @@ def feed_xml(
         f"    <description>{escape(cfg.description)}</description>\n"
         "    <language>en</language>\n"
         f"    <lastBuildDate>{now}</lastBuildDate>\n"
-        f"{moved}"
         f"    <itunes:author>{escape(cfg.author or 'Corvo')}</itunes:author>\n"
         f'    <itunes:image href="{escape(base)}/{ARTWORK_NAME}"/>\n'
         "    <itunes:block>Yes</itunes:block>\n"
@@ -115,9 +106,7 @@ def feed_xml(
     )
 
 
-def build_feed(
-    out_dir: Path, site_dir: Path, cfg: FeedConfig, base: str, new_feed_url: str | None = None
-) -> Path:
+def build_feed(out_dir: Path, site_dir: Path, cfg: FeedConfig, base: str) -> Path:
     """`base` is the public URL the site is served from (see FeedConfig.public_url)."""
     site_dir.mkdir(parents=True, exist_ok=True)
     entries = [e for e in episodes(out_dir) if (out_dir / e["id"] / "lesson.mp3").exists()]
@@ -130,5 +119,5 @@ def build_feed(
             shutil.copy2(lesson_dir / "transcript.txt", site_dir / f"{stem}.txt")
     shutil.copy2(ARTWORK, site_dir / ARTWORK_NAME)
     feed = site_dir / "feed.xml"
-    feed.write_text(feed_xml(entries, cfg, base, new_feed_url), encoding="utf-8")
+    feed.write_text(feed_xml(entries, cfg, base), encoding="utf-8")
     return feed

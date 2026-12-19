@@ -843,9 +843,6 @@ def cloud_copy_course(
         raw = data.decode("utf-8")
     old = tomllib.loads(raw)
     feed = old.get("feed", {})
-    if feed.get("mirrors"):
-        typer.echo(f"{src} publishes to mirrors; copy one without.")
-        raise typer.Exit(1)
     bucket = feed.get("bucket") or (cfg.storage.url or "").removeprefix("s3://").split("/")[0]
     prefix = "feeds/" + secrets.token_urlsafe(16)
     site = urlsplit(feed.get("base_url") or "")

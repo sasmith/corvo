@@ -9,7 +9,6 @@
       "name": "Comenius",
       "legacy_names": true,
       "user_pool": true,
-      "extra_feeds": ["comenius-111111111111-us-east-2-an/00000000-0000-0000-0000-000000000000"],
       "admin_profile": "old-admin",
       "source_profile": "old-account",
       "trusted_user": "admin",
@@ -18,12 +17,11 @@
       "admin_email": "admin@example.com"
     },
     "corvo": {
-      "_doc": "A member account of the Organization run from the comenius account. extra_feeds: feeds outside the stack's bucket the worker may write to, as bucket/prefix (a course's [[feed.mirrors]]; the prefix is private, the course's course.toml in storage holds it).",
+      "_doc": "A member account of the Organization run from the comenius account.",
       "account": "123456789012",
       "region": "us-east-2",
       "name": "Corvo",
       "legacy_names": false,
-      "extra_feeds": ["comenius-111111111111-us-east-2-an/00000000-0000-0000-0000-000000000000"],
       "admin_profile": "corvo-admin",
       "source_profile": "corvo-admin",
       "trusted_sso_permission_set": "CorvoAdmin",

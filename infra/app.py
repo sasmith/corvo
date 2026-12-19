@@ -67,7 +67,6 @@ stack = CorvoStack(
     legacy_names=target.legacy_names,
     alert_email=ctx("alert_email") or target.alert_email or None,
     admin_email=target.admin_email or None,
-    extra_feeds=list(target.extra_feeds) or None,
     operators=ctx("operators") or None,
     schedule=ctx("schedule") or "cron(0 6 * * ? *)",
     timezone=ctx("timezone") or "America/Los_Angeles",

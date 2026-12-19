@@ -23,7 +23,7 @@ other course: `corvo cloud unbundle-course alex-es --yes --archive
 (the bundled file with `settings.json` folded in, comments kept), set the
 `COURSE#alex-es` owner item to `source: "app"` (owner unchanged), and moved the local
 folder to the archive; `infra/targets.local.json` corvo `bundled_courses` is `[]`. The feed
-(prefix, GUIDs `comenius-es-NNNN`, the old mirror), the state and the schedule stay as
+(prefix, GUIDs `comenius-es-NNNN`, the old mirror, retired 2026-12-19), the state and the schedule stay as
 they were. Settings saves now go into course.toml; `settings.json` is no longer read. As
 an app-made course its owner can now delete it from its settings page (two taps).
 The archive also keeps copies of the storage prefix and both feed.xml files from before.

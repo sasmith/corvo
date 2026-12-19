@@ -389,26 +389,6 @@ class RemarkableConfig(BaseModel):
     rmapi: str = Field("rmapi", description="rmapi binary (github.com/ddvk/rmapi).")
 
 
-class FeedMirror(BaseModel):
-    """A second place the same feed is published, e.g. the old URL a feed moved from.
-
-    Each copy lists the same episodes (same GUIDs) with its own files. With `moved`,
-    the copy's feed.xml carries <itunes:new-feed-url> pointing at the main feed, so
-    podcast apps switch their subscription over.
-    """
-
-    bucket: str
-    prefix: str = ""
-    region: str | None = None
-    endpoint_url: str | None = None
-    base_url: str | None = None
-    moved: bool = Field(
-        False,
-        description="Announce the main feed's URL in this copy (itunes:new-feed-url). Turn on "
-        "only once the main feed serves the same episodes.",
-    )
-
-
 class FeedConfig(BaseModel):
     title: str = "Corvo"
     description: str = "Generated audio language lessons."
@@ -433,25 +413,8 @@ class FeedConfig(BaseModel):
     prefix: str = Field("", description="Key prefix; use a long random string for privacy.")
     endpoint_url: str | None = Field(None, description="For R2/MinIO; omit for AWS S3.")
     region: str | None = Field(None, description="Bucket region; `publish` looks it up if unset.")
-    mirrors: list[FeedMirror] = Field(
-        default_factory=list,
-        description="Other places the same feed is published (e.g. the URL it moved from).",
-    )
-
-    def mirror_configs(self) -> list[tuple[FeedConfig, FeedMirror]]:
-        """Each mirror as a FeedConfig of its own (same title, GUIDs, episodes)."""
-        out = []
-        for m in self.mirrors:
-            fields = dict(
-                bucket=m.bucket,
-                prefix=m.prefix,
-                region=m.region,
-                endpoint_url=m.endpoint_url,
-                base_url=m.base_url,
-                mirrors=[],
-            )
-            out.append((self.model_copy(update=fields), m))
-        return out
+    # Feed mirrors ([[feed.mirrors]]: copies of a feed at an old URL) were retired on
+    # 2026-12-19 (docs/DOMAIN.md); a leftover key in a course.toml is ignored.
 
     def public_url(self, region: str | None = None) -> str:
         """base_url, else the AWS S3 virtual-hosted URL of bucket/prefix."""
@@ -666,7 +629,7 @@ COURSE_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 PER_COURSE: dict[str | None, tuple[str, ...]] = {
     None: ("out_dir", "specs_dir", "lessons_dir", "cost_log", "lang"),
     "state": ("path",),
-    "feed": ("site_dir", "prefix", "base_url", "guid_prefix", "mirrors"),
+    "feed": ("site_dir", "prefix", "base_url", "guid_prefix"),
     "schedule": ("enabled", "pacing"),
 }
 

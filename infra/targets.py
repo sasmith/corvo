@@ -13,7 +13,6 @@ Standard library only: infra/iam/setup.sh runs it with the system python3.
     python3 infra/targets.py env [TARGET]             # shell assignments, for eval
     python3 infra/targets.py render-iam [TARGET] DIR  # IAM policy JSON from iam/templates
     python3 infra/targets.py render-budget [TARGET] DIR
-    python3 infra/targets.py feed-statement [TARGET] # bucket policy statement(s), see setup.sh
 """
 
 from __future__ import annotations
@@ -47,7 +46,6 @@ class Target:
     region: str
     name: str  # the stack id; the stack's resources are named <name>-*
     legacy_names: bool = False  # deployed before the rename: old handler/env/text names
-    extra_feeds: tuple[str, ...] = ()
     admin_profile: str = ""
     source_profile: str = ""
     trusted_user: str | None = None  # an IAM user in the account, or ...
@@ -131,10 +129,6 @@ class Target:
     def cert_stack(self) -> str:
         return f"{self.name}Cert"
 
-    @property
-    def feed_buckets(self) -> list[str]:
-        return sorted({f.strip("/").split("/", 1)[0] for f in self.extra_feeds})
-
     def env(self) -> dict[str, str]:
         """What the shell scripts need, as NAME=value."""
         return {
@@ -191,7 +185,7 @@ class Target:
             doc["Statement"] = [
                 s for s in doc["Statement"] if not s.get("Sid", "").startswith("SignInUserPool")
             ]
-        buckets = [self.data_bucket, *self.feed_buckets]
+        buckets = [self.data_bucket]
         arns = [a for b in buckets for a in (f"arn:aws:s3:::{b}", f"arn:aws:s3:::{b}/*")]
         for stmt in doc["Statement"]:
             if stmt.get("Resource") == "@BUCKET_ARNS":
@@ -299,25 +293,6 @@ class Target:
             paths.append(path)
         return paths
 
-    # Cross-account feed ----------------------------------------------------------------
-    def feed_statements(self) -> dict[str, dict]:
-        """Bucket policy statements for feeds in another account (bucket -> statement):
-        this account's worker role may write and read under the feed prefix. The owning
-        account adds them to the bucket's policy (infra/iam/feed-access.sh)."""
-        out = {}
-        worker_role = f"arn:aws:iam::{self.account}:role/{self.name}-WorkerServiceRole*"
-        for feed in self.extra_feeds:
-            bucket, _, prefix = feed.strip("/").partition("/")
-            out[bucket] = {
-                "Sid": f"{self.name}WorkerWritesFeed{self.account}",
-                "Effect": "Allow",
-                "Principal": {"AWS": f"arn:aws:iam::{self.account}:root"},
-                "Action": ["s3:PutObject", "s3:GetObject"],
-                "Resource": f"arn:aws:s3:::{bucket}/{prefix + '/' if prefix else ''}*",
-                "Condition": {"ArnLike": {"aws:PrincipalArn": worker_role}},
-            }
-        return out
-
 
 def load(key: str | None = None, path: Path | None = None) -> Target:
     path = path or Path(os.environ.get("CORVO_TARGETS_FILE") or TARGETS_FILE)
@@ -336,7 +311,11 @@ def load(key: str | None = None, path: Path | None = None) -> Target:
     if not raw.get("account"):
         raise SystemExit(f"target {key!r}: set its 12-digit account id in {path}")
     raw = {k: v for k, v in raw.items() if not k.startswith("_")}
-    raw["extra_feeds"] = tuple(raw.get("extra_feeds") or ())
+    if "extra_feeds" in raw:
+        # Feed mirrors outside the stack's bucket were retired on 2026-12-19 (docs/DOMAIN.md).
+        raise SystemExit(
+            f"target {key!r}: remove extra_feeds from {path} (feed mirrors are retired)"
+        )
     if raw.get("bundled_courses") is not None:
         raw["bundled_courses"] = tuple(raw["bundled_courses"])
     return Target(key=key, **raw)
@@ -398,8 +377,6 @@ def main(argv: list[str]) -> None:
         render = target.render_iam if cmd == "render-iam" else target.render_budget
         for p in render(Path(args[-1])):
             print(p)
-    elif cmd == "feed-statement":
-        print(json.dumps(load(args[0] if args else None).feed_statements(), indent=2))
     else:
         raise SystemExit(__doc__)
 

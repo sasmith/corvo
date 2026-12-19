@@ -296,10 +296,8 @@ moves its local folder); either way take it out of `bundled_courses` and deploy.
 scheduled course's `course.toml` sets `[storage] url = "s3://corvo-data-<account>-<region>/data"`,
 `[feed] bucket` and `region`, and `[feed] prefix = "feeds/<random>"`, so local commands
 (`--course alex-es state assume ...`, `queue add`, `cloud status`) work on the same data.
-A course can keep publishing to a feed outside the stack's bucket (an existing
-subscription): set its `[feed] bucket` and `prefix`, and list `"bucket/prefix"` in the
-target's `extra_feeds` in `infra/targets.local.json` so the worker may write there (a bucket in
-another account also needs `infra/iam/feed-access.sh`). IAM users in the `operators`
+Feeds live only in the stack's bucket (mirrors to other buckets were retired on 2026-12-19,
+docs/DOMAIN.md). IAM users in the `operators`
 context get the bucket, the secret, and Lambda invoke, so day-to-day commands don't need
 an admin role (deploying still does).
 
@@ -353,9 +351,8 @@ phone and sync later (each grade is queued, and sent, at once; the phone also ke
 ones the server has confirmed for two days and re-applies them to any deck fetched before
 they landed, so stopping a session partway can't bring answered cards back as due), and
 the clips of the next ~30 cards (due first, then new) are kept
-in the browser's Cache API. Reading the clips needs CORS on the feed's bucket; the stack
-sets it on its own bucket, and a feed in another bucket (`extra_feeds`) needs it once:
-`aws s3api put-bucket-cors --bucket <bucket> --cors-configuration file://infra/iam/feed-cors.json`.
+in the browser's Cache API. Reading the clips needs CORS on the feed's bucket, which the
+stack sets on its own bucket.
 
 **Retire this word / sentence** (under a flashcard, or X) stops a word or sentence the
 learner doesn't need to practise (too easy) from coming up: both its cards leave review,

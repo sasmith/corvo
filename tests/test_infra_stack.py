@@ -171,3 +171,21 @@ def test_the_worker_may_mail_recording_reports_from_recordings_at(site_template)
     _, bucket = _bucket(t)
     put = [c for c in bucket["CorsConfiguration"]["CorsRules"] if "PUT" in c["AllowedMethods"]]
     assert put[0]["AllowedOrigins"] == ["https://heycorvo.com"]
+
+
+def test_the_worker_writes_no_bucket_but_the_stacks_own(template):
+    """Feed mirrors to other buckets were retired (docs/DOMAIN.md, 2026-12-19): no S3 grant
+    on the worker names a bucket by literal ARN, only the stack's bucket by reference."""
+    _, fn = _function(template, "Worker")
+    role = {"Ref": fn["Role"]["Fn::GetAtt"][0]}
+    literal = []
+    for p in _resources(template, "AWS::IAM::Policy").values():
+        if role not in p["Properties"].get("Roles", []):
+            continue
+        for s in p["Properties"]["PolicyDocument"]["Statement"]:
+            res = s.get("Resource")
+            for r in res if isinstance(res, list) else [res]:
+                if isinstance(r, str) and r.startswith("arn:aws:s3:::"):
+                    literal.append(r)
+    assert literal == []
+    assert not any("MIRROR" in k for k in fn["Environment"]["Variables"])

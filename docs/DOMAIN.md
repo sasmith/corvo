@@ -62,20 +62,13 @@ prefix = "feeds/<private prefix>"
 base_url = "https://heycorvo.com/feeds/<private prefix>"
 ```
 
-**A feed that moves** (Alex's alex-es, from the old account's bucket) keeps its old copy
-as a *mirror*. Every publish writes both, with the same episodes and GUIDs, each with its
-own file URLs:
-
-```toml
-[[feed.mirrors]]
-bucket = "comenius-<old-account-id>-us-east-2-an"
-region = "us-east-2"
-prefix = "<private prefix>"
-moved = true     # only once the new URL serves the same items
-```
-
-`moved = true` adds `<itunes:new-feed-url>` to the old copy, so podcast apps move the
-subscription. Keep the mirror for about four weeks, then ask Alex before dropping it.
+**Legacy feed mirrors were retired on 2026-12-19.** alex-es's feed moved here from the old
+account's bucket; for a while every publish also wrote a copy there (`[[feed.mirrors]]` in
+its course.toml, with `<itunes:new-feed-url>` pointing here). Once Alex's podcast app
+followed the heycorvo.com feed, the mirror setting, the code that wrote it, and the
+worker's grant on the old bucket were removed. The old bucket and its policy statement
+stay in the personal account for a few weeks as a fallback, then go by hand. A feed now
+lives only in the stack's bucket; a leftover `mirrors` key in a course.toml is ignored.
 
 ## Mail
 

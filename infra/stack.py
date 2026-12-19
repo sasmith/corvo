@@ -119,7 +119,6 @@ class CorvoStack(Stack):
         legacy_names: bool = False,
         alert_email: str | None = None,
         admin_email: str | None = None,
-        extra_feeds: list[str] | None = None,
         operators: list[str] | None = None,
         schedule: str = "cron(0 6 * * ? *)",
         timezone: str = "America/Los_Angeles",
@@ -281,15 +280,6 @@ class CorvoStack(Stack):
                 actions=["polly:SynthesizeSpeech", "polly:DescribeVoices"], resources=["*"]
             )
         )
-        # Feeds that live outside this stack's bucket (e.g. a feed people already
-        # subscribe to), as "bucket/prefix". The worker may write under the prefix only.
-        if extra_feeds:
-            worker.add_to_role_policy(
-                iam.PolicyStatement(
-                    actions=["s3:PutObject", "s3:GetObject"],
-                    resources=[f"arn:aws:s3:::{f.strip('/')}/*" for f in extra_feeds],
-                )
-            )
 
         dispatcher = lambda_.DockerImageFunction(
             self,

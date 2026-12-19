@@ -1,5 +1,5 @@
-"""The public site (docs/DOMAIN.md): feed copies at an old URL, the origin check behind
-CloudFront, and the site's IAM statements."""
+"""The public site (docs/DOMAIN.md): the feed, the origin check behind CloudFront, and the
+site's IAM statements."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ ENTRIES = [
 ]
 
 
-def _feed(**mirror) -> FeedConfig:
+def _feed(**extra) -> FeedConfig:
     return FeedConfig(
         title="Corvo: Spanish",
         guid_prefix="comenius",
@@ -47,7 +47,7 @@ def _feed(**mirror) -> FeedConfig:
         region="us-east-2",
         prefix=f"feeds/{PREFIX}",
         base_url=f"{SITE}/feeds/{PREFIX}",
-        mirrors=[{"bucket": OLD_BUCKET, "region": "us-east-2", "prefix": PREFIX, **mirror}],
+        **extra,
     )
 
 
@@ -65,12 +65,8 @@ def _items(xml: str) -> list[tuple[str, str]]:
     return list(zip(guids, urls, strict=True))
 
 
-def test_feed_xml_announces_a_move_only_when_asked():
-    cfg = _feed()
-    assert "new-feed-url" not in feed_xml(ENTRIES, cfg, "https://old")
-    xml = feed_xml(ENTRIES, cfg, "https://old", f"{SITE}/feeds/{PREFIX}/feed.xml")
-    channel = xml.split("<item>")[0]
-    assert f"<itunes:new-feed-url>{SITE}/feeds/{PREFIX}/feed.xml</itunes:new-feed-url>" in channel
+def test_feed_xml_announces_no_move():
+    assert "new-feed-url" not in feed_xml(ENTRIES, _feed(), "https://old")
 
 
 def test_feed_xml_has_apples_required_channel_tags():
@@ -100,35 +96,38 @@ def test_artwork_is_apple_sized_rgb():
     assert (w, h, depth, color) == (1400, 1400, 8, 2)  # square, 8-bit RGB, no alpha
 
 
-@pytest.mark.parametrize("moved", [False, True])
-def test_a_mirror_gets_the_same_episodes_with_its_own_files(moved, tmp_path):
+def test_a_leftover_mirror_setting_publishes_only_to_the_feeds_own_bucket():
+    """Feed mirrors were retired (docs/DOMAIN.md, 2026-12-19): a course.toml that still has
+    [[feed.mirrors]] loads, and publishing ignores it."""
+    import tomllib
+
+    from corvo.config import PER_COURSE, Config
+
+    toml = f"""
+[feed]
+bucket = "corvo-data-1-us-east-2"
+region = "us-east-2"
+prefix = "feeds/{PREFIX}"
+base_url = "{SITE}/feeds/{PREFIX}"
+guid_prefix = "comenius"
+
+[[feed.mirrors]]
+bucket = "{OLD_BUCKET}"
+region = "us-east-2"
+prefix = "{PREFIX}"
+moved = true
+"""
+    cfg = Config.model_validate(tomllib.loads(toml)).feed
+    assert not hasattr(cfg, "mirrors")
+    assert "mirrors" not in PER_COURSE["feed"]
     s3 = S3()
-    result = publish_lessons([], ENTRIES, _feed(moved=moved), client=s3)
-    new_url = f"{SITE}/feeds/{PREFIX}/feed.xml"
-    old_url = f"https://{OLD_BUCKET}.s3.us-east-2.amazonaws.com/{PREFIX}/feed.xml"
-    assert (result.feed_url, result.mirrors) == (new_url, [old_url])
-
-    new = s3.objects[("corvo-data-1-us-east-2", f"feeds/{PREFIX}/feed.xml")].decode()
-    old = s3.objects[(OLD_BUCKET, f"{PREFIX}/feed.xml")].decode()
-    # Same GUIDs, so apps that follow the move don't see the episodes as new.
-    assert (
-        [g for g, _ in _items(new)]
-        == [g for g, _ in _items(old)]
-        == [
-            "comenius-es-0001",
-            "comenius-es-0002",
-        ]
-    )
-    assert all(u.startswith(f"{SITE}/feeds/{PREFIX}/") for _, u in _items(new))
-    assert all(u.startswith(f"https://{OLD_BUCKET}.s3.") for _, u in _items(old))
-    assert "new-feed-url" not in new
-    assert (f"<itunes:new-feed-url>{new_url}</itunes:new-feed-url>" in old) is moved
-
-
-def test_mirrors_are_per_course_settings():
-    from corvo.config import PER_COURSE
-
-    assert "mirrors" in PER_COURSE["feed"]
+    result = publish_lessons([], ENTRIES, cfg, client=s3)
+    assert result.feed_url == f"{SITE}/feeds/{PREFIX}/feed.xml"
+    assert {b for b, _ in s3.objects} == {"corvo-data-1-us-east-2"}
+    xml = s3.objects[("corvo-data-1-us-east-2", f"feeds/{PREFIX}/feed.xml")].decode()
+    assert [g for g, _ in _items(xml)] == ["comenius-es-0001", "comenius-es-0002"]
+    assert all(u.startswith(f"{SITE}/feeds/{PREFIX}/") for _, u in _items(xml))
+    assert "new-feed-url" not in xml
 
 
 # -- the origin check (aws_lambda._off_site) -------------------------------------------

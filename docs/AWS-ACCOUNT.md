@@ -17,9 +17,10 @@ bootstrap qualifier and toolkit stack, the IAM policies (rendered from
 `legacy_names` (handlers `comenius.aws_lambda.*`, `COMENIUS_*` variables, "Comenius"
 email text), so its updates stay image-only; the new one uses the Corvo names.
 
-Alex's existing podcast feed stays where subscribers have it, in the old account's bucket
-`comenius-<old-account-id>-us-east-2-an`. The corvo-prod worker writes to it across accounts
-(`extra_feeds` in the target, a statement in that bucket's policy).
+Alex's podcast feed used to live in the old account's bucket
+`comenius-<old-account-id>-us-east-2-an`, and the corvo-prod worker mirrored it there across
+accounts until 2026-12-19, when the mirror was retired (docs/DOMAIN.md). The worker no
+longer has a grant on that bucket.
 
 ## Profiles
 
@@ -90,13 +91,13 @@ Confirm the SNS subscription email for the new account's alerts.
 
 ```sh
 infra/pause-schedule.sh comenius          # old Comenius-Daily → DISABLED
-infra/iam/feed-access.sh corvo            # prints the merged policy, asks before putting it
 ```
 
-The feed statement lets only `arn:aws:iam::<corvo-prod>:role/Corvo-WorkerServiceRole*`
-put and get objects under Alex's feed prefix. The bucket enforces bucket-owner object
-ownership, so what the new worker writes belongs to the old account and stays public
-through the existing `PublicReadLessons` statement.
+At the migration this batch also added a statement to the old feed bucket's policy
+(`infra/iam/feed-access.sh`, since removed with the feed mirror, 2026-12-19) that let only
+`arn:aws:iam::<corvo-prod>:role/Corvo-WorkerServiceRole*` put and get objects under Alex's
+feed prefix. That statement is still in the old bucket's policy, inert now that the worker
+has no grant there; delete it by hand when the old bucket is retired.
 
 ### 5. Copy the data (no admin)
 
@@ -193,11 +194,11 @@ Lessons missed while stopped are made by the next daily run (pacing catches up).
 
 ## The feed's move to heycorvo.com
 
-Alex's feed stays at
+Done. Alex's feed is served at `https://heycorvo.com/feeds/<prefix>/feed.xml` (CloudFront
+in front of the corvo-prod data bucket). The old copy at
 `https://comenius-<old-account-id>-us-east-2-an.s3.us-east-2.amazonaws.com/<prefix>/feed.xml`
-for now. The heycorvo.com card serves feeds at `https://heycorvo.com/feeds/<prefix>/feed.xml`
-(CloudFront in front of the corvo-prod data bucket). Once the new URL serves the same
-items, it adds `<itunes:new-feed-url>https://heycorvo.com/feeds/…/feed.xml</itunes:new-feed-url>`
-to the **old** feed, publishes to both for about four weeks, then asks Alex before
-stopping the old one. Only then can the old feed bucket's corvo-prod statement go
-(`infra/iam/feed-access.sh corvo --remove`) and the bucket be retired.
+carried `<itunes:new-feed-url>` pointing there and was mirrored on every publish until
+2026-12-19, when Alex's podcast app had switched and the mirror was retired
+(docs/DOMAIN.md). Corvo no longer writes to the old bucket. The bucket and its corvo-prod
+policy statement stay for a few weeks as a fallback; retiring them is a manual step in the
+old account (ask Alex first).

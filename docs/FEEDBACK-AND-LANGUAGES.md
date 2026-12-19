@@ -466,9 +466,6 @@ L2 gates with `corvo langs build`.
   この/その/あの/どの/こんな/… (a fragment never starts at 本 in この本は). Since a word is
   a phrase, the pack sets `buildup.short_line_words` 1 and `min_fragment_words` 1 (new
   pack fields; es and zh keep 3 and 2): 住んでいます → 東京に住んでいます → the line.
-  Every build-up step adds at least `min_step_words` words (unset: `min_fragment_words`,
-  so 2 for es and zh, 1 here); two-word steps would leave most Japanese lines (two to
-  four bunsetsu) with no build-up at all.
 - **Script `japanese`**: kanji, hiragana and katakana; full-width punctuation; matching
   without spaces and by dictionary form (食べる in 食べました); no kana or kanji in English
   fields; `folded_tokens` without accent folding (it would strip dakuten). PDF: Noto Sans

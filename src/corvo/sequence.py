@@ -161,25 +161,13 @@ def buildup_starts(
     # where a word is a whole phrase, `buildup_min_fragment` is 1).
     shortest = lng.buildup_min_fragment
     candidates = [c for c in ok if c <= n - shortest or c in sentence_starts]
-    # Every step adds at least `buildup_min_step` words, the jump to the full line
-    # included, so a short line isn't built up one tiny word ("es", "tu") at a time: a
-    # start sits that far from every other start and from the line's start. So "Hola, me
-    # llamo Laura." isn't split ("llamo Laura" would cut off "me", and "me llamo Laura"
-    # leaves only "Hola," to add). The one exception is the final sentence, taught on
-    # its own even when what comes before it is one word ("Perdón, ¿dónde está...?"):
-    # it's a whole sentence, not a fragment.
-    gap = lng.buildup_min_step
-
-    def fits(c: int, chosen: set[int]) -> bool:
-        return all(abs(c - s) >= gap for s in (0, *chosen))
-
-    # Always teach the final sentence on its own; then one start per step, nearest the
-    # even spacing.
+    # Always teach the final sentence on its own; then one start per step, each a
+    # different one, nearest the even spacing.
     starts: set[int] = {last} if last > 0 else set()
     steps = min(max_steps, n - shortest + 1)
     for i in range(1, steps):
         target = n - max(shortest, round(n * i / steps))
-        pool = [c for c in candidates if c not in starts and fits(c, starts)]
+        pool = [c for c in candidates if c not in starts]
         if target <= 0 or not pool:
             continue
         starts.add(min(pool, key=lambda c: (abs(c - target) - (c in phrase), -c)))
@@ -215,10 +203,7 @@ def buildup_fragments(
     ['le puedo ayudar', '¿En qué le puedo ayudar?', \
 'Buenas tardes. ¿En qué le puedo ayudar?']
     >>> buildup_fragments("Sí, hace treinta y dos grados.")
-    ['treinta y dos grados', 'Sí, hace treinta y dos grados.']
-    >>> buildup_fragments("El autobús cuarenta y cinco llega en diez minutos.")
-    ['llega en diez minutos', 'cuarenta y cinco llega en diez minutos', \
-'El autobús cuarenta y cinco llega en diez minutos.']
+    ['treinta y dos grados', 'hace treinta y dos grados', 'Sí, hace treinta y dos grados.']
     """
     lng = get_language(lang)
     words = lng.words(line)
@@ -760,13 +745,11 @@ def build_timeline(
             b.clock += cfg.line_gap_s
         b.clock += cfg.section_gap_s
 
-    # 7. Review: earlier lessons (minus what this lesson already practiced), then a final
-    # pass over today's lines
-    review = script.review_to_prompt()
-    if review or b.pending:
+    # 7. Review: earlier lessons, then a final pass over today's lines
+    if script.review or b.pending:
         b.section("Review", "A few phrases from earlier lessons.")
-        if review:
-            for r_i, item in enumerate(review):
+        if script.review:
+            for r_i, item in enumerate(script.review):
                 b.prompt_then_answer(
                     "review",
                     NARRATOR,

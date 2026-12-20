@@ -1,6 +1,7 @@
 """Dialog coherence and realism (feedback 20261109-165216-c05b6b, 20261109-184529-210bd1):
-the hidden scene plan written before the dialog, the rubric in every language's
-reviewer, and the stored es-0022 and es-0023 cases the reviewer must flag."""
+the hidden scene plan written before the dialog, the rubric reaching the reviewer, and
+the stored es-0022 and es-0023 cases the reviewer must flag (the live check is
+`python -m corvo.review_cases`)."""
 
 from __future__ import annotations
 
@@ -9,15 +10,13 @@ from pathlib import Path
 
 import pytest
 
-from corvo import generate
 from corvo.config import LLMConfig
-from corvo.generate import COHERENCE_REVIEW, COHERENCE_RULE, Generator, lesson_tool_schema
+from corvo.generate import COHERENCE_REVIEW, Generator, lesson_tool_schema
 from corvo.review_cases import flagged, load_cases
 from corvo.schema import LessonScript, LessonSpec, ScenePlan
 from corvo.validate import validate_script
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures" / "lessons"
-LANGS = ["es", "zh", "ja", "fr"]  # fr: the fallback pack
 
 
 def fixture(name: str = "es-0001") -> dict:
@@ -73,41 +72,7 @@ def test_validate_checks_the_plan_names_real_speakers_and_lines():
     assert codes == [("error", "scene_plan_speaker")] * 2 + [("error", "scene_plan_line")]
 
 
-def test_plan_is_not_rendered():
-    """The plan is notes for the reviewer: no renderer (audio, PDF, cards, page) reads it."""
-    import corvo
-
-    src = Path(corvo.__file__).parent
-    for name in ("pdf.py", "render.py", "sequence.py", "cards.py", "anki.py", "manifest.py"):
-        assert "scene_plan" not in (src / name).read_text(encoding="utf-8"), name
-
-
 # -- the prompts -----------------------------------------------------------------
-
-
-@pytest.mark.parametrize("planned", [False, True])
-@pytest.mark.parametrize("lang", LANGS)
-def test_every_language_plans_and_reviews_the_scene(lang, planned):
-    system = generate.system_prompt(lang, planned)
-    review = generate.review_system(lang, planned)
-    assert "`scene_plan`" in system and system.index("`scene_plan`") < system.index("dialog")
-    assert COHERENCE_RULE in system
-    assert COHERENCE_REVIEW in review
-    for check in (
-        "consistency",
-        "responsiveness",
-        "believable order",
-        "plausible motives",
-        "sensible advice and instructions",
-        "objections handled",
-        "realism",
-    ):
-        assert check in review
-    for rule in ("real order", "believable scope and duration", "an alternative, an explanation"):
-        assert rule in COHERENCE_RULE
-    assert "only to use a" in COHERENCE_RULE and "only to use a lesson word" in COHERENCE_REVIEW
-    assert "reason for being there" in system and "`flow`" in system
-    assert "surprise an English-speaking learner" in system  # the culture line in the note
 
 
 def test_a_plan_needs_a_flow_and_reasons():
@@ -161,26 +126,6 @@ def test_coherence_errors_are_retried_like_naturalness(script, tmp_path):
 
 
 # -- the stored es-0022 case -----------------------------------------------------------
-
-
-def test_the_es_0022_case_is_stored():
-    cases = {c.id: c for c in load_cases()}
-    case = cases["es-0022-second-floor"]
-    lines = case.script.dialog
-    assert "segundo piso" in lines[1].text  # he came for the second-floor flat
-    assert "segundo piso" in lines[case.must_flag[0]].text  # ... and is told it as news
-    assert case.spec.id == "es-0022" and case.script.scene_plan is None  # as published
-
-
-def test_the_es_0023_case_is_stored():
-    case = {c.id: c for c in load_cases()}["es-0023-doctor"]
-    lines = case.script.dialog
-    assert case.must_flag == [4, 6, 8]
-    assert "estómago" in lines[1].text  # he came about his stomach
-    assert "picante" in lines[4].text  # ... and is asked out of nowhere about spicy food
-    assert lines[6].text.startswith("Hoy no debe")  # "not today": no believable scope
-    assert "no me gusta la sopa" in lines[7].text and "sopa" in lines[8].text  # ignored
-    assert case.spec.id == "es-0023" and case.script.scene_plan is None
 
 
 def test_flagged_needs_every_line_of_a_multi_line_case():

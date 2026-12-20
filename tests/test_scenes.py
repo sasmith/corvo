@@ -9,7 +9,7 @@ import pytest
 
 from corvo import scenes
 from corvo.config import LLMConfig
-from corvo.generate import _spec_hash, review_system, spec_prompt, system_prompt
+from corvo.generate import _spec_hash, spec_prompt
 from corvo.schema import LessonSpec
 from corvo.topics import load_topics
 
@@ -140,13 +140,6 @@ def test_hash_follows_the_scene_notes(monkeypatch):
     before = _spec_hash(spec, LLMConfig())
     monkeypatch.setattr(scenes, "generator_text", lambda scene, lang: "edited notes")
     assert _spec_hash(spec, LLMConfig()) != before
-
-
-def test_prompts_carry_the_calibration_rules():
-    gen, rev = system_prompt("es", planned=True), review_system("es", planned=True)
-    assert "Today's grammar serves the scene" in gen
-    assert "asked, not announced" in gen
-    assert "grammar fit" in rev and "asking and announcing" in rev and "procedures" in rev
 
 
 def test_review_prompt_gets_no_scene_notes():

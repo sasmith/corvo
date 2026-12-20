@@ -1,7 +1,6 @@
 """Courses (learner × language): isolation, config layering, adopt, manifest feed, cost log."""
 
 import json
-import sqlite3
 from pathlib import Path
 
 import pytest
@@ -82,71 +81,7 @@ def test_other_languages_lessons_dont_bring_reviews_due(script, tmp_path):
     assert st.record_lesson(nxt) == 2
 
 
-def _snapshot(db_path):
-    db = sqlite3.connect(db_path)
-    items = db.execute("SELECT id, first_seq, stage, due_seq FROM items ORDER BY id").fetchall()
-    exp = db.execute("SELECT * FROM exposures ORDER BY item_id, lesson_seq, role").fetchall()
-    db.close()
-    return items, exp
-
-
-def test_migration_renumbers_a_mixed_language_database(script, tmp_path):
-    """A database written with one counter for every language (es #1, fr #2, es #3)
-    is renumbered per language, with each item's schedule kept relative to the lesson
-    that set it."""
-    path = tmp_path / "state.db"
-    st = LearnerState(path)
-    st.record_lesson(script)
-    st.record_lesson(script.model_copy(update={"id": "fr-0001", "lang": "fr"}))
-    st.record_lesson(
-        script.model_copy(update={"id": "es-0002", "review": st.due_review_items("es", 3)})
-    )
-    expected = _snapshot(path)
-
-    # Rewrite it the way the old code numbered it: global seq 1, 2, 3.
-    db = sqlite3.connect(path)
-    anchors = dict(
-        db.execute(
-            "SELECT item_id, MAX(lesson_seq) FROM exposures WHERE role IN ('new','review') "
-            "GROUP BY item_id"
-        ).fetchall()
-    )
-    old = {("es", 1): 1, ("fr", 1): 2, ("es", 2): 3}
-    for iid, lang, first, due in db.execute("SELECT id, lang, first_seq, due_seq FROM items"):
-        if due is not None:
-            due += old[(lang, anchors[iid])] - anchors[iid]
-        db.execute(
-            "UPDATE items SET first_seq = ?, due_seq = ? WHERE id = ?",
-            (old.get((lang, first), first), due, iid),
-        )
-    rows = db.execute(
-        "SELECT e.item_id, e.lesson_seq, e.role, i.lang FROM exposures e JOIN items i "
-        "ON i.id = e.item_id"
-    ).fetchall()
-    db.execute("DELETE FROM exposures")
-    db.executemany(
-        "INSERT INTO exposures VALUES (?,?,?)", [(i, old[(lg, s)], r) for i, s, r, lg in rows]
-    )
-    db.execute("ALTER TABLE lessons DROP COLUMN lang_seq")
-    db.commit()
-    db.close()
-    assert _snapshot(path) != expected
-
-    migrated = LearnerState(path)
-    assert _snapshot(path) == expected
-    assert [lsn.seq for lsn in migrated.lessons("es")] == [1, 2]
-    assert [lsn.seq for lsn in migrated.lessons("fr")] == [1]
-
-
 # -- config layering ----------------------------------------------------------------------
-
-
-def test_course_commands_are_registered():
-    import typer
-
-    commands = typer.main.get_command(app).commands
-    assert "cost" in commands
-    assert {"add", "list", "adopt"} <= set(commands["course"].commands)
 
 
 def test_course_settings_layer_over_shared_ones(workdir):

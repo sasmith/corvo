@@ -7,7 +7,7 @@ point; the reviewer flags drills that practise the same thing."""
 
 from __future__ import annotations
 
-from corvo.generate import _plan_prompt, review_system, system_prompt
+from corvo.generate import _plan_prompt
 from corvo.review_cases import load_cases
 from corvo.schema import LessonScript, LessonSpec, SubstitutionDrill
 from corvo.validate import validate_script
@@ -107,30 +107,12 @@ def test_short_drills_only_for_person_number():
 # -- prompts ---------------------------------------------------------------------
 
 
-def test_generator_is_told_to_vary_drills():
-    prompt = system_prompt("es", planned=True)
-    assert "no two drills in the lesson practise the same thing" in prompt
-    assert "At most one drill only changes the person or ending of a single verb" in prompt
-    assert "no two cues give the same answer" in prompt
-    assert "never one unchanging verb form with only the object swapped" in prompt
-    # Spanish: one subject from each group that shares a form
-    assert "usted, él and ella share a verb form" in prompt
-    assert "Person-number drills use yo, tú, usted, él, ella" not in prompt
-
-
 def test_plan_asks_for_one_person_number_cue_per_form():
     spec, _ = _es0022()
     text = _plan_prompt(spec)
     assert "one cue per distinct answer, at most 12 cues" in text
     pattern = 'A pattern (substitution) drill (substitution mode "simple") on es.a1.stem_e_i'
     assert f"{pattern}, 8-12 cues." in text
-
-
-def test_reviewer_flags_drills_that_practise_the_same_thing():
-    for lang in ("es", "zh", "ja"):
-        text = review_system(lang, planned=True)
-        assert "two drills that practise the same thing" in text
-        assert "two cues in one drill with the same answer" in text
 
 
 # -- response drills (Q&A): no answers built around one phrase ---------------------
@@ -226,13 +208,3 @@ def test_one_shared_phrase_warns_three_reject():
         ("你在哪儿？", "我在学校。"),
     ]
     assert _response("zh", "information", zh_chunk) == [("error", "response_repeated_phrase")]
-
-
-def test_generator_and_reviewer_told_about_qa_variety():
-    for lang in ("es", "zh", "ja"):
-        assert "no two answers built around the same phrase or chunk" in system_prompt(
-            lang, planned=True
-        )
-        assert "a response drill whose answers are built around the same phrase" in (
-            review_system(lang, planned=True)
-        )

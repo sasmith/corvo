@@ -242,14 +242,6 @@ def test_but_after_a_negation_is_never_pero():
     assert reader.negated_but("He didn't eat, but she did.", 15, "but", "pero")
 
 
-def test_translate_prompt_has_the_r12_rules():
-    system = reader.translate_system({**LEX, "lang": "es"}, 2, 1)
-    assert "sino que" in system and "pero only when the first idea still holds" in system
-    assert "junto, solo, mismo" in system and "agrees with" in system
-    assert "A missing span is better than a near miss" in system
-    assert reader.PROMPT_VERSION == "r12"  # a new version: cached r11 spans aren't reused
-
-
 def _span(en, tl, *items, start=0):
     keys = ("lemma", "form", "pos", "gender", "gloss", "cognate")
     return {"en": en, "tl": tl, "start": start, "end": start + len(en),

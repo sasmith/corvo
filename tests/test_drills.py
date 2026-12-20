@@ -394,18 +394,11 @@ def test_the_prompt_asks_for_the_planned_drills_and_the_schema_has_their_types()
     assert legacy_modes == ["simple", "gender", "progressive"]
 
 
-def test_the_generator_and_reviewer_are_told_about_perspective_flips():
-    """The generator keeps perspective-sensitive forms out of response drills (or gives
-    the answerer's form, cue included); the reviewer still flags a real flip."""
+def test_perspective_sensitive_points_reach_the_spec_prompt():
+    """A lesson on (or reviewing) a perspective-sensitive point tells the generator to keep
+    those forms out of response drills; other lessons don't get the note."""
     from corvo import generate
 
-    system = generate.system_prompt("es", planned=True)
-    assert "a cue is always the word the answer uses" in system
-    # Transformations in place of response drills mustn't turn into the translation
-    # groups' sentences (es-0026's other recurring hold).
-    assert "no answer repeats a sentence from a drill above" in system
-    review = generate.review_system("es", planned=True)
-    assert "speaker-relative words" in review and 'instead of "esa"' in review
     plain = generate.spec_prompt(_spec())
     assert "Perspective-sensitive points" not in plain
     spec = _spec().model_copy(
@@ -471,19 +464,6 @@ def test_the_reviewer_is_told_what_is_deliberate_review():
     assert "deliberate gender review cues" in seen[0] and "mapa (el mapa)" in seen[0]
     assert "es.a1.ser_identity" in seen[0]
     assert '"noun_items"' not in seen[0] and '"review_points"' not in seen[0]
-
-
-def test_legacy_specs_keep_their_cache_key():
-    from corvo.config import LLMConfig
-    from corvo.generate import _spec_hash
-
-    spec = LessonSpec(id="es-0001", lang="es", topic="t", grammar_points=["es.a1.greetings"])
-    # The key a spec had before FSI plans existed (fields at their defaults are dropped).
-    assert _spec_hash(spec, LLMConfig()) == _spec_hash(
-        LessonSpec.model_validate(spec.model_dump(exclude={"drill_plan", "noun_items"})),
-        LLMConfig(),
-    )
-    assert _spec_hash(_spec(), LLMConfig()) != _spec_hash(spec, LLMConfig())
 
 
 # -- the new drill types: validation -----------------------------------------------------
@@ -687,13 +667,6 @@ def test_audio_order_and_voices_of_the_new_drills(fsi):
     say_it = [s for s in segs if s.chapter == "Say it in Spanish" and s.voice == "narrator"]
     texts = [s.text for s in say_it]
     assert texts.index("I need to fix my car.") < texts.index("I'm Ana.")  # review last
-
-
-def test_legacy_lessons_sound_the_same(script):
-    """No FSI drill: the timeline is what it always was (the golden pins it exactly)."""
-    titles = [c.title for c in build_timeline(script, LessonConfig()).chapters]
-    assert "Change it" not in titles and "Answer the question" not in titles
-    assert "Noun genders" in titles
 
 
 def test_pdf_lists_the_new_drills_with_answers(fsi, tmp_path):

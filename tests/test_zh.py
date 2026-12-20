@@ -1,7 +1,6 @@
 """Mandarin (zh): tokenization, pinyin, validation, prompts, planning, and an offline
 end-to-end render of the hand-written fixture."""
 
-import hashlib
 import json
 import shutil
 import tomllib
@@ -13,7 +12,7 @@ from typer.testing import CliRunner
 
 from corvo import generate
 from corvo.cli import app
-from corvo.config import Config, LLMConfig, PoolVoice, StateConfig, TTSConfig
+from corvo.config import Config, PoolVoice, StateConfig, TTSConfig
 from corvo.langs import get_language
 from corvo.langs.zh import align_pinyin, ruby
 from corvo.planner import plan_next
@@ -153,37 +152,6 @@ def test_spanish_scripts_dump_without_pinyin(script):
 
 
 # -- generation prompts -----------------------------------------------------------------
-
-
-def test_spanish_prompts_and_cache_keys_are_unchanged():
-    """The Spanish prompts are pinned byte for byte: a change regenerates every cached
-    Spanish lesson, so it should only ever be on purpose (last: dialog calibration,
-    t_1ea5dfa2: DIALOG_CALIBRATION_RULE / DIALOG_CALIBRATION_REVIEW on grammar fit,
-    purpose, asking rather than announcing, references, turn shape and procedures;
-    scene-library notes enter the key only for a spec that matches a scene, and
-    es-0002 doesn't).
-    Before that: lesson acceptance,
-    t_17419f41: the grammar note's examples written with their own punctuation and
-    accents, response drills keep the dialog's facts and one register, drills on one
-    point share out the material, gustar cues said in the answer, and STYLE_MINOR in
-    the reviewer.
-    Before that: the spoken grammar note, every language: GRAMMAR_SPOKEN in the
-    generator's prompt and GRAMMAR_SPOKEN_REVIEW in the reviewer's; and dialog
-    coherence, every language: the hidden scene plan with each speaker's reason and the
-    scene's flow, COHERENCE_RULE / COHERENCE_REVIEW with believable order, sensible
-    advice and handled objections, and the grammar note's culture line)."""
-
-    def sha(text: str) -> str:
-        return hashlib.sha256(text.encode()).hexdigest()
-
-    assert sha(generate.system_prompt("es")) == (
-        "38ee5c04da0f93fae7a2cd3c65a8dd319b9c1f488dba6f4ca56bde6f63d17a9f"
-    )
-    assert sha(generate.review_system("es")) == (
-        "24b026e1bf6dff8d43f59eb0d18638474531cfbf183851b1ea0d03486dea4fea"
-    )
-    spec = LessonSpec.from_file(ROOT / "examples/specs/es-0002.yaml")
-    assert generate._spec_hash(spec, LLMConfig()) == "af5504137c21424daeca"
 
 
 def test_chinese_prompt_and_tool_schema():

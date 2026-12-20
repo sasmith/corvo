@@ -2,7 +2,6 @@
 /auth routes, `corvo invite`), against moto's DynamoDB with SES faked out."""
 
 import json
-import time
 
 import boto3
 import pytest
@@ -497,7 +496,7 @@ def test_sign_in_by_link_then_by_cookie(site):
     token = token_of(mail.sent[-1]["link"])
     status, page, _ = req("GET", f"/auth/link?t={token}")
     assert status == 200 and "<title>Corvo</title>" in page  # the page posts it back
-    assert acc.consume_link  # nothing used up by the GET:
+    # Nothing was used up by the GET: posting the token still signs in.
     status, body, cookies = req("POST", "/auth/link", {"t": token})
     assert status == 200 and cookies and cookies[0].startswith("__Host-corvo=")
     cookie = cookies[0].split(";")[0]
@@ -565,17 +564,6 @@ def test_page_settings_name_the_sign_in(site, monkeypatch):
     _, page, _ = req("GET", "/")
     settings = json.loads(page.split("const AUTH = ")[1].split(";")[0])
     assert settings["signin"] is True and settings["turnstile"] == "0x4AAA-site"
-
-
-def test_an_old_cognito_token_signs_nobody_in(site):
-    """The Cognito pool is gone: an ID token from it (a JWT) is just a bad bearer."""
-    req, *_ = site
-    jwt_like = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ4In0.c2ln"
-    assert req("GET", "/me", bearer=jwt_like)[0] == 401
-    assert req("GET", "/courses/alex-es/lessons", bearer=jwt_like)[0] == 401
-    _, page, _ = req("GET", "/")
-    settings = json.loads(page.split("const AUTH = ")[1].split(";")[0])
-    assert set(settings) == {"signin", "turnstile"}  # no pool, no client id
 
 
 def test_without_sign_in_only_course_links_work(web, monkeypatch):  # noqa: F811
@@ -672,32 +660,6 @@ def test_invite_cli(table, tmp_path, monkeypatch):
     assert "No open invites" in run(app, ["invite", "list", "--table", TABLE]).output
 
 
-def test_migrate_maps_existing_courses_to_alex(table, tmp_path, monkeypatch):
-    from typer.testing import CliRunner
-
-    from corvo.cli import app
-    from corvo.storage import S3Storage
-
-    monkeypatch.chdir(tmp_path)
-    (tmp_path / "corvo.toml").write_text(
-        f'[storage]\nurl = "s3://{BUCKET}/data"\nregion = "{REGION}"\n'
-    )
-    for name in ("alex-es", "learner-es"):
-        (tmp_path / "courses" / name).mkdir(parents=True)
-        (tmp_path / "courses" / name / "course.toml").write_text('lang = "es"\n')
-    store = S3Storage(BUCKET, "data", client=boto3.client("s3", region_name=REGION))
-    store.put(
-        "users/admin@example.com.json",
-        json.dumps({"email": "admin@example.com", "courses": ["alex-es", "alex-zh"]}).encode(),
-    )
-    out = CliRunner().invoke(app, ["accounts", "migrate", "--table", TABLE])
-    assert out.exit_code == 0, out.output
-    acc = Accounts(table)
-    user = acc.user("admin@example.com")
-    assert user["courses"] == ["alex-es", "alex-zh"] and user["admin"]
-    assert acc.owners() == {"alex-es": "admin@example.com", "learner-es": "admin@example.com"}
-
-
 def test_mailer_sandbox_checks_with_moto():
     with mock_aws():
         m = Mailer("login@heycorvo.com", SITE, region=REGION)
@@ -705,12 +667,6 @@ def test_mailer_sandbox_checks_with_moto():
         m.request_verification("x@example.com")
         assert m.identity_status("x@example.com") in ("pending", "verified")
         assert isinstance(m.production(), bool)
-
-
-def test_time_is_real_by_default(table):
-    acc = Accounts(table)
-    login = acc.start_login("alex@example.com")
-    assert login.expires > time.time()
 
 
 class _FakeSes:

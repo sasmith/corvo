@@ -332,7 +332,7 @@ def cron(fake_site, tmp_path):
         "CORVO_HERMES": str(hermes),
         "CORVO_NOTIFY_SESSION": "20261022_223813_386e7a",
         "CORVO_OUTBOX_STATE": str(tmp_path / "cron-state"),
-        "CORVO_REPO": "/Users/sasmith/code/comenius",
+        "CORVO_REPO": REPO,
         "FAKE_HERMES_STATE": str(state),
     }
 
@@ -357,7 +357,7 @@ def cron(fake_site, tmp_path):
     return box, ctl, run, calls, board
 
 
-REPO = "/Users/sasmith/code/comenius"
+REPO = "/path/to/corvo"  # a label only: the cron script matches card workspaces against it
 
 
 def _creates(calls):
@@ -426,7 +426,7 @@ def test_start_files_a_ready_card_and_hold_a_blocked_one(cron):
 
 def test_a_new_card_waits_for_the_newest_open_corvo_card(cron):
     box, ctl, run, calls, board = cron
-    other = "/Users/sasmith/code/elsewhere"
+    other = "/path/to/elsewhere"
     board({
         "t_old": {"status": "todo", "workspace_path": REPO, "created_at": 100},
         "t_run": {"status": "running", "workspace_path": REPO, "created_at": 200},

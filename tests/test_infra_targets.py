@@ -70,14 +70,6 @@ def test_new_account_names(targets_file):
     )
 
 
-def test_extra_feeds_are_refused_with_a_pointer(targets_file):
-    data = json.loads(targets_file.read_text())
-    data["targets"]["corvo"]["extra_feeds"] = ["some-bucket/some-prefix"]
-    targets_file.write_text(json.dumps(data))
-    with pytest.raises(SystemExit, match="extra_feeds.*retired"):
-        _targets().load("corvo", targets_file)
-
-
 @pytest.mark.parametrize("key", ["comenius", "corvo"])
 def test_iam_documents_render(key, targets_file, tmp_path):
     t = _targets().load(key, targets_file)

@@ -287,7 +287,6 @@ def test_a_failed_email_is_sent_again_by_the_sweep(fbapp):
 
 
 def test_a_failed_triage_still_reaches_alex(fbapp, monkeypatch):
-    from corvo import aws_lambda
 
     f = fbapp
 
@@ -300,7 +299,7 @@ def test_a_failed_triage_still_reaches_alex(fbapp, monkeypatch):
     item = f["acc"].feedback(out["id"])
     assert item["status"] == fb.FOR_ALEX and "overloaded" in item["triage_error"]
     assert "Triage failed" in f["mail"].sent[0]["text"]
-    assert aws_lambda  # (the failure never touched the course)
+    # The failure never touched the course:
     assert "buildup_rate" not in toml(f)["lesson"]
 
 

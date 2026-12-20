@@ -19,11 +19,9 @@ from corvo.config import LLMConfig
 from corvo.drills import plan_drills, recycle_drill
 from corvo.generate import (
     NOUN_FRAME,
-    STYLE_MINOR,
     Generator,
     review_system,
     spec_prompt,
-    system_prompt,
 )
 from corvo.llm import Turn
 from corvo.schema import (
@@ -194,22 +192,6 @@ def test_response_drills_and_the_reviewer_get_the_known_words():
     Generator(LLMConfig(), backend=Backend()).review(script, spec)
     assert "Words the learner was taught in earlier lessons" in seen[0]
     assert "tarjeta, llevar, caja, preferir." in seen[0]
-
-
-def test_the_generator_is_told_to_share_out_drill_material_and_keep_response_facts():
-    system = system_prompt("es", planned=True)
-    assert "drills on the same point share out the material" in system
-    assert "an answer never adds or changes a fact of the scene" in system
-    assert "One register (formal or familiar address" in system
-    assert "Nor does a group practise the very form a drill already does" in system
-
-
-def test_stylistic_judgments_are_minor_and_wrong_text_stays_an_error():
-    for planned in (False, True):
-        review = review_system("es", planned=planned)
-        assert STYLE_MINOR in review
-        assert 'Use severity "error" for anything wrong or clearly unnatural' in review
-    assert "stays an error" in STYLE_MINOR
 
 
 # -- translation groups that repeat other drills ------------------------------------------

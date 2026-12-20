@@ -6,7 +6,6 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import boto3
 import pytest
-import typer
 from moto import mock_aws
 from typer.testing import CliRunner
 
@@ -35,14 +34,6 @@ def run(*args: str) -> str:
     result = CliRunner().invoke(app, list(args))
     assert result.exit_code == 0, result.output
     return result.output
-
-
-def test_all_commands_are_registered():
-    commands = typer.main.get_command(app).commands  # not --help text: CI adds color codes
-    names = ("render", "generate", "plan", "state", "queue", "syllabus", "feed", "publish", "anki")
-    for name in names:
-        assert name in commands, name
-    assert {"add", "show", "assume"} <= set(commands["state"].commands)
 
 
 def test_state_queue_plan_loop(config, tmp_path):

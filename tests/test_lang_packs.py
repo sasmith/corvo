@@ -1,6 +1,5 @@
 """Language packs (langs/pack.py): bundled packs, storage overrides and new packs, the
-schema's checks, hooks, and `corvo langs`. Equivalence with the code they replaced is
-test_lang_packs_golden.py."""
+schema's checks, hooks, and `corvo langs`."""
 
 from __future__ import annotations
 

@@ -286,14 +286,13 @@ byte-identical to before.
 - The default voice pool and ElevenLabs accent tags are built from the packs (every pack
   that isn't disabled); the intake's language picker lists the `enabled` ones (beta packs
   are for L2 to offer to their requester).
-- **Equivalence**: `tests/test_lang_packs_golden.py` pins, for es, zh and a code without a
-  pack, the language object, its behavior on every string of the fixture lesson, the system,
-  review and spec prompts and the tool schema, a planned spec, three timelines built with a
-  fake TTS that records every clip request (text, voice, rate, context), the build-up
-  fragments, validation, the PDF's data and the voice settings. The goldens were written
-  before the refactor; the only change after it is es's `default_voices` attribute, which is
-  now the pack's own copy of the same voices (`voice_map` output is unchanged). An espeak
-  render of both fixtures was also byte-identical (timeline, transcript, MP3, PDF data).
+- **Equivalence** (at the migration): a golden test pinned, for es, zh and a code without a
+  pack, the language object, its behavior on every string of the fixture lesson, the
+  prompts, tool schema, timelines with a fake TTS, build-up fragments, validation, the PDF's
+  data and the voice settings, written before the refactor and unchanged by it. With the
+  migration done it was removed (it had become a change detector regenerated wholesale);
+  `test_zh.py`, `test_ja.py`, `test_sequence.py` and `test_lang_packs.py` keep the chosen
+  cases. An espeak render of both fixtures was also byte-identical at the time.
 - CLI: `corvo langs list | show <code> | check <pack.json> [--syllabus f.yaml] |
   push <pack.json> [--syllabus f.yaml]` (`list`, `show` and `push` use the configured
   storage).

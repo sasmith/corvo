@@ -498,6 +498,7 @@ def _espeak_shared(tmp_path: Path) -> dict:
 
 
 @needs_espeak
+@pytest.mark.real_audio
 def test_the_japanese_pack_passes_the_gates_with_a_scripted_model(tmp_path, monkeypatch):
     """`corvo langs build`: the hand-written pack, the bundled syllabus, every voice
     synthesizing and heard as ja-JP (loanwords too), and a test lesson planned, generated

@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import pytest
@@ -193,3 +194,38 @@ def _bundled_language_packs():
     pack.use_store(None)
     yield
     pack.use_store(None)
+
+
+def pytest_configure(config):
+    config.addinivalue_line(
+        "markers",
+        "real_audio: runs espeak and ffmpeg for real instead of replaying earlier calls "
+        "(tests/audio_replay.py); for the tests that check the rendered audio itself",
+    )
+
+
+@pytest.fixture(autouse=True)
+def _replay_audio(request, monkeypatch):
+    """Renders replay the session's earlier espeak and ffmpeg calls with the same inputs
+    (tests/audio_replay.py). Tests marked real_audio run every call for real (and store
+    it for the others); CORVO_REAL_AUDIO=1 turns replay off for the whole run."""
+    if os.environ.get("CORVO_REAL_AUDIO"):
+        yield
+        return
+    from corvo import audio, tts
+    from tests.audio_replay import Shim
+
+    shim = Shim(replay=not request.node.get_closest_marker("real_audio"))
+    monkeypatch.setattr(tts, "subprocess", shim)
+    monkeypatch.setattr(audio, "subprocess", shim)
+    yield
+
+
+def pytest_terminal_summary(terminalreporter):
+    from tests.audio_replay import STORE
+
+    if STORE.hits or STORE.misses:
+        terminalreporter.write_line(
+            f"audio replay: {STORE.hits} replayed, {STORE.misses} run and stored, "
+            f"{STORE.passed} run unmodelled (tests/audio_replay.py)"
+        )

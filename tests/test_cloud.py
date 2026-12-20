@@ -89,6 +89,7 @@ def _store(s3):
     return S3Storage(BUCKET, "data", client=s3)
 
 
+@pytest.mark.real_audio
 def test_scheduled_run_publishes_records_and_logs_cost(aws, tmp_path, fake_generate):
     result = cloud.run_course(_cfg(tmp_path), s3_client=aws, now=NOW)
     assert result.status == cloud.OK and result.lesson == "es-0001"

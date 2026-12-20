@@ -383,6 +383,7 @@ def test_pdf_has_pinyin_ruby_and_the_bundled_font(zh_script, tmp_path):
 
 
 @pytest.mark.skipif(not shutil.which("espeak-ng"), reason="needs espeak-ng")
+@pytest.mark.real_audio
 def test_render_chinese_fixture_end_to_end_offline(zh_script, tmp_path):
     """Hand-written zh lesson -> MP3, PDF, Anki deck with espeak (no network, no keys)."""
     from corvo.render import render_lesson

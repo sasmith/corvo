@@ -18,6 +18,7 @@ pytestmark = pytest.mark.skipif(
 
 
 @pytest.mark.skipif(not shutil.which("ffprobe"), reason="needs ffprobe to read the MP3's chapters")
+@pytest.mark.real_audio
 def test_render_all_outputs(script, tmp_path):
     cfg = Config(out_dir=tmp_path / "out", tts=TTSConfig(cache_dir=tmp_path / "cache"))
     result = render_lesson(script, cfg, provider="espeak")

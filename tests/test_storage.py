@@ -113,6 +113,7 @@ def test_state_is_saved_even_when_the_run_fails(s3, script, tmp_path):
         assert len(st.lessons("es")) == 1
 
 
+@pytest.mark.real_audio
 def test_render_uploads_lessons_and_shares_the_tts_cache(s3, script, tmp_path):
     first = render_lesson(
         script, _course_cfg(tmp_path, "run1"), provider="espeak", pdf=False, anki=False

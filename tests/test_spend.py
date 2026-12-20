@@ -2,12 +2,14 @@
 fake costs in the cost logs."""
 
 import json
+import re
 from datetime import UTC, datetime
 
 import pytest
 
 from corvo import cloud, spend
 from corvo.config import SpendConfig
+from tests.test_accounts import table  # noqa: F401 (fixture)
 from tests.test_cloud import NOW, _cfg, _store, aws, fake_generate, lambda_env  # noqa: F401, F811
 
 MONTH = datetime.now(UTC).strftime("%Y-%m")
@@ -143,6 +145,93 @@ def test_the_overall_cap_counts_every_course(lambda_env, monkeypatch, fake_gener
     put_costs(store, "alex-es", [llm(5.0)])  # an unscheduled course's spend counts too
     assert aws_lambda.dispatch({})["learner-es"]["reason"] == "capped"
     assert sent == ["Corvo: spending cap reached (total)"]
+
+
+@pytest.fixture
+def owned(lambda_env, table, monkeypatch):  # noqa: F811
+    """lambda_env with the accounts table: learner-es belongs to pat@example.com."""
+    from tests.test_accounts import TABLE
+
+    aws_lambda, *_ = lambda_env
+    monkeypatch.setenv("COMENIUS_ACCOUNTS_TABLE", TABLE)
+    monkeypatch.setattr(aws_lambda, "_accounts", None)
+    acc = aws_lambda.accounts_table()
+    acc.set_owner("learner-es", "pat@example.com")
+    acc.put_user("pat@example.com", ["learner-es"])
+    return aws_lambda, acc
+
+
+def test_an_accounts_own_cap_pauses_its_scheduled_run(owned, monkeypatch, fake_generate):  # noqa: F811
+    """An account's cap_usd (`corvo spend cap`) overrides [spend] account_monthly_usd ($10)
+    for the scheduled run, both lower and higher."""
+    aws_lambda, acc = owned
+    sent = []
+    monkeypatch.setattr(aws_lambda, "alert", lambda subject, msg: sent.append(subject))
+    cfg = aws_lambda.course_cfg("learner-es")
+    store = cloud._store(cfg)
+    put_costs(store, "learner-es", [llm(3.0)])  # under the default cap, over Pat's own
+    acc.set_user_field("pat@example.com", "cap_usd", 2)
+
+    assert aws_lambda.dispatch({})["learner-es"] == {"queued": 0, "reason": "capped"}
+    status = cloud.read_status(cfg, store)
+    assert status["status"] == cloud.CAPPED and "pat@example.com" in status["reason"]
+    assert sent == ["Corvo: spending cap reached (pat@example.com)"]
+
+    put_costs(store, "learner-es", [llm(6.0), llm(4.5)])  # over the default $10
+    acc.set_user_field("pat@example.com", "cap_usd", 25)
+    assert aws_lambda.dispatch({})["learner-es"]["queued"] == 2
+    assert cloud.read_status(cfg, store)["status"] == cloud.OK
+
+
+def test_spend_check_fails_open_when_the_spend_cannot_be_read(lambda_env, monkeypatch):  # noqa: F811
+    """CURRENT BEHAVIOUR, FAIL-OPEN (aws_lambda.spend_guard: "never stops lessons over
+    bookkeeping"): when this month's spend can't be read, the caps are not checked and
+    the run goes ahead, even for an account already over its cap. Pinned so a change
+    either way is deliberate; whether it should fail closed is Alex's call."""
+    aws_lambda, *_ = lambda_env
+    store = cloud._store(aws_lambda.course_cfg("learner-es"))
+    put_costs(store, "learner-es", [llm(6.0), llm(4.5)])  # $10.50 > the $10 account cap
+    assert aws_lambda.dispatch({})["learner-es"]["reason"] == "capped"  # readable: paused
+
+    def unreadable(*a, **k):
+        raise RuntimeError("storage unreachable")
+
+    monkeypatch.setattr(spend, "read_spend", unreadable)
+    assert aws_lambda.spend_guard() is None
+    out = aws_lambda.dispatch({})["learner-es"]
+    assert out["queued"] == 2 and out["reason"] != "capped"
+
+
+def test_spend_cap_command_sets_and_clears_an_accounts_cap(aws, table, tmp_path, monkeypatch):  # noqa: F811
+    """`corvo spend cap <email> <usd|default>` and the spend report that shows it."""
+    from typer.testing import CliRunner
+
+    from corvo.accounts import Accounts
+    from corvo.cli import app as cli
+    from corvo.storage import S3Storage
+    from tests.test_accounts import TABLE
+    from tests.test_cloud import BUCKET, REGION
+
+    monkeypatch.chdir(tmp_path)
+    toml = f'[storage]\nurl = "s3://{BUCKET}/data"\nregion = "{REGION}"\n'
+    (tmp_path / "corvo.toml").write_text(toml)
+    acc = Accounts(table)
+    acc.put_user("pat@example.com", [])
+    run = CliRunner().invoke
+
+    out = run(cli, ["spend", "cap", "Pat@Example.com", "25", "--table", TABLE])
+    assert out.exit_code == 0, out.output
+    assert "cap $25.00 a month" in out.output
+    assert acc.user("pat@example.com")["cap_usd"] == 25  # the address is normalised
+    acc.set_owner("pat-es", "pat@example.com")
+    put_costs(S3Storage(BUCKET, "data", client=aws), "pat-es", [llm(30.0)])
+    out = run(cli, ["spend", "--table", TABLE])
+    assert out.exit_code == 0, out.output
+    assert re.search(r"pat@example\.com +\$ *30\.00 of \$25\.00 +CAPPED", out.output), out.output
+    out = run(cli, ["spend", "cap", "pat@example.com", "default", "--table", TABLE])
+    assert out.exit_code == 0 and "cap default a month" in out.output
+    assert "cap_usd" not in acc.user("pat@example.com")
+    assert run(cli, ["spend", "cap", "pat@example.com", "lots", "--table", TABLE]).exit_code != 0
 
 
 def test_the_learner_sees_a_calm_note(lambda_env):  # noqa: F811

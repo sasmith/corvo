@@ -134,6 +134,17 @@ def every_drill(script: LessonScript, reviews: tuple[str, ...] = ()) -> LessonSc
     return script.model_copy(update={"drills": drills})
 
 
+@pytest.fixture(autouse=True, scope="session")
+def _no_aws_profile():
+    """No test uses the developer's AWS profile: an inherited AWS_PROFILE that doesn't
+    exist (or whose SSO session expired) made the moto tests error out or wait on a
+    credential refresh. Session-scoped so module-scoped fixtures (the CDK synth) see it."""
+    with pytest.MonkeyPatch.context() as mp:
+        mp.delenv("AWS_PROFILE", raising=False)
+        mp.delenv("AWS_DEFAULT_PROFILE", raising=False)
+        yield
+
+
 @pytest.fixture(autouse=True)
 def _no_azure_key(monkeypatch):
     """Short English-homograph clips go to Azure when a key is set (tts.ClipCache); tests
@@ -141,14 +152,17 @@ def _no_azure_key(monkeypatch):
     monkeypatch.delenv("AZURE_SPEECH_KEY", raising=False)
 
 
-@pytest.fixture(autouse=True)
-def _example_deploy_target(monkeypatch):
+@pytest.fixture(autouse=True, scope="session")
+def _example_deploy_target():
     """Tests never read the real, gitignored infra/targets.local.json: the infra code gets
     the placeholders in targets.example.json, and [accounts] admin_email's default (env
-    CORVO_ADMIN_EMAIL, config.default_admin_email) is an example address."""
-    monkeypatch.setenv("CORVO_TARGETS_FILE", str(ROOT / "infra" / "targets.example.json"))
-    monkeypatch.setenv("CORVO_ADMIN_EMAIL", "admin@example.com")
-    monkeypatch.delenv("COMENIUS_ADMIN_EMAIL", raising=False)
+    CORVO_ADMIN_EMAIL, config.default_admin_email) is an example address. Session-scoped
+    so the module-scoped CDK synth in test_infra_stack.py gets the placeholders too."""
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("CORVO_TARGETS_FILE", str(ROOT / "infra" / "targets.example.json"))
+        mp.setenv("CORVO_ADMIN_EMAIL", "admin@example.com")
+        mp.delenv("COMENIUS_ADMIN_EMAIL", raising=False)
+        yield
 
 
 @pytest.fixture(autouse=True)

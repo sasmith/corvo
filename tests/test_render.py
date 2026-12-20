@@ -17,6 +17,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 
+@pytest.mark.skipif(not shutil.which("ffprobe"), reason="needs ffprobe to read the MP3's chapters")
 def test_render_all_outputs(script, tmp_path):
     cfg = Config(out_dir=tmp_path / "out", tts=TTSConfig(cache_dir=tmp_path / "cache"))
     result = render_lesson(script, cfg, provider="espeak")
@@ -42,7 +43,11 @@ def test_render_all_outputs(script, tmp_path):
         check=True,
     )
     info = json.loads(probe.stdout)
-    assert len(info["chapters"]) == len(result.timeline.chapters) == 9
+    # "Grammar" is the spoken grammar note ([lesson] grammar_audio = before_drills).
+    chapters = ["Introduction", "Listen", "Line by line", "Your turn", "Grammar", "Noun genders",
+                "Swap a word", "Say it in Spanish", "Review", "Listen again"]  # fmt: skip
+    assert [c.title for c in result.timeline.chapters] == chapters
+    assert [c["tags"]["title"] for c in info["chapters"]] == chapters
     assert abs(float(info["format"]["duration"]) - result.timeline.duration_s) < 1.0
 
     assert result.files["lesson.pdf"].read_bytes().startswith(b"%PDF")

@@ -585,7 +585,8 @@ def test_reader_tokens():
 HOSTS = ["en.wikipedia.org", "www.nytimes.com", "mail.google.com", "www.chase.com",
          "secure.chase.com", "online.mybank.co.uk", "webmail.example.org", "accounts.google.com",
          "www.paypal.com", "checkout.shop.example", "heycorvo.com", "bankrate.com",
-         "citizensbanking.com", "elpais.com", "paypal.com.evil.example"]  # fmt: skip
+         "citizensbanking.com", "elpais.com", "paypal.com.evil.example", "dashboard.stripe.com",
+         "app.robinhood.com", "www.studio.heycorvo.com", "notpaypal.com"]  # fmt: skip
 
 
 def test_skip_list_blocks_mail_banking_payment_and_corvo():
@@ -594,6 +595,21 @@ def test_skip_list_blocks_mail_banking_payment_and_corvo():
     for h in ("mail.google.com", "www.chase.com", "online.mybank.co.uk", "www.paypal.com",
               "accounts.google.com", "heycorvo.com", ""):  # fmt: skip
         assert host_blocked(h), h
+
+
+def test_a_listed_domain_covers_its_subdomains_and_nothing_else():
+    """Hosts only the domain rule catches (no listed prefix or word in them): any
+    subdomain of a listed domain is skipped; a lookalike name or suffix is not."""
+    subdomains = [
+        ("dashboard.stripe.com", "stripe.com"),
+        ("app.robinhood.com", "robinhood.com"),
+        ("www.studio.heycorvo.com", "heycorvo.com"),
+        ("a.b.venmo.com", "venmo.com"),
+    ]
+    for h, d in subdomains:
+        assert host_blocked(h) == f"skip list: {d}", h
+    for h in ("notpaypal.com", "paypal.com.evil.example", "stripe.community"):
+        assert host_blocked(h) is None, h
 
 
 def test_the_extension_ships_the_same_skip_list():

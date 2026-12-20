@@ -9,6 +9,9 @@ an app-made course for good, for its owner or the admin only.
 
 import tomllib
 
+import pytest
+
+from corvo.storage import S3Storage
 from tests.test_accounts import KEY, site, table  # noqa: F401 (fixtures)
 from tests.test_course_settings import ADMIN, _course
 from tests.test_intake_web import BUCKET, PAT, app  # noqa: F401 (fixtures)
@@ -178,3 +181,57 @@ def test_alex_retires_a_bundled_course_from_the_cli(app, tmp_path, monkeypatch):
     user = acc.user(PAT_EMAIL)
     assert user["courses"] == [name] and "old-zh" not in user.get("hidden_courses", [])
     assert name in acc.owners() and store.exists(f"courses/{name}/course.toml")  # untouched
+
+
+# -- what a deletion may touch ---------------------------------------------------------
+
+
+@pytest.mark.parametrize("prefix", ["", "feeds", "feeds/", "/feeds/", "other/x", "data", "courses"])
+def test_a_feed_prefix_outside_feeds_lists_no_feed_files(aws, prefix):  # noqa: F811
+    """cloud.app_course_files lists feed objects only under feeds/<something>/: with a
+    bare, empty or foreign [feed] prefix a course delete must not list (and so delete)
+    every course's feed, other folders, or the storage itself."""
+    from corvo.cloud import app_course_files
+
+    store = S3Storage(BUCKET, "data", client=aws)
+    toml = f'lang = "es"\n[feed]\nprefix = "{prefix}"\n'
+    store.put("courses/mine-es/course.toml", toml.encode())
+    store.put("courses/other-es/course.toml", b'lang = "es"\n')
+    for key in ("feeds/mine-es/feed.xml", "feeds/other-es/feed.xml", "other/x/feed.xml",
+                "courses/x.txt", "/stray"):  # fmt: skip
+        aws.put_object(Bucket=BUCKET, Key=key, Body=b"x")
+
+    files = app_course_files(store, "mine-es", BUCKET, REGION)
+    assert files.feed_keys == []
+    assert files.keys == ["courses/mine-es/course.toml"]
+
+
+def test_deleting_a_course_leaves_another_courses_files_and_feed_alone(app):  # noqa: F811
+    """Deleting one app-made course in the app touches only its own files: a second
+    course whose name and feed prefix start with the first's keeps everything."""
+    req, acc, store, pat, login, models = app
+    name = _course(req, pat)
+    prefix = tomllib.loads(store.get(f"courses/{name}/course.toml").decode())["feed"]["prefix"]
+    s3 = __import__("boto3").client("s3", region_name=REGION)
+    s3.put_object(Bucket=BUCKET, Key=f"{prefix}/feed.xml", Body=b"<rss/>")
+    other, other_prefix = f"{name}2", f"{prefix}2"
+    other_toml = f'lang = "es"\n[feed]\nprefix = "{other_prefix}"\n'
+    store.put(f"courses/{other}/course.toml", other_toml.encode())
+    store.put(f"courses/{other}/out/manifest.json", b"{}")
+    s3.put_object(Bucket=BUCKET, Key=f"{other_prefix}/feed.xml", Body=b"<rss/>")
+    s3.put_object(Bucket=BUCKET, Key=f"{other_prefix}/es-0001.mp3", Body=b"mp3")
+    acc.set_owner(other, "friend@example.com", source="app")
+    acc.put_user("friend@example.com", [other])
+    before = sorted(store.keys(f"courses/{other}/"))
+
+    status, out, _ = req("POST", f"/courses/{name}/delete", {"confirm": name}, bearer=pat)
+    assert status == 200, out
+    assert not store.keys(f"courses/{name}/")
+    assert "Contents" not in s3.list_objects_v2(Bucket=BUCKET, Prefix=prefix + "/")
+    assert sorted(store.keys(f"courses/{other}/")) == before
+    feed = s3.list_objects_v2(Bucket=BUCKET, Prefix=other_prefix + "/")["Contents"]
+    assert sorted(o["Key"] for o in feed) == [
+        f"{other_prefix}/{f}" for f in ("es-0001.mp3", "feed.xml")
+    ]
+    assert acc.owners()[other] == "friend@example.com"
+    assert acc.user("friend@example.com")["courses"] == [other]

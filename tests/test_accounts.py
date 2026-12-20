@@ -101,18 +101,34 @@ def test_a_code_signs_in_once_and_then_the_link_is_gone(acc):
 
 
 def test_links_and_codes_expire_after_15_minutes(acc):
+    """Literal numbers, not accounts.LOGIN_SECONDS: changing the lifetime must fail here."""
+    fifteen_minutes = 15 * 60
+    assert LOGIN_SECONDS == fifteen_minutes
     login = acc.start_login("alex@example.com")
-    acc.now.t += LOGIN_SECONDS + 1
+    acc.now.t += fifteen_minutes - 1
+    assert acc.consume_link(login.token) is not None  # still good just before
+    login = acc.start_login("alex@example.com")
+    acc.now.t += fifteen_minutes + 1
     assert acc.consume_link(login.token) is None
     login = acc.start_login("alex@example.com")
-    acc.now.t += LOGIN_SECONDS + 1
+    acc.now.t += fifteen_minutes - 1
+    assert acc.consume_code("alex@example.com", login.code) is not None
+    login = acc.start_login("alex@example.com")
+    acc.now.t += fifteen_minutes + 1
     assert acc.consume_code("alex@example.com", login.code) is None
 
 
 def test_a_code_allows_five_tries(acc):
+    """Five tries in all, right or wrong (literal 5, not accounts.CODE_ATTEMPTS)."""
+    assert CODE_ATTEMPTS == 5
     login = acc.start_login("alex@example.com")
     wrong = f"{(int(login.code) + 1) % 10**6:06d}"
-    for _ in range(CODE_ATTEMPTS):
+    for _ in range(4):
+        assert acc.consume_code("alex@example.com", wrong) is None
+    assert acc.consume_code("alex@example.com", login.code) is not None  # the fifth try
+    login = acc.start_login("alex@example.com")
+    wrong = f"{(int(login.code) + 1) % 10**6:06d}"
+    for _ in range(5):
         assert acc.consume_code("alex@example.com", wrong) is None
     assert acc.consume_code("alex@example.com", login.code) is None  # spent by the guesses
 

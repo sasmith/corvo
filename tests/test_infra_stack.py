@@ -189,3 +189,30 @@ def test_the_worker_writes_no_bucket_but_the_stacks_own(template):
                     literal.append(r)
     assert literal == []
     assert not any("MIRROR" in k for k in fn["Environment"]["Variables"])
+
+
+@pytest.mark.parametrize("which", ["template", "site_template"])
+def test_learner_data_outlives_the_stack(which, request):
+    """Deleting or replacing the stack must not take learner data with it: the data
+    bucket (lessons, state, feeds) and the accounts table are retained, and the table
+    keeps point-in-time recovery (accounts, invites, caps)."""
+    t = request.getfixturevalue(which)
+    [bucket] = _resources(t, "AWS::S3::Bucket").values()
+    assert bucket["DeletionPolicy"] == "Retain" and bucket["UpdateReplacePolicy"] == "Retain"
+    [table] = _resources(t, "AWS::DynamoDB::Table").values()
+    assert table["DeletionPolicy"] == "Retain" and table["UpdateReplacePolicy"] == "Retain"
+    pitr = table["Properties"]["PointInTimeRecoverySpecification"]
+    assert pitr["PointInTimeRecoveryEnabled"] is True
+
+
+def test_with_a_site_nothing_in_the_bucket_is_public(site_template):
+    """With the site, feeds are read through CloudFront only: every public-access block
+    is on (without one, the feed-only stack opens feeds/* by bucket policy)."""
+    _, bucket = _bucket(site_template)
+    block = bucket["PublicAccessBlockConfiguration"]
+    assert block == {
+        "BlockPublicAcls": True,
+        "BlockPublicPolicy": True,
+        "IgnorePublicAcls": True,
+        "RestrictPublicBuckets": True,
+    }

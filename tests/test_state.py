@@ -35,6 +35,28 @@ def test_reviewing_advances_the_schedule(state, script):
     assert unreviewed.stage == 0
 
 
+def test_an_item_reviewed_when_due_comes_back_after_1_2_4_8_16_lessons_then_is_known(state, script):
+    """The whole exposure schedule as literal gaps (state.REVIEW_INTERVALS), down to the
+    last one: reviewed each time it's due, a dialog line comes back 1, 2, 4, 8 and 16
+    lessons later, then is known and never scheduled again."""
+    state.record_lesson(script)  # lesson 1 introduces it
+    line = script.dialog[-1].text
+    key = item_id("es", "phrase", line)
+    gaps, last, n = [], 1, 1
+    while (item := {i.id: i for i in state.items("es", "phrase")}[key]).due_seq is not None:
+        n += 1
+        assert n < 50, gaps
+        review = []
+        if n == item.due_seq:
+            review = [r for r in state.due_review_items("es", limit=500) if r.answer == line]
+            assert review, n
+            gaps.append(n - last)
+            last = n
+        state.record_lesson(script.model_copy(update={"id": f"es-{n:04d}", "review": review}))
+    assert gaps == [1, 2, 4, 8, 16]
+    assert item.stage == 5 and key not in {i.id for i in state.due("es", limit=500)}
+
+
 def test_planner_uses_syllabus_state_and_reviews(state, script):
     syl = load_syllabus("es")
     state.assume_grammar("es", [p.id for p in syl.points[:5]])

@@ -373,7 +373,10 @@ def test_worker_alerts_once_when_a_provider_runs_out(lambda_env, monkeypatch, fa
     body = json.dumps({"course": "learner-es", "force": True})
     for _ in range(2):
         out = aws_lambda.work({"Records": [{"body": body}]})
-        assert out["learner-es"]["status"] == "ok" and "without elevenlabs" in out["learner-es"]["message"]
+        assert (
+            out["learner-es"]["status"] == "ok"
+            and "without elevenlabs" in out["learner-es"]["message"]
+        )
     assert sent == ["Corvo: ElevenLabs out of credits; lessons continuing without it"]
     cfg = aws_lambda.course_cfg("learner-es")
     status = cloud.read_status(cfg, cloud._store(cfg))

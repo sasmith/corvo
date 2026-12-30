@@ -165,7 +165,9 @@ global.fetch = async (u, opts = {}) => {
   return reply(304, {});  // the lesson list: unchanged
 };
 const tick = () => new Promise((r) => setTimeout(r, 5));
-const release = async () => { await tick(); const h = held; held = []; h.forEach((go) => go()); await tick(); };
+const release = async () => {
+  await tick(); const h = held; held = []; h.forEach((go) => go()); await tick();
+};
 const key = (k) => listeners.keydown.forEach((fn) => fn({ key: k, preventDefault() {} }));
 
 eval(fs.readFileSync(web + "/app.js", "utf8") +

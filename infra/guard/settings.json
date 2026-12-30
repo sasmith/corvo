@@ -1,0 +1,57 @@
+{
+  "_doc": "The limits infra/guard.py applies (docs/DEPLOY.md). Editing this file changes nothing by itself: an admin has to run `infra/guard.py limits` again.",
+  "concurrency": {
+    "Web": 10,
+    "Worker": 2,
+    "Dispatcher": 1,
+    "FeedbackTriage": 1,
+    "LangBuild": 1,
+    "MailEventsHandler": 1
+  },
+  "breaker": [
+    {
+      "_doc": "$30 per million characters. A lesson is 3-5 thousand.",
+      "name": "Polly characters (us-east-1)",
+      "region": "us-east-1",
+      "namespace": "AWS/Polly",
+      "metric": "RequestCharacters",
+      "dimensions": {"Operation": "SynthesizeSpeech"},
+      "scale": 1,
+      "hour": 100000,
+      "day": 250000
+    },
+    {
+      "_doc": "All functions together. At 3 GB, 24 hours cost about $3.40.",
+      "name": "Lambda hours",
+      "region": "@REGION",
+      "namespace": "AWS/Lambda",
+      "metric": "Duration",
+      "dimensions": {},
+      "scale": 2.7777777777777776e-07,
+      "hour": 6,
+      "day": 24
+    },
+    {
+      "_doc": "$0.50 per GB.",
+      "name": "Log gigabytes",
+      "region": "@REGION",
+      "namespace": "AWS/Logs",
+      "metric": "IncomingBytes",
+      "dimensions": {},
+      "scale": 1e-09,
+      "hour": 1,
+      "day": 3
+    },
+    {
+      "_doc": "Cheap, but a flood would get the domain blocked. Sign-in mail is capped at 100 a day.",
+      "name": "Emails sent",
+      "region": "@REGION",
+      "namespace": "AWS/SES",
+      "metric": "Send",
+      "dimensions": {},
+      "scale": 1,
+      "hour": 150,
+      "day": 300
+    }
+  ]
+}

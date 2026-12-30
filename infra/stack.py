@@ -250,6 +250,9 @@ class CorvoStack(Stack):
             REGION=self.region,
             ALERT_TOPIC=alerts.topic_arn,
         )
+        if admin_email:
+            # Set on the functions too: images built by GitHub (docs/DEPLOY.md) don't have it.
+            env |= env_vars(ADMIN_EMAIL=admin_email)
 
         worker = lambda_.DockerImageFunction(
             self,
@@ -268,7 +271,9 @@ class CorvoStack(Stack):
             log_group=self._logs("Worker"),
             description=f"{pkg}: make one lesson for one course",
         )
-        worker.add_event_source(sources.SqsEventSource(queue, batch_size=1))
+        # At most what infra/guard.py reserves for the worker: with fewer reserved, throttled
+        # messages would count as failed receives and go to the dead-letter queue.
+        worker.add_event_source(sources.SqsEventSource(queue, batch_size=1, max_concurrency=2))
         self._worker = worker
         queue.grant_send_messages(worker)
         bucket.grant_read_write(worker)

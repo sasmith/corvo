@@ -36,7 +36,9 @@ def test_positions_api_merges_across_devices(web):  # noqa: F811
     assert call("GET", "/courses/learner-es/positions", tok) == (200, {"positions": {}})
 
     phone = {"pos": 30, "played": [[0, 30]], "at": 1000, "dur": 100}
-    status, body = call("POST", "/courses/learner-es/positions", tok, {"positions": {"es-0001": phone}})
+    status, body = call(
+        "POST", "/courses/learner-es/positions", tok, {"positions": {"es-0001": phone}}
+    )
     assert status == 200 and body["positions"]["es-0001"]["pos"] == 30
 
     # The laptop played a later part, later: positions merge, the newer one wins.

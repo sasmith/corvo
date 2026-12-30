@@ -1,0 +1,38 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "OnlyServicesCorvoUses",
+      "Effect": "Deny",
+      "NotAction": [
+        "access-analyzer:*", "account:*", "acm:*", "aws-portal:*", "billing:*", "budgets:*",
+        "ce:*", "cloudformation:*", "cloudfront:*", "cloudshell:*", "cloudtrail:*",
+        "cloudwatch:*", "consolidatedbilling:*", "cur:*", "dynamodb:*", "ecr:*",
+        "ecr-public:*", "events:*", "freetier:*", "health:*", "iam:*", "invoicing:*", "kms:*",
+        "lambda:*", "logs:*", "notifications:*", "organizations:*", "payments:*", "polly:*",
+        "pricing:*", "resource-groups:*", "route53:*", "route53domains:*", "s3:*",
+        "scheduler:*", "secretsmanager:*", "servicequotas:*", "ses:*", "sns:*", "sqs:*",
+        "ssm:*", "sso:*", "sts:*", "support:*", "tag:*", "tax:*", "trustedadvisor:*"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "OnlyRegionsCorvoUses",
+      "Effect": "Deny",
+      "Action": [
+        "dynamodb:*", "ecr:*", "events:*", "lambda:*", "logs:*", "polly:*", "scheduler:*",
+        "secretsmanager:*", "ses:*", "sns:*", "sqs:*"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {"aws:RequestedRegion": ["us-east-1", "${REGION}"]}
+      }
+    },
+    {
+      "Sid": "NoAlwaysOnLambda",
+      "Effect": "Deny",
+      "Action": "lambda:PutProvisionedConcurrencyConfig",
+      "Resource": "*"
+    }
+  ]
+}

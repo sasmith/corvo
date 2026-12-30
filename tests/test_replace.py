@@ -317,7 +317,9 @@ def test_the_worker_runs_a_queued_replacement(lambda_env, monkeypatch, script, r
     sent = []
     monkeypatch.setattr(aws_lambda, "alert", lambda subject, msg: sent.append(subject))
     for _ in range(2):
-        aws_lambda.work({"Records": [{"body": json.dumps({"course": "learner-es", "force": True})}]})
+        aws_lambda.work(
+            {"Records": [{"body": json.dumps({"course": "learner-es", "force": True})}]}
+        )
     rewrite[1]["es-0001"] = _new_version(script)
     out = aws_lambda.work({"Records": [{"body": json.dumps({"course": "learner-es",
                                                             "replace": "es-0001"})}]})  # fmt: skip

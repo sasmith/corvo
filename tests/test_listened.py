@@ -189,7 +189,10 @@ def test_lessons_need_the_courses_own_token(web):
 def test_marking_listened_saves_and_queues_a_run_for_heard_pacing(web):
     call, tokens, queued, store = web
     status, body = call(
-        "POST", "/courses/learner-es/heard", tokens["learner-es"], {"lesson": "es-0001", "heard": True}
+        "POST",
+        "/courses/learner-es/heard",
+        tokens["learner-es"],
+        {"lesson": "es-0001", "heard": True},
     )
     assert status == 200 and body["queued"] is True
     assert queued() == [{"course": "learner-es", "reason": "heard-es-0001"}]
@@ -198,7 +201,10 @@ def test_marking_listened_saves_and_queues_a_run_for_heard_pacing(web):
 
     # Unmarking saves too, but doesn't queue anything.
     body = call(
-        "POST", "/courses/learner-es/heard", tokens["learner-es"], {"lesson": "es-0001", "heard": False}
+        "POST",
+        "/courses/learner-es/heard",
+        tokens["learner-es"],
+        {"lesson": "es-0001", "heard": False},
     )[1]
     assert body["queued"] is False and queued() == []
 
@@ -206,7 +212,10 @@ def test_marking_listened_saves_and_queues_a_run_for_heard_pacing(web):
     body = call("POST", "/courses/alex-es/heard", tokens["alex-es"], {"lesson": "es-0001"})[1]
     assert body == {"lesson": "es-0001", "heard": True, "queued": False}
 
-    assert call("POST", "/courses/learner-es/heard", tokens["learner-es"], {"lesson": "es-0099"})[0] == 404
+    assert (
+        call("POST", "/courses/learner-es/heard", tokens["learner-es"], {"lesson": "es-0099"})[0]
+        == 404
+    )
     assert call("POST", "/courses/learner-es/heard", tokens["learner-es"], {"nope": 1})[0] == 400
     assert call("POST", "/courses/learner-es/heard", None, {"lesson": "es-0001"})[0] == 401
 
@@ -295,14 +304,18 @@ def test_lessons_answer_if_none_match_with_304(web):
     again = _raw(aws_lambda, "GET", "/courses/learner-es/lessons", tok, **{"If-None-Match": tag})
     assert again["statusCode"] == 304 and again["body"] == ""
     assert again["headers"]["etag"] == tag
-    weak = _raw(aws_lambda, "GET", "/courses/learner-es/lessons", tok, **{"if-none-match": "W/" + tag})
+    weak = _raw(
+        aws_lambda, "GET", "/courses/learner-es/lessons", tok, **{"if-none-match": "W/" + tag}
+    )
     assert weak["statusCode"] == 304
     other = _raw(aws_lambda, "GET", "/courses/learner-es/lessons", tok, **{"if-none-match": '"x"'})
     assert other["statusCode"] == 200
 
     # No token, no 304 (nor anything else) for a stolen ETag.
     assert (
-        _raw(aws_lambda, "GET", "/courses/learner-es/lessons", **{"if-none-match": tag})["statusCode"]
+        _raw(aws_lambda, "GET", "/courses/learner-es/lessons", **{"if-none-match": tag})[
+            "statusCode"
+        ]
         == 401
     )
 

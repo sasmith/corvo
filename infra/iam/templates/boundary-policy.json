@@ -41,7 +41,8 @@
       "Sid": "Voices",
       "Effect": "Allow",
       "Action": ["polly:SynthesizeSpeech", "polly:DescribeVoices"],
-      "Resource": "*"
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-1"}}
     },
     {
       "Sid": "Accounts",

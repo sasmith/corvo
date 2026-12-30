@@ -68,7 +68,7 @@ class Target:
     # overrides it), and infra/budget.sh's default for the budget alerts.
     alert_email: str | None = None
     # [accounts] admin_email for the Lambdas (owns courses with no recorded owner, gets
-    # spending-cap and feedback mail): the image's CORVO_ADMIN_EMAIL, a build argument.
+    # spending-cap and feedback mail): CORVO_ADMIN_EMAIL, on the functions and in the image.
     admin_email: str | None = None
 
     # Derived names --------------------------------------------------------------------

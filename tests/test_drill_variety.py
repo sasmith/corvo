@@ -144,11 +144,23 @@ def test_published_es0022_qa_is_rejected():
 
 
 FIXED_ES0022_QA = [
-    {"question": "¿Qué pide usted?", "cue": "un mes de depósito", "answer": "Pido un mes de depósito."},
-    {"question": "¿Qué piden ustedes?", "cue": "la llave", "answer": "Pedimos la llave para ver el departamento."},
+    {
+        "question": "¿Qué pide usted?",
+        "cue": "un mes de depósito",
+        "answer": "Pido un mes de depósito.",
+    },
+    {
+        "question": "¿Qué piden ustedes?",
+        "cue": "la llave",
+        "answer": "Pedimos la llave para ver el departamento.",
+    },
     {"question": "¿Qué no sirve?", "cue": "el elevador", "answer": "El elevador no sirve."},
-    {"question": "¿Qué departamento pide Daniel?", "cue": "del segundo piso", "answer": "Daniel pide el departamento del segundo piso."},
-]  # fmt: skip
+    {
+        "question": "¿Qué departamento pide Daniel?",
+        "cue": "del segundo piso",
+        "answer": "Daniel pide el departamento del segundo piso.",
+    },
+]
 
 
 def test_fixed_es0022_qa_passes():

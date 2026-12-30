@@ -644,7 +644,8 @@ def test_invite_cli(table, tmp_path, monkeypatch):
     store.put("web/url", SITE.encode())
     run = CliRunner().invoke
     out = run(
-        app, ["invite", "create", "--email", "learner@example.com", "--note", "Sam", "--table", TABLE]
+        app,
+        ["invite", "create", "--email", "learner@example.com", "--note", "Sam", "--table", TABLE],
     )
     assert out.exit_code == 0, out.output
     assert f"{SITE}/join/" in out.output

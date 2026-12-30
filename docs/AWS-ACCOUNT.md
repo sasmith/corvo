@@ -165,6 +165,9 @@ separate. Budgets are evaluated a few times a day, so the stop lags spend by hou
 Re-running `infra/budget.sh corvo <amount>` changes the amount and refreshes the role
 list (do that after a deploy that adds roles).
 
+The budget also trips the faster circuit breaker (docs/DEPLOY.md, "The limits"), which takes the
+site down too. Lift both: the steps below, then `uv run python infra/guard.py reset corvo`.
+
 ### When the budget stops Corvo
 
 You'll have the 100% email and an action email. To lift the stop:

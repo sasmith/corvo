@@ -301,6 +301,10 @@ docs/DOMAIN.md). IAM users in the `operators`
 context get the bucket, the secret, and Lambda invoke, so day-to-day commands don't need
 an admin role (deploying still does).
 
+Merges to `main` deploy the app's code from GitHub once Alex approves
+([docs/DEPLOY.md](docs/DEPLOY.md), with the spending limits). Setup and changes to the stack
+itself are run by hand:
+
 ```sh
 uv sync --group infra
 infra/iam/setup.sh corvo          # once per account, as its admin (docs/AWS-ACCOUNT.md)

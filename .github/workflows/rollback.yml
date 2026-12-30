@@ -1,0 +1,40 @@
+# Put an earlier deploy back: Actions, Rollback, Run workflow. Needs the same approval.
+name: Rollback
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit id of the deploy to go back to
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+      LAMBDA_FUNCTIONS: ${{ secrets.LAMBDA_FUNCTIONS }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+      SITE_URL: ${{ vars.SITE_URL }}
+      COMMIT: ${{ inputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: A full commit id
+        run: '[[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+      - run: python3 -I infra/release.py rollback "$COMMIT"
